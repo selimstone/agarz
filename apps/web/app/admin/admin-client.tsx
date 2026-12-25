@@ -119,8 +119,8 @@ export default function AdminClient() {
     const data = await response.json().catch(() => null);
     if (!response.ok) throw new Error(data?.error ?? "Oyun ayarları alınamadı.");
     setGameSettings(data.settings);
-    setCanEditSettings(Boolean(overview?.roles.some((role) => role === "owner" || role === "administrator")));
-  }, [overview?.roles]);
+    setCanEditSettings(Boolean(data.permissions?.canEdit));
+  }, []);
 
   const refresh = useCallback(async () => {
     setLoading(true);
