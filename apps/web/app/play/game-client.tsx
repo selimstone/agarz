@@ -24,6 +24,9 @@ export default function GameClient() {
   const [status, setStatus] = useState("Bağlantı bekleniyor");
   const [joined, setJoined] = useState(false);
   const [score, setScore] = useState(0);
+  const [leaders, setLeaders] = useState<Player[]>([]);
+  const [playerCount, setPlayerCount] = useState(0);
+  const [isAlive, setIsAlive] = useState(true);
 
   const connect = useCallback(() => {
     if (socketRef.current && socketRef.current.readyState <= WebSocket.OPEN) return;
@@ -46,6 +49,9 @@ export default function GameClient() {
         snapshotRef.current = data as Snapshot;
         const me = data.players.find((player: Player) => player.id === playerIdRef.current);
         setScore(me ? Math.floor(me.cells.reduce((sum: number, cell: Cell) => sum + cell.mass, 0)) : 0);
+        setIsAlive(Boolean(me?.cells.length));
+        setPlayerCount(data.players.length);
+        setLeaders([...data.players].sort((a: Player, b: Player) => b.cells.reduce((sum, cell) => sum + cell.mass, 0) - a.cells.reduce((sum, cell) => sum + cell.mass, 0)).slice(0, 10));
       } else if (data.type === "pong") {
         // Latency samples will be displayed when the network HUD is added.
       }
@@ -147,6 +153,23 @@ export default function GameClient() {
       }
       context.restore();
 
+      const mapSize = Math.min(150, width * 0.28);
+      const mapX = width - mapSize - 18;
+      const mapY = height - mapSize - 18;
+      context.fillStyle = "#07101ddd";
+      context.fillRect(mapX, mapY, mapSize, mapSize);
+      context.strokeStyle = "#7188a8";
+      context.lineWidth = 1;
+      context.strokeRect(mapX, mapY, mapSize, mapSize);
+      for (const player of state.players) {
+        const first = player.cells[0];
+        if (!first) continue;
+        context.beginPath();
+        context.arc(mapX + (first.x / 6_000) * mapSize, mapY + (first.y / 6_000) * mapSize, player.id === playerIdRef.current ? 3.5 : 2, 0, Math.PI * 2);
+        context.fillStyle = player.id === playerIdRef.current ? "#78a6ff" : "#e28b8b";
+        context.fill();
+      }
+
       context.fillStyle = "#dce9ff";
       context.font = "12px sans-serif";
       context.textAlign = "left";
@@ -209,5 +232,5 @@ export default function GameClient() {
     return <main className="game-entry"><Link href="/" className="back-link">← Ana sayfa</Link><section className="entry-card"><div className="entry-logo">A</div><p className="entry-kicker">AGARZ REPLICA · TEST ARENA</p><h1>Arenaya katıl</h1><p>Şu an erken erişim oyun sunucusuna misafir olarak bağlanabilirsin.</p><label htmlFor="game-name">Oyuncu adı</label><input id="game-name" maxLength={24} value={name} onChange={(event) => setName(event.target.value)} placeholder="Oyuncu adın" /><label htmlFor="game-room">Oyun odası</label><select id="game-room" value={room} onChange={(event) => setRoom(event.target.value)}><option value="ffa-1">FFA-1</option><option value="ffa-2">FFA-2</option><option value="ffa-3">FFA-3</option><option value="ffa-4">FFA-4</option><option value="ffa-5">FFA-5</option></select><button onClick={connect} disabled={connected}>{connected ? "Bağlanıyor..." : "Oyuna katıl"}</button><span className="connection-status">{status}</span></section></main>;
   }
 
-  return <main className="game-screen"><canvas ref={canvasRef} className="game-canvas" /><div className="game-hud"><Link href="/" className="hud-brand">AGARZ REPLICA</Link><span>{status}</span><strong>{room.toUpperCase()} · Kütle: {score}</strong><button onClick={() => socketRef.current?.close()}>Çıkış</button></div><div className="game-help">Mouse: hareket · Space: bölün · W: tek atış · E: sürekli fırlat</div></main>;
+  return <main className="game-screen"><canvas ref={canvasRef} className="game-canvas" /><div className="game-hud"><Link href="/" className="hud-brand">AGARZ REPLICA</Link><span>{status}</span><strong>{room.toUpperCase()} · Kütle: {score} · {playerCount} oyuncu</strong><button onClick={() => socketRef.current?.close()}>Çıkış</button></div><aside className="game-leaderboard"><b>SKOR TABLOSU</b>{leaders.map((player, index) => <div key={player.id}><span>{index + 1}. {player.name}</span><strong>{Math.floor(player.cells.reduce((sum, cell) => sum + cell.mass, 0))}</strong></div>)}</aside>{!isAlive && <div className="death-notice">Yeniden doğuyorsun...</div>}<div className="game-help">Mouse: hareket · Space: bölün · W: tek atış · E: sürekli fırlat</div></main>;
 }
