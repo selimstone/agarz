@@ -464,7 +464,7 @@ wss.on("connection", (socket, request) => {
           socket.close(1008, "Game ticket has already been used");
           return;
         }
-        consumedTickets.set(ticketId, expiresAt);
+        if (!redisClient || !redisReady) consumedTickets.set(ticketId, expiresAt);
 
         const accountId = typeof claims.userId === "string" ? claims.userId : undefined;
         if (accountId) {
