@@ -88,15 +88,20 @@ export default function GameClient() {
         const problem = await ticketResponse.json().catch(() => null);
         throw new Error(problem?.error ?? "Oyun bileti alınamadı.");
       }
-      const { ticket } = await ticketResponse.json() as { ticket: string };
-      if (!ticket) throw new Error("Sunucudan geçersiz oyun bileti alındı.");
+      const ticketData = await ticketResponse.json() as { ticket: string; gameServerUrl?: string };
+      if (!ticketData.ticket) throw new Error("Sunucudan geçersiz oyun bileti alındı.");
+      const targetUrl = new URL(ticketData.gameServerUrl ?? WS_URL);
+      if (targetUrl.protocol !== "ws:" && targetUrl.protocol !== "wss:") {
+        throw new Error("Oyun sunucusu WebSocket adresi geçersiz.");
+      }
+      targetUrl.searchParams.set("room", room);
       setStatus("Sunucuya bağlanılıyor...");
-      const socket = new WebSocket(`${WS_URL}?room=${encodeURIComponent(room)}`);
+      const socket = new WebSocket(targetUrl.toString());
       socketRef.current = socket;
     socket.addEventListener("open", () => {
       setConnected(true);
       setStatus("Güvenli oyun bağlantısı kuruluyor...");
-      socket.send(JSON.stringify({ type: "auth", ticket }));
+      socket.send(JSON.stringify({ type: "auth", ticket: ticketData.ticket }));
     });
     socket.addEventListener("message", (event) => {
       let data: any;
