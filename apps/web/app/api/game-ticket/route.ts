@@ -6,6 +6,7 @@ import { skins } from "@agarz/database/schema";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
+import { getWebRedisClient } from "@/lib/redis";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,6 +57,26 @@ export async function POST(request: NextRequest) {
 
   const { name: guestName, room, mode, skinId } = parsedBody.data;
   const name = account?.publicName ?? guestName;
+  let gameServerUrl = process.env.GAME_SERVER_PUBLIC_URL ?? process.env.NEXT_PUBLIC_GAME_WS_URL ?? "ws://localhost:4000";
+  if (process.env.REDIS_URL) {
+    try {
+      const redis = await getWebRedisClient();
+      const lease = await redis.get(`agarz:room-owner:${room}`);
+      if (!lease) {
+        return NextResponse.json({ error: "Bu oyun odası şu anda bir oyun sunucusuna atanmadı." }, { status: 503 });
+      }
+      const ownership = JSON.parse(lease) as { publicUrl?: unknown };
+      if (typeof ownership.publicUrl !== "string") throw new Error("Invalid room ownership record");
+      const parsedUrl = new URL(ownership.publicUrl);
+      if (parsedUrl.protocol !== "ws:" && parsedUrl.protocol !== "wss:") {
+        throw new Error("Game server URL must use WebSocket protocol");
+      }
+      gameServerUrl = parsedUrl.toString();
+    } catch (error) {
+      console.error("Game room routing lookup failed", error);
+      return NextResponse.json({ error: "Oyun odasının sunucusu bulunamıyor. Lütfen tekrar dene." }, { status: 503 });
+    }
+  }
   if (skinId) {
     if (!account) return NextResponse.json({ error: "Skin seçmek için giriş yapmalısın." }, { status: 401 });
     const [skin] = await db.select({ id: skins.id }).from(skins).where(and(
@@ -82,7 +103,7 @@ export async function POST(request: NextRequest) {
     .setExpirationTime("30s")
     .sign(new TextEncoder().encode(secret));
 
-  return NextResponse.json({ ticket }, {
+  return NextResponse.json({ ticket, gameServerUrl }, {
     headers: { "Cache-Control": "no-store, private" },
   });
 }
