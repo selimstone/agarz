@@ -78,7 +78,9 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ t
           await tx.insert(tournamentGames).values(nextGames);
           nextRoundMatchCount = nextGames.length;
         } else {
-          return { error: "bracket" as const };
+          // Throwing rolls back the winner update above; returning an error here
+          // would commit a partially recorded tournament result.
+          throw new Error("TOURNAMENT_BRACKET_INVALID");
         }
       }
 
@@ -102,6 +104,9 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ t
     if (result.error === "bracket") return NextResponse.json({ error: "Turnuva bracket'ı tutarsız; işlem geri alındı." }, { status: 409 });
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
+    if (error instanceof Error && error.message === "TOURNAMENT_BRACKET_INVALID") {
+      return NextResponse.json({ error: "Turnuva bracket'ı tutarsız; işlem geri alındı." }, { status: 409 });
+    }
     console.error("Tournament result failed", error);
     return NextResponse.json({ error: "Turnuva maç sonucu kaydedilemedi." }, { status: 503 });
   }
