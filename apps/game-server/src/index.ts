@@ -448,6 +448,10 @@ wss.on("connection", (socket, request) => {
           socket.close(1013, "The game is temporarily under maintenance");
           return;
         }
+        for (const [usedId, expiry] of consumedTickets) {
+          if (expiry <= Date.now()) consumedTickets.delete(usedId);
+        }
+
         let ticketAlreadyUsed = false;
         if (redisClient && redisReady) {
           try {
@@ -464,16 +468,14 @@ wss.on("connection", (socket, request) => {
             return;
           }
         } else {
-          for (const [usedId, expiry] of consumedTickets) {
-            if (expiry <= Date.now()) consumedTickets.delete(usedId);
-          }
           ticketAlreadyUsed = consumedTickets.has(ticketId);
         }
         if (ticketAlreadyUsed) {
           socket.close(1008, "Game ticket has already been used");
           return;
         }
-        if (!redisClient || !redisReady) consumedTickets.set(ticketId, expiresAt);
+        // Keep a short local replay cache as a safe single-instance fallback if Redis drops.
+        consumedTickets.set(ticketId, expiresAt);
 
         const accountId = typeof claims.userId === "string" ? claims.userId : undefined;
         if (accountId) {
