@@ -144,6 +144,9 @@ wss.on("connection", (socket, request) => {
       typeof playerName !== "string" ||
       playerName.length < 1 ||
       playerName.length > 24 ||
+      !/^[\\p{L}\\p{N}_ .-]+$/u.test(playerName) ||
+      typeof claims.exp !== "number" ||
+      claims.exp * 1_000 <= Date.now() ||
       claims.guest !== true ||
       roomId !== ticketRoom ||
       !configuredRooms.has(roomId)
