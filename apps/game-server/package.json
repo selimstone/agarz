@@ -15,6 +15,7 @@
     "@agarz/game-core": "workspace:*",
     "@agarz/protocol": "workspace:*",
     "ws": "^8.18.0",
+    "jose": "^6.1.0",
     "zod": "^3.24.0"
   },
   "devDependencies": {
