@@ -6,10 +6,14 @@ export const SESSION_COOKIE = "agarz_session";
 export function isSameOriginRequest(request: NextRequest): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return true;
-  const expected = process.env.NEXT_PUBLIC_APP_URL;
-  if (!expected) return process.env.NODE_ENV !== "production";
+  const configuredOrigins = (process.env.ALLOWED_WEB_ORIGINS ?? process.env.NEXT_PUBLIC_APP_URL ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  if (configuredOrigins.length === 0) return process.env.NODE_ENV !== "production";
   try {
-    return new URL(origin).origin === new URL(expected).origin;
+    const requestOrigin = new URL(origin).origin;
+    return configuredOrigins.some((value) => new URL(value).origin === requestOrigin);
   } catch {
     return false;
   }
