@@ -65,7 +65,7 @@ Exact numeric balance values remain configurable and should be tuned from contro
 
 ## Persistence and coordination
 
-PostgreSQL is the durable source of truth for accounts, profiles, balances, skins metadata, clans, moderation, records and audit logs. Redis is for ephemeral presence, rate-limit counters, matchmaking/room discovery and cross-process coordination. A room's live physics state remains in the game process; Redis is not queried per entity per tick.
+PostgreSQL is the durable source of truth for accounts, profiles, balances, skins metadata, clans, moderation, records and audit logs. The initial Drizzle schema lives in `packages/database`; wallet debit/credit operations use database transactions and an append-only ledger. The schema is not yet migrated or wired into the game-server runtime. Redis is for ephemeral presence, rate-limit counters, matchmaking/room discovery and cross-process coordination. A room's live physics state remains in the game process; Redis is not queried per entity per tick.
 
 ## Admin and security
 
@@ -81,7 +81,7 @@ PostgreSQL is the durable source of truth for accounts, profiles, balances, skin
 
 ## Scaling
 
-Start with one game-server process and explicit room capacity. Measure CPU, memory, tick drift, snapshot bandwidth and socket count. Scale horizontally by assigning rooms to game-server instances; use Redis or a dedicated coordinator for discovery and routing. Do not split a single room across processes until measurements justify distributed simulation.
+The current prototype process supports five configured FFA rooms in memory, each with a capacity limit. Start with one game-server process and explicit room capacity. Measure CPU, memory, tick drift, snapshot bandwidth and socket count. Scale horizontally by assigning rooms to game-server instances; use Redis or a dedicated coordinator for discovery and routing. Do not split a single room across processes until measurements justify distributed simulation.
 
 ## Testing strategy
 
