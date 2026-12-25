@@ -172,6 +172,8 @@ async function renewRoomLeases(): Promise<void> {
       return;
     }
   }
+  // Automatically take over rooms whose previous owner stopped renewing its lease.
+  await claimRoomLeases();
 }
 
 async function releaseRoomLeases(): Promise<void> {
@@ -201,6 +203,7 @@ async function connectRedis(): Promise<void> {
     const subscriber = redisClient.duplicate();
     subscriber.on("error", (error) => {
       redisReady = false;
+      void dropOwnedRooms("Redis subscriber lost; room ownership is uncertain");
       process.stderr.write(`Redis subscriber error: ${error instanceof Error ? error.message : "unknown error"}\\n`);
     });
     await subscriber.connect();
@@ -222,7 +225,6 @@ async function connectRedis(): Promise<void> {
     roomLeaseTimer = setInterval(() => { void renewRoomLeases(); }, Math.ceil(roomLeaseMs / 3));
     process.stdout.write(`Redis connected; owned rooms: ${[...ownedRooms.keys()].join(", ") || "none"}\\n`);
   } catch (error) {
-    redisReady = false;
     redisReady = false;
     ownedRooms.clear();
     process.stderr.write(`Redis unavailable; room ownership cannot be guaranteed, all game-room joins are disabled: ${error instanceof Error ? error.message : "unknown error"}\\n`);
@@ -466,9 +468,10 @@ function send(socket: WebSocket, payload: unknown): void {
 const server = createServer((request, response) => {
   if (request.url === "/health") {
     const playerCount = [...rooms.values()].reduce((total, room) => total + room.world.players.size, 0);
-    response.writeHead(200, { "content-type": "application/json" });
+    const healthReady = !redisClient || (redisReady && ownedRooms.size > 0);
+    response.writeHead(healthReady ? 200 : 503, { "content-type": "application/json" });
     response.end(JSON.stringify({
-      status: "ok",
+      status: healthReady ? "ok" : "degraded",
       rooms: rooms.size,
       players: playerCount,
       settings: {
