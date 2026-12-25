@@ -172,13 +172,14 @@ Komut tamamlandığında SQL işleminin `COMMIT` ile bittiğini görmelisin. Bu 
 **Migration sırası önemlidir:**
 - `0001_initial.sql` yalnızca boş veritabanında ilk kurulum için bir kez çalıştırılır.
 - `0002_reconcile_admin_roles_timestamp.sql`, eski `created_at` şemasını veri kaybetmeden `granted_at` ile uzlaştırır ve tekrar çalıştırılabilir.
-- `0003_skin_marketplace.sql`, skin fiyatı ve satın alma geçmişi tablosunu ekler; `IF NOT EXISTS` kullandığı için tekrar çalıştırılabilir.
+- `0003_skin_marketplace.sql`, skin fiyatı ve satın alma geçmişi tablosunu ekler; `IF NOT EXISTS` kullandığı için tekrar çalıştırılabilir.\n- `0004_app_settings.sql`, başlangıç oyun ayarlarını ekler; var olan ayar satırlarını değiştirmez.
 
-İlk kurulumda 0001 tamamlandıktan sonra 0002 ve 0003 dosyalarını sırayla çalıştır. Mevcut kurulumda 0001'i yeniden çalıştırma; yalnızca 0002 ve 0003'ü uygula:
+İlk kurulumda 0001 tamamlandıktan sonra 0002, 0003 ve 0004 dosyalarını sırayla çalıştır. Mevcut kurulumda 0001'i yeniden çalıştırma; yalnızca 0002, 0003 ve 0004'ü uygula:
 
 ```powershell
-Get-Content -Raw .\\packages\\database\\migrations\\0002_reconcile_admin_roles_timestamp.sql | docker compose exec -T postgres psql -U agarz -d agarz
-Get-Content -Raw .\\packages\\database\\migrations\\0003_skin_marketplace.sql | docker compose exec -T postgres psql -U agarz -d agarz
+Get-Content -Raw .\packages\database\migrations\0002_reconcile_admin_roles_timestamp.sql | docker compose exec -T postgres psql -U agarz -d agarz
+Get-Content -Raw .\packages\database\migrations\0003_skin_marketplace.sql | docker compose exec -T postgres psql -U agarz -d agarz
+Get-Content -Raw .\packages\database\migrations\0004_app_settings.sql | docker compose exec -T postgres psql -U agarz -d agarz
 ```
 
 Tabloları kontrol etmek için:
@@ -451,16 +452,11 @@ Yerel `.env` dosyan Git tarafından yok sayılır ve güncelleme sırasında gö
 
 Aşağıdaki özellikler henüz tamamlanmış bir kullanıcı arayüzü veya iş akışı olarak mevcut değildir; bu nedenle şu an test adımı yoktur:
 
-- E-posta doğrulaması ve parola sıfırlama.
-- Skin yükleme/seçme ve Market.
-- Gold satın alma/transfer ekranları.
-- Sohbet.
-- Klan oluşturma/yönetimi.
-- Turnuva, observer ve replay.
-- Ayrıntılı rapor kuyruğu ve rapor çözümleme.
-- Sunucu/region yönetim ekranı ve oyun ayarları paneli.
-- Kalıcı küresel leaderboard ve maç geçmişi.
-- Redis tabanlı çoklu oyun sunucusu koordinasyonu.
+- E-posta doğrulaması ve kullanıcıya açık parola sıfırlama (owner parolası yerel CLI üzerinden yenilenebilir).
+- Gerçek para ile Gold satın alma/ödeme sağlayıcısı entegrasyonu.
+- Skinin oyun hücresine uygulanması (market sahipliği ve alım-satımı vardır).
+- Turnuva ağacı, observer modu ve replay oynatma.
+- Redis üzerinden çoklu oyun sunucusuna oda/chat yayını (tek oyun sunucusu akışında Redis ticket koruması entegrasyonu ayrıca doğrulanmalıdır).
 
 Bu işlevler tamamlandığında rehber güncellenecektir.
 
