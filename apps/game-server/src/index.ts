@@ -126,6 +126,7 @@ wss.on("connection", (socket, request) => {
   let messageCount = 0;
   let lastSplitAt = 0;
   let lastEjectAt = 0;
+  let lastChatAt = 0;
   let lastSequence = -1;
 
   const authTimeout = setTimeout(() => {
@@ -286,6 +287,7 @@ wss.on("connection", (socket, request) => {
           protocolVersion: PROTOCOL_VERSION,
           world: { width: world.width, height: world.height },
           tickRate: 30,
+          clanTag: clanTag ?? null,
         });
       })();
       return;
@@ -308,6 +310,33 @@ wss.on("connection", (socket, request) => {
       if (now - lastEjectAt < 70) return;
       lastEjectAt = now;
       ejectMass(player, (food) => addFood(room!, food));
+    } else if (data.type === "chat") {
+      if (now - lastChatAt < 650) {
+        send(socket, { type: "chat:error", message: "Sohbete çok hızlı mesaj gönderiyorsun." });
+        return;
+      }
+      lastChatAt = now;
+      const message = data.message.replace(/[\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").trim().slice(0, 200);
+      if (!message) return;
+      if (data.channel !== "everyone" && !player.clanTag) {
+        send(socket, { type: "chat:error", message: "Takım ve klan sohbeti için bir klana katılmalısın." });
+        return;
+      }
+      const chatEvent = {
+        type: "chat",
+        id: randomUUID(),
+        channel: data.channel,
+        sender: player.name,
+        clanTag: player.clanTag ?? null,
+        message,
+        sentAt: now,
+      };
+      for (const [recipientId, recipientSocket] of room.sockets) {
+        const recipient = room.world.players.get(recipientId);
+        if (!recipient) continue;
+        if (data.channel !== "everyone" && recipient.clanTag !== player.clanTag) continue;
+        send(recipientSocket, chatEvent);
+      }
     } else if (data.type === "ping") {
       send(socket, { type: "pong", sentAt: data.sentAt, serverTime: now });
     }
