@@ -136,15 +136,56 @@ export function ejectMass(player: Player, createFood: (food: Omit<Food, "id">) =
   }
 }
 
+type Positioned = { position: Vec2 };
+
+function createSpatialHash<T>(
+  items: Iterable<T>,
+  cellSize: number,
+  getPosition: (item: T) => Vec2,
+): Map<string, T[]> {
+  const grid = new Map<string, T[]>();
+  for (const item of items) {
+    const position = getPosition(item);
+    const key = `${Math.floor(position.x / cellSize)}:${Math.floor(position.y / cellSize)}`;
+    const bucket = grid.get(key) ?? [];
+    bucket.push(item);
+    grid.set(key, bucket);
+  }
+  return grid;
+}
+
+function querySpatialHash<T>(
+  grid: Map<string, T[]>,
+  position: Vec2,
+  radius: number,
+  cellSize: number,
+): T[] {
+  const minX = Math.floor((position.x - radius) / cellSize);
+  const maxX = Math.floor((position.x + radius) / cellSize);
+  const minY = Math.floor((position.y - radius) / cellSize);
+  const maxY = Math.floor((position.y + radius) / cellSize);
+  const found: T[] = [];
+  for (let x = minX; x <= maxX; x += 1) {
+    for (let y = minY; y <= maxY; y += 1) {
+      const bucket = grid.get(`${x}:${y}`);
+      if (bucket) found.push(...bucket);
+    }
+  }
+  return found;
+}
+
 export function resolveFoodConsumption(world: World): void {
+  const cellSize = 180;
+  const foodGrid = createSpatialHash(world.food.values(), cellSize, (food) => food.position);
   for (const player of world.players.values()) {
     for (const cell of player.cells) {
-      const cellRadius = radiusFromMass(cell.mass);
-      for (const [foodId, food] of world.food) {
+      const candidates = querySpatialHash(foodGrid, cell.position, radiusFromMass(cell.mass), cellSize);
+      for (const food of candidates) {
+        if (!world.food.has(food.id)) continue;
         const distance = Math.hypot(cell.position.x - food.position.x, cell.position.y - food.position.y);
-        if (distance <= cellRadius) {
+        if (distance <= radiusFromMass(cell.mass)) {
           cell.mass += food.mass;
-          world.food.delete(foodId);
+          world.food.delete(food.id);
         }
       }
     }
@@ -153,27 +194,51 @@ export function resolveFoodConsumption(world: World): void {
 
 
 export function resolvePlayerConsumption(world: World): void {
-  const players = [...world.players.values()];
-  for (const hunter of players) {
-    for (const hunterCell of hunter.cells) {
-      for (const victim of players) {
-        if (victim.id === hunter.id || !victim.alive) continue;
-        const remaining: Cell[] = [];
-        for (const victimCell of victim.cells) {
-          const hunterRadius = radiusFromMass(hunterCell.mass);
-          const victimRadius = radiusFromMass(victimCell.mass);
-          const distance = Math.hypot(hunterCell.position.x - victimCell.position.x, hunterCell.position.y - victimCell.position.y);
-          const canConsume = hunterCell.mass >= victimCell.mass * 1.25 && distance < hunterRadius - victimRadius * 0.35;
-          if (canConsume) hunterCell.mass += victimCell.mass;
-          else remaining.push(victimCell);
+  type CellRef = { player: Player; cell: Cell };
+  const cellRefs: CellRef[] = [];
+  for (const player of world.players.values()) {
+    for (const cell of player.cells) cellRefs.push({ player, cell });
+  }
+  if (cellRefs.length === 0) return;
+
+  const cellSize = 320;
+  const grid = createSpatialHash(cellRefs, cellSize, (entry) => entry.cell.position);
+  const maxRadius = Math.max(...cellRefs.map((entry) => radiusFromMass(entry.cell.mass)));
+  const consumed = new Set<string>();
+
+  for (const hunter of world.players.values()) {
+    if (!hunter.alive) continue;
+    for (const hunterCell of [...hunter.cells]) {
+      if (consumed.has(hunterCell.id) || !hunter.alive) continue;
+      const candidates = querySpatialHash(
+        grid,
+        hunterCell.position,
+        radiusFromMass(hunterCell.mass) + maxRadius,
+        cellSize,
+      );
+      for (const candidate of candidates) {
+        const victim = candidate.player;
+        const victimCell = candidate.cell;
+        if (victim.id === hunter.id || !victim.alive || consumed.has(victimCell.id)) continue;
+        const hunterRadius = radiusFromMass(hunterCell.mass);
+        const victimRadius = radiusFromMass(victimCell.mass);
+        const distance = Math.hypot(
+          hunterCell.position.x - victimCell.position.x,
+          hunterCell.position.y - victimCell.position.y,
+        );
+        if (hunterCell.mass < victimCell.mass * 1.25 || distance >= hunterRadius - victimRadius * 0.35) continue;
+
+        consumed.add(victimCell.id);
+        victim.cells = victim.cells.filter((cell) => cell.id !== victimCell.id);
+        hunterCell.mass += victimCell.mass;
+        if (victim.cells.length === 0) {
+          victim.alive = false;
+          victim.deadAt = Date.now();
         }
-        victim.cells = remaining;
-        if (remaining.length === 0 && victim.alive) { victim.alive = false; victim.deadAt = Date.now(); }
       }
     }
   }
 }
-
 
 export function resolveCellMerging(player: Player, now = Date.now()): void {
   const cells = [...player.cells];
