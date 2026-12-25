@@ -10,12 +10,13 @@ type Overview = {
   currentUser: { id: string; email: string; publicName: string };
   audit: Array<{ id: string; action: string; targetType: string; targetId: string | null; reason: string | null; createdAt: string }>;
 };
-type AdminUser = { id: string; email: string | null; status: string; publicName: string; createdAt: string; isBanned: boolean; isAdmin: boolean };
+type AdminUser = { id: string; email: string | null; status: string; publicName: string; createdAt: string; isBanned: boolean; isAdmin: boolean; roles: string[] };
 
 export default function AdminClient() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [canModerate, setCanModerate] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("Yönetim erişimi kontrol ediliyor...");
   const [loading, setLoading] = useState(true);
@@ -70,6 +71,23 @@ export default function AdminClient() {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
+  async function changeRole(user: AdminUser, role: "administrator" | "moderator" | "support" | "auditor", action: "grant" | "revoke") {
+    setStatus("Yönetici rolü güncelleniyor...");
+    try {
+      const response = await fetch("/api/admin/users/" + user.id + "/roles", {
+        method: action === "grant" ? "POST" : "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Rol güncellenemedi.");
+      await loadOverview();
+      await searchUsers();
+      setStatus(action === "grant" ? user.publicName + " kullanıcısına " + role + " rolü verildi." : user.publicName + " kullanıcısından " + role + " rolü kaldırıldı.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Rol güncellenemedi.");
+    }
+  }
   async function moderate(user: AdminUser, action: "ban" | "unban") {
     let body: string | undefined;
     if (action === "ban") {
@@ -134,7 +152,17 @@ export default function AdminClient() {
                   <article className="admin-user" key={user.id}>
                     <div className="admin-user-avatar">{user.publicName.slice(0, 1).toUpperCase()}</div>
                     <div className="admin-user-info"><strong>{user.publicName}</strong><span>{user.email ?? "E-posta yok"}</span><small>{new Date(user.createdAt).toLocaleDateString("tr-TR")}</small></div>
-                    <div className="admin-user-state"><span>{user.status}</span>{user.isBanned && <b>YASAKLI</b>}</div>
+                    <div className="admin-user-state"><span>{user.status}</span>{user.isBanned && <b>YASAKLI</b>}{user.roles.map((role) => <small key={role}>{role}</small>)}</div>
+                    {isOwner && user.id !== overview.currentUser.id && <div className="admin-role-controls">
+                      <select aria-label={user.publicName + " için yönetici rolü"} id={"role-" + user.id} defaultValue="moderator">
+                        <option value="administrator">Administrator</option><option value="moderator">Moderator</option><option value="support">Support</option><option value="auditor">Auditor</option>
+                      </select>
+                      <button type="button" onClick={() => {
+                        const select = document.getElementById("role-" + user.id) as HTMLSelectElement | null;
+                        if (select) void changeRole(user, select.value as "administrator" | "moderator" | "support" | "auditor", "grant");
+                      }}>Rol ver</button>
+                      {user.roles.filter((role) => role !== "owner").map((role) => <button key={role} type="button" onClick={() => void changeRole(user, role as "administrator" | "moderator" | "support" | "auditor", "revoke")}>{role} kaldır</button>)}
+                    </div>}
                     {canModerate && user.id !== overview.currentUser.id && (!user.isAdmin || overview.roles.includes("owner")) && (user.isBanned
                       ? <button className="unban-button" type="button" onClick={() => void moderate(user, "unban")}>Yasağı kaldır</button>
                       : <button className="ban-button" type="button" onClick={() => void moderate(user, "ban")}>24 saat yasakla</button>)}
