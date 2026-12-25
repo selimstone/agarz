@@ -24,6 +24,8 @@ export const moderationStatusEnum = pgEnum("moderation_status", ["pending", "app
 export const clanRoleEnum = pgEnum("clan_role", ["leader", "officer", "member"]);
 export const reportStatusEnum = pgEnum("report_status", ["open", "reviewing", "resolved", "dismissed"]);
 export const adminRoleEnum = pgEnum("admin_role", ["owner", "administrator", "moderator", "support", "auditor"]);
+export const tournamentStatusEnum = pgEnum("tournament_status", ["registration", "running", "completed", "cancelled"]);
+export const tournamentGameStatusEnum = pgEnum("tournament_game_status", ["pending", "completed"]);
 
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -149,6 +151,49 @@ export const playerRecords = pgTable("player_records", {
 }, (table) => [
   index("player_records_user_score_idx").on(table.userId, table.score),
   index("player_records_room_created_idx").on(table.roomId, table.createdAt),
+]);
+
+export const tournaments = pgTable("tournaments", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  name: varchar("name", { length: 80 }).notNull(),
+  description: varchar("description", { length: 1_000 }).notNull().default(""),
+  status: tournamentStatusEnum("status").notNull().default("registration"),
+  capacity: integer("capacity").notNull(),
+  createdByUserId: uuid("created_by_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+  startsAt: timestamp("starts_at", { withTimezone: true }),
+  endedAt: timestamp("ended_at", { withTimezone: true }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (table) => [
+  check("tournaments_capacity_valid", sql`${table.capacity} >= 4 AND ${table.capacity} <= 64`),
+  index("tournaments_status_created_idx").on(table.status, table.createdAt),
+]);
+
+export const tournamentEntrants = pgTable("tournament_entrants", {
+  tournamentId: uuid("tournament_id").notNull().references(() => tournaments.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  seed: integer("seed"),
+  joinedAt: createdAt(),
+}, (table) => [
+  primaryKey({ columns: [table.tournamentId, table.userId] }),
+  index("tournament_entrants_user_idx").on(table.userId, table.joinedAt),
+]);
+
+export const tournamentGames = pgTable("tournament_games", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  tournamentId: uuid("tournament_id").notNull().references(() => tournaments.id, { onDelete: "cascade" }),
+  roundNumber: integer("round_number").notNull(),
+  matchNumber: integer("match_number").notNull(),
+  playerOneUserId: uuid("player_one_user_id").references(() => users.id, { onDelete: "set null" }),
+  playerTwoUserId: uuid("player_two_user_id").references(() => users.id, { onDelete: "set null" }),
+  winnerUserId: uuid("winner_user_id").references(() => users.id, { onDelete: "set null" }),
+  status: tournamentGameStatusEnum("status").notNull().default("pending"),
+  playedAt: timestamp("played_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (table) => [
+  check("tournament_games_round_positive", sql`${table.roundNumber} > 0`),
+  check("tournament_games_match_positive", sql`${table.matchNumber} > 0`),
+  index("tournament_games_tournament_round_idx").on(table.tournamentId, table.roundNumber, table.matchNumber),
 ]);
 
 export const bans = pgTable("bans", {
