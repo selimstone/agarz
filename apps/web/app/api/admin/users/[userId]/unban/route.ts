@@ -3,11 +3,13 @@ import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db, adminAuditLog, adminRoles, bans, users } from "@agarz/database";
 import { requireAdmin } from "@/lib/admin-access";
+import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest, context: { params: Promise<{ userId: string }> }) {
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
   const access = await requireAdmin(request, ["owner", "administrator", "moderator"]);
   if (!access.ok) return access.response;
 
