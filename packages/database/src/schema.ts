@@ -156,7 +156,7 @@ export const adminRoles = pgTable("admin_roles", {
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   role: adminRoleEnum("role").notNull(),
   grantedByUserId: uuid("granted_by_user_id").references(() => users.id, { onDelete: "set null" }),
-  grantedAt: createdAt(),
+  grantedAt: timestamp("granted_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   primaryKey({ columns: [table.userId, table.role] }),
 ]);
