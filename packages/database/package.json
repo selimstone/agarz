@@ -21,6 +21,7 @@
     "generate": "drizzle-kit generate",
     "migrate": "drizzle-kit migrate",
     "admin:bootstrap": "tsx scripts/bootstrap-owner.ts",
+    "admin:reset-password": "tsx scripts/reset-owner-password.ts",
     "test": "tsx --test src/*.test.ts",
     "lint": "prettier --check ."
   },
