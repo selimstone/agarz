@@ -477,8 +477,6 @@ Yerel `.env` dosyan Git tarafından yok sayılır ve güncelleme sırasında gö
 Aşağıdaki özellikler henüz tamamlanmış bir kullanıcı arayüzü veya iş akışı olarak mevcut değildir; bu nedenle şu an test adımı yoktur:
 
 - E-posta doğrulaması ve kullanıcıya açık parola sıfırlama (owner parolası yerel CLI üzerinden yenilenebilir).
-- Gerçek para ile Gold satın alma/ödeme sağlayıcısı entegrasyonu.
-- Gerçek para ile Gold satın alma/ödeme sağlayıcısı entegrasyonu.
 - Gerçek oyun odasına otomatik turnuva eşlemesi ve maç sonucunun oyun sunucusundan otomatik alınması (bracket yönetimi ve yetkili sonuç kaydı hazırdır).
 - Takım sohbetinin klan sohbetinden ayrı, geçici takım/party üyeliğiyle çalışması. Şu an Takım ve Klan kanalları üyelik/klan etiketi bazında aynı kapsama sahiptir.
 - Çoklu sunucuda oyuncu simülasyonunun ortak oda otoritesi/leader election sistemi. Redis ticket tekilleştirme ve sohbet yayını için kullanılır; tek bir odanın iki ayrı game-server instance tarafından simüle edilmesini engelleyen sharding/ownership kontrolü henüz yok.
