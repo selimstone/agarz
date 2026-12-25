@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { consumeApiRateLimit, createAccount, createSession } from "@agarz/database";
 import { z } from "zod";
-import { attachSessionCookie, isSameOriginRequest } from "@/lib/auth-session";
+import { attachSessionCookie, isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Kimlik doğrulama servisi şu anda kullanılamıyor." }, { status: 503 });
   }
 
-  const payload = registerSchema.safeParse(await request.json().catch(() => null));
+  const payload = registerSchema.safeParse(await readJsonBody(request));
   if (!payload.success) {
     return NextResponse.json({ error: "E-posta, oyuncu adı veya parola kurallara uygun değil." }, { status: 400 });
   }
