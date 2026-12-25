@@ -1,0 +1,98 @@
+import { createHash, randomBytes } from "node:crypto";
+import { and, eq, gt } from "drizzle-orm";
+import { db } from "./connection.js";
+import { playerProfiles, userSessions, users, walletBalances } from "./schema.js";
+import { hashPassword, verifyPassword } from "./password.js";
+
+export type PublicAccount = {
+  id: string;
+  email: string;
+  publicName: string;
+};
+
+export async function createAccount(input: {
+  email: string;
+  password: string;
+  publicName: string;
+}): Promise<PublicAccount> {
+  const email = input.email.trim().toLowerCase();
+  const passwordHash = await hashPassword(input.password);
+
+  return db.transaction(async (tx) => {
+    const [user] = await tx.insert(users)
+      .values({ email, passwordHash })
+      .returning({ id: users.id });
+    if (!user) throw new Error("Account could not be created");
+
+    await tx.insert(playerProfiles).values({
+      userId: user.id,
+      publicName: input.publicName.trim(),
+    });
+    await tx.insert(walletBalances).values({ userId: user.id });
+
+    return { id: user.id, email, publicName: input.publicName.trim() };
+  });
+}
+
+export async function authenticateAccount(emailInput: string, password: string): Promise<PublicAccount | null> {
+  const email = emailInput.trim().toLowerCase();
+  const [record] = await db.select({
+    id: users.id,
+    email: users.email,
+    passwordHash: users.passwordHash,
+    status: users.status,
+    publicName: playerProfiles.publicName,
+  })
+    .from(users)
+    .innerJoin(playerProfiles, eq(playerProfiles.userId, users.id))
+    .where(eq(users.email, email))
+    .limit(1);
+
+  if (!record || record.status !== "active" || !record.email || !record.passwordHash) return null;
+  if (!(await verifyPassword(password, record.passwordHash))) return null;
+  return { id: record.id, email: record.email, publicName: record.publicName };
+}
+
+export async function createSession(userId: string, userAgent?: string | null): Promise<{ token: string; expiresAt: Date }> {
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1_000);
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+
+  await db.insert(userSessions).values({
+    userId,
+    tokenHash,
+    expiresAt,
+    userAgent: userAgent?.slice(0, 512) ?? null,
+  });
+
+  return { token, expiresAt };
+}
+
+export async function getSession(token: string): Promise<PublicAccount | null> {
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const [record] = await db.select({
+    id: users.id,
+    email: users.email,
+    publicName: playerProfiles.publicName,
+    expiresAt: userSessions.expiresAt,
+    status: users.status,
+  })
+    .from(userSessions)
+    .innerJoin(users, eq(users.id, userSessions.userId))
+    .innerJoin(playerProfiles, eq(playerProfiles.userId, users.id))
+    .where(and(eq(userSessions.tokenHash, tokenHash), gt(userSessions.expiresAt, new Date())))
+    .limit(1);
+
+  if (!record || record.status !== "active" || !record.email) return null;
+
+  await db.update(userSessions)
+    .set({ lastSeenAt: new Date() })
+    .where(eq(userSessions.tokenHash, tokenHash));
+
+  return { id: record.id, email: record.email, publicName: record.publicName };
+}
+
+export async function revokeSession(token: string): Promise<void> {
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  await db.delete(userSessions).where(eq(userSessions.tokenHash, tokenHash));
+}
