@@ -50,33 +50,67 @@ docs/
 
 ## Yerel kurulum
 
-```bash
-corepack enable
-pnpm install
-cp .env.example .env
-docker compose up -d
-pnpm dev
-```
+1. Node.js 22+, pnpm 9+ ve Docker Desktop kur.
+2. Ortam dosyasını oluştur:
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+3. `.env` içindeki `GAME_TICKET_SECRET` değerini rastgele ve en az 32 byte uzunluğunda bir değerle değiştir. Örnek üretim komutu:
+   ```powershell
+   node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
+   ```
+   `ADMIN_OWNER_EMAIL` alanına ilk ana yönetici olacak hesabın e-posta adresini yaz.
+4. Servisleri başlat ve veritabanı şemasını uygula:
+   ```powershell
+   corepack enable
+   pnpm install
+   docker compose up -d
+   psql $env:DATABASE_URL -f packages/database/migrations/0001_initial.sql
+   ```
+   `psql` kurulu değilse migration SQL dosyasını PostgreSQL Docker container'ına aktar:
+   ```powershell
+   Get-Content .\packages\database\migrations\0001_initial.sql | docker compose exec -T postgres psql -U agarz -d agarz
+   ```
+5. Uygulamaları başlat:
+   ```powershell
+   pnpm dev
+   ```
 
-- Web uygulaması: http://localhost:3000
+- Web: http://localhost:3000
+- Oyun istemcisi: http://localhost:3000/play
+- Hesap ekranı: http://localhost:3000/account
+- Admin paneli: http://localhost:3000/admin
 - Oyun sunucusu: ws://localhost:4000
-- Veritabanı: PostgreSQL (Docker Compose)
 - Sağlık kontrolü: http://localhost:4000/health
 
-Web istemcisinin gerçek oyuna bağlanması için oyun sunucusu çalışıyor olmalıdır. Bu erken sürüm misafir bağlantısı kullanır; kalıcı hesap ve kimlik doğrulama henüz eklenmemiştir. PostgreSQL şeması ve atomik Gold ledger servislerinin ilk taslağı eklendi; migration henüz üretilip uygulanmadı.
+### İlk yönetici hesabı
 
-## Doğrulama
+1. `/account` sayfasından `.env` içindeki `ADMIN_OWNER_EMAIL` ile eşleşen hesabı kaydet.
+2. Ayrı bir PowerShell penceresinde repository kökünde çalıştır:
+   ```powershell
+   pnpm admin:bootstrap
+   ```
+3. `/admin` sayfasından yönetim panelini aç.
 
-```bash
+Bootstrap komutu yalnızca henüz bir `owner` rolü yoksa ilk yönetici rolünü verir. Mevcut owner rolünü başka hesaba devretmez.
+
+### Yerel doğrulama
+
+```powershell
 pnpm typecheck
 pnpm test
 pnpm build
 ```
 
-İki bağımsız WebSocket istemcisinin aynı FFA odasında göründüğünü kontrol eden smoke test: `pnpm --filter @agarz/game-server smoke:multiplayer` (önce `pnpm dev` çalışıyor olmalıdır). CI workflow bu komutları GitHub Actions üzerinde çalıştırmak üzere tanımlanmıştır. Workflow sonuçları alınmadan testlerin başarılı olduğu iddia edilmez.
+İki bağımsız WebSocket istemcisinin aynı FFA odasına bağlandığını kontrol etmek için önce `pnpm dev` açıkken ikinci terminalde:
+```powershell
+pnpm --filter @agarz/game-server smoke:multiplayer
+```
+
+CI workflow bu komutları GitHub Actions üzerinde çalıştırmak üzere tanımlanmıştır. Sonuç alınmadan testlerin başarılı olduğu iddia edilmez.
 
 Dockerfile'lar repository kökünden build context verilerek kullanılmalıdır:
-```bash
+```powershell
 docker build -f apps/game-server/Dockerfile -t agarz-game-server .
 docker build -f apps/web/Dockerfile -t agarz-web .
 ```
