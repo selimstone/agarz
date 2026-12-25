@@ -10,11 +10,12 @@ type Overview = {
   currentUser: { id: string; email: string; publicName: string };
   audit: Array<{ id: string; action: string; targetType: string; targetId: string | null; reason: string | null; createdAt: string }>;
 };
-type AdminUser = { id: string; email: string | null; status: string; publicName: string; createdAt: string; isBanned: boolean };
+type AdminUser = { id: string; email: string | null; status: string; publicName: string; createdAt: string; isBanned: boolean; isAdmin: boolean };
 
 export default function AdminClient() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
+  const [canModerate, setCanModerate] = useState(false);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("Yönetim erişimi kontrol ediliyor...");
   const [loading, setLoading] = useState(true);
@@ -47,6 +48,7 @@ export default function AdminClient() {
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Kullanıcılar yüklenemedi.");
       setUsers(data.users ?? []);
+      setCanModerate(Boolean(data.permissions?.canModerate));
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Kullanıcılar yüklenemedi.");
     } finally {
@@ -133,9 +135,9 @@ export default function AdminClient() {
                     <div className="admin-user-avatar">{user.publicName.slice(0, 1).toUpperCase()}</div>
                     <div className="admin-user-info"><strong>{user.publicName}</strong><span>{user.email ?? "E-posta yok"}</span><small>{new Date(user.createdAt).toLocaleDateString("tr-TR")}</small></div>
                     <div className="admin-user-state"><span>{user.status}</span>{user.isBanned && <b>YASAKLI</b>}</div>
-                    {user.isBanned
+                    {canModerate && user.id !== overview.currentUser.id && (!user.isAdmin || overview.roles.includes("owner")) && (user.isBanned
                       ? <button className="unban-button" type="button" onClick={() => void moderate(user, "unban")}>Yasağı kaldır</button>
-                      : <button className="ban-button" type="button" onClick={() => void moderate(user, "ban")}>24 saat yasakla</button>}
+                      : <button className="ban-button" type="button" onClick={() => void moderate(user, "ban")}>24 saat yasakla</button>)}
                   </article>
                 ))}
                 {!users.length && <p className="admin-empty">{searching ? "Kullanıcılar aranıyor..." : "Gösterilecek kullanıcı bulunamadı."}</p>}
