@@ -231,6 +231,8 @@ export const tournamentGames = pgTable("tournament_games", {
   playerOneUserId: uuid("player_one_user_id").references(() => users.id, { onDelete: "set null" }),
   playerTwoUserId: uuid("player_two_user_id").references(() => users.id, { onDelete: "set null" }),
   winnerUserId: uuid("winner_user_id").references(() => users.id, { onDelete: "set null" }),
+  roomId: varchar("room_id", { length: 80 }).unique(),
+  matchId: uuid("match_id").references(() => matches.id, { onDelete: "set null" }),
   status: tournamentGameStatusEnum("status").notNull().default("pending"),
   playedAt: timestamp("played_at", { withTimezone: true }),
   createdAt: createdAt(),
