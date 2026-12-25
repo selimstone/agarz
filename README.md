@@ -24,7 +24,7 @@ AgarZ'den ilham alan, özgün marka varlıkları kullanan, gerçek zamanlı ve s
 - Local infrastructure: Docker Compose
 - Package manager: pnpm workspaces
 
-Teknik kararların gerekçeleri ve servis sınırları [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) içinde tutulur. Agarz.com üzerinde doğrulanan gözlemler ve belirsiz kalan noktalar [docs/RESEARCH.md](docs/RESEARCH.md) içindedir.
+Teknik kararların gerekçeleri ve servis sınırları [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) içinde tutulur. Agarz.com üzerinde doğrulanan gözlemler ve belirsiz kalan noktalar [docs/RESEARCH.md](docs/RESEARCH.md) içindedir. Windows üzerinde kurulum, admin hesabı oluşturma ve yerel multiplayer testleri için [docs/LOCAL_TESTING.md](docs/LOCAL_TESTING.md) rehberini kullan.
 
 ## Repository yapısı
 
