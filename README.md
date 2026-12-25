@@ -111,7 +111,7 @@ pnpm build
 pnpm --filter @agarz/game-server smoke:multiplayer
 ```
 
-Bu smoke testi aynı FFA odasına iki ayrı oyun biletiyle bağlanmayı ve ortak snapshot almayı kontrol eder. İki gerçek tarayıcı profili, Docker servisleri, moderasyon rolleri, replay ve turnuva akışları için [Windows yerel test rehberini](docs/LOCAL_TESTING.md) takip et.
+Bu smoke testi iki oyuncunun aynı FFA odasına bağlanmasını, genel sohbet dağıtımını, salt okunur izleyiciyi ve tek kullanımlık bilet tekrar kullanımının reddedilmesini doğrular. İki gerçek tarayıcı profili, Docker servisleri, moderasyon rolleri, replay ve turnuva akışları için [Windows yerel test rehberini](docs/LOCAL_TESTING.md) takip et.
 
 ## Açık entegrasyon sınırları
 
