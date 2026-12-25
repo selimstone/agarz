@@ -669,15 +669,16 @@ wss.on("connection", (socket, request) => {
         message,
         sentAt: now,
       };
+      const chatRoomId = room.id;
       if (redisClient && redisReady) {
-        void redisClient.publish(`agarz:room:${room.id}:chat`, JSON.stringify(chatEvent))
+        void redisClient.publish(`agarz:room:${chatRoomId}:chat`, JSON.stringify(chatEvent))
           .catch((error: unknown) => {
             redisReady = false;
             process.stderr.write(`Redis chat publish failed: ${error instanceof Error ? error.message : "unknown error"}\\n`);
-            broadcastChat(room.id, chatEvent);
+            broadcastChat(chatRoomId, chatEvent);
           });
       } else {
-        broadcastChat(room.id, chatEvent);
+        broadcastChat(chatRoomId, chatEvent);
       }
     } else if (data.type === "ping") {
       send(socket, { type: "pong", sentAt: data.sentAt, serverTime: now });
