@@ -32,7 +32,15 @@ let runtimeSettings = {
   chatEnabled: true,
   matchDurationMinutes: 10,
 };
-const configuredRooms = new Set(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]);
+const configuredRooms = new Set(
+  (process.env.GAME_SERVER_ROOMS ?? "ffa-1,ffa-2,ffa-3,ffa-4,ffa-5")
+    .split(",")
+    .map((room) => room.trim())
+    .filter((room) => /^ffa-[1-5]$/.test(room)),
+);
+const gameServerInstanceId = process.env.GAME_SERVER_INSTANCE_ID ?? randomUUID();
+const gameServerPublicUrl = process.env.GAME_SERVER_PUBLIC_URL ?? `ws://localhost:${port}`;
+const roomLeaseMs = 15_000;
 
 type MatchParticipant = {
   userId: string | null;
@@ -56,11 +64,14 @@ type RoomState = {
 };
 
 const rooms = new Map<string, RoomState>();
+const ownedRooms = new Map<string, string>();
 const consumedTickets = new Map<string, number>();
 const goldBoostCooldown = new Map<string, number>();
 const redisClient = process.env.REDIS_URL ? createClient({ url: process.env.REDIS_URL }) : null;
 let redisSubscriber: ReturnType<typeof createClient> | null = null;
 let redisReady = false;
+let roomLeaseTimer: ReturnType<typeof setInterval> | null = null;
+let losingOwnership = false;
 
 function broadcastChat(roomId: string, event: {
   type: "chat";
@@ -83,10 +94,106 @@ function broadcastChat(roomId: string, event: {
   }
 }
 
+function roomLeaseKey(roomId: string): string {
+  return `agarz:room-owner:${roomId}`;
+}
+
+function canServeRoom(roomId: string): boolean {
+  if (!configuredRooms.has(roomId)) return false;
+  return redisClient ? redisReady && ownedRooms.has(roomId) : true;
+}
+
+async function dropOwnedRooms(reason: string): Promise<void> {
+  if (losingOwnership) return;
+  losingOwnership = true;
+  const localRooms = [...rooms.values()];
+  for (const room of localRooms) {
+    for (const socket of room.sockets.values()) socket.close(1013, reason);
+    for (const socket of room.observers.values()) socket.close(1013, reason);
+  }
+  await Promise.all(localRooms.map((room) => persistMatchAndRotate(room, false)));
+  rooms.clear();
+  ownedRooms.clear();
+  losingOwnership = false;
+}
+
+async function claimRoomLeases(): Promise<void> {
+  if (!redisClient || !redisReady) return;
+  const leaseValue = JSON.stringify({
+    instanceId: gameServerInstanceId,
+    publicUrl: gameServerPublicUrl,
+  });
+  for (const roomId of configuredRooms) {
+    const key = roomLeaseKey(roomId);
+    const claimed = await redisClient.set(key, leaseValue, {
+      EX: Math.ceil(roomLeaseMs / 1_000),
+      NX: true,
+    });
+    if (claimed === "OK") {
+      ownedRooms.set(roomId, leaseValue);
+      process.stdout.write(`Room ${roomId} lease acquired by ${gameServerInstanceId}\\n`);
+      continue;
+    }
+    const current = await redisClient.get(key);
+    if (current === leaseValue) {
+      const renewed = await redisClient.eval(
+        "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('EXPIRE', KEYS[1], ARGV[2]) else return 0 end",
+        { keys: [key], arguments: [leaseValue, String(Math.ceil(roomLeaseMs / 1_000))] },
+      );
+      if (Number(renewed) === 1) ownedRooms.set(roomId, leaseValue);
+    } else {
+      process.stdout.write(`Room ${roomId} is owned by another game-server instance; skipping.\\n`);
+    }
+  }
+}
+
+async function renewRoomLeases(): Promise<void> {
+  if (!redisClient || !redisReady) return;
+  for (const [roomId, leaseValue] of [...ownedRooms.entries()]) {
+    try {
+      const renewed = await redisClient.eval(
+        "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('EXPIRE', KEYS[1], ARGV[2]) else return 0 end",
+        { keys: [roomLeaseKey(roomId)], arguments: [leaseValue, String(Math.ceil(roomLeaseMs / 1_000))] },
+      );
+      if (Number(renewed) !== 1) {
+        ownedRooms.delete(roomId);
+        const room = rooms.get(roomId);
+        if (room) {
+          for (const socket of room.sockets.values()) socket.close(1013, "This room moved to another game server");
+          for (const socket of room.observers.values()) socket.close(1013, "This room moved to another game server");
+          await persistMatchAndRotate(room, false);
+          rooms.delete(roomId);
+        }
+      }
+    } catch (error) {
+      redisReady = false;
+      process.stderr.write(`Room lease renewal failed: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+      await dropOwnedRooms("Room ownership could not be confirmed");
+      return;
+    }
+  }
+}
+
+async function releaseRoomLeases(): Promise<void> {
+  if (!redisClient?.isOpen) return;
+  for (const [roomId, leaseValue] of ownedRooms) {
+    try {
+      await redisClient.eval(
+        "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end",
+        { keys: [roomLeaseKey(roomId)], arguments: [leaseValue] },
+      );
+    } catch (error) {
+      process.stderr.write(`Room lease release failed for ${roomId}: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+    }
+  }
+  ownedRooms.clear();
+}
+
 async function connectRedis(): Promise<void> {
   if (!redisClient) return;
   redisClient.on("error", (error) => {
     redisReady = false;
+    void dropOwnedRooms("Redis connection lost; room ownership is uncertain");
     process.stderr.write(`Redis connection error: ${error instanceof Error ? error.message : "unknown error"}\\n`);
   });
   try {
@@ -111,10 +218,14 @@ async function connectRedis(): Promise<void> {
     });
     redisSubscriber = subscriber;
     redisReady = true;
-    process.stdout.write("Redis connected: shared one-time tickets and room chat enabled\\n");
+    await claimRoomLeases();
+    roomLeaseTimer = setInterval(() => { void renewRoomLeases(); }, Math.ceil(roomLeaseMs / 3));
+    process.stdout.write(`Redis connected; owned rooms: ${[...ownedRooms.keys()].join(", ") || "none"}\\n`);
   } catch (error) {
     redisReady = false;
-    process.stderr.write(`Redis unavailable; single-instance fallback enabled: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+    redisReady = false;
+    ownedRooms.clear();
+    process.stderr.write(`Redis unavailable; room ownership cannot be guaranteed, all game-room joins are disabled: ${error instanceof Error ? error.message : "unknown error"}\\n`);
   }
 }
 
@@ -367,6 +478,8 @@ const server = createServer((request, response) => {
         matchDurationMinutes: runtimeSettings.matchDurationMinutes,
       },
       redis: redisReady ? "ok" : process.env.REDIS_URL ? "unavailable" : "not-configured",
+      instanceId: gameServerInstanceId,
+      ownedRooms: [...ownedRooms.keys()],
     }));
     return;
   }
@@ -496,7 +609,8 @@ wss.on("connection", (socket, request) => {
           (claims.guest === true && claims.userId !== undefined) ||
           (claims.guest === false && typeof claims.userId !== "string") ||
           roomId !== ticketRoom ||
-          !configuredRooms.has(ticketRoom)
+          !configuredRooms.has(ticketRoom) ||
+          (Boolean(redisClient) && !canServeRoom(ticketRoom))
         ) {
           socket.close(1008, "Invalid game ticket claims");
           return;
@@ -903,7 +1017,9 @@ async function shutdown(): Promise<void> {
     for (const socket of room.sockets.values()) socket.close(1001, "Server shutting down");
     for (const socket of room.observers.values()) socket.close(1001, "Server shutting down");
   }
+  if (roomLeaseTimer) clearInterval(roomLeaseTimer);
   await Promise.all([...rooms.values()].map((room) => persistMatchAndRotate(room, false)));
+  await releaseRoomLeases();
   if (redisSubscriber?.isOpen) await redisSubscriber.quit().catch(() => undefined);
   if (redisClient?.isOpen) await redisClient.quit().catch(() => undefined);
   server.close(() => process.exit(0));
