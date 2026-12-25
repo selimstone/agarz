@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
 import { jwtVerify } from "jose";
 import { db, isAccountAllowedToPlay } from "@agarz/database";
-import { clanMembers, clans } from "@agarz/database/schema";
+import { clanMembers, clans, matches, playerRecords } from "@agarz/database/schema";
 import { eq } from "drizzle-orm";
 import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
 import {
@@ -32,7 +32,13 @@ type RoomState = {
   id: string;
   world: World;
   sockets: Map<string, WebSocket>;
+  matchId: string | null;
+  matchStartedAt: Date;
+  matchCreation: Promise<void> | null;
+  rotationInFlight: boolean;
 };
+
+const MATCH_DURATION_MS = 10 * 60_000;
 
 const rooms = new Map<string, RoomState>();
 const consumedTickets = new Map<string, number>();
@@ -60,7 +66,15 @@ function createRoom(id: string): RoomState {
     viruses: new Map(),
     tick: 0,
   };
-  const room: RoomState = { id, world, sockets: new Map() };
+  const room: RoomState = {
+    id,
+    world,
+    sockets: new Map(),
+    matchId: null,
+    matchStartedAt: new Date(),
+    matchCreation: null,
+    rotationInFlight: false,
+  };
 
   for (let i = 0; i < GAME_RULES.foodTargetCount; i += 1) {
     addFood(room, {
@@ -75,11 +89,90 @@ function createRoom(id: string): RoomState {
   return room;
 }
 
+async function ensureMatchRecord(room: RoomState): Promise<void> {
+  if (room.matchId || room.matchCreation) {
+    await room.matchCreation;
+    return;
+  }
+  room.matchCreation = (async () => {
+    try {
+      const [created] = await db.insert(matches).values({
+        roomId: room.id,
+        startedAt: room.matchStartedAt,
+        result: { status: "in-progress" },
+      }).returning({ id: matches.id });
+      if (created) room.matchId = created.id;
+    } catch (error) {
+      process.stderr.write(`Match creation failed for ${room.id}: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+    } finally {
+      room.matchCreation = null;
+    }
+  })();
+  await room.matchCreation;
+}
+
+async function persistMatchAndRotate(room: RoomState): Promise<void> {
+  if (room.rotationInFlight) return;
+  room.rotationInFlight = true;
+  try {
+    await ensureMatchRecord(room);
+    const matchId = room.matchId;
+    if (!matchId) return;
+
+    const ranked = [...room.world.players.values()]
+      .map((current) => ({
+        userId: current.accountId ?? null,
+        playerName: current.name.slice(0, 24),
+        roomId: room.id,
+        score: Math.max(0, Math.floor(current.cells.reduce((total, cell) => total + cell.mass, 0))),
+      }))
+      .sort((a, b) => b.score - a.score);
+    const now = new Date();
+    const [nextMatch] = await db.transaction(async (tx) => {
+      if (ranked.length) {
+        await tx.insert(playerRecords).values(ranked.map((entry, index) => ({
+          matchId,
+          userId: entry.userId,
+          playerName: entry.playerName,
+          roomId: entry.roomId,
+          score: entry.score,
+          rank: index + 1,
+        })));
+      }
+      await tx.update(matches).set({
+        endedAt: now,
+        winnerUserId: ranked[0]?.userId ?? null,
+        result: {
+          status: "completed",
+          playerCount: ranked.length,
+          topScore: ranked[0]?.score ?? 0,
+          topPlayer: ranked[0]?.playerName ?? null,
+        },
+      }).where(eq(matches.id, matchId));
+      return tx.insert(matches).values({
+        roomId: room.id,
+        startedAt: now,
+        result: { status: "in-progress" },
+      }).returning({ id: matches.id });
+    });
+
+    if (nextMatch) {
+      room.matchId = nextMatch.id;
+      room.matchStartedAt = now;
+    }
+  } catch (error) {
+    process.stderr.write(`Match persistence failed for ${room.id}: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+  } finally {
+    room.rotationInFlight = false;
+  }
+}
+
 function getRoom(id: string): RoomState {
   const existing = rooms.get(id);
   if (existing) return existing;
   const created = createRoom(id);
   rooms.set(id, created);
+  void ensureMatchRecord(created);
   return created;
 }
 
@@ -375,6 +468,17 @@ setInterval(() => {
   }
 }, 15_000);
 
+setInterval(() => {
+  const now = Date.now();
+  for (const room of rooms.values()) {
+    if (now - room.matchStartedAt.getTime() >= MATCH_DURATION_MS) {
+      void persistMatchAndRotate(room);
+    } else if (!room.matchId && !room.matchCreation) {
+      void ensureMatchRecord(room);
+    }
+  }
+}, 15_000);
+
 const tickMs = 1_000 / 30;
 let previous = performance.now();
 setInterval(() => {
@@ -449,10 +553,11 @@ server.listen(port, () => {
   process.stdout.write(`AGARZ game server listening on :${port}\n`);
 });
 
-function shutdown(): void {
+async function shutdown(): Promise<void> {
   for (const room of rooms.values()) {
     for (const socket of room.sockets.values()) socket.close(1001, "Server shutting down");
   }
+  await Promise.all([...rooms.values()].map((room) => persistMatchAndRotate(room)));
   server.close(() => process.exit(0));
 }
 process.on("SIGINT", shutdown);
