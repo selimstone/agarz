@@ -5,7 +5,7 @@
   "packageManager": "pnpm@9.15.0",
   "engines": { "node": ">=22" },
   "scripts": {
-    "dev": "dotenv -e .env -- pnpm --parallel --filter @agarz/web --filter @agarz/game-server dev",
+    "dev": "pnpm --filter @agarz/database build && dotenv -e .env -- pnpm --parallel --filter @agarz/web --filter @agarz/game-server dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
