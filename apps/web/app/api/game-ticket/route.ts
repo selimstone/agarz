@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
 const requestSchema = z.object({
   name: z.string().trim().min(1).max(24).regex(/^[\p{L}\p{N}_ .-]+$/u).default("Guest"),
   room: z.enum(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]),
+  mode: z.enum(["player", "observer"]).default("player"),
 }).strict();
 
 export async function POST(request: NextRequest) {
@@ -50,11 +51,12 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const { name: guestName, room } = parsedBody.data;
+  const { name: guestName, room, mode } = parsedBody.data;
   const name = account?.publicName ?? guestName;
   const ticket = await new SignJWT({
     name,
     roomId: room,
+    mode,
     guest: !account,
     ...(account ? { userId: account.id } : {}),
   })
