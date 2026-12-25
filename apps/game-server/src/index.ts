@@ -22,6 +22,7 @@ import {
 const port = Number(process.env.GAME_SERVER_PORT ?? 4000);
 const allowedOrigins = new Set((process.env.ALLOWED_WEB_ORIGINS ?? "http://localhost:3000").split(","));
 const maxPlayersPerRoom = 100;
+const configuredRooms = new Set(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]);
 
 type RoomState = {
   id: string;
@@ -106,7 +107,7 @@ const wss = new WebSocketServer({
 wss.on("connection", (socket, request) => {
   const requestUrl = new URL(request.url ?? "/", "http://localhost");
   const roomId = requestUrl.searchParams.get("room") ?? "ffa-1";
-  if (!/^ffa-[1-9][0-9]{0,2}$/.test(roomId)) {
+  if (!configuredRooms.has(roomId)) {
     socket.close(1008, "Invalid room");
     return;
   }
