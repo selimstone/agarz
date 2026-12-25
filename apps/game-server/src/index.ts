@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
 import { jwtVerify } from "jose";
+import { isAccountAllowedToPlay } from "@agarz/database";
 import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
 import {
   createPlayer,
@@ -207,7 +208,9 @@ wss.on("connection", (socket, request) => {
           !/^[\p{L}\p{N}_ .-]+$/u.test(playerName) ||
           typeof claims.exp !== "number" ||
           expiresAt <= Date.now() ||
-          claims.guest !== true ||
+          typeof claims.guest !== "boolean" ||
+          (claims.guest === true && claims.userId !== undefined) ||
+          (claims.guest === false && typeof claims.userId !== "string") ||
           roomId !== ticketRoom ||
           !configuredRooms.has(ticketRoom)
         ) {
@@ -224,6 +227,22 @@ wss.on("connection", (socket, request) => {
           return;
         }
 
+        const accountId = typeof claims.userId === "string" ? claims.userId : undefined;
+        if (accountId) {
+          let accountAllowed = false;
+          try {
+            accountAllowed = await isAccountAllowedToPlay(accountId);
+          } catch {
+            socket.close(1011, "Account validation service unavailable");
+            return;
+          }
+          if (!accountAllowed) {
+            socket.close(1008, "Account is suspended or banned");
+            return;
+          }
+        }
+
+        if (socket.readyState !== WebSocket.OPEN) return;
         const selectedRoom = getRoom(ticketRoom);
         const world = selectedRoom.world;
         if (world.players.size >= maxPlayersPerRoom) {
@@ -237,7 +256,7 @@ wss.on("connection", (socket, request) => {
 
         consumedTickets.set(ticketId, expiresAt);
         const spawn = randomPosition(world);
-        const createdPlayer = createPlayer(subject, playerName, spawn);
+        const createdPlayer = createPlayer(subject, playerName, spawn, accountId);
         room = selectedRoom;
         player = createdPlayer;
         playerId = subject;
@@ -296,7 +315,7 @@ setInterval(() => {
     for (const player of world.players.values()) {
       if (!player.alive && player.deadAt && Date.now() - player.deadAt >= 2_500) {
         const spawn = randomPosition(world);
-        const respawned = createPlayer(player.id, player.name, spawn);
+        const respawned = createPlayer(player.id, player.name, spawn, player.accountId);
         player.cells = respawned.cells;
         player.target = spawn;
         player.alive = true;
