@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const ClientMessageSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("auth"), ticket: z.string().min(20).max(4_096) }).strict(),
   z.object({
     type: z.literal("input"),
     sequence: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
