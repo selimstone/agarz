@@ -7,9 +7,6 @@ import { requireAdmin } from "@/lib/admin-access";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const updateSchema = z.object({
-  status: z.enum(["reviewing", "resolved", "dismissed"]),
-}).strict();
 
 export async function GET(request: NextRequest) {
   const access = await requireAdmin(request, ["owner", "administrator", "moderator", "support", "auditor"]);
