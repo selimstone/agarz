@@ -215,6 +215,7 @@ wss.on("connection", (socket, request) => {
           return;
         }
 
+        if (socket.readyState !== WebSocket.OPEN) return;
         for (const [usedId, expiry] of consumedTickets) {
           if (expiry <= Date.now()) consumedTickets.delete(usedId);
         }
