@@ -5,10 +5,10 @@ DO $block$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $block$;
 
-DO $ BEGIN
+DO $block$ BEGIN
   CREATE TYPE tournament_game_status AS ENUM ('pending', 'completed');
 EXCEPTION WHEN duplicate_object THEN NULL;
-END $;
+END $block$;
 
 CREATE TABLE IF NOT EXISTS tournaments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
