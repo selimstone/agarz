@@ -4,8 +4,8 @@ import { WebSocket, WebSocketServer } from "ws";
 import { createClient } from "redis";
 import { jwtVerify } from "jose";
 import { db, isAccountAllowedToPlay } from "@agarz/database";
-import { appSettings, clanMembers, clans, matches, matchFrames, playerProfiles, playerRecords, skins } from "@agarz/database/schema";
-import { eq } from "drizzle-orm";
+import { appSettings, clanMembers, clans, matches, matchFrames, playerProfiles, playerRecords, skins, teamMembers, teams } from "@agarz/database/schema";
+import { and, eq, gt } from "drizzle-orm";
 import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
 import {
   createPlayer,
@@ -67,6 +67,7 @@ function broadcastChat(roomId: string, event: {
   channel: "everyone" | "team" | "clan";
   sender: string;
   clanTag: string | null;
+  teamId: string | null;
   message: string;
   sentAt: number;
 }): void {
@@ -75,7 +76,8 @@ function broadcastChat(roomId: string, event: {
   for (const [recipientId, recipientSocket] of room.sockets) {
     const recipient = room.world.players.get(recipientId);
     if (!recipient) continue;
-    if (event.channel !== "everyone" && recipient.clanTag !== event.clanTag) continue;
+    if (event.channel === "team" && (!event.teamId || recipient.teamId !== event.teamId)) continue;
+    if (event.channel === "clan" && (!event.clanTag || recipient.clanTag !== event.clanTag)) continue;
     send(recipientSocket, event);
   }
 }
@@ -98,7 +100,7 @@ async function connectRedis(): Promise<void> {
       try {
         const event = JSON.parse(message) as {
           type: "chat"; id: string; channel: "everyone" | "team" | "clan";
-          sender: string; clanTag: string | null; message: string; sentAt: number;
+          sender: string; clanTag: string | null; teamId: string | null; message: string; sentAt: number;
         };
         const roomId = channel.split(":")[2];
         if (roomId && event.type === "chat") broadcastChat(roomId, event);
@@ -589,25 +591,30 @@ wss.on("connection", (socket, request) => {
 
         let clanTag: string | undefined;
         let skinUrl: string | undefined;
+        let teamId: string | undefined;
         if (accountId) {
           try {
             const [profile] = await db.select({
               tag: clans.tag,
               skinUrl: skins.imageUrl,
+              teamId: teamMembers.teamId,
             }).from(playerProfiles)
               .leftJoin(clanMembers, eq(clanMembers.userId, playerProfiles.userId))
               .leftJoin(clans, eq(clans.id, clanMembers.clanId))
               .leftJoin(skins, eq(skins.id, playerProfiles.equippedSkinId))
+              .leftJoin(teamMembers, eq(teamMembers.userId, playerProfiles.userId))
+              .leftJoin(teams, and(eq(teams.id, teamMembers.teamId), gt(teams.expiresAt, new Date())))
               .where(eq(playerProfiles.userId, accountId))
               .limit(1);
             clanTag = profile?.tag ?? undefined;
             skinUrl = profile?.skinUrl ?? undefined;
+            teamId = profile?.teamId ?? undefined;
           } catch (error) {
             process.stderr.write(`Player appearance lookup failed: ${error instanceof Error ? error.message : "unknown error"}\\n`);
           }
         }
         const spawn = randomPosition(world);
-        const createdPlayer = createPlayer(subject, playerName, spawn, accountId, clanTag, skinUrl);
+        const createdPlayer = createPlayer(subject, playerName, spawn, accountId, clanTag, skinUrl, teamId);
         room = selectedRoom;
         player = createdPlayer;
         playerId = subject;
@@ -624,6 +631,7 @@ wss.on("connection", (socket, request) => {
           world: { width: world.width, height: world.height },
           tickRate: 30,
           clanTag: clanTag ?? null,
+          teamId: teamId ?? null,
         });
       })();
       return;
@@ -667,8 +675,12 @@ wss.on("connection", (socket, request) => {
       lastChatAt = now;
       const message = data.message.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
       if (!message) return;
-      if (data.channel !== "everyone" && !player.clanTag) {
-        send(socket, { type: "chat:error", message: "Takım ve klan sohbeti için bir klana katılmalısın." });
+      if (data.channel === "team" && !player.teamId) {
+        send(socket, { type: "chat:error", message: "Takım sohbeti için takım koduyla bir takıma katılmalısın." });
+        return;
+      }
+      if (data.channel === "clan" && !player.clanTag) {
+        send(socket, { type: "chat:error", message: "Klan sohbeti için bir klana katılmalısın." });
         return;
       }
       const chatEvent = {
@@ -677,6 +689,7 @@ wss.on("connection", (socket, request) => {
         channel: data.channel,
         sender: player.name,
         clanTag: player.clanTag ?? null,
+        teamId: player.teamId ?? null,
         message,
         sentAt: now,
       };
@@ -757,7 +770,7 @@ setInterval(() => {
     for (const player of world.players.values()) {
       if (!player.alive && player.deadAt && Date.now() - player.deadAt >= 2_500) {
         const spawn = randomPosition(world);
-        const respawned = createPlayer(player.id, player.name, spawn, player.accountId, player.clanTag, player.skinUrl);
+        const respawned = createPlayer(player.id, player.name, spawn, player.accountId, player.clanTag, player.skinUrl, player.teamId);
         player.cells = respawned.cells;
         player.target = spawn;
         player.alive = true;
@@ -791,6 +804,7 @@ setInterval(() => {
         name: current.name,
         accountId: current.accountId ?? null,
         clanTag: current.clanTag ?? null,
+        teamId: current.teamId ?? null,
         skinUrl: current.skinUrl ?? null,
         cells: current.cells.map((cell) => ({
           id: cell.id,
