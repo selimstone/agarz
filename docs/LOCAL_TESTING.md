@@ -1,0 +1,442 @@
+# AGARZ REPLICA — Windows Yerel Kurulum ve Test Rehberi
+
+Bu rehber Windows 11 ve PowerShell içindir. Komutları sırayla uygula. İlk kez kurulum yaparken herhangi bir adımı atlama.
+
+> **Durum notu:** Bu repository erken geliştirme aşamasındadır. Aşağıdaki adımlar mevcut kaynak kodunda bulunan özellikleri test etmek içindir; tamamlanmamış sistemlerin var olduğu anlamına gelmez. Testte hata çıkarsa ilgili aşamada dur ve hata metnini geliştiriciye ilet.
+
+## 1. Gerekli programlar
+
+Kurulması gerekenler:
+
+1. **Git for Windows:** Repository'yi bilgisayara indirmek için.
+2. **Node.js 22 LTS:** CI ortamı Node 22 kullanır; Node.js 22.24.0 ile kontrol edilmiştir.
+3. **pnpm 9.15.0:** Projenin sabit paket yöneticisi.
+4. **Docker Desktop:** Yerel PostgreSQL ve Redis servislerini çalıştırmak için.
+5. **GitHub Desktop (önerilir):** Private repository'yi oturum açarak kolayca klonlamak için.
+6. **Visual Studio Code (önerilir):** Kod ve yapılandırma dosyalarını görüntülemek için.
+
+İndirme sayfaları:
+- Node.js: https://nodejs.org/en/download/
+- Git for Windows: https://git-scm.com/download/win
+- Docker Desktop: https://docs.docker.com/desktop/setup/install/windows-install/
+- GitHub Desktop: https://desktop.github.com/
+- Visual Studio Code: https://code.visualstudio.com/
+
+Kurulum sırasında Docker Desktop WSL 2 özelliğini etkinleştirmeyi isteyebilir. İstenirse Windows'u yeniden başlat ve Docker Desktop'ın tamamen açılmasını bekle.
+
+## 2. GitHub repository'sini bilgisayara indirme
+
+Repository private olduğundan erişim izni olan GitHub hesabınla oturum açmalısın.
+
+### Önerilen yöntem: GitHub Desktop
+
+1. GitHub Desktop'ı aç.
+2. GitHub hesabınla oturum aç.
+3. **File → Clone Repository** menüsünü aç.
+4. **URL** sekmesine geç.
+5. Repository adresini yaz: `https://github.com/selimstone/agarz.git`
+6. Local Path alanına `C:\Projeler\agarz` yaz.
+7. **Clone** seçeneğine bas.
+
+### Alternatif yöntem: PowerShell
+
+PowerShell aç ve aşağıdaki komutları sırayla çalıştır:
+
+```powershell
+New-Item -ItemType Directory -Force -Path C:\Projeler | Out-Null
+git clone https://github.com/selimstone/agarz.git C:\Projeler\agarz
+cd C:\Projeler\agarz
+```
+
+GitHub kimlik doğrulaması istenirse tarayıcı üzerinden GitHub hesabınla giriş yap. Private repository'ye erişim yetkin yoksa klonlama tamamlanmaz.
+
+Bundan sonraki bütün terminal komutlarını repository kök klasöründe, yani `C:\Projeler\agarz` içinde çalıştır.
+
+## 3. Kurulumları doğrulama
+
+Yeni bir PowerShell penceresi aç:
+
+```powershell
+node --version
+npm --version
+git --version
+docker --version
+docker compose version
+```
+
+Node çıktısı `v22.x.x` olmalı. Ardından sabit pnpm sürümünü kur:
+
+```powershell
+npm install --global pnpm@9.15.0
+pnpm --version
+```
+
+Son komut `9.15.0` göstermeli. Göstermezse devam etme; sürüm sorununu bildir.
+
+## 4. Ortam dosyasını hazırlama
+
+Repository kökünde:
+
+```powershell
+cd C:\Projeler\agarz
+Copy-Item .env.example .env
+notepad .env
+```
+
+Açılan dosyada aşağıdaki değerlerin bulunduğunu kontrol et:
+
+```dotenv
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_GAME_WS_URL=ws://localhost:4000
+
+DATABASE_URL=postgresql://agarz:agarz_dev@localhost:5432/agarz
+REDIS_URL=redis://localhost:6379
+
+GAME_TICKET_SECRET=BURAYA_KENDI_URETTIGIN_GIZLI_DEGERI_YAPISTIR
+ADMIN_OWNER_EMAIL=agarz-owner-test@example.com
+
+GAME_SERVER_PORT=4000
+GAME_SERVER_REGION=local
+GAME_SERVER_PUBLIC_URL=ws://localhost:4000
+ALLOWED_WEB_ORIGINS=http://localhost:3000
+```
+
+`GAME_TICKET_SECRET` için yeni, rastgele bir gizli değer üretmek üzere PowerShell'de şu komutu çalıştır:
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
+```
+
+Komutun ürettiği değeri sadece kendi bilgisayarındaki `.env` dosyasına yapıştır. Bu değeri GitHub'a, ekran görüntüsüne veya sohbete gönderme.
+
+`ADMIN_OWNER_EMAIL` değerini ilk ana yönetici hesabı için kullanacağın e-postayla aynı yap. Örnek e-posta adresi: `agarz-owner-test@example.com`. Sistem henüz e-posta doğrulaması göndermiyor; gerçek posta kutusu gerekmez, fakat bu değeri daha sonra kayıt ekranında aynen kullanmalısın.
+
+Dosyayı kaydet ve kapat.
+
+> `.env` dosyası Git tarafından yok sayılır. Gizli anahtarları paylaşma veya repository'ye ekleme.
+
+## 5. Bağımlılıkları kurma
+
+Aynı PowerShell penceresinde, `C:\Projeler\agarz` klasöründeyken:
+
+```powershell
+pnpm install
+```
+
+Bu işlem gerekli JavaScript paketlerini indirir. Repository'de henüz kilit dosyası bulunmadığı için pnpm yerel `pnpm-lock.yaml` dosyası oluşturabilir; bu beklenen bir durumdur.
+
+## 6. PostgreSQL ve Redis servislerini başlatma
+
+Docker Desktop'ın açık olduğunu doğrula. Repository kökünde:
+
+```powershell
+docker compose up -d postgres redis
+docker compose ps
+```
+
+PostgreSQL ve Redis servislerinin `running` veya `healthy` durumda olması gerekir.
+
+Servislerin hazır olduğunu ayrıca kontrol et:
+
+```powershell
+docker compose exec postgres pg_isready -U agarz -d agarz
+docker compose exec redis redis-cli ping
+```
+
+Beklenen yanıtlar sırasıyla `accepting connections` ve `PONG`.
+
+PostgreSQL ve Redis portları yalnızca kendi bilgisayarına (`127.0.0.1`) bağlanacak şekilde ayarlanmıştır; LAN testinde bu servisleri diğer cihazlara açma.
+
+### Veritabanı tablolarını oluşturma
+
+Aşağıdaki migration komutunu ilk kurulumda bir kez çalıştır:
+
+```powershell
+Get-Content -Raw .\packages\database\migrations\0001_initial.sql | docker compose exec -T postgres psql -U agarz -d agarz
+```
+
+Komut tamamlandığında SQL işleminin `COMMIT` ile bittiğini görmelisin. Bu SQL dosyası kullanıcı, profil, oturum, Gold cüzdanı, skin, klan, maç, rapor, ban, yönetici rolü, denetim kaydı ve API hız sınırı tablolarını oluşturur.
+
+**Migration'ı başarılı olduktan sonra tekrar çalıştırma.** Tekrar çalıştırmak mevcut tabloların/enum'ların zaten var olduğu hatasını verir.
+
+Tabloları kontrol etmek için:
+
+```powershell
+docker compose exec postgres psql -U agarz -d agarz -c "\dt"
+```
+
+## 7. Web sitesini ve oyun sunucusunu başlatma
+
+Repository kökünde:
+
+```powershell
+pnpm dev
+```
+
+Bu komut aynı anda Next.js web uygulamasını ve WebSocket oyun sunucusunu başlatır. Terminal penceresini açık bırak.
+
+Yerel adresler:
+
+| Bölüm | Adres |
+|---|---|
+| Ana sayfa | http://localhost:3000 |
+| Hesap ekranı | http://localhost:3000/account |
+| Oyun | http://localhost:3000/play |
+| Admin paneli | http://localhost:3000/admin |
+| Oyun sunucusu sağlık kontrolü | http://localhost:4000/health |
+
+Yeni bir PowerShell penceresi açarak sağlık kontrolünü yap:
+
+```powershell
+Invoke-RestMethod http://localhost:4000/health | ConvertTo-Json
+```
+
+Beklenen yanıtta `status: ok` görülmeli. İlk açılışta oda ve oyuncu sayıları sıfır olabilir.
+
+## 8. İlk ana yönetici hesabını oluşturma
+
+1. Tarayıcıda http://localhost:3000/account adresini aç.
+2. **Kayıt ol** sekmesine geç.
+3. Oyuncu adı olarak `OwnerTest` yaz.
+4. E-posta alanına `.env` dosyasındaki `ADMIN_OWNER_EMAIL` değerini aynen yaz.
+5. En az 10 karakterli, kendine ait bir test parolası belirle.
+6. **Hesap oluştur** seçeneğine bas.
+
+Kayıt tamamlandıktan sonra ayrı bir PowerShell penceresi aç. Repository köküne geç ve ana yönetici rolünü tanımla:
+
+```powershell
+cd C:\Projeler\agarz
+pnpm admin:bootstrap
+```
+
+Beklenen çıktı, owner rolünün e-posta hesabına verildiğini söylemelidir. Bu işlem yalnızca henüz owner yoksa ilk owner rolünü verir.
+
+Şimdi tarayıcıda http://localhost:3000/admin adresini aç veya yenile. Yönetim paneline erişebilmelisin.
+
+## 9. Alt yönetici hesapları ve rol testleri
+
+Sistemde hazır test hesapları veya ortak parolalar yoktur. Her test hesabını kendin oluştur ve parolalarını yalnızca kendi bilgisayarında sakla.
+
+Önerilen yerel test hesapları:
+
+| Amaç | Oyuncu adı | E-posta örneği |
+|---|---|---|
+| Ana yönetici | `OwnerTest` | `agarz-owner-test@example.com` |
+| Moderator | `ModeratorTest` | `agarz-moderator-test@example.com` |
+| Auditor | `AuditorTest` | `agarz-auditor-test@example.com` |
+| Normal oyuncu | `PlayerTest` | `agarz-player-test@example.com` |
+
+Owner hesabından çıkış yapmadan önce diğer hesapları ayrı bir tarayıcı profili veya gizli pencere kullanarak oluştur. Böylece owner oturumu kaybolmaz.
+
+### Moderator rolü
+
+1. Owner hesabıyla `/admin` sayfasına dön.
+2. Oyuncu yönetimi aramasında `ModeratorTest` ara.
+3. Oyuncunun satırındaki rol listesinden **Moderator** seç.
+4. **Rol ver** düğmesine bas.
+5. Sayfayı yenile ve Moderator rolünün oyuncu satırında göründüğünü kontrol et.
+6. Ayrı tarayıcı profilinde owner oturumundan bağımsız olarak Moderator hesabıyla `/account` üzerinden giriş yap.
+7. `/admin` sayfasını aç.
+
+Beklenen: Moderator yönetim özetini ve kullanıcı aramasını görebilmeli; normal oyuncular üzerinde ban/yasağı kaldırma işlemi yapabilmeli. Rol atama/kaldırma kontrolleri Moderator hesabında görünmemeli.
+
+### Auditor rolü
+
+1. Owner oturumuna dön.
+2. `AuditorTest` hesabını kullanıcı aramasında bul.
+3. Bu hesaba **Auditor** rolünü ver.
+4. Auditor hesabıyla başka bir tarayıcı profilinde giriş yap ve `/admin` sayfasını aç.
+
+Beklenen: Auditor yönetim özetini, kullanıcı listesini ve kayıtları okuyabilmeli; ban, unban veya rol atama kontrollerini kullanamamalı.
+
+### Administrator ve Support rolleri
+
+Aynı yöntemle **Administrator** ve **Support** rollerini de deneyebilirsin. Administrator moderasyon yapabilir ve yönetim verilerini görebilir. Support yalnızca görüntüleme yetkisine sahiptir. Alt yönetici rollerini yalnızca Owner verir veya kaldırır.
+
+### Normal kullanıcı ve oturumsuz erişim
+
+1. Normal `PlayerTest` hesabıyla `/admin` adresini aç. Yönetici yetkisi olmadığı için erişim reddedilmelidir.
+2. Oturumu kapatıp aynı adresi yeniden aç. Giriş yapman istenmelidir.
+
+## 10. Kullanıcı ban ve unban testi
+
+Bu işlemi gerçek hesabın yerine oluşturduğun `PlayerTest` hesabında dene.
+
+1. Moderator veya Owner hesabıyla `/admin` sayfasını aç.
+2. `PlayerTest` kullanıcısını ara.
+3. **24 saat yasakla** seçeneğine bas.
+4. Açılan pencerede en az 5 karakterli test gerekçesi yaz.
+5. Yasaklama işleminin tamamlandığını ve kullanıcı satırında `YASAKLI` durumunun göründüğünü kontrol et.
+6. `PlayerTest` hesabıyla tekrar giriş yapmayı dene. Aktif ban süresince giriş engellenmelidir.
+7. Admin paneline dön, aynı kullanıcıdaki **Yasağı kaldır** seçeneğine bas.
+8. Oyuncu satırında ban işaretinin kalktığını kontrol et.
+9. PlayerTest hesabıyla yeniden giriş yap.
+
+Beklenen: Ban ve unban işlemleri başarılı olmalı ve owner panelindeki yönetici işlem geçmişinde ilgili işlem kayıtları görünmelidir. Açık rapor sayısı şu anda yalnızca özet göstergesidir; rapor kuyruğu yönetimi henüz uygulanmış değildir.
+
+## 11. Tek oyunculu oyun kontrolü
+
+1. http://localhost:3000/play adresini aç.
+2. Misafir olarak test etmek istiyorsan oturumunu kapat; kayıtlı hesapla oynamak istiyorsan giriş yap.
+3. Oyuncu adı gir ve FFA-1 odasını seç.
+4. **Oyuna katıl** düğmesine bas.
+5. Canvas üzerinde hücreni, yemleri ve virüsleri görmelisin.
+
+Kontroller:
+
+| Kontrol | İşlev |
+|---|---|
+| Mouse hareketi | Hücreyi hedefe yönlendirir |
+| Mouse tekerleği | Kamerayı yakınlaştırır/uzaklaştırır |
+| Space | Hücreyi böler |
+| W | Bir kez kütle fırlatır |
+| E tuşunu basılı tutma | Sürekli kütle fırlatır |
+| Mobil ekrandaki Bölün | Hücreyi böler |
+| Mobil ekrandaki Yem at | Kütle fırlatır |
+
+Oyun kurallarındaki başlangıç eşikleri:
+- Başlangıç kütlesi: 30.
+- Split için hücre kütlesi en az 70 olmalı.
+- Eject için hücre kütlesi en az 35 olmalı; her eject 15 kütle harcar.
+- Hücreler yaklaşık 15 saniye sonra birleşebilir.
+- Virüsün hücreyi parçalaması için hücre kütlesi virüs kütlesinin en az 1,5 katına ulaşmalıdır.
+- Hücre tamamen yenirse oyun sunucusu yaklaşık 2,5 saniye sonra yeniden doğurur.
+
+İlk dakikada hücren küçük olduğu için Space veya W tuşuna bastığında görünür bir sonuç alamayabilirsin. Önce yem toplayıp kütleni artır.
+
+## 12. Multiplayer testi — aynı bilgisayarda
+
+1. Chrome'da http://localhost:3000/play sayfasını aç ve FFA-1'e katıl.
+2. Edge veya Chrome gizli pencerede aynı adresi aç.
+3. Farklı bir oyuncu adıyla yine FFA-1'e katıl.
+4. İki pencerede de oyuncu sayısının en az 2 olduğunu kontrol et.
+5. İkinci penceredeki hücrenin ilk pencerede de görünüp görünmediğine bak.
+6. Her iki pencerede ayrı ayrı hareket et.
+7. Bir pencereyi kapatıp diğerinde oyuncu sayısının azalmasını kontrol et.
+
+Aynı oda yerine FFA-2 seçersen oyuncular ayrı odalarda bulunur; birbirlerini görmemeleri beklenen davranıştır.
+
+### Otomatik iki oyuncu smoke testi
+
+Web ve oyun sunucusu `pnpm dev` ile çalışırken ikinci PowerShell penceresinde:
+
+```powershell
+cd C:\Projeler\agarz
+pnpm --filter @agarz/game-server smoke:multiplayer
+```
+
+Beklenen çıktı:
+
+```
+PASS: two independently ticketed WebSocket players share an FFA room.
+```
+
+Bu test iki bağımsız istemcinin bilet alıp aynı odada görünmesini doğrular; tüm oyun mekaniklerini veya internet ölçeğini doğrulamaz.
+
+## 13. Telefon veya başka bilgisayarda multiplayer testi
+
+Bu test için cihazların aynı güvenilir ev Wi-Fi ağına bağlı olması gerekir. PostgreSQL ve Redis portlarını başka cihaza açma.
+
+1. Oyun sunucusu ve web uygulamasını durdurmak için `pnpm dev` terminalinde `Ctrl+C` tuşlarına bas.
+2. PowerShell'de bilgisayarının yerel IPv4 adresini bul:
+
+```powershell
+ipconfig
+```
+
+Aktif Wi-Fi adaptörünün **IPv4 Address** değerini bul. Örneğin `192.168.1.42`. Kendi adresini kullan; örneği aynen yazma.
+
+3. `.env` dosyasını aç ve şu üç satırı kendi IP adresinle değiştir:
+
+```dotenv
+NEXT_PUBLIC_APP_URL=http://192.168.1.42:3000
+NEXT_PUBLIC_GAME_WS_URL=ws://192.168.1.42:4000
+ALLOWED_WEB_ORIGINS=http://localhost:3000,http://192.168.1.42:3000
+```
+
+4. Dosyayı kaydet ve `pnpm dev` komutunu yeniden çalıştır.
+5. Windows Güvenlik Duvarı erişim sorarsa Node.js için yalnızca **Private networks / Özel ağlar** erişimine izin ver.
+6. Telefonda aynı Wi-Fi ağı üzerinden `http://192.168.1.42:3000/play` adresini aç.
+7. Bilgisayarda da aynı IP adresiyle oyuna gir. İki cihazda FFA-1'i seçip farklı oyuncu adları kullan.
+8. İki cihazın aynı oyuncuları ve hareketleri görüp görmediğini kontrol et.
+
+Bağlantı kurulmazsa telefonun misafir Wi-Fi ağına bağlı olmadığını, bilgisayar ve telefonun aynı ağda olduğunu, Windows Güvenlik Duvarı'nın 3000 ve 4000 portlarına izin verdiğini kontrol et.
+
+Test bittikten sonra yalnızca yerel kullanım için `.env` dosyandaki adresleri tekrar `localhost` değerlerine döndürebilirsin.
+
+## 14. Kod, test ve build kontrolleri
+
+Oyun sunucusu çalışırken ayrı PowerShell penceresinde, repository kökünde aşağıdaki komutları tek tek çalıştır:
+
+```powershell
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+Her komutun bitmesini beklemeden diğerini başlatma. Bir komut hata verirse hata mesajının tamamını kaydet ve bildir; hata kaynağı anlaşılmadan devam etmek doğru olmayabilir.
+
+## 15. PostgreSQL / Redis / Supabase / Vercel açıklaması
+
+- **PostgreSQL:** Hesaplar, oturumlar, admin rolleri, banlar, raporlar, Gold ledger ve test verileri için gereklidir. Docker Compose üzerinden yerel çalışır.
+- **Redis:** Docker Compose tanımında bulunur ve başlatılabilir; mevcut oyun/hesap akışında henüz zorunlu bir uygulama bağımlılığı değildir.
+- **Supabase:** Bu repository'nin mevcut yerel hesap/veritabanı akışında kullanılmıyor. Supabase projesi, anahtarı veya hesabı oluşturman gerekmiyor.
+- **Vercel:** Yerel test için kullanılmıyor. `pnpm dev` ile çalışmak Vercel deployment kotası tüketmez. `vercel`, `vercel dev` veya deployment komutu çalıştırma.
+
+## 16. Durdurma ve verileri koruma
+
+Uygulamaları durdurmak için `pnpm dev` terminalinde `Ctrl+C` kullan. Yerel servisleri durdurmak için:
+
+```powershell
+docker compose stop
+```
+
+Veritabanı ve test hesaplarını silmeden container'ları kapatmak için:
+
+```powershell
+docker compose down
+```
+
+**`docker compose down -v` komutunu kullanma.** Bu komut yerel PostgreSQL ve Redis veri hacimlerini silerek test hesaplarını ve kayıtlarını kalıcı olarak kaldırır.
+
+## 17. Repository'deki tüm dosyalara erişim
+
+Git clone işlemi repository'nin tamamını ve git geçmişini bilgisayarına indirir. VS Code ile `C:\Projeler\agarz` klasörünü aç. `apps`, `packages`, `docs`, `docker-compose.yml` ve diğer dosyaları görebilirsin.
+
+Güncel GitHub değişikliklerini almak için:
+
+```powershell
+cd C:\Projeler\agarz
+git pull origin main
+pnpm install
+```
+
+Yerel `.env` dosyan Git tarafından yok sayılır ve güncelleme sırasında gönderilmez.
+
+## 18. Şu anda test edilebilir olmayan özellikler
+
+Aşağıdaki özellikler henüz tamamlanmış bir kullanıcı arayüzü veya iş akışı olarak mevcut değildir; bu nedenle şu an test adımı yoktur:
+
+- E-posta doğrulaması ve parola sıfırlama.
+- Skin yükleme/seçme ve Market.
+- Gold satın alma/transfer ekranları.
+- Sohbet.
+- Klan oluşturma/yönetimi.
+- Turnuva, observer ve replay.
+- Ayrıntılı rapor kuyruğu ve rapor çözümleme.
+- Sunucu/region yönetim ekranı ve oyun ayarları paneli.
+- Kalıcı küresel leaderboard ve maç geçmişi.
+- Redis tabanlı çoklu oyun sunucusu koordinasyonu.
+
+Bu işlevler tamamlandığında rehber güncellenecektir.
+
+## 19. Test sonuçlarını iletme
+
+Hata oluşursa şunları gönder:
+
+- Hangi adımdaydın?
+- Hangi komutu çalıştırdın?
+- Terminalde görünen hata metni.
+- Hangi sayfada ne yaptın ve ekranda ne oldu?
+
+Ekran görüntüsünde veya metinde `.env`, parola, oyun bileti, session cookie, gizli anahtar veya veritabanı bağlantı dizesi bulunmamalı. Bu bilgileri asla paylaşma.
