@@ -16,6 +16,8 @@ type TournamentSummary = {
 type Entrant = { userId: string; seed: number | null; playerName: string; joinedAt: string };
 type TournamentGame = {
   id: string;
+  roomId: string | null;
+  matchId: string | null;
   roundNumber: number;
   matchNumber: number;
   playerOneUserId: string | null;
@@ -33,6 +35,7 @@ export default function TournamentClient() {
   const [selected, setSelected] = useState<Detail | null>(null);
   const [canManage, setCanManage] = useState(false);
   const [canRecord, setCanRecord] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [capacity, setCapacity] = useState("8");
@@ -44,13 +47,20 @@ export default function TournamentClient() {
   const refreshCatalog = useCallback(async () => {
     setLoading(true);
     try {
-      const [listResponse, adminResponse] = await Promise.all([
+      const [listResponse, adminResponse, sessionResponse] = await Promise.all([
         fetch("/api/tournaments", { cache: "no-store" }),
         fetch("/api/admin/overview", { cache: "no-store" }),
+        fetch("/api/auth/me", { cache: "no-store" }),
       ]);
       const listData = await listResponse.json().catch(() => null);
       if (!listResponse.ok) throw new Error(listData?.error ?? "Turnuvalar alınamadı.");
       setTournaments(listData.tournaments ?? []);
+      if (sessionResponse.ok) {
+        const sessionData = await sessionResponse.json().catch(() => null);
+        setCurrentUserId(sessionData?.user?.id ?? null);
+      } else {
+        setCurrentUserId(null);
+      }
       if (adminResponse.ok) {
         const adminData = await adminResponse.json().catch(() => null);
         const roles: string[] = adminData?.roles ?? [];
@@ -173,9 +183,11 @@ export default function TournamentClient() {
       </div>
       <div className="tournament-columns"><div><h3>Katılımcılar</h3>{selected.entrants.map((entrant) => <div className="tournament-entrant" key={entrant.userId}><b>{entrant.seed ?? "—"}</b><span>{entrant.playerName}</span></div>)}</div>
         <div><h3>Eleme tablosu</h3>{rounds.length ? rounds.map((round) => <section className="tournament-round" key={round}><h4>{round}. Tur</h4>{selected.games.filter((game) => game.roundNumber === round).map((game) => <article className="tournament-game" key={game.id}><div><span>{game.playerOneName ?? "Oyuncu 1"}</span><b>{game.winnerUserId === game.playerOneUserId ? "Kazandı" : ""}</b></div><div><span>{game.playerTwoName ?? "Oyuncu 2"}</span><b>{game.winnerUserId === game.playerTwoUserId ? "Kazandı" : ""}</b></div>
+          {game.status === "pending" && game.roomId && currentUserId && (game.playerOneUserId === currentUserId || game.playerTwoUserId === currentUserId) && <Link className="tournament-join-game" href={`/play?room=ffa-1&tournamentGameId=${game.id}&mode=player`}>Enter your match ↗</Link>}
+          {game.status === "pending" && game.roomId && currentUserId && game.playerOneUserId !== currentUserId && game.playerTwoUserId !== currentUserId && <Link className="tournament-observe-game" href={`/play?room=ffa-1&tournamentGameId=${game.id}&mode=observer`}>Watch match ↗</Link>}
           {game.status === "pending" && canRecord && <div className="tournament-result"><select aria-label="Maç kazananı" value={winners[game.id] ?? ""} onChange={(event) => setWinners((current) => ({ ...current, [game.id]: event.target.value }))}><option value="">Kazananı seç</option>{game.playerOneUserId && <option value={game.playerOneUserId}>{game.playerOneName}</option>}{game.playerTwoUserId && <option value={game.playerTwoUserId}>{game.playerTwoName}</option>}</select><button type="button" onClick={() => void saveWinner(game)} disabled={busy || !winners[game.id]}>Sonucu kaydet</button></div>}
         </article>)}</section>) : <p className="records-empty">Turnuva başlayınca eşleşmeler burada oluşur.</p>}</div></div>
     </> : <div className="replay-empty"><span>♜</span><h2>Bir turnuva seç</h2><p>Soldaki listeden kayıtları, katılımcıları ve bracket tablosunu görüntüle.</p></div>}</section></section>
-    <footer className="market-footer">AGARZ REPLICA · Tek eleme turnuva sistemi · Maç sonuçları yetkili moderatör tarafından kaydedilir.</footer>
+    <footer className="market-footer">AGARZ REPLICA · Tek eleme turnuva sistemi · Katılımcı maçları özel odalarda oynanır; maç bitince oyun sunucusu kazananı belirler.</footer>
   </main>;
 }
