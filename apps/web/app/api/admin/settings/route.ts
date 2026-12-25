@@ -37,7 +37,11 @@ export async function GET(request: NextRequest) {
       maxPlayersPerRoom: typeof raw.maxPlayersPerRoom === "number" ? raw.maxPlayersPerRoom : defaults.maxPlayersPerRoom,
       matchDurationMinutes: typeof raw.matchDurationMinutes === "number" ? raw.matchDurationMinutes : defaults.matchDurationMinutes,
     };
-    return NextResponse.json({ settings, updatedAt: row?.updatedAt ?? null }, {
+    return NextResponse.json({
+      settings,
+      updatedAt: row?.updatedAt ?? null,
+      permissions: { canEdit: access.roles.some((role) => role === "owner" || role === "administrator") },
+    }, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {
