@@ -2,11 +2,28 @@
 
 Status is intentionally conservative. A phase is complete only when code and its tests exist and pass.
 
+## Current implementation snapshot (not yet runtime-verified)
+
+Code now exists for:
+- Monorepo workspace with web, game-server, game-core, protocol and database packages.
+- Five configured isolated FFA rooms with a per-room authoritative simulation loop.
+- Guest WebSocket join, bounded input protocol, per-connection rate limits and room capacity.
+- Food consumption, player consumption, split, eject, virus pop, delayed cell merge, death and timed respawn.
+- Spatial-hash candidate lookup for food and player collisions.
+- Canvas client with mouse movement, split/eject controls, leaderboard, minimap and room selector.
+- PostgreSQL schema for users, profiles, wallets/ledger, skins, clans, matches, records, bans, reports, admin roles and audit logs.
+- Transactional Gold debit/credit functions.
+- Unit/protocol test files and a GitHub Actions CI workflow.
+
+**Verification status:** No local build/test execution has been performed in this environment. The GitHub Actions workflow query returned no workflow runs for the latest commits. Therefore none of the above code is marked production-ready or test-passing. PostgreSQL migrations have not yet been generated/applied, and real multi-device multiplayer has not been tested.
+
 ## Phase 0 — Repository foundation
 - [x] Confirm repository, permissions and default branch
 - [x] Record public research findings and unknowns
 - [x] Define service boundaries and security principles
-- [ ] Add workspace/tooling and CI
+- [x] Add pnpm workspace and package tooling
+- [x] Add GitHub Actions CI workflow definition
+- [ ] Obtain a successful CI run
 - [ ] Add runnable web and game-server skeletons
 
 ## Phase 1 — Playable authoritative core
