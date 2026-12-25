@@ -73,7 +73,7 @@ pnpm test
 pnpm build
 ```
 
-CI workflow bu komutları GitHub Actions üzerinde çalıştırmak üzere tanımlanmıştır. Workflow sonuçları alınmadan testlerin başarılı olduğu iddia edilmez.
+İki bağımsız WebSocket istemcisinin aynı FFA odasında göründüğünü kontrol eden smoke test: `pnpm --filter @agarz/game-server smoke:multiplayer` (önce `pnpm dev` çalışıyor olmalıdır). CI workflow bu komutları GitHub Actions üzerinde çalıştırmak üzere tanımlanmıştır. Workflow sonuçları alınmadan testlerin başarılı olduğu iddia edilmez.
 
 Dockerfile'lar repository kökünden build context verilerek kullanılmalıdır:
 ```bash
