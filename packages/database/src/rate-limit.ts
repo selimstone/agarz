@@ -20,8 +20,11 @@ export async function consumeApiRateLimit(scopeAndAddress: string, limit: number
     .onConflictDoUpdate({
       target: apiRateLimits.keyHash,
       set: {
-        requestCount: sql`CASE WHEN ${apiRateLimits.windowStartedAt} < ${windowStart} THEN 1 ELSE ${apiRateLimits.requestCount} + 1 END`,
-        windowStartedAt: sql`CASE WHEN ${apiRateLimits.windowStartedAt} < ${windowStart} THEN ${windowStart} ELSE ${apiRateLimits.windowStartedAt} END`,
+        // Raw SQL template interpolations do not automatically apply the column's
+        // timestamp encoder. Use sql.param so postgres-js receives an ISO string
+        // instead of a JavaScript Date object for these CASE expressions.
+        requestCount: sql`CASE WHEN ${apiRateLimits.windowStartedAt} < ${sql.param(windowStart, apiRateLimits.windowStartedAt)} THEN 1 ELSE ${apiRateLimits.requestCount} + 1 END`,
+        windowStartedAt: sql`CASE WHEN ${apiRateLimits.windowStartedAt} < ${sql.param(windowStart, apiRateLimits.windowStartedAt)} THEN ${sql.param(windowStart, apiRateLimits.windowStartedAt)} ELSE ${apiRateLimits.windowStartedAt} END`,
         expiresAt,
       },
     })
