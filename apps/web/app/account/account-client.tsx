@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 type Account = { id: string; email: string; publicName: string };
@@ -9,7 +9,6 @@ type AccountMode = "login" | "register" | "forgot";
 
 export default function AccountClient() {
   const router = useRouter();
-  const search = useSearchParams();
   const [mode, setMode] = useState<AccountMode>("login");
   const [account, setAccount] = useState<Account | null>(null);
   const [email, setEmail] = useState("");
@@ -19,10 +18,11 @@ export default function AccountClient() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const verified = search.get("verified");
+    const params = new URLSearchParams(window.location.search);
+    const verified = params.get("verified");
     if (verified === "1") setStatus("E-posta adresin doğrulandı. Şimdi giriş yapabilirsin.");
     else if (verified === "0") setStatus("Doğrulama bağlantısı geçersiz, süresi dolmuş veya daha önce kullanılmış.");
-  }, [search]);
+  }, []);
 
   useEffect(() => {
     let active = true;
