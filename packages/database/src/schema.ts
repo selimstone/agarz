@@ -101,6 +101,25 @@ export const skinPurchases = pgTable("skin_purchases", {
   index("skin_purchases_seller_created_idx").on(table.sellerUserId, table.createdAt),
 ]);
 
+export const teams = pgTable("teams", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  code: varchar("code", { length: 8 }).notNull().unique(),
+  createdByUserId: uuid("created_by_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+}, (table) => [
+  index("teams_expiry_idx").on(table.expiresAt),
+]);
+
+export const teamMembers = pgTable("team_members", {
+  teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+  joinedAt: createdAt(),
+}, (table) => [
+  primaryKey({ columns: [table.teamId, table.userId] }),
+  index("team_members_team_idx").on(table.teamId, table.joinedAt),
+]);
+
 export const clans = pgTable("clans", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: varchar("name", { length: 48 }).notNull(),
