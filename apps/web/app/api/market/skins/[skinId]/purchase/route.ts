@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, asc, eq, gte, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { skinPurchases, skins, walletBalances, walletLedger } from "@agarz/database/schema";
+import { playerProfiles, skinPurchases, skins, walletBalances, walletLedger } from "@agarz/database/schema";
 import { getRequestUser, isSameOriginRequest } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
@@ -84,6 +84,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ sk
         sellerUserId: skin.ownerUserId,
         priceGold: skin.priceGold,
       });
+      await tx.update(playerProfiles).set({ equippedSkinId: null, updatedAt: now })
+        .where(and(eq(playerProfiles.userId, skin.ownerUserId), eq(playerProfiles.equippedSkinId, skin.id)));
       await tx.update(skins).set({ ownerUserId: user.id }).where(eq(skins.id, skin.id));
 
       return { error: null as null, balance: buyerUpdated.gold, skinName: skin.name, priceGold: skin.priceGold };
