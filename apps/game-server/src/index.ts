@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
+import { createClient } from "redis";
 import { jwtVerify } from "jose";
 import { db, isAccountAllowedToPlay } from "@agarz/database";
 import { appSettings, clanMembers, clans, matches, playerRecords } from "@agarz/database/schema";
@@ -52,6 +53,65 @@ type RoomState = {
 
 const rooms = new Map<string, RoomState>();
 const consumedTickets = new Map<string, number>();
+const redisClient = process.env.REDIS_URL ? createClient({ url: process.env.REDIS_URL }) : null;
+let redisSubscriber: ReturnType<typeof createClient> | null = null;
+let redisReady = false;
+
+function broadcastChat(roomId: string, event: {
+  type: "chat";
+  id: string;
+  channel: "everyone" | "team" | "clan";
+  sender: string;
+  clanTag: string | null;
+  message: string;
+  sentAt: number;
+}): void {
+  const room = rooms.get(roomId);
+  if (!room) return;
+  for (const [recipientId, recipientSocket] of room.sockets) {
+    const recipient = room.world.players.get(recipientId);
+    if (!recipient) continue;
+    if (event.channel !== "everyone" && recipient.clanTag !== event.clanTag) continue;
+    send(recipientSocket, event);
+  }
+}
+
+async function connectRedis(): Promise<void> {
+  if (!redisClient) return;
+  redisClient.on("error", (error) => {
+    redisReady = false;
+    process.stderr.write(`Redis connection error: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+  });
+  try {
+    await redisClient.connect();
+    const subscriber = redisClient.duplicate();
+    subscriber.on("error", (error) => {
+      redisReady = false;
+      process.stderr.write(`Redis subscriber error: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+    });
+    await subscriber.connect();
+    await subscriber.pSubscribe("agarz:room:*:chat", (message, channel) => {
+      try {
+        const event = JSON.parse(message) as {
+          type: "chat"; id: string; channel: "everyone" | "team" | "clan";
+          sender: string; clanTag: string | null; message: string; sentAt: number;
+        };
+        const roomId = channel.split(":")[2];
+        if (roomId && event.type === "chat") broadcastChat(roomId, event);
+      } catch {
+        process.stderr.write("Ignored malformed Redis chat event\\n");
+      }
+    });
+    redisSubscriber = subscriber;
+    redisReady = true;
+    process.stdout.write("Redis connected: shared one-time tickets and room chat enabled\\n");
+  } catch (error) {
+    redisReady = false;
+    process.stderr.write(`Redis unavailable; single-instance fallback enabled: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+  }
+}
+
+void connectRedis();
 
 async function refreshRuntimeSettings(): Promise<void> {
   try {
@@ -244,6 +304,7 @@ const server = createServer((request, response) => {
         maxPlayersPerRoom,
         matchDurationMinutes: runtimeSettings.matchDurationMinutes,
       },
+      redis: redisReady ? "ok" : process.env.REDIS_URL ? "unavailable" : "not-configured",
     }));
     return;
   }
@@ -378,13 +439,32 @@ wss.on("connection", (socket, request) => {
           socket.close(1013, "The game is temporarily under maintenance");
           return;
         }
-        for (const [usedId, expiry] of consumedTickets) {
-          if (expiry <= Date.now()) consumedTickets.delete(usedId);
+        let ticketAlreadyUsed = false;
+        if (redisClient && redisReady) {
+          try {
+            const ttlSeconds = Math.max(1, Math.ceil((expiresAt - Date.now()) / 1_000));
+            const stored = await redisClient.set(`agarz:ticket:${ticketId}`, "1", {
+              EX: ttlSeconds,
+              NX: true,
+            });
+            ticketAlreadyUsed = stored !== "OK";
+          } catch (error) {
+            redisReady = false;
+            process.stderr.write(`Redis ticket claim failed: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+            socket.close(1011, "Ticket validation temporarily unavailable");
+            return;
+          }
+        } else {
+          for (const [usedId, expiry] of consumedTickets) {
+            if (expiry <= Date.now()) consumedTickets.delete(usedId);
+          }
+          ticketAlreadyUsed = consumedTickets.has(ticketId);
         }
-        if (consumedTickets.has(ticketId)) {
+        if (ticketAlreadyUsed) {
           socket.close(1008, "Game ticket has already been used");
           return;
         }
+        consumedTickets.set(ticketId, expiresAt);
 
         const accountId = typeof claims.userId === "string" ? claims.userId : undefined;
         if (accountId) {
@@ -483,7 +563,7 @@ wss.on("connection", (socket, request) => {
         return;
       }
       const chatEvent = {
-        type: "chat",
+        type: "chat" as const,
         id: randomUUID(),
         channel: data.channel,
         sender: player.name,
@@ -491,11 +571,15 @@ wss.on("connection", (socket, request) => {
         message,
         sentAt: now,
       };
-      for (const [recipientId, recipientSocket] of room.sockets) {
-        const recipient = room.world.players.get(recipientId);
-        if (!recipient) continue;
-        if (data.channel !== "everyone" && recipient.clanTag !== player.clanTag) continue;
-        send(recipientSocket, chatEvent);
+      if (redisClient && redisReady) {
+        void redisClient.publish(`agarz:room:${room.id}:chat`, JSON.stringify(chatEvent))
+          .catch((error: unknown) => {
+            redisReady = false;
+            process.stderr.write(`Redis chat publish failed: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+            broadcastChat(room.id, chatEvent);
+          });
+      } else {
+        broadcastChat(room.id, chatEvent);
       }
     } else if (data.type === "ping") {
       send(socket, { type: "pong", sentAt: data.sentAt, serverTime: now });
@@ -629,6 +713,8 @@ async function shutdown(): Promise<void> {
     for (const socket of room.sockets.values()) socket.close(1001, "Server shutting down");
   }
   await Promise.all([...rooms.values()].map((room) => persistMatchAndRotate(room, false)));
+  if (redisSubscriber?.isOpen) await redisSubscriber.quit().catch(() => undefined);
+  if (redisClient?.isOpen) await redisClient.quit().catch(() => undefined);
   server.close(() => process.exit(0));
 }
 process.on("SIGINT", shutdown);
