@@ -1,9 +1,9 @@
 BEGIN;
 
-DO $ BEGIN
+DO $block$ BEGIN
   CREATE TYPE tournament_status AS ENUM ('registration', 'running', 'completed', 'cancelled');
 EXCEPTION WHEN duplicate_object THEN NULL;
-END $;
+END $block$;
 
 DO $ BEGIN
   CREATE TYPE tournament_game_status AS ENUM ('pending', 'completed');
