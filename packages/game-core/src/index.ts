@@ -67,9 +67,11 @@ export function movePlayer(player: Player, deltaMs: number, world: World): void 
     const speed = GAME_RULES.playerSpeedFactor * 100 / Math.pow(Math.max(cell.mass, 1), 0.22);
     const step = Math.min(distance, speed * dt * 60);
     cell.position = clampToWorld({
-      x: cell.position.x + (dx / distance) * step,
-      y: cell.position.y + (dy / distance) * step,
+      x: cell.position.x + (dx / distance) * step + cell.velocity.x * dt,
+      y: cell.position.y + (dy / distance) * step + cell.velocity.y * dt,
     }, radiusFromMass(cell.mass), world);
+    cell.velocity.x *= Math.pow(0.08, dt);
+    cell.velocity.y *= Math.pow(0.08, dt);
   }
 }
 
