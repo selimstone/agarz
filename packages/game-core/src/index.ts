@@ -6,6 +6,7 @@ export type Cell = {
   position: Vec2;
   mass: number;
   velocity: Vec2;
+  mergeAt?: number;
 };
 
 export type Food = {
@@ -14,6 +15,8 @@ export type Food = {
   mass: number;
   color: string;
 };
+
+export type Virus = { id: string; position: Vec2; mass: number };
 
 export type Player = {
   id: string;
@@ -28,6 +31,7 @@ export type World = {
   height: number;
   players: Map<string, Player>;
   food: Map<string, Food>;
+  viruses?: Map<string, Virus>;
   tick: number;
 };
 
@@ -43,6 +47,8 @@ export const GAME_RULES = {
   foodMass: 1,
   foodTargetCount: 650,
   virusMass: 100,
+  virusTargetCount: 28,
+  mergeDelayMs: 15_000,
 } as const;
 
 export function radiusFromMass(mass: number): number {
@@ -85,6 +91,8 @@ export function createPlayer(id: string, name: string, position: Vec2): Player {
   };
 }
 
+let nextCellSequence = 0;
+
 export function splitPlayer(player: Player): void {
   if (player.cells.length >= GAME_RULES.maxCells) return;
   const additions: Cell[] = [];
@@ -93,9 +101,11 @@ export function splitPlayer(player: Player): void {
     if (cell.mass < GAME_RULES.minSplitMass) continue;
     const angle = Math.atan2(player.target.y - cell.position.y, player.target.x - cell.position.x);
     const childMass = cell.mass / 2;
+    const mergeAt = Date.now() + GAME_RULES.mergeDelayMs;
     cell.mass = childMass;
+    cell.mergeAt = mergeAt;
     additions.push({
-      id: `${cell.id}:s${Date.now().toString(36)}`,
+      id: `${cell.id}:s${++nextCellSequence}`,
       ownerId: player.id,
       mass: childMass,
       position: {
@@ -103,6 +113,7 @@ export function splitPlayer(player: Player): void {
         y: cell.position.y + Math.sin(angle) * radiusFromMass(childMass),
       },
       velocity: { x: Math.cos(angle) * 18, y: Math.sin(angle) * 18 },
+      mergeAt,
     });
   }
   player.cells.push(...additions);
@@ -157,6 +168,67 @@ export function resolvePlayerConsumption(world: World): void {
         }
         victim.cells = remaining;
         if (remaining.length === 0) victim.alive = false;
+      }
+    }
+  }
+}
+
+
+export function resolveCellMerging(player: Player, now = Date.now()): void {
+  const cells = [...player.cells];
+  const removed = new Set<string>();
+  for (let i = 0; i < cells.length; i += 1) {
+    const first = cells[i]!;
+    if (removed.has(first.id)) continue;
+    for (let j = i + 1; j < cells.length; j += 1) {
+      const second = cells[j]!;
+      if (removed.has(second.id)) continue;
+      if (now < (first.mergeAt ?? 0) || now < (second.mergeAt ?? 0)) continue;
+      const distance = Math.hypot(first.position.x - second.position.x, first.position.y - second.position.y);
+      if (distance <= Math.max(radiusFromMass(first.mass), radiusFromMass(second.mass)) * 0.8) {
+        first.mass += second.mass;
+        removed.add(second.id);
+      }
+    }
+  }
+  player.cells = cells.filter((cell) => !removed.has(cell.id));
+}
+
+export function resolveVirusCollisions(world: World): void {
+  if (!world.viruses) return;
+  for (const player of world.players.values()) {
+    if (!player.alive) continue;
+    for (const cell of [...player.cells]) {
+      for (const [virusId, virus] of world.viruses) {
+        const distance = Math.hypot(cell.position.x - virus.position.x, cell.position.y - virus.position.y);
+        const cellRadius = radiusFromMass(cell.mass);
+        const virusRadius = radiusFromMass(virus.mass);
+        if (cell.mass < virus.mass * 1.5 || distance > cellRadius + virusRadius * 0.35) continue;
+
+        const slots = GAME_RULES.maxCells - player.cells.length;
+        if (slots < 1) continue;
+        const fragmentCount = Math.min(slots + 1, 8);
+        const fragmentMass = cell.mass / fragmentCount;
+        const baseAngle = Math.atan2(cell.position.y - virus.position.y, cell.position.x - virus.position.x);
+        const fragments: Cell[] = [];
+        for (let index = 0; index < fragmentCount; index += 1) {
+          const angle = baseAngle + (Math.PI * 2 * index) / fragmentCount;
+          fragments.push({
+            id: `${cell.id}:v${++nextCellSequence}`,
+            ownerId: player.id,
+            mass: fragmentMass,
+            position: clampToWorld({
+              x: cell.position.x + Math.cos(angle) * (virusRadius + 8),
+              y: cell.position.y + Math.sin(angle) * (virusRadius + 8),
+            }, radiusFromMass(fragmentMass), world),
+            velocity: { x: Math.cos(angle) * 22, y: Math.sin(angle) * 22 },
+            mergeAt: Date.now() + GAME_RULES.mergeDelayMs,
+          });
+        }
+        player.cells = player.cells.filter((candidate) => candidate.id !== cell.id);
+        player.cells.push(...fragments);
+        world.viruses.delete(virusId);
+        break;
       }
     }
   }
