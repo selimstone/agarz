@@ -181,7 +181,7 @@ Komut tamamlandığında SQL işleminin `COMMIT` ile bittiğini görmelisin. Bu 
 İlk kurulumda 0001 tamamlandıktan sonra 0002, 0003, 0004, 0005, 0006 ve 0007 dosyalarını sırayla çalıştır. Mevcut veritabanında 0001'i yeniden çalıştırma; yalnızca henüz uygulanmamış sonraki migration dosyalarını sırayla uygula:
 
 ```powershell
-Get-Content -Raw .\packages\database\migrations\0002_reconcile_admin_roles_timestamp.sql | docker compose exec -T postgres psql -U agarz -d agarz
+Get-Content -Raw .\packages\database\migrations\0002_reconcile_admin_roles_timestamp.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 Get-Content -Raw .\packages\database\migrations\0003_skin_marketplace.sql | docker compose exec -T postgres psql -U agarz -d agarz
 Get-Content -Raw .\packages\database\migrations\0004_app_settings.sql | docker compose exec -T postgres psql -U agarz -d agarz
 Get-Content -Raw .\packages\database\migrations\0005_match_replays.sql | docker compose exec -T postgres psql -U agarz -d agarz
