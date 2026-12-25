@@ -4,7 +4,7 @@ import { WebSocket, WebSocketServer } from "ws";
 import { createClient } from "redis";
 import { jwtVerify } from "jose";
 import { db, isAccountAllowedToPlay } from "@agarz/database";
-import { appSettings, clanMembers, clans, matches, playerRecords } from "@agarz/database/schema";
+import { appSettings, clanMembers, clans, matches, matchFrames, playerRecords } from "@agarz/database/schema";
 import { eq } from "drizzle-orm";
 import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
 import {
@@ -50,6 +50,9 @@ type RoomState = {
   matchCreation: Promise<void> | null;
   rotationInFlight: boolean;
   participants: Map<string, MatchParticipant>;
+  replayFrameNumber: number;
+  lastReplayFrameAt: number;
+  replayCaptureInFlight: boolean;
 };
 
 const rooms = new Map<string, RoomState>();
@@ -167,6 +170,9 @@ function createRoom(id: string): RoomState {
     matchCreation: null,
     rotationInFlight: false,
     participants: new Map(),
+    replayFrameNumber: 0,
+    lastReplayFrameAt: 0,
+    replayCaptureInFlight: false,
   };
 
   for (let i = 0; i < GAME_RULES.foodTargetCount; i += 1) {
@@ -190,6 +196,54 @@ function rememberMatchParticipant(room: RoomState, player: Player): void {
     playerName: player.name.slice(0, 24),
     score: Math.max(previous?.score ?? 0, score),
   });
+}
+
+async function captureReplayFrame(room: RoomState): Promise<void> {
+  const now = Date.now();
+  if (!room.matchId || room.rotationInFlight || room.replayCaptureInFlight || now - room.lastReplayFrameAt < 5_000) return;
+  room.replayCaptureInFlight = true;
+  room.lastReplayFrameAt = now;
+  const matchId = room.matchId;
+  const frameNumber = room.replayFrameNumber + 1;
+  try {
+    const players = [...room.world.players.values()]
+      .map((player) => ({
+        id: player.id,
+        name: player.name,
+        clanTag: player.clanTag ?? null,
+        mass: Math.floor(player.cells.reduce((total, cell) => total + cell.mass, 0)),
+        cells: player.cells.slice(0, 8).map((cell) => ({
+          id: cell.id,
+          x: Math.round(cell.position.x),
+          y: Math.round(cell.position.y),
+          mass: Math.floor(cell.mass),
+        })),
+      }))
+      .sort((a, b) => b.mass - a.mass)
+      .slice(0, 30);
+    const state = {
+      roomId: room.id,
+      tick: room.world.tick,
+      world: { width: room.world.width, height: room.world.height },
+      players,
+      food: [...room.world.food.values()].slice(0, 100).map((food) => ({
+        x: Math.round(food.position.x),
+        y: Math.round(food.position.y),
+        color: food.color,
+      })),
+      viruses: [...(room.world.viruses?.values() ?? [])].slice(0, 40).map((virus) => ({
+        x: Math.round(virus.position.x),
+        y: Math.round(virus.position.y),
+        mass: Math.floor(virus.mass),
+      })),
+    };
+    await db.insert(matchFrames).values({ matchId, frameNumber, state });
+    room.replayFrameNumber = frameNumber;
+  } catch (error) {
+    process.stderr.write(`Replay frame write failed for ${room.id}: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+  } finally {
+    room.replayCaptureInFlight = false;
+  }
 }
 
 async function ensureMatchRecord(room: RoomState): Promise<void> {
@@ -266,6 +320,8 @@ async function persistMatchAndRotate(room: RoomState, rotate = true): Promise<vo
       room.matchId = nextMatch.id;
       room.matchStartedAt = now;
       room.participants.clear();
+      room.replayFrameNumber = 0;
+      room.lastReplayFrameAt = 0;
     } else if (!rotate) {
       room.matchId = null;
       room.participants.clear();
@@ -712,6 +768,7 @@ setInterval(() => {
       addVirus(room, { position: randomPosition(world), mass: GAME_RULES.virusMass });
     }
 
+    if (world.tick % 30 === 0) void captureReplayFrame(room);
     if (world.tick % 2 !== 0) continue;
     const snapshot = {
       type: "snapshot",
