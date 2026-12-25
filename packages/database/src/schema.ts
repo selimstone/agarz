@@ -78,9 +78,23 @@ export const skins = pgTable("skins", {
   imageUrl: varchar("image_url", { length: 2_048 }).notNull(),
   visibility: skinVisibilityEnum("visibility").notNull().default("private"),
   moderationStatus: moderationStatusEnum("moderation_status").notNull().default("pending"),
+  priceGold: bigint("price_gold", { mode: "number" }).notNull().default(0),
   createdAt: createdAt(),
 }, (table) => [
   index("skins_owner_created_idx").on(table.ownerUserId, table.createdAt),
+]);
+
+export const skinPurchases = pgTable("skin_purchases", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  skinId: uuid("skin_id").notNull().references(() => skins.id, { onDelete: "restrict" }),
+  buyerUserId: uuid("buyer_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  sellerUserId: uuid("seller_user_id").references(() => users.id, { onDelete: "set null" }),
+  priceGold: bigint("price_gold", { mode: "number" }).notNull(),
+  createdAt: createdAt(),
+}, (table) => [
+  check("skin_purchases_price_positive", sql`${table.priceGold} > 0`),
+  index("skin_purchases_buyer_created_idx").on(table.buyerUserId, table.createdAt),
+  index("skin_purchases_seller_created_idx").on(table.sellerUserId, table.createdAt),
 ]);
 
 export const clans = pgTable("clans", {
