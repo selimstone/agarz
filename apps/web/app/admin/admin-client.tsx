@@ -38,6 +38,7 @@ export default function AdminClient() {
     }
     if (!response.ok) throw new Error(data?.error ?? "Yönetim verileri alınamadı.");
     setOverview(data);
+    setIsOwner((data.roles ?? []).includes("owner"));
     setAccess("allowed");
     setStatus("");
   }, []);
