@@ -20,6 +20,14 @@ type AdminReport = {
   targetName: string | null;
   createdAt: string;
 };
+type AdminSkin = {
+  id: string;
+  name: string;
+  imageUrl: string;
+  priceGold: number;
+  ownerName: string;
+  createdAt: string;
+};
 
 export default function AdminClient() {
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -28,6 +36,9 @@ export default function AdminClient() {
   const [canResolveReports, setCanResolveReports] = useState(false);
   const [reportFilter, setReportFilter] = useState("open");
   const [reportBusyId, setReportBusyId] = useState<string | null>(null);
+  const [pendingSkins, setPendingSkins] = useState<AdminSkin[]>([]);
+  const [canModerateSkins, setCanModerateSkins] = useState(false);
+  const [skinBusyId, setSkinBusyId] = useState<string | null>(null);
   const [canModerate, setCanModerate] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [query, setQuery] = useState("");
@@ -86,18 +97,27 @@ export default function AdminClient() {
     setCanResolveReports(Boolean(data.permissions?.canModerate));
   }, [reportFilter]);
 
+  const loadPendingSkins = useCallback(async () => {
+    const response = await fetch("/api/admin/skins", { cache: "no-store" });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(data?.error ?? "Skin onay kuyruğu alınamadı.");
+    setPendingSkins(data.skins ?? []);
+    setCanModerateSkins(Boolean(data.permissions?.canModerate));
+  }, []);
+
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
       await loadOverview();
       await searchUsers("");
       await loadReports();
+      await loadPendingSkins();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Panel yüklenemedi.");
     } finally {
       setLoading(false);
     }
-  }, [loadOverview, loadReports, searchUsers]);
+  }, [loadOverview, loadPendingSkins, loadReports, searchUsers]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
@@ -119,6 +139,27 @@ export default function AdminClient() {
       setStatus(error instanceof Error ? error.message : "Rapor güncellenemedi.");
     } finally {
       setReportBusyId(null);
+    }
+  }
+
+  async function moderateSkin(skin: AdminSkin, decision: "approve" | "reject") {
+    setSkinBusyId(skin.id);
+    setStatus(decision === "approve" ? "Skin yayınlanıyor..." : "Skin reddediliyor...");
+    try {
+      const response = await fetch(`/api/admin/skins/${skin.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Skin moderasyonu başarısız.");
+      await loadPendingSkins();
+      await loadOverview();
+      setStatus(decision === "approve" ? skin.name + " markette yayınlandı." : skin.name + " reddedildi.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Skin moderasyonu başarısız.");
+    } finally {
+      setSkinBusyId(null);
     }
   }
 
@@ -283,6 +324,19 @@ export default function AdminClient() {
                 {!reports.length && <p className="admin-empty">Bu filtrede rapor bulunmuyor.</p>}
               </div>
               {!canResolveReports && <p className="admin-muted">Salt okunur rol: raporları görüntüleyebilirsin, durumlarını değiştiremezsin.</p>}
+            </section>
+
+            <section className="admin-section">
+              <div className="admin-section-title"><div><h2>Skin onay kuyruğu</h2><p>Market ilanlarını incele ve yayınla veya reddet.</p></div><span className="admin-pending-count">{pendingSkins.length} bekliyor</span></div>
+              <div className="admin-skin-queue">
+                {pendingSkins.map((skin) => <article className="admin-skin-row" key={skin.id}>
+                  <img src={skin.imageUrl} alt={skin.name} loading="lazy" />
+                  <div><strong>{skin.name}</strong><span>Gönderen: {skin.ownerName} · {skin.priceGold.toLocaleString("tr-TR")} Gold</span><small>{new Date(skin.createdAt).toLocaleString("tr-TR")}</small></div>
+                  {canModerateSkins && <div className="admin-skin-actions"><button type="button" disabled={skinBusyId === skin.id} onClick={() => void moderateSkin(skin, "approve")}>Onayla</button><button type="button" disabled={skinBusyId === skin.id} onClick={() => void moderateSkin(skin, "reject")}>Reddet</button></div>}
+                </article>)}
+                {!pendingSkins.length && <p className="admin-empty">Bekleyen skin ilanı bulunmuyor.</p>}
+              </div>
+              {!canModerateSkins && <p className="admin-muted">Salt okunur rol: skin ilanlarını görüntüleyebilirsin.</p>}
             </section>
 
             <section className="admin-section">
