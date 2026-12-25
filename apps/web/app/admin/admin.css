@@ -47,3 +47,15 @@
 .admin-skin-actions button+button{border-color:#70504d;background:#2a1d20;color:#efaaa0}
 .admin-skin-actions button:disabled{opacity:.5;cursor:wait}
 @media(max-width:700px){.admin-skin-row{flex-wrap:wrap}.admin-skin-actions{width:100%}.admin-skin-actions button{flex:1}}
+
+.admin-settings-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.admin-settings-form>label:not(.admin-setting-toggle){display:grid;gap:7px;color:#aabbd2;font-size:11px}
+.admin-settings-form input[type=number]{height:40px;width:100%;border:1px solid #2b405d;border-radius:8px;background:#091321;color:#edf4ff;padding:0 10px}
+.admin-setting-toggle{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:13px;border:1px solid #253a55;border-radius:9px;background:#091321}
+.admin-setting-toggle span{display:grid;gap:5px}
+.admin-setting-toggle strong{font-size:11px;color:#e0ebf9}
+.admin-setting-toggle small{font-size:9px;color:#879bb7}
+.admin-setting-toggle input{width:18px;height:18px;accent-color:#79aaff}
+.admin-settings-form>button{justify-self:start;border:0;border-radius:8px;background:#78a6ff;color:#07111e;padding:10px 14px;font-size:10px;font-weight:700;cursor:pointer}
+.admin-settings-form>button:disabled{opacity:.55;cursor:wait}
+@media(max-width:700px){.admin-settings-form{grid-template-columns:1fr}}
