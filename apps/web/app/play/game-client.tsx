@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import Link from "next/link";
 
 type Cell = { id: string; x: number; y: number; mass: number };
-type Player = { id: string; name: string; accountId?: string | null; clanTag?: string | null; teamId?: string | null; skinUrl?: string | null; cells: Cell[] };
+type Player = { id: string; name: string; accountId?: string | null; clanTag?: string | null; teamId?: string | null; teamCode?: string | null; skinUrl?: string | null; cells: Cell[] };
 type Food = { id: string; x: number; y: number; mass: number; color: string };
 type Virus = { id: string; x: number; y: number; mass: number };
 type Snapshot = { type: "snapshot"; tick: number; players: Player[]; food: Food[]; viruses: Virus[]; world?: { width: number; height: number } };
@@ -350,10 +350,10 @@ export default function GameClient() {
       context.strokeStyle = theme === "light" ? "#dce2ea" : "#18283d";
       context.lineWidth = 1 / scale;
       for (let x = 0; x <= worldSizeRef.current.width; x += 120) {
-        context.beginPath(); context.moveTo(x, 0); context.lineTo(x, 6_000); context.stroke();
+        context.beginPath(); context.moveTo(x, 0); context.lineTo(x, worldSizeRef.current.height); context.stroke();
       }
       for (let y = 0; y <= worldSizeRef.current.height; y += 120) {
-        context.beginPath(); context.moveTo(0, y); context.lineTo(6_000, y); context.stroke();
+        context.beginPath(); context.moveTo(0, y); context.lineTo(worldSizeRef.current.width, y); context.stroke();
       }
       context.strokeStyle = theme === "light" ? "#9aa6b5" : "#40536e";
       context.lineWidth = 8 / scale;
@@ -522,8 +522,166 @@ export default function GameClient() {
   }, [joined, spectator]);
 
   if (!joined) {
-    return <main className="game-entry"><Link href="/" className="back-link">← Ana sayfa</Link><section className="entry-card"><div className="entry-logo">A</div><p className="entry-kicker">AGARZ REPLICA · MULTIPLAYER ARENA</p><h1>{mode === "observer" ? "Arenayı izle" : "Arenaya katıl"}</h1><p>Oyun modunu ve odanı seç. İzleyici bağlantısı salt okunurdur.</p><div className="entry-mode-switch"><button type="button" className={mode === "player" ? "active" : ""} onClick={() => setMode("player")}>Oyna</button><button type="button" className={mode === "observer" ? "active" : ""} onClick={() => setMode("observer")}>İzle</button></div>{mode === "player" && <><label htmlFor="game-name">Oyuncu adı</label><input id="game-name" maxLength={24} value={name} onChange={(event) => setName(event.target.value)} placeholder="Oyuncu adın" /></>}<label htmlFor="game-room">Oyun odası</label><select id="game-room" value={room} onChange={(event) => setRoom(event.target.value)}><option value="ffa-1">FFA-1</option><option value="ffa-2">FFA-2</option><option value="ffa-3">FFA-3</option><option value="ffa-4">FFA-4</option><option value="ffa-5">FFA-5</option></select><button onClick={connect} disabled={connected}>{connected ? "Bağlanıyor..." : mode === "observer" ? "İzlemeye başla" : "Oyuna katıl"}</button><span className="connection-status">{status}</span></section></main>;
+    return (
+      <main className="agarz-lobby">
+        <header className="agarz-lobby-header">
+          <Link href="/" className="agarz-logo"><span>A</span><strong>AGARZ</strong><small>ARENA</small></Link>
+          <nav aria-label="Ana menü">
+            <Link href="/leaderboard">Hall of Fame</Link>
+            <Link href="/clans">Clans</Link>
+            <Link href="/market">Skin Market</Link>
+            <Link href="/replays">Replay</Link>
+            <Link href="/account">Account</Link>
+          </nav>
+          <div className="agarz-header-actions">
+            <button type="button" onClick={() => setTheme(theme === "light" ? "dark" : "light")}>{theme === "light" ? "Dark mode" : "White mode"}</button>
+            <Link href="/account">Login</Link>
+          </div>
+        </header>
+
+        <section className="agarz-lobby-main">
+          <div className="agarz-lobby-title">
+            <p className="agarz-eyebrow">REAL-TIME MULTIPLAYER CELL ARENA</p>
+            <h1>Grow. Split. Survive.</h1>
+            <p>Choose a room, set your player identity and join the arena.</p>
+          </div>
+
+          <div className="agarz-lobby-grid">
+            <section className="agarz-lobby-panel agarz-play-panel">
+              <div className="agarz-panel-heading"><h2>PLAY</h2><span>FFA ROOMS</span></div>
+              <label htmlFor="game-name">Player name</label>
+              <input id="game-name" maxLength={24} value={name} onChange={(event) => setName(event.target.value)} placeholder="Enter your nickname" />
+              <div className="agarz-room-heading"><label>Choose room</label><small>1 – 5</small></div>
+              <div className="agarz-room-grid">
+                {["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"].map((roomId, index) => (
+                  <button key={roomId} type="button" className={room === roomId ? "selected" : ""} onClick={() => setRoom(roomId)}>
+                    <strong>{index + 1}</strong><span>{roomId.toUpperCase()}</span>
+                  </button>
+                ))}
+              </div>
+              <label htmlFor="game-skin">Skin</label>
+              <select id="game-skin" value={skinId} onChange={(event) => setSkinId(event.target.value)} disabled={skinLoading || !ownedSkins.length}>
+                <option value="">Default cell</option>
+                {ownedSkins.filter((skin) => skin.moderationStatus === "approved").map((skin) => <option key={skin.id} value={skin.id}>{skin.name}</option>)}
+              </select>
+              <div className="agarz-lobby-inline-links"><Link href="/market">Browse skins ↗</Link><Link href="/account">My profile ↗</Link></div>
+              <div className="agarz-lobby-mode">
+                <button type="button" className={mode === "player" ? "active" : ""} onClick={() => setMode("player")}>Play</button>
+                <button type="button" className={mode === "observer" ? "active" : ""} onClick={() => setMode("observer")}>Observer</button>
+                <Link href="/replays">Replay</Link>
+              </div>
+              <button className="agarz-play-button" type="button" onClick={() => void connect()} disabled={connected || (mode === "player" && !name.trim())}>
+                {connected ? "CONNECTING..." : mode === "observer" ? "WATCH ARENA" : "PLAY NOW"}
+              </button>
+              <p className="connection-status" role="status">{status}</p>
+            </section>
+
+            <section className="agarz-lobby-side">
+              <div className="agarz-lobby-panel">
+                <div className="agarz-panel-heading"><h2>TEAM</h2><span>12 HOUR CODE</span></div>
+                {teamInfo ? (
+                  <>
+                    <div className="agarz-team-code"><span>YOUR TEAM CODE</span><strong>{teamInfo.code}</strong><button type="button" onClick={() => { void navigator.clipboard?.writeText(teamInfo.code); setStatus("Team code copied."); }}>COPY</button></div>
+                    <p className="agarz-team-meta">{teamInfo.memberCount}/8 members · expires {new Date(teamInfo.expiresAt).toLocaleTimeString("tr-TR")}</p>
+                    <div className="agarz-team-members">{teamInfo.members?.map((member) => <span key={member.userId}>{member.publicName}</span>)}</div>
+                    <button className="agarz-outline-button" type="button" onClick={() => void leaveTeam()} disabled={teamBusy}>Leave team</button>
+                  </>
+                ) : (
+                  <>
+                    <p className="agarz-panel-copy">Create a temporary team or join friends with a six-character code. Team members appear yellow in the arena.</p>
+                    <button className="agarz-action-button" type="button" onClick={() => void createTeam()} disabled={teamBusy}>CREATE TEAM</button>
+                    <form className="agarz-team-join" onSubmit={joinTeam}>
+                      <input aria-label="Team code" value={teamCodeInput} onChange={(event) => setTeamCodeInput(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "").slice(0, 6))} placeholder="TEAM CODE" maxLength={6} />
+                      <button type="submit" disabled={teamBusy || teamCodeInput.length !== 6}>JOIN</button>
+                    </form>
+                  </>
+                )}
+              </div>
+
+              <div className="agarz-lobby-panel agarz-shortcuts-panel">
+                <div className="agarz-panel-heading"><h2>MENU</h2><span>MORE</span></div>
+                <Link href="/clans">Clan directory <span>↗</span></Link>
+                <Link href="/market">Gold & Skin market <span>↗</span></Link>
+                <Link href="/leaderboard">Best players <span>↗</span></Link>
+                <Link href="/history">Last records <span>↗</span></Link>
+                <Link href="/tournaments">Tournaments <span>↗</span></Link>
+                <Link href="/health">Server status <span>↗</span></Link>
+              </div>
+
+              <div className="agarz-lobby-panel agarz-controls-panel">
+                <div className="agarz-panel-heading"><h2>SETTINGS</h2><button type="button" onClick={() => setShowSettings((value) => !value)}>{showSettings ? "CLOSE" : "OPEN"}</button></div>
+                <div className="agarz-theme-switch"><button type="button" className={theme === "light" ? "active" : ""} onClick={() => setTheme("light")}>WHITE</button><button type="button" className={theme === "dark" ? "active" : ""} onClick={() => setTheme("dark")}>BLACK</button></div>
+                {showSettings && <div className="agarz-control-list"><span><kbd>SPACE</kbd> Split</span><span><kbd>W</kbd> Eject one</span><span><kbd>E</kbd> Eject continuously</span><span><kbd>R</kbd> Fast eject</span><span><kbd>A / S</kbd> Gold boost</span></div>}
+              </div>
+            </section>
+          </div>
+          <footer className="agarz-lobby-footer"><span>AGARZ REPLICA · Independent multiplayer project</span><span>Choose a room and play responsibly.</span></footer>
+        </section>
+      </main>
+    );
   }
 
-  return <main className="game-screen"><canvas ref={canvasRef} className="game-canvas" /><div className="game-hud"><Link href="/" className="hud-brand">AGARZ REPLICA</Link><nav className="game-hud-links"><Link href="/clans">Klanlar</Link><Link href="/market">Market</Link><Link href="/leaderboard">Sıralama</Link></nav><span>{status}</span><strong>{room.toUpperCase()} · {spectator ? "İZLEYİCİ" : `Kütle: ${score}`} · {playerCount} oyuncu</strong><button onClick={() => socketRef.current?.close()}>Çıkış</button></div><aside className="game-leaderboard"><b>SKOR TABLOSU</b>{leaders.map((player, index) => <button className="game-leaderboard-player" type="button" key={player.id} onClick={() => { if (spectator) { observedPlayerIdRef.current = player.id; setStatus(`${player.name} takip ediliyor.`); } else { setReportTarget({ id: player.id, accountId: player.accountId, name: player.name }); setReportNotice(""); setReportDetails(""); } }} title={spectator ? `Oyuncuyu izle: ${player.name}` : `Oyuncuyu raporla: ${player.name}`}><span>{index + 1}. {player.clanTag ? `[${player.clanTag}] ` : ""}{player.name}</span><strong>{Math.floor(player.cells.reduce((sum, cell) => sum + cell.mass, 0))}</strong></button>)}</aside>{!spectator && !isAlive && <div className="death-notice">Yeniden doğuyorsun...</div>}<div className="game-help">{spectator ? "İzleyici modu · Skor tablosundan bir oyuncu seçerek takip edebilirsin." : "Fare: hareket · Space: bölün · W: bir yem · E: sürekli yem · R: hızlı yem · A/S: Gold ile kütle"}</div><aside className="game-chat"><header><strong>SOHBET</strong><button type="button" onClick={() => setChatOpen((value) => !value)}>{chatOpen ? "Gizle" : "Aç"}</button></header>{chatOpen && <><div className="game-chat-messages">{chatMessages.slice(-30).map((item) => <p key={item.id}><small>{item.channel === "everyone" ? "HERKES" : item.channel === "team" ? "TAKIM" : "KLAN"}</small><b>{item.channel === "clan" && item.clanTag ? `[${item.clanTag}] ` : ""}{item.sender}</b> {item.message}</p>)}</div>{!spectator && <form onSubmit={sendChat}><select aria-label="Sohbet kanalı" value={chatChannel} onChange={(event) => setChatChannel(event.target.value as typeof chatChannel)}><option value="everyone">Herkes</option><option value="team" disabled={!myTeamId}>Takım</option><option value="clan" disabled={!myClanTag}>Klan</option></select><input value={chatText} onChange={(event) => setChatText(event.target.value)} maxLength={200} placeholder="Mesaj yaz..." /><button type="submit" disabled={!chatText.trim()}>Gönder</button></form>}</>}</aside>{!spectator && <div className="mobile-controls"><button onClick={() => socketRef.current?.send(JSON.stringify({ type: "split" }))}>Bölün</button><button onClick={() => socketRef.current?.send(JSON.stringify({ type: "eject" }))}>Yem at</button></div>}{!spectator && reportTarget && <div className="game-report-backdrop"><section className="game-report-dialog" role="dialog" aria-modal="true" aria-labelledby="game-report-title"><button type="button" className="game-report-close" onClick={() => setReportTarget(null)} disabled={reportSending} aria-label="Kapat">×</button><p className="entry-kicker">OYUNCU GÜVENLİĞİ</p><h2 id="game-report-title">{reportTarget.name} oyuncusunu bildir</h2><form onSubmit={submitPlayerReport}><label htmlFor="report-category">Rapor kategorisi</label><select id="report-category" value={reportCategory} onChange={(event) => setReportCategory(event.target.value)}><option value="cheating">Hile / oyun manipülasyonu</option><option value="harassment">Taciz / rahatsız edici davranış</option><option value="inappropriate-name">Uygunsuz oyuncu adı</option><option value="bug">Oyun hatası</option><option value="other">Diğer</option></select><label htmlFor="report-details">Açıklama</label><textarea id="report-details" minLength={10} maxLength={1800} required value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} placeholder="Ne olduğunu ve mümkünse nerede gerçekleştiğini açıkla." /><p className="game-report-notice" role="status">{reportNotice}</p><div><button type="button" onClick={() => setReportTarget(null)} disabled={reportSending}>Vazgeç</button><button type="submit" disabled={reportSending || reportDetails.trim().length < 10}>{reportSending ? "Gönderiliyor..." : "Raporu gönder"}</button></div></form></section></div>}</main>;
-}
+  return (
+    <main className={theme === "light" ? "game-screen theme-light" : "game-screen theme-dark"}>
+      <canvas ref={canvasRef} className="game-canvas" />
+      <header className="agarz-game-topbar">
+        <Link href="/" className="agarz-game-logo"><span>A</span> AGARZ</Link>
+        <div className="agarz-game-room"><strong>{room.toUpperCase()}</strong><span>{spectator ? "OBSERVER" : "LIVE ARENA"}</span></div>
+        <div className="agarz-game-status"><b>{playerCount}</b><span>PLAYERS</span><b>{score.toLocaleString("tr-TR")}</b><span>MASS</span></div>
+        <nav><Link href="/clans">Clans</Link><Link href="/market">Market</Link><Link href="/leaderboard">Ranking</Link><Link href="/replays">Replay</Link></nav>
+        <button type="button" onClick={() => setShowSettings((value) => !value)}>Settings</button>
+        <button type="button" className="agarz-exit-button" onClick={() => socketRef.current?.close()}>EXIT</button>
+      </header>
+
+      {showSettings && <section className="agarz-game-settings">
+        <strong>GAME SETTINGS</strong>
+        <div className="agarz-theme-switch"><button type="button" className={theme === "light" ? "active" : ""} onClick={() => setTheme("light")}>WHITE</button><button type="button" className={theme === "dark" ? "active" : ""} onClick={() => setTheme("dark")}>BLACK</button></div>
+        <button type="button" onClick={() => setShowSettings(false)}>Close</button>
+      </section>}
+
+      <aside className="game-leaderboard agarz-leaderboard"><div className="agarz-side-heading"><strong>TOP PLAYERS</strong><span>{room.toUpperCase()}</span></div>
+        {leaders.map((player, index) => <button className="game-leaderboard-player" type="button" key={player.id} onClick={() => {
+          if (spectator) {
+            observedPlayerIdRef.current = player.id;
+            setStatus(`Following ${player.name}.`);
+          } else {
+            setReportTarget({ id: player.id, accountId: player.accountId, name: player.name });
+            setReportNotice("");
+            setReportDetails("");
+          }
+        }} title={spectator ? `Follow ${player.name}` : `Report ${player.name}`}>
+          <span><i>{index + 1}</i>{player.teamCode ? <em className="team-name">[{player.teamCode}]</em> : player.clanTag ? <em className="clan-name">[{player.clanTag}]</em> : null}{player.name}</span>
+          <strong>{Math.floor(player.cells.reduce((sum, cell) => sum + cell.mass, 0)).toLocaleString("tr-TR")}</strong>
+        </button>)}
+      </aside>
+
+      <div className="agarz-arena-badges">
+        {myTeamCode && <span className="team-badge">TEAM {myTeamCode}</span>}
+        {myClanTag && <span className="clan-badge">CLAN {myClanTag}</span>}
+      </div>
+
+      {!spectator && !isAlive && <div className="death-notice">Respawning...</div>}
+      <div className="game-help agarz-game-help">{spectator ? "Observer · press 1 / Q / 2 to change target" : "Mouse: move · SPACE: split · W/E/R: eject · A/S: Gold boost"}</div>
+
+      <aside className="game-chat agarz-game-chat">
+        <header><strong>CHAT</strong><button type="button" onClick={() => setChatOpen((value) => !value)}>{chatOpen ? "−" : "+"}</button></header>
+        {chatOpen && <>
+          <div className="agarz-chat-channel">
+            <button type="button" className={chatChannel === "everyone" ? "active" : ""} onClick={() => setChatChannel("everyone")}>Everyone</button>
+            <button type="button" className={chatChannel === "team" ? "active" : ""} disabled={!myTeamId} onClick={() => setChatChannel("team")}>Team</button>
+            <button type="button" className={chatChannel === "clan" ? "active" : ""} disabled={!myClanTag} onClick={() => setChatChannel("clan")}>Clan</button>
+          </div>
+          <div className="game-chat-messages">{chatMessages.slice(-30).map((item) => <p key={item.id}><small>{item.channel.toUpperCase()}</small><b>{item.channel === "clan" && item.clanTag ? `[${item.clanTag}] ` : item.channel === "team" ? "TEAM " : ""}{item.sender}</b> {item.message}</p>)}</div>
+          {!spectator && <form onSubmit={sendChat}><input value={chatText} onChange={(event) => setChatText(event.target.value)} maxLength={200} placeholder="Type a message..." /><button type="submit" disabled={!chatText.trim()}>SEND</button></form>}
+        </>}
+      </aside>
+
+      {!spectator && <div className="agarz-game-actions">
+        <button type="button" onClick={() => socketRef.current?.send(JSON.stringify({ type: "split" }))}>SPLIT</button>
+        <button type="button" onClick={() => socketRef.current?.send(JSON.stringify({ type: "eject" }))}>EJECT</button>
+        <button type="button" onClick={() => setShowSettings(true)}>SETTINGS</button>
+      </div>}
+
+      {!spectator && reportTarget && <div className="game-report-backdrop"><section className="game-report-dialog" role="dialog" aria-modal="true" aria-labelledby="game-report-title"><button type="button" className="game-report-close" onClick={() => setReportTarget(null)} disabled={reportSending} aria-label="Close">×</button><p className="entry-kicker">PLAYER SAFETY</p><h2 id="game-report-title">Report {reportTarget.name}</h2><form onSubmit={submitPlayerReport}><label htmlFor="report-category">Category</label><select id="report-category" value={reportCategory} onChange={(event) => setReportCategory(event.target.value)}><option value="cheating">Cheating / manipulation</option><option value="harassment">Harassment</option><option value="inappropriate-name">Inappropriate name</option><option value="bug">Bug</option><option value="other">Other</option></select><label htmlFor="report-details">Details</label><textarea id="report-details" minLength={10} maxLength={1800} required value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} placeholder="Describe what happened." /><p className="game-report-notice" role="status">{reportNotice}</p><div><button type="button" onClick={() => setReportTarget(null)} disabled={reportSending}>Cancel</button><button type="submit" disabled={reportSending || reportDetails.trim().length < 10}>{reportSending ? "Sending..." : "Send report"}</button></div></form></section></div>}
+    </main>
+  );
