@@ -76,6 +76,27 @@ export const walletLedger = pgTable("wallet_ledger", {
   index("wallet_ledger_user_created_idx").on(table.userId, table.createdAt),
 ]);
 
+export const goldPayments = pgTable("gold_payments", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  bundleId: varchar("bundle_id", { length: 64 }).notNull(),
+  goldAmount: bigint("gold_amount", { mode: "number" }).notNull(),
+  amountKurus: integer("amount_kurus").notNull(),
+  currency: varchar("currency", { length: 3 }).notNull().default("TRY"),
+  conversationId: varchar("conversation_id", { length: 80 }).notNull().unique(),
+  providerToken: varchar("provider_token", { length: 128 }).unique(),
+  providerPaymentId: varchar("provider_payment_id", { length: 80 }).unique(),
+  status: varchar("status", { length: 20 }).notNull().default("pending"),
+  failureReason: varchar("failure_reason", { length: 500 }),
+  createdAt: createdAt(),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+}, (table) => [
+  check("gold_payments_gold_positive", sql`${table.goldAmount} > 0`),
+  check("gold_payments_amount_positive", sql`${table.amountKurus} > 0`),
+  check("gold_payments_status_valid", sql`${table.status} IN ('pending', 'reviewing', 'paid', 'failed')`),
+  index("gold_payments_user_created_idx").on(table.userId, table.createdAt),
+]);
+
 export const skins = pgTable("skins", {
   id: uuid("id").defaultRandom().primaryKey(),
   ownerUserId: uuid("owner_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
