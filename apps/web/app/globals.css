@@ -195,3 +195,22 @@ footer a,footer span:last-child{display:flex;align-items:center;gap:6px}
 .history-row>span{text-align:right;color:#b8cbe4;font-variant-numeric:tabular-nums}
 .records-empty a{color:#82adff;margin-left:5px}
 @media(max-width:680px){.records-shell{padding:0 14px}.records-topbar nav{gap:9px;font-size:10px}.records-table-head,.records-table-row{grid-template-columns:42px minmax(90px,1fr) 80px 70px 42px;gap:6px;padding:12px 8px;font-size:9px}.history-row{grid-template-columns:1fr 40px 85px;gap:7px;padding:14px 10px;font-size:10px}}
+
+.entry-mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:4px 0 18px;padding:4px;border:1px solid #263b57;border-radius:10px;background:#091321}
+.entry-mode-switch button{border:0;border-radius:7px;background:transparent;color:#91a5c2;padding:10px;font-size:11px;cursor:pointer}
+.entry-mode-switch button.active{background:#203958;color:#dceaff;box-shadow:inset 0 0 0 1px #41628e}
+.game-hud-links{display:flex;align-items:center;gap:12px;margin-right:auto;padding-left:18px}
+.game-hud-links a{color:#9fb4d2;font-size:10px;text-decoration:none}
+.game-hud-links a:hover{color:#fff}
+.health-panel{overflow:hidden;margin:12px 0 55px;border:1px solid #243650;border-radius:13px;background:#0d1726}
+.health-panel>article{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:17px 20px;border-bottom:1px solid #ffffff0e}
+.health-panel>article>div{display:grid;gap:5px}
+.health-panel>article strong{font-size:12px}
+.health-panel>article small{color:#8296b2;font-size:10px}
+.health-panel>article>span{font-size:10px;color:#b7c8df;text-align:right}
+.health-good{color:#8ce0bc!important}
+.health-neutral{color:#e4c68b!important}
+.health-footer{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:15px 20px;color:#899cb7;font-size:10px}
+.health-footer button{border:1px solid #344b68;border-radius:8px;background:#152640;color:#c8d9f0;padding:9px 12px;font-size:10px;cursor:pointer}
+.health-footer button:disabled{opacity:.5;cursor:wait}
+@media(max-width:700px){.game-hud-links{gap:7px;padding-left:7px}.game-hud-links a{font-size:9px}.health-panel>article{padding:14px 12px}.health-footer{align-items:flex-start;flex-direction:column}.health-footer button{width:100%}}
