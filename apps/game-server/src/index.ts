@@ -32,7 +32,8 @@ const randomPosition = (): Vec2 => ({
 });
 
 function addFood(food: Omit<Food, "id">): void {
-  world.food.set(randomUUID(), { ...food, id: randomUUID() });
+  const id = randomUUID();
+  world.food.set(id, { ...food, id });
 }
 
 for (let i = 0; i < GAME_RULES.foodTargetCount; i += 1) {
@@ -96,7 +97,9 @@ wss.on("connection", (socket) => {
     if (!result.success) return;
     const data = result.data;
 
-    if (data.type === "input") {
+    if (data.type === "join") {
+      player.name = data.name;
+    } else if (data.type === "input") {
       if (data.sequence <= lastSequence) return;
       lastSequence = data.sequence;
       player.target = { x: data.x, y: data.y };
@@ -138,6 +141,8 @@ setInterval(() => {
   while (world.food.size < GAME_RULES.foodTargetCount) {
     addFood({ position: randomPosition(), mass: GAME_RULES.foodMass, color: "#70c1b3" });
   }
+
+  if (world.tick % 2 !== 0) return;
 
   const snapshot = {
     type: "snapshot",
