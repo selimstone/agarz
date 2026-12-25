@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { SignJWT } from "jose";
-import { getSession } from "@agarz/database";
+import { consumeApiRateLimit, getSession } from "@agarz/database";
 import { z } from "zod";
+import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,32 +13,21 @@ const requestSchema = z.object({
   room: z.enum(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]),
 }).strict();
 
-const requestBuckets = new Map<string, { count: number; resetAt: number }>();
-
-function isRateLimited(key: string): boolean {
-  const now = Date.now();
-  const current = requestBuckets.get(key);
-  if (!current || current.resetAt <= now) {
-    requestBuckets.set(key, { count: 1, resetAt: now + 60_000 });
-    return false;
-  }
-  current.count += 1;
-  return current.count > 20;
-}
-
 export async function POST(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  const expectedOrigin = process.env.NEXT_PUBLIC_APP_URL;
-  if (origin && expectedOrigin && new URL(origin).origin !== new URL(expectedOrigin).origin) {
+  if (!isSameOriginRequest(request)) {
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
   }
 
   const address = request.headers.get("x-real-ip") ?? "unknown";
-  if (isRateLimited(address)) {
-    return NextResponse.json({ error: "Too many game tickets requested" }, { status: 429 });
+  try {
+    const allowed = await consumeApiRateLimit("ticket:" + address, 20, 60_000);
+    if (!allowed) return NextResponse.json({ error: "Too many game tickets requested" }, { status: 429 });
+  } catch (error) {
+    console.error("Game ticket rate limiter unavailable", error);
+    return NextResponse.json({ error: "Game ticket service is temporarily unavailable" }, { status: 503 });
   }
 
-  const parsedBody = requestSchema.safeParse(await request.json().catch(() => null));
+  const parsedBody = requestSchema.safeParse(await readJsonBody(request));
   if (!parsedBody.success) {
     return NextResponse.json({ error: "Invalid ticket request" }, { status: 400 });
   }
@@ -48,7 +38,7 @@ export async function POST(request: NextRequest) {
   }
 
   const sessionToken = request.cookies.get("agarz_session")?.value;
-  let account = null;
+  let account: Awaited<ReturnType<typeof getSession>> = null;
   if (sessionToken) {
     try {
       account = await getSession(sessionToken);
