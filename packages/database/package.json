@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "generate": "drizzle-kit generate",
     "migrate": "drizzle-kit migrate",
+    "admin:bootstrap": "tsx scripts/bootstrap-owner.ts",
     "test": "tsx --test src/*.test.ts",
     "lint": "prettier --check ."
   },
