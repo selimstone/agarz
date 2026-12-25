@@ -307,8 +307,8 @@ export default function GameClient() {
         : me;
       const mainCell = followedPlayer?.cells[0];
       const cameraPosition = mainCell && followedPlayer ? interpolatedPosition(followedPlayer.id, mainCell) : null;
-      const targetCameraX = cameraPosition?.x ?? 3_000;
-      const targetCameraY = cameraPosition?.y ?? 3_000;
+      const targetCameraX = cameraPosition?.x ?? worldSizeRef.current.width / 2;
+      const targetCameraY = cameraPosition?.y ?? worldSizeRef.current.height / 2;
       cameraRef.current.x += (targetCameraX - cameraRef.current.x) * 0.16;
       cameraRef.current.y += (targetCameraY - cameraRef.current.y) * 0.16;
       zoomRef.current += (zoomTargetRef.current - zoomRef.current) * 0.12;
@@ -316,24 +316,24 @@ export default function GameClient() {
       const cameraY = cameraRef.current.y;
       const scale = (Math.min(width, height) / 1_100) * zoomRef.current;
       context.clearRect(0, 0, width, height);
-      context.fillStyle = "#09111e";
+      context.fillStyle = theme === "light" ? "#f5f7fb" : "#080d16";
       context.fillRect(0, 0, width, height);
 
       context.save();
       context.translate(width / 2 - cameraX * scale, height / 2 - cameraY * scale);
       context.scale(scale, scale);
 
-      context.strokeStyle = "#18283d";
+      context.strokeStyle = theme === "light" ? "#dce2ea" : "#18283d";
       context.lineWidth = 1 / scale;
-      for (let x = 0; x <= 6_000; x += 100) {
+      for (let x = 0; x <= worldSizeRef.current.width; x += 120) {
         context.beginPath(); context.moveTo(x, 0); context.lineTo(x, 6_000); context.stroke();
       }
-      for (let y = 0; y <= 6_000; y += 100) {
+      for (let y = 0; y <= worldSizeRef.current.height; y += 120) {
         context.beginPath(); context.moveTo(0, y); context.lineTo(6_000, y); context.stroke();
       }
-      context.strokeStyle = "#40536e";
+      context.strokeStyle = theme === "light" ? "#9aa6b5" : "#40536e";
       context.lineWidth = 8 / scale;
-      context.strokeRect(0, 0, 6_000, 6_000);
+      context.strokeRect(0, 0, worldSizeRef.current.width, worldSizeRef.current.height);
 
       for (const food of state.food) {
         const foodRadius = Math.max(4, Math.min(15, Math.sqrt(food.mass) * 2.5));
@@ -369,6 +369,10 @@ export default function GameClient() {
           const radius = Math.sqrt(cell.mass * 100);
           context.beginPath();
           context.arc(position.x, position.y, radius, 0, Math.PI * 2);
+          const isSelf = player.id === (spectator ? followedPlayer?.id : playerIdRef.current);
+          const isTeammate = Boolean(player.teamId && (spectator ? followedPlayer?.teamId : myTeamId) === player.teamId);
+          const isClanmate = Boolean(player.clanTag && (spectator ? followedPlayer?.clanTag : myClanTag) === player.clanTag);
+          const relationshipColor = isSelf ? "#3b82f6" : isTeammate ? "#f4c542" : isClanmate ? "#153e75" : "#dc7474";
           const skinImage = player.skinUrl ? getPlayerSkinImage(player.skinUrl) : null;
           if (skinImage?.complete && skinImage.naturalWidth > 0) {
             context.save();
@@ -376,13 +380,13 @@ export default function GameClient() {
             context.drawImage(skinImage, position.x - radius, position.y - radius, radius * 2, radius * 2);
             context.restore();
           } else {
-            context.fillStyle = player.id === playerIdRef.current ? "#6ba5ff" : "#e28b8b";
+            context.fillStyle = relationshipColor;
             context.fill();
           }
-          context.lineWidth = 5;
-          context.strokeStyle = player.id === playerIdRef.current ? "#b4d1ff" : "#ffd0d0";
+          context.lineWidth = 6;
+          context.strokeStyle = relationshipColor;
           context.stroke();
-          context.fillStyle = "#fff";
+          context.fillStyle = theme === "light" ? "#17202b" : "#fff";
           context.textAlign = "center";
           context.font = `${Math.max(12, radius * 0.28)}px sans-serif`;
           context.fillText(player.clanTag ? `[${player.clanTag}] ${player.name}` : player.name, position.x, position.y + 4);
@@ -393,22 +397,39 @@ export default function GameClient() {
       const mapSize = Math.min(196, width * 0.36);
       const mapX = width - mapSize - 18;
       const mapY = height - mapSize - 18;
-      context.fillStyle = "#07101ddd";
+      context.fillStyle = theme === "light" ? "rgba(255,255,255,.94)" : "#07101ddd";
       context.fillRect(mapX, mapY, mapSize, mapSize);
-      context.strokeStyle = "#7188a8";
+      context.strokeStyle = theme === "light" ? "#8290a2" : "#7188a8";
       context.lineWidth = 1;
       context.strokeRect(mapX, mapY, mapSize, mapSize);
+      const mapFocus = spectator ? followedPlayer : me;
+      let allyLabels = 0;
       for (const player of state.players) {
         const first = player.cells[0];
-        if (!first) continue;
+        if (!first || !mapFocus) continue;
+        const isSelf = player.id === mapFocus.id;
+        const isTeammate = Boolean(player.teamId && mapFocus.teamId && player.teamId === mapFocus.teamId);
+        const isClanmate = Boolean(player.clanTag && mapFocus.clanTag && player.clanTag === mapFocus.clanTag);
+        // Normal enemies are deliberately hidden from the minimap.
+        if (!isSelf && !isTeammate && !isClanmate) continue;
         const position = interpolatedPosition(player.id, first);
+        const dotX = mapX + (position.x / worldSizeRef.current.width) * mapSize;
+        const dotY = mapY + (position.y / worldSizeRef.current.height) * mapSize;
+        const color = isSelf ? "#3b82f6" : isTeammate ? "#f4c542" : "#153e75";
         context.beginPath();
-        context.arc(mapX + (position.x / 6_000) * mapSize, mapY + (position.y / 6_000) * mapSize, player.id === playerIdRef.current ? 3.5 : 2, 0, Math.PI * 2);
-        context.fillStyle = player.id === playerIdRef.current ? "#78a6ff" : "#e28b8b";
+        context.arc(dotX, dotY, isSelf ? 4.5 : 3.5, 0, Math.PI * 2);
+        context.fillStyle = color;
         context.fill();
+        if (!isSelf && allyLabels < 14) {
+          context.font = "9px sans-serif";
+          context.textAlign = "left";
+          context.fillStyle = theme === "light" ? "#17202b" : "#edf4ff";
+          context.fillText(player.name.slice(0, 12), dotX + 5, dotY - 5);
+          allyLabels += 1;
+        }
       }
 
-      context.fillStyle = "#dce9ff";
+      context.fillStyle = theme === "light" ? "#253245" : "#dce9ff";
       context.font = "12px sans-serif";
       context.textAlign = "left";
       context.fillText(`TICK ${state.tick}`, 18, 24);
@@ -420,7 +441,7 @@ export default function GameClient() {
       cancelAnimationFrame(animation);
       window.removeEventListener("resize", resize);
     };
-  }, [joined, spectator]);
+  }, [joined, spectator, theme, myTeamId, myClanTag]);
 
   useEffect(() => {
     if (!joined) return;
@@ -435,7 +456,7 @@ export default function GameClient() {
       const scale = (Math.min(rect.width, rect.height) / 1_100) * zoomRef.current;
       const x = cell.x + (pointerRef.current.x - rect.width / 2) / scale;
       const y = cell.y + (pointerRef.current.y - rect.height / 2) / scale;
-      socket.send(JSON.stringify({ type: "input", sequence: ++sequenceRef.current, x: Math.max(0, Math.min(6_000, x)), y: Math.max(0, Math.min(6_000, y)) }));
+      socket.send(JSON.stringify({ type: "input", sequence: ++sequenceRef.current, x: Math.max(0, Math.min(worldSizeRef.current.width, x)), y: Math.max(0, Math.min(worldSizeRef.current.height, y)) }));
     };
     const inputTimer = spectator ? 0 : window.setInterval(sendInput, 33);
     let ejectTimer = 0;
@@ -474,7 +495,7 @@ export default function GameClient() {
       canvasRef.current?.removeEventListener("pointermove", onPointerMove);
       canvasRef.current?.removeEventListener("wheel", onWheel);
     };
-  }, [joined]);
+  }, [joined, spectator]);
 
   if (!joined) {
     return <main className="game-entry"><Link href="/" className="back-link">← Ana sayfa</Link><section className="entry-card"><div className="entry-logo">A</div><p className="entry-kicker">AGARZ REPLICA · MULTIPLAYER ARENA</p><h1>{mode === "observer" ? "Arenayı izle" : "Arenaya katıl"}</h1><p>Oyun modunu ve odanı seç. İzleyici bağlantısı salt okunurdur.</p><div className="entry-mode-switch"><button type="button" className={mode === "player" ? "active" : ""} onClick={() => setMode("player")}>Oyna</button><button type="button" className={mode === "observer" ? "active" : ""} onClick={() => setMode("observer")}>İzle</button></div>{mode === "player" && <><label htmlFor="game-name">Oyuncu adı</label><input id="game-name" maxLength={24} value={name} onChange={(event) => setName(event.target.value)} placeholder="Oyuncu adın" /></>}<label htmlFor="game-room">Oyun odası</label><select id="game-room" value={room} onChange={(event) => setRoom(event.target.value)}><option value="ffa-1">FFA-1</option><option value="ffa-2">FFA-2</option><option value="ffa-3">FFA-3</option><option value="ffa-4">FFA-4</option><option value="ffa-5">FFA-5</option></select><button onClick={connect} disabled={connected}>{connected ? "Bağlanıyor..." : mode === "observer" ? "İzlemeye başla" : "Oyuna katıl"}</button><span className="connection-status">{status}</span></section></main>;
