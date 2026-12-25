@@ -448,14 +448,19 @@ pnpm install
 
 Yerel `.env` dosyan Git tarafından yok sayılır ve güncelleme sırasında gönderilmez.
 
-## 18. Yeni özellik kontrolleri\n\n- `/clans`: iki ayrı hesapla klan kur, etiketle katıl, üyelik ve liderlik devrini dene. Lider doğrudan ayrılamaz; liderliği devretmeli veya klanı dağıtmalıdır.\n- `/market`: cüzdanı ve ledger geçmişini görüntüle. Skin ilanı aç; pending ilan markette görünmemeli. Admin onayından sonra markette görünür. Satın alma için test hesaplarına Owner tarafından güvenli şekilde Gold kredisi verilmiş olmalıdır.\n- `/play`: skor tablosundaki oyuncuya tıklayarak rapor gönder. Admin panelinde raporu incelemeye al, çöz veya reddet. Support/Auditor yalnızca okuyabilmelidir.\n- Oyun içi sohbet: Herkes kanalını genel odada test et; Takım/Klan kanalları aynı klan etiketindeki oyunculara gitmeli. Sohbet 200 karakterle sınırlıdır ve hızlı mesajları sınırlar.\n\n## 19. Henüz tamamlanmamış veya harici gereksinimli özellikler
+## 18. Yeni özellik kontrolleri\n\n- `/clans`: iki ayrı hesapla klan kur, etiketle katıl, üyelik ve liderlik devrini dene. Lider doğrudan ayrılamaz; liderliği devretmeli veya klanı dağıtmalıdır.\n- `/market`: cüzdanı ve ledger geçmişini görüntüle. Skin ilanı aç; pending ilan markette görünmemeli. Admin onayından sonra markette görünür. Satın alma için test hesaplarına Owner tarafından güvenli şekilde Gold kredisi verilmiş olmalıdır.\n- `/play`: skor tablosundaki oyuncuya tıklayarak rapor gönder. Admin panelinde raporu incelemeye al, çöz veya reddet. Support/Auditor yalnızca okuyabilmelidir.\n- Oyun içi sohbet: Herkes kanalını genel odada test et; Takım/Klan kanalları aynı klan etiketindeki oyunculara gitmeli. Sohbet 200 karakterle sınırlıdır ve hızlı mesajları sınırlar.
+- /play: giriş ekranında İzle modunu seç; FFA odasına bağlan; skor tablosundan farklı oyuncuları seçerek kamera takibini doğrula. İzleyicinin hareket, bölünme, rapor ve mesaj gönderme kontrolleri olmamalıdır.
+- /leaderboard ve /history: tamamlanan maç sonrasında global toplam skorları ve hesap maç geçmişini doğrula. Maçlar varsayılan 10 dakika; test ayarı ile süre 5 dakikaya düşürülebilir.
+- /health: Owner/Administrator/Moderator/Support/Auditor ile açılabildiğini, anonim kullanıcının 401/403 aldığını ve PostgreSQL/Game server/Redis durumlarını kontrol et.
+- Admin paneli: Oyun ayarlarında bakım modu, sohbet, oda oyuncu limiti ve maç süresini düzenle. Owner/Administrator yazabilir; diğer roller salt okunur görmelidir.
+- /market: Owner/Administrator admin kullanıcı bölümünden test hesabına Gold kredisi tanımladıktan sonra market satın alımını iki hesapla dene; satın alma alıcının bakiyesini azaltmalı, satıcıya aktarmalı ve iki ledger kaydı oluşturmalıdır.\n\n## 19. Henüz tamamlanmamış veya harici gereksinimli özellikler
 
 Aşağıdaki özellikler henüz tamamlanmış bir kullanıcı arayüzü veya iş akışı olarak mevcut değildir; bu nedenle şu an test adımı yoktur:
 
 - E-posta doğrulaması ve kullanıcıya açık parola sıfırlama (owner parolası yerel CLI üzerinden yenilenebilir).
 - Gerçek para ile Gold satın alma/ödeme sağlayıcısı entegrasyonu.
 - Skinin oyun hücresine uygulanması (market sahipliği ve alım-satımı vardır).
-- Turnuva ağacı, observer modu ve replay oynatma.
+- Turnuva ağacı ve replay oynatma (izleyici modu salt okunur olarak eklendi).
 - Çoklu sunucuda oyuncu simülasyonunun ortak oda otoritesi/leader election sistemi. Redis şu an ticket tekilleştirme ve sohbet yayını için kullanılır; tek bir odanın iki ayrı game-server instance tarafından simüle edilmesini engelleyen sharding/ownership kontrolü henüz yok.
 
 Bu işlevler tamamlandığında rehber güncellenecektir.
