@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Activity, Ban, Crown, RefreshCw, Search, ShieldCheck, Users } from "lucide-react";
 
@@ -121,7 +121,7 @@ export default function AdminClient() {
     }
   }
 
-  async function submitBan(event: React.FormEvent<HTMLFormElement>) {
+  async function submitBan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!banTarget) return;
     setBanSubmitting(true);
