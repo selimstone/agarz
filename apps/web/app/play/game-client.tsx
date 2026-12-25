@@ -11,6 +11,7 @@ type Snapshot = { type: "snapshot"; tick: number; players: Player[]; food: Food[
 type ChatMessage = { id: string; channel: "everyone" | "team" | "clan"; sender: string; clanTag: string | null; teamId: string | null; message: string; sentAt: number };
 type TeamInfo = { teamId: string; code: string; expiresAt: string; memberCount: number; isLeader: boolean; members?: { userId: string; publicName: string }[] };
 type GameTheme = "light" | "dark";
+type OwnedSkin = { id: string; name: string; imageUrl: string; moderationStatus: string };
 
 const WS_URL = process.env.NEXT_PUBLIC_GAME_WS_URL ?? "ws://localhost:4000";
 
@@ -57,6 +58,9 @@ export default function GameClient() {
   const [teamInfo, setTeamInfo] = useState<TeamInfo | null>(null);
   const [teamCodeInput, setTeamCodeInput] = useState("");
   const [teamBusy, setTeamBusy] = useState(false);
+  const [ownedSkins, setOwnedSkins] = useState<OwnedSkin[]>([]);
+  const [skinId, setSkinId] = useState("");
+  const [skinLoading, setSkinLoading] = useState(false);
   const [theme, setTheme] = useState<GameTheme>("light");
   const [showSettings, setShowSettings] = useState(false);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
@@ -76,7 +80,7 @@ export default function GameClient() {
       const ticketResponse = await fetch("/api/game-ticket", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim().slice(0, 24) || "Guest", room, mode }),
+        body: JSON.stringify({ name: name.trim().slice(0, 24) || "Guest", room, mode, ...(skinId ? { skinId } : {}) }),
         cache: "no-store",
       });
       if (!ticketResponse.ok) {
@@ -137,7 +141,26 @@ export default function GameClient() {
       setConnected(false);
       setStatus(error instanceof Error ? error.message : "Oyuna bağlanırken bilinmeyen bir hata oluştu.");
     }
-  }, [mode, name, room]);
+  }, [mode, name, room, skinId]);
+
+  const refreshSkins = useCallback(async () => {
+    setSkinLoading(true);
+    try {
+      const response = await fetch("/api/skins", { cache: "no-store" });
+      const data = await response.json().catch(() => null);
+      if (response.ok) {
+        setOwnedSkins(data.skins ?? []);
+        setSkinId(data.equippedSkinId ?? "");
+      } else if (response.status === 401) {
+        setOwnedSkins([]);
+        setSkinId("");
+      }
+    } catch {
+      setOwnedSkins([]);
+    } finally {
+      setSkinLoading(false);
+    }
+  }, []);
 
   const refreshTeam = useCallback(async () => {
     try {
@@ -162,7 +185,8 @@ export default function GameClient() {
     const saved = window.localStorage.getItem("agarz-game-theme");
     if (saved === "light" || saved === "dark") setTheme(saved);
     void refreshTeam();
-  }, [refreshTeam]);
+    void refreshSkins();
+  }, [refreshTeam, refreshSkins]);
 
   useEffect(() => {
     window.localStorage.setItem("agarz-game-theme", theme);
@@ -501,5 +525,5 @@ export default function GameClient() {
     return <main className="game-entry"><Link href="/" className="back-link">← Ana sayfa</Link><section className="entry-card"><div className="entry-logo">A</div><p className="entry-kicker">AGARZ REPLICA · MULTIPLAYER ARENA</p><h1>{mode === "observer" ? "Arenayı izle" : "Arenaya katıl"}</h1><p>Oyun modunu ve odanı seç. İzleyici bağlantısı salt okunurdur.</p><div className="entry-mode-switch"><button type="button" className={mode === "player" ? "active" : ""} onClick={() => setMode("player")}>Oyna</button><button type="button" className={mode === "observer" ? "active" : ""} onClick={() => setMode("observer")}>İzle</button></div>{mode === "player" && <><label htmlFor="game-name">Oyuncu adı</label><input id="game-name" maxLength={24} value={name} onChange={(event) => setName(event.target.value)} placeholder="Oyuncu adın" /></>}<label htmlFor="game-room">Oyun odası</label><select id="game-room" value={room} onChange={(event) => setRoom(event.target.value)}><option value="ffa-1">FFA-1</option><option value="ffa-2">FFA-2</option><option value="ffa-3">FFA-3</option><option value="ffa-4">FFA-4</option><option value="ffa-5">FFA-5</option></select><button onClick={connect} disabled={connected}>{connected ? "Bağlanıyor..." : mode === "observer" ? "İzlemeye başla" : "Oyuna katıl"}</button><span className="connection-status">{status}</span></section></main>;
   }
 
-  return <main className="game-screen"><canvas ref={canvasRef} className="game-canvas" /><div className="game-hud"><Link href="/" className="hud-brand">AGARZ REPLICA</Link><nav className="game-hud-links"><Link href="/clans">Klanlar</Link><Link href="/market">Market</Link><Link href="/leaderboard">Sıralama</Link></nav><span>{status}</span><strong>{room.toUpperCase()} · {spectator ? "İZLEYİCİ" : `Kütle: ${score}`} · {playerCount} oyuncu</strong><button onClick={() => socketRef.current?.close()}>Çıkış</button></div><aside className="game-leaderboard"><b>SKOR TABLOSU</b>{leaders.map((player, index) => <button className="game-leaderboard-player" type="button" key={player.id} onClick={() => { if (spectator) { observedPlayerIdRef.current = player.id; setStatus(`${player.name} takip ediliyor.`); } else { setReportTarget({ id: player.id, accountId: player.accountId, name: player.name }); setReportNotice(""); setReportDetails(""); } }} title={spectator ? `Oyuncuyu izle: ${player.name}` : `Oyuncuyu raporla: ${player.name}`}><span>{index + 1}. {player.clanTag ? `[${player.clanTag}] ` : ""}{player.name}</span><strong>{Math.floor(player.cells.reduce((sum, cell) => sum + cell.mass, 0))}</strong></button>)}</aside>{!spectator && !isAlive && <div className="death-notice">Yeniden doğuyorsun...</div>}<div className="game-help">{spectator ? "İzleyici modu · Skor tablosundan bir oyuncu seçerek takip edebilirsin." : "Mouse / Dokun: hareket · Space: bölün · W: tek atış · E: sürekli fırlat"}</div><aside className="game-chat"><header><strong>SOHBET</strong><button type="button" onClick={() => setChatOpen((value) => !value)}>{chatOpen ? "Gizle" : "Aç"}</button></header>{chatOpen && <><div className="game-chat-messages">{chatMessages.slice(-30).map((item) => <p key={item.id}><small>{item.channel === "everyone" ? "HERKES" : item.channel === "team" ? "TAKIM" : "KLAN"}</small><b>{item.clanTag ? `[${item.clanTag}] ` : ""}{item.sender}</b> {item.message}</p>)}</div>{!spectator && <form onSubmit={sendChat}><select aria-label="Sohbet kanalı" value={chatChannel} onChange={(event) => setChatChannel(event.target.value as typeof chatChannel)}><option value="everyone">Herkes</option><option value="team" disabled={!myClanTag}>Takım</option><option value="clan" disabled={!myClanTag}>Klan</option></select><input value={chatText} onChange={(event) => setChatText(event.target.value)} maxLength={200} placeholder="Mesaj yaz..." /><button type="submit" disabled={!chatText.trim()}>Gönder</button></form>}</>}</aside>{!spectator && <div className="mobile-controls"><button onClick={() => socketRef.current?.send(JSON.stringify({ type: "split" }))}>Bölün</button><button onClick={() => socketRef.current?.send(JSON.stringify({ type: "eject" }))}>Yem at</button></div>}{!spectator && reportTarget && <div className="game-report-backdrop"><section className="game-report-dialog" role="dialog" aria-modal="true" aria-labelledby="game-report-title"><button type="button" className="game-report-close" onClick={() => setReportTarget(null)} disabled={reportSending} aria-label="Kapat">×</button><p className="entry-kicker">OYUNCU GÜVENLİĞİ</p><h2 id="game-report-title">{reportTarget.name} oyuncusunu bildir</h2><form onSubmit={submitPlayerReport}><label htmlFor="report-category">Rapor kategorisi</label><select id="report-category" value={reportCategory} onChange={(event) => setReportCategory(event.target.value)}><option value="cheating">Hile / oyun manipülasyonu</option><option value="harassment">Taciz / rahatsız edici davranış</option><option value="inappropriate-name">Uygunsuz oyuncu adı</option><option value="bug">Oyun hatası</option><option value="other">Diğer</option></select><label htmlFor="report-details">Açıklama</label><textarea id="report-details" minLength={10} maxLength={1800} required value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} placeholder="Ne olduğunu ve mümkünse nerede gerçekleştiğini açıkla." /><p className="game-report-notice" role="status">{reportNotice}</p><div><button type="button" onClick={() => setReportTarget(null)} disabled={reportSending}>Vazgeç</button><button type="submit" disabled={reportSending || reportDetails.trim().length < 10}>{reportSending ? "Gönderiliyor..." : "Raporu gönder"}</button></div></form></section></div>}</main>;
+  return <main className="game-screen"><canvas ref={canvasRef} className="game-canvas" /><div className="game-hud"><Link href="/" className="hud-brand">AGARZ REPLICA</Link><nav className="game-hud-links"><Link href="/clans">Klanlar</Link><Link href="/market">Market</Link><Link href="/leaderboard">Sıralama</Link></nav><span>{status}</span><strong>{room.toUpperCase()} · {spectator ? "İZLEYİCİ" : `Kütle: ${score}`} · {playerCount} oyuncu</strong><button onClick={() => socketRef.current?.close()}>Çıkış</button></div><aside className="game-leaderboard"><b>SKOR TABLOSU</b>{leaders.map((player, index) => <button className="game-leaderboard-player" type="button" key={player.id} onClick={() => { if (spectator) { observedPlayerIdRef.current = player.id; setStatus(`${player.name} takip ediliyor.`); } else { setReportTarget({ id: player.id, accountId: player.accountId, name: player.name }); setReportNotice(""); setReportDetails(""); } }} title={spectator ? `Oyuncuyu izle: ${player.name}` : `Oyuncuyu raporla: ${player.name}`}><span>{index + 1}. {player.clanTag ? `[${player.clanTag}] ` : ""}{player.name}</span><strong>{Math.floor(player.cells.reduce((sum, cell) => sum + cell.mass, 0))}</strong></button>)}</aside>{!spectator && !isAlive && <div className="death-notice">Yeniden doğuyorsun...</div>}<div className="game-help">{spectator ? "İzleyici modu · Skor tablosundan bir oyuncu seçerek takip edebilirsin." : "Fare: hareket · Space: bölün · W: bir yem · E: sürekli yem · R: hızlı yem · A/S: Gold ile kütle"}</div><aside className="game-chat"><header><strong>SOHBET</strong><button type="button" onClick={() => setChatOpen((value) => !value)}>{chatOpen ? "Gizle" : "Aç"}</button></header>{chatOpen && <><div className="game-chat-messages">{chatMessages.slice(-30).map((item) => <p key={item.id}><small>{item.channel === "everyone" ? "HERKES" : item.channel === "team" ? "TAKIM" : "KLAN"}</small><b>{item.channel === "clan" && item.clanTag ? `[${item.clanTag}] ` : ""}{item.sender}</b> {item.message}</p>)}</div>{!spectator && <form onSubmit={sendChat}><select aria-label="Sohbet kanalı" value={chatChannel} onChange={(event) => setChatChannel(event.target.value as typeof chatChannel)}><option value="everyone">Herkes</option><option value="team" disabled={!myTeamId}>Takım</option><option value="clan" disabled={!myClanTag}>Klan</option></select><input value={chatText} onChange={(event) => setChatText(event.target.value)} maxLength={200} placeholder="Mesaj yaz..." /><button type="submit" disabled={!chatText.trim()}>Gönder</button></form>}</>}</aside>{!spectator && <div className="mobile-controls"><button onClick={() => socketRef.current?.send(JSON.stringify({ type: "split" }))}>Bölün</button><button onClick={() => socketRef.current?.send(JSON.stringify({ type: "eject" }))}>Yem at</button></div>}{!spectator && reportTarget && <div className="game-report-backdrop"><section className="game-report-dialog" role="dialog" aria-modal="true" aria-labelledby="game-report-title"><button type="button" className="game-report-close" onClick={() => setReportTarget(null)} disabled={reportSending} aria-label="Kapat">×</button><p className="entry-kicker">OYUNCU GÜVENLİĞİ</p><h2 id="game-report-title">{reportTarget.name} oyuncusunu bildir</h2><form onSubmit={submitPlayerReport}><label htmlFor="report-category">Rapor kategorisi</label><select id="report-category" value={reportCategory} onChange={(event) => setReportCategory(event.target.value)}><option value="cheating">Hile / oyun manipülasyonu</option><option value="harassment">Taciz / rahatsız edici davranış</option><option value="inappropriate-name">Uygunsuz oyuncu adı</option><option value="bug">Oyun hatası</option><option value="other">Diğer</option></select><label htmlFor="report-details">Açıklama</label><textarea id="report-details" minLength={10} maxLength={1800} required value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} placeholder="Ne olduğunu ve mümkünse nerede gerçekleştiğini açıkla." /><p className="game-report-notice" role="status">{reportNotice}</p><div><button type="button" onClick={() => setReportTarget(null)} disabled={reportSending}>Vazgeç</button><button type="submit" disabled={reportSending || reportDetails.trim().length < 10}>{reportSending ? "Gönderiliyor..." : "Raporu gönder"}</button></div></form></section></div>}</main>;
 }
