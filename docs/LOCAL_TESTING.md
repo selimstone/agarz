@@ -306,7 +306,7 @@ Bu işlemi gerçek hesabın yerine oluşturduğun `PlayerTest` hesabında dene.
 8. Oyuncu satırında ban işaretinin kalktığını kontrol et.
 9. PlayerTest hesabıyla yeniden giriş yap.
 
-Beklenen: Ban ve unban işlemleri başarılı olmalı ve owner panelindeki yönetici işlem geçmişinde ilgili işlem kayıtları görünmelidir. Açık rapor sayısı şu anda yalnızca özet göstergesidir; rapor kuyruğu yönetimi henüz uygulanmış değildir.
+Beklenen: Ban ve unban işlemleri başarılı olmalı ve yönetici işlem geçmişinde kayıt görünmelidir. Oyuncu raporları, admin panelindeki rapor kuyruğunda ayrıca görüntülenebilir; Support/Auditor salt okunur, Owner/Administrator/Moderator durum güncelleme yetkilidir.
 
 ## 11. Tek oyunculu oyun kontrolü
 
@@ -447,7 +447,7 @@ pnpm install
 
 Yerel `.env` dosyan Git tarafından yok sayılır ve güncelleme sırasında gönderilmez.
 
-## 18. Şu anda test edilebilir olmayan özellikler
+## 18. Yeni özellik kontrolleri\n\n- `/clans`: iki ayrı hesapla klan kur, etiketle katıl, üyelik ve liderlik devrini dene. Lider doğrudan ayrılamaz; liderliği devretmeli veya klanı dağıtmalıdır.\n- `/market`: cüzdanı ve ledger geçmişini görüntüle. Skin ilanı aç; pending ilan markette görünmemeli. Admin onayından sonra markette görünür. Satın alma için test hesaplarına Owner tarafından güvenli şekilde Gold kredisi verilmiş olmalıdır.\n- `/play`: skor tablosundaki oyuncuya tıklayarak rapor gönder. Admin panelinde raporu incelemeye al, çöz veya reddet. Support/Auditor yalnızca okuyabilmelidir.\n- Oyun içi sohbet: Herkes kanalını genel odada test et; Takım/Klan kanalları aynı klan etiketindeki oyunculara gitmeli. Sohbet 200 karakterle sınırlıdır ve hızlı mesajları sınırlar.\n\n## 19. Henüz tamamlanmamış veya harici gereksinimli özellikler
 
 Aşağıdaki özellikler henüz tamamlanmış bir kullanıcı arayüzü veya iş akışı olarak mevcut değildir; bu nedenle şu an test adımı yoktur:
 
@@ -464,7 +464,7 @@ Aşağıdaki özellikler henüz tamamlanmış bir kullanıcı arayüzü veya iş
 
 Bu işlevler tamamlandığında rehber güncellenecektir.
 
-## 19. Test sonuçlarını iletme
+## 20. Test sonuçlarını iletme
 
 Hata oluşursa şunları gönder:
 
