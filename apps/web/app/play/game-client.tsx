@@ -44,6 +44,7 @@ export default function GameClient() {
   const [name, setName] = useState("");
   const [room, setRoom] = useState("ffa-1");
   const [mode, setMode] = useState<"player" | "observer">("player");
+  const [tournamentGameId, setTournamentGameId] = useState<string | null>(null);
   const [spectator, setSpectator] = useState(false);
   const [connected, setConnected] = useState(false);
   const [status, setStatus] = useState("Bağlantı bekleniyor");
@@ -81,20 +82,20 @@ export default function GameClient() {
       const ticketResponse = await fetch("/api/game-ticket", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim().slice(0, 24) || "Guest", room, mode, ...(skinId ? { skinId } : {}) }),
+        body: JSON.stringify({ name: name.trim().slice(0, 24) || "Guest", room, mode, ...(skinId ? { skinId } : {}), ...(tournamentGameId ? { tournamentGameId } : {}) }),
         cache: "no-store",
       });
       if (!ticketResponse.ok) {
         const problem = await ticketResponse.json().catch(() => null);
         throw new Error(problem?.error ?? "Oyun bileti alınamadı.");
       }
-      const ticketData = await ticketResponse.json() as { ticket: string; gameServerUrl?: string };
+      const ticketData = await ticketResponse.json() as { ticket: string; gameServerUrl?: string; roomId?: string };
       if (!ticketData.ticket) throw new Error("Sunucudan geçersiz oyun bileti alındı.");
       const targetUrl = new URL(ticketData.gameServerUrl ?? WS_URL);
       if (targetUrl.protocol !== "ws:" && targetUrl.protocol !== "wss:") {
         throw new Error("Oyun sunucusu WebSocket adresi geçersiz.");
       }
-      targetUrl.searchParams.set("room", room);
+      targetUrl.searchParams.set("room", ticketData.roomId ?? room);
       setStatus("Sunucuya bağlanılıyor...");
       const socket = new WebSocket(targetUrl.toString());
       socketRef.current = socket;
@@ -200,10 +201,12 @@ export default function GameClient() {
     const queryRoom = params.get("room");
     const queryMode = params.get("mode");
     const queryTeam = params.get("team");
+    const queryTournamentGame = params.get("tournamentGameId");
     if (queryName) setName(queryName.slice(0, 24));
     if (queryRoom && /^ffa-[1-5]$/.test(queryRoom)) setRoom(queryRoom);
     if (queryMode === "observer" || queryMode === "player") setMode(queryMode);
     if (queryTeam) setTeamCodeInput(queryTeam.slice(0, 8).toUpperCase());
+    if (queryTournamentGame && /^[0-9a-f-]{36}$/i.test(queryTournamentGame)) setTournamentGameId(queryTournamentGame);
     const saved = window.localStorage.getItem("agarz-game-theme");
     if (saved === "light" || saved === "dark") setTheme(saved);
     void refreshTeam();
