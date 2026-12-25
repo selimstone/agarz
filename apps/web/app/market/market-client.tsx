@@ -34,6 +34,7 @@ type LedgerEntry = {
 export default function MarketClient() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [owned, setOwned] = useState<OwnedSkin[]>([]);
+  const [equippedSkinId, setEquippedSkinId] = useState<string | null>(null);
   const [ledger, setLedger] = useState<LedgerEntry[]>([]);
   const [gold, setGold] = useState(0);
   const [bonusGold, setBonusGold] = useState(0);
@@ -76,6 +77,7 @@ export default function MarketClient() {
       setBonusGold(walletData.balance?.bonusGold ?? 0);
       setLedger(walletData.ledger ?? []);
       setOwned(skinsData.skins ?? []);
+      setEquippedSkinId(skinsData.equippedSkinId ?? null);
       setMessage("");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Market bilgileri alınamadı.");
@@ -107,6 +109,24 @@ export default function MarketClient() {
       setMessage(error instanceof Error ? error.message : "Skin gönderilemedi.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function toggleEquip(skin: OwnedSkin) {
+    setBusyId(skin.id);
+    try {
+      const response = await fetch(
+        equippedSkinId === skin.id ? `/api/skins/${skin.id}/equip` : `/api/skins/${skin.id}/equip`,
+        { method: equippedSkinId === skin.id ? "DELETE" : "PATCH" },
+      );
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Skin durumu güncellenemedi.");
+      setEquippedSkinId(data.equippedSkinId ?? null);
+      setMessage(data.equippedSkinId ? skin.name + " kuşanıldı. Arenaya yeniden bağlandığında görünür." : "Skin çıkarıldı.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Skin durumu güncellenemedi.");
+    } finally {
+      setBusyId(null);
     }
   }
 
@@ -166,7 +186,7 @@ export default function MarketClient() {
               </form>
               <div className="market-owned">
                 <h3>Skin envanterim</h3>
-                {owned.map((skin) => <div key={skin.id}><span>{skin.name}</span><small>{skin.moderationStatus === "pending" ? "İncelemede" : skin.moderationStatus === "approved" ? "Onaylandı" : "Reddedildi"} · {skin.priceGold} G</small></div>)}
+                {owned.map((skin) => <div key={skin.id}><span>{skin.name}<small>{skin.moderationStatus === "pending" ? "İncelemede" : skin.moderationStatus === "approved" ? "Onaylandı" : "Reddedildi"} · {skin.priceGold} G</small></span>{skin.moderationStatus === "approved" && <button type="button" onClick={() => void toggleEquip(skin)} disabled={busyId === skin.id}>{equippedSkinId === skin.id ? "Kuşanıldı · Çıkar" : "Kuşan"}</button>}</div>)}
                 {!owned.length && <small>Henüz skin listen yok.</small>}
               </div>
             </div>
