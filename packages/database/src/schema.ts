@@ -1,5 +1,6 @@
 import {
   bigint,
+  check,
   index,
   integer,
   jsonb,
@@ -11,6 +12,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
@@ -62,6 +64,7 @@ export const walletLedger = pgTable("wallet_ledger", {
   metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
   createdAt: createdAt(),
 }, (table) => [
+  check("wallet_ledger_amount_positive", sql`${table.amount} > 0`),
   index("wallet_ledger_user_created_idx").on(table.userId, table.createdAt),
 ]);
 
@@ -170,4 +173,3 @@ export const adminAuditLog = pgTable("admin_audit_log", {
   index("admin_audit_target_idx").on(table.targetType, table.targetId),
 ]);
 
-export const uniqueProfileNameIndex = uniqueIndex("player_profiles_public_name_idx").on(playerProfiles.publicName);
