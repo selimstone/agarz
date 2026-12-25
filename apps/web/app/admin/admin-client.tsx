@@ -22,6 +22,12 @@ export default function AdminClient() {
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
   const [access, setAccess] = useState<"checking" | "allowed" | "denied" | "login">("checking");
+  const [banTarget, setBanTarget] = useState<AdminUser | null>(null);
+  const [banReason, setBanReason] = useState("");
+  const [banMode, setBanMode] = useState<"hours" | "until" | "permanent">("hours");
+  const [banHours, setBanHours] = useState("24");
+  const [banUntil, setBanUntil] = useState("");
+  const [banSubmitting, setBanSubmitting] = useState(false);
 
   const loadOverview = useCallback(async () => {
     const response = await fetch("/api/admin/overview", { cache: "no-store" });
@@ -90,25 +96,58 @@ export default function AdminClient() {
     }
   }
   async function moderate(user: AdminUser, action: "ban" | "unban") {
-    let body: string | undefined;
     if (action === "ban") {
-      body = window.prompt(`${user.publicName} için yasaklama gerekçesi:`)?.trim();
-      if (!body) return;
+      setBanTarget(user);
+      setBanReason("");
+      setBanMode("hours");
+      setBanHours("24");
+      setBanUntil("");
+      return;
     }
     setStatus("Moderasyon işlemi uygulanıyor...");
     try {
-      const response = await fetch(`/api/admin/users/${user.id}/${action}`, {
+      const response = await fetch(`/api/admin/users/${user.id}/unban`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: action === "ban" ? JSON.stringify({ reason: body, durationHours: 24 }) : "{}",
+        body: "{}",
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "İşlem tamamlanamadı.");
       await loadOverview();
       await searchUsers();
-      setStatus(action === "ban" ? "Oyuncuya 24 saatlik yasak uygulandı." : "Oyuncunun aktif yasakları kaldırıldı.");
+      setStatus("Oyuncunun aktif yasakları kaldırıldı.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Moderasyon işlemi başarısız.");
+    }
+  }
+
+  async function submitBan(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!banTarget) return;
+    setBanSubmitting(true);
+    setStatus("Ban işlemi uygulanıyor...");
+    try {
+      const choice = banMode === "permanent"
+        ? { permanent: true }
+        : banMode === "until"
+          ? { expiresAt: new Date(banUntil).toISOString() }
+          : { durationHours: Number(banHours) };
+      const response = await fetch(`/api/admin/users/${banTarget.id}/ban`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: banReason, ...choice }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Ban işlemi tamamlanamadı.");
+      const targetName = banTarget.publicName;
+      setBanTarget(null);
+      await loadOverview();
+      await searchUsers();
+      setStatus(`${targetName} için ban başarıyla kaydedildi.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Ban işlemi başarısız.");
+    } finally {
+      setBanSubmitting(false);
     }
   }
 
@@ -181,6 +220,21 @@ export default function AdminClient() {
               </div>
             </section>
           </>
+        )}
+        {banTarget && (
+          <div className="ban-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !banSubmitting) setBanTarget(null); }}>
+            <section className="ban-modal" role="dialog" aria-modal="true" aria-labelledby="ban-modal-title">
+              <div className="ban-modal-heading"><div><p className="admin-kicker">MODERATION</p><h2 id="ban-modal-title">{banTarget.publicName} hesabını yasakla</h2></div><button type="button" onClick={() => setBanTarget(null)} disabled={banSubmitting} aria-label="Kapat">×</button></div>
+              <form onSubmit={submitBan}>
+                <label>Ban nedeni<textarea value={banReason} onChange={(event) => setBanReason(event.target.value)} minLength={5} maxLength={500} required placeholder="Yasaklama nedenini açıkça yaz..." /></label>
+                <label>Ban türü<select value={banMode} onChange={(event) => setBanMode(event.target.value as typeof banMode)}><option value="hours">Saat bazlı süre</option><option value="until">Tarih ve saat belirle</option><option value="permanent">Süresiz ban</option></select></label>
+                {banMode === "hours" && <label>Süre (saat)<input type="number" min="1" max="8760" value={banHours} onChange={(event) => setBanHours(event.target.value)} required /></label>}
+                {banMode === "until" && <label>Bitiş tarihi ve saati<input type="datetime-local" value={banUntil} onChange={(event) => setBanUntil(event.target.value)} min={new Date(Date.now() + 60_000).toISOString().slice(0, 16)} required /></label>}
+                {banMode === "permanent" && <p className="ban-permanent-note">Bu hesap, yönetici yasağı kaldırana kadar oyuna erişemeyecek.</p>}
+                <div className="ban-modal-actions"><button type="button" onClick={() => setBanTarget(null)} disabled={banSubmitting}>Vazgeç</button><button type="submit" disabled={banSubmitting || banReason.trim().length < 5 || (banMode === "until" && !banUntil)}>{banSubmitting ? "Uygulanıyor..." : "Banı onayla"}</button></div>
+              </form>
+            </section>
+          </div>
         )}
       </section>
     </main>
