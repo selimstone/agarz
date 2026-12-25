@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
-import { WebSocketServer, WebSocket } from "ws";
+import { WebSocket, WebSocketServer } from "ws";
 import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
 import {
   createPlayer,
@@ -21,39 +21,61 @@ import {
 
 const port = Number(process.env.GAME_SERVER_PORT ?? 4000);
 const allowedOrigins = new Set((process.env.ALLOWED_WEB_ORIGINS ?? "http://localhost:3000").split(","));
-const world: World = {
-  width: GAME_RULES.worldWidth,
-  height: GAME_RULES.worldHeight,
-  players: new Map(),
-  food: new Map(),
-  viruses: new Map(),
-  tick: 0,
+const maxPlayersPerRoom = 100;
+
+type RoomState = {
+  id: string;
+  world: World;
+  sockets: Map<string, WebSocket>;
 };
 
-const randomPosition = (): Vec2 => ({
-  x: Math.random() * world.width,
-  y: Math.random() * world.height,
-});
+const rooms = new Map<string, RoomState>();
 
-function addFood(food: Omit<Food, "id">): void {
+function randomPosition(world: World): Vec2 {
+  return { x: Math.random() * world.width, y: Math.random() * world.height };
+}
+
+function addFood(room: RoomState, food: Omit<Food, "id">): void {
   const id = randomUUID();
-  world.food.set(id, { ...food, id });
+  room.world.food.set(id, { ...food, id });
 }
 
-function addVirus(virus: Omit<Virus, "id">): void {
+function addVirus(room: RoomState, virus: Omit<Virus, "id">): void {
   const id = randomUUID();
-  world.viruses?.set(id, { ...virus, id });
+  room.world.viruses?.set(id, { ...virus, id });
 }
 
-for (let i = 0; i < GAME_RULES.virusTargetCount; i += 1) {
-  addVirus({ position: randomPosition(), mass: GAME_RULES.virusMass });
+function createRoom(id: string): RoomState {
+  const world: World = {
+    width: GAME_RULES.worldWidth,
+    height: GAME_RULES.worldHeight,
+    players: new Map(),
+    food: new Map(),
+    viruses: new Map(),
+    tick: 0,
+  };
+  const room: RoomState = { id, world, sockets: new Map() };
+
+  for (let i = 0; i < GAME_RULES.foodTargetCount; i += 1) {
+    addFood(room, {
+      position: randomPosition(world),
+      mass: GAME_RULES.foodMass,
+      color: ["#f7b267", "#70c1b3", "#b2dbbf", "#f79d84"][i % 4]!,
+    });
+  }
+  for (let i = 0; i < GAME_RULES.virusTargetCount; i += 1) {
+    addVirus(room, { position: randomPosition(world), mass: GAME_RULES.virusMass });
+  }
+  return room;
 }
 
-for (let i = 0; i < GAME_RULES.foodTargetCount; i += 1) {
-  addFood({ position: randomPosition(), mass: GAME_RULES.foodMass, color: ["#f7b267", "#70c1b3", "#b2dbbf", "#f79d84"][i % 4]! });
+function getRoom(id: string): RoomState {
+  const existing = rooms.get(id);
+  if (existing) return existing;
+  const created = createRoom(id);
+  rooms.set(id, created);
+  return created;
 }
-
-const sockets = new Map<string, WebSocket>();
 
 function send(socket: WebSocket, payload: unknown): void {
   if (socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 1_000_000) {
@@ -63,8 +85,9 @@ function send(socket: WebSocket, payload: unknown): void {
 
 const server = createServer((request, response) => {
   if (request.url === "/health") {
+    const playerCount = [...rooms.values()].reduce((total, room) => total + room.world.players.size, 0);
     response.writeHead(200, { "content-type": "application/json" });
-    response.end(JSON.stringify({ status: "ok", players: world.players.size, tick: world.tick }));
+    response.end(JSON.stringify({ status: "ok", rooms: rooms.size, players: playerCount }));
     return;
   }
   response.writeHead(404);
@@ -80,13 +103,34 @@ const wss = new WebSocketServer({
   },
 });
 
-wss.on("connection", (socket) => {
+wss.on("connection", (socket, request) => {
+  const requestUrl = new URL(request.url ?? "/", "http://localhost");
+  const roomId = requestUrl.searchParams.get("room") ?? "ffa-1";
+  if (!/^ffa-[1-9][0-9]{0,2}$/.test(roomId)) {
+    socket.close(1008, "Invalid room");
+    return;
+  }
+
+  const room = getRoom(roomId);
+  const world = room.world;
+  if (world.players.size >= maxPlayersPerRoom) {
+    socket.close(1013, "Room is full");
+    return;
+  }
+
   const id = randomUUID();
-  const position = randomPosition();
-  const player = createPlayer(id, `Guest-${id.slice(0, 5)}`, position);
+  const spawn = randomPosition(world);
+  const player = createPlayer(id, `Guest-${id.slice(0, 5)}`, spawn);
   world.players.set(id, player);
-  sockets.set(id, socket);
-  send(socket, { type: "welcome", playerId: id, protocolVersion: PROTOCOL_VERSION, world: { width: world.width, height: world.height }, tickRate: 30 });
+  room.sockets.set(id, socket);
+  send(socket, {
+    type: "welcome",
+    playerId: id,
+    roomId,
+    protocolVersion: PROTOCOL_VERSION,
+    world: { width: world.width, height: world.height },
+    tickRate: 30,
+  });
 
   let windowStartedAt = Date.now();
   let messageCount = 0;
@@ -123,20 +167,18 @@ wss.on("connection", (socket) => {
     } else if (data.type === "eject") {
       if (now - lastEjectAt < 70) return;
       lastEjectAt = now;
-      ejectMass(player, addFood);
+      ejectMass(player, (food) => addFood(room, food));
     } else if (data.type === "ping") {
       send(socket, { type: "pong", sentAt: data.sentAt, serverTime: now });
     }
   });
 
-  socket.on("close", () => {
+  const removePlayer = () => {
     world.players.delete(id);
-    sockets.delete(id);
-  });
-  socket.on("error", () => {
-    world.players.delete(id);
-    sockets.delete(id);
-  });
+    room.sockets.delete(id);
+  };
+  socket.on("close", removePlayer);
+  socket.on("error", removePlayer);
 });
 
 const tickMs = 1_000 / 30;
@@ -145,46 +187,66 @@ setInterval(() => {
   const now = performance.now();
   const delta = Math.min(now - previous, 50);
   previous = now;
-  world.tick += 1;
 
-  for (const player of world.players.values()) {
-    if (!player.alive && player.deadAt && Date.now() - player.deadAt >= 2_500) {
-      const spawn = randomPosition();
-      const respawned = createPlayer(player.id, player.name, spawn);
-      player.cells = respawned.cells;
-      player.target = spawn;
-      player.alive = true;
-      player.deadAt = undefined;
+  for (const room of rooms.values()) {
+    const world = room.world;
+    world.tick += 1;
+
+    for (const player of world.players.values()) {
+      if (!player.alive && player.deadAt && Date.now() - player.deadAt >= 2_500) {
+        const spawn = randomPosition(world);
+        const respawned = createPlayer(player.id, player.name, spawn);
+        player.cells = respawned.cells;
+        player.target = spawn;
+        player.alive = true;
+        player.deadAt = undefined;
+      }
+      if (!player.alive) continue;
+      movePlayer(player, delta, world);
+      resolveCellMerging(player);
     }
-    if (!player.alive) continue;
-    movePlayer(player, delta, world);
-    resolveCellMerging(player);
-  }
-  resolveFoodConsumption(world);
-  resolvePlayerConsumption(world);
-  resolveVirusCollisions(world);
 
-  while ((world.viruses?.size ?? 0) < GAME_RULES.virusTargetCount) {
-    addVirus({ position: randomPosition(), mass: GAME_RULES.virusMass });
-  }
-  while (world.food.size < GAME_RULES.foodTargetCount) {
-    addFood({ position: randomPosition(), mass: GAME_RULES.foodMass, color: "#70c1b3" });
-  }
+    resolveFoodConsumption(world);
+    resolvePlayerConsumption(world);
+    resolveVirusCollisions(world);
 
-  if (world.tick % 2 !== 0) return;
+    while (world.food.size < GAME_RULES.foodTargetCount) {
+      addFood(room, { position: randomPosition(world), mass: GAME_RULES.foodMass, color: "#70c1b3" });
+    }
+    while ((world.viruses?.size ?? 0) < GAME_RULES.virusTargetCount) {
+      addVirus(room, { position: randomPosition(world), mass: GAME_RULES.virusMass });
+    }
 
-  const snapshot = {
-    type: "snapshot",
-    tick: world.tick,
-    players: [...world.players.values()].map((player: Player) => ({
-      id: player.id,
-      name: player.name,
-      cells: player.cells.map((cell) => ({ id: cell.id, x: cell.position.x, y: cell.position.y, mass: cell.mass })),
-    })),
-    food: [...world.food.values()].map((food) => ({ id: food.id, x: food.position.x, y: food.position.y, color: food.color })),
-    viruses: [...(world.viruses?.values() ?? [])].map((virus) => ({ id: virus.id, x: virus.position.x, y: virus.position.y, mass: virus.mass })),
-  };
-  for (const socket of sockets.values()) send(socket, snapshot);
+    if (world.tick % 2 !== 0) continue;
+    const snapshot = {
+      type: "snapshot",
+      tick: world.tick,
+      roomId: room.id,
+      players: [...world.players.values()].map((current: Player) => ({
+        id: current.id,
+        name: current.name,
+        cells: current.cells.map((cell) => ({
+          id: cell.id,
+          x: cell.position.x,
+          y: cell.position.y,
+          mass: cell.mass,
+        })),
+      })),
+      food: [...world.food.values()].map((food) => ({
+        id: food.id,
+        x: food.position.x,
+        y: food.position.y,
+        color: food.color,
+      })),
+      viruses: [...(world.viruses?.values() ?? [])].map((virus) => ({
+        id: virus.id,
+        x: virus.position.x,
+        y: virus.position.y,
+        mass: virus.mass,
+      })),
+    };
+    for (const socket of room.sockets.values()) send(socket, snapshot);
+  }
 }, tickMs);
 
 server.listen(port, () => {
@@ -192,7 +254,9 @@ server.listen(port, () => {
 });
 
 function shutdown(): void {
-  for (const socket of sockets.values()) socket.close(1001, "Server shutting down");
+  for (const room of rooms.values()) {
+    for (const socket of room.sockets.values()) socket.close(1001, "Server shutting down");
+  }
   server.close(() => process.exit(0));
 }
 process.on("SIGINT", shutdown);
