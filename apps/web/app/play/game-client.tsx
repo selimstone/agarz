@@ -1,0 +1,186 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+
+type Cell = { id: string; x: number; y: number; mass: number };
+type Player = { id: string; name: string; cells: Cell[] };
+type Food = { id: string; x: number; y: number; color: string };
+type Snapshot = { type: "snapshot"; tick: number; players: Player[]; food: Food[] };
+
+const WS_URL = process.env.NEXT_PUBLIC_GAME_WS_URL ?? "ws://localhost:4000";
+
+export default function GameClient() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const socketRef = useRef<WebSocket | null>(null);
+  const snapshotRef = useRef<Snapshot>({ type: "snapshot", tick: 0, players: [], food: [] });
+  const playerIdRef = useRef("");
+  const pointerRef = useRef({ x: 0, y: 0 });
+  const sequenceRef = useRef(0);
+  const [name, setName] = useState("");
+  const [connected, setConnected] = useState(false);
+  const [status, setStatus] = useState("Bağlantı bekleniyor");
+  const [joined, setJoined] = useState(false);
+  const [score, setScore] = useState(0);
+
+  const connect = useCallback(() => {
+    if (socketRef.current && socketRef.current.readyState <= WebSocket.OPEN) return;
+    setStatus("Sunucuya bağlanılıyor...");
+    const socket = new WebSocket(WS_URL);
+    socketRef.current = socket;
+    socket.addEventListener("open", () => {
+      setConnected(true);
+      setStatus("Bağlandı · Arenaya giriliyor");
+    });
+    socket.addEventListener("message", (event) => {
+      let data: any;
+      try { data = JSON.parse(event.data); } catch { return; }
+      if (data.type === "welcome") {
+        playerIdRef.current = data.playerId;
+        socket.send(JSON.stringify({ type: "join", name: name.trim().slice(0, 24) || "Guest" }));
+        setJoined(true);
+        setStatus("Canlı oyun · Hareket etmek için fareyi kullan");
+      } else if (data.type === "snapshot") {
+        snapshotRef.current = data as Snapshot;
+        const me = data.players.find((player: Player) => player.id === playerIdRef.current);
+        setScore(me ? Math.floor(me.cells.reduce((sum: number, cell: Cell) => sum + cell.mass, 0)) : 0);
+      } else if (data.type === "pong") {
+        // Latency samples will be displayed when the network HUD is added.
+      }
+    });
+    socket.addEventListener("close", () => {
+      setConnected(false);
+      setJoined(false);
+      setStatus("Bağlantı kesildi. Yeniden bağlanmak için tekrar katıl.");
+    });
+    socket.addEventListener("error", () => setStatus("Sunucuya ulaşılamıyor. Game server çalışıyor mu?"));
+  }, [name]);
+
+  useEffect(() => () => {
+    socketRef.current?.close();
+  }, []);
+
+  useEffect(() => {
+    if (!joined) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    let frame = 0;
+    let animation = 0;
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(canvas.clientWidth * dpr);
+      canvas.height = Math.floor(canvas.clientHeight * dpr);
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    const draw = () => {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      const state = snapshotRef.current;
+      const me = state.players.find((player) => player.id === playerIdRef.current);
+      const mainCell = me?.cells[0];
+      const cameraX = mainCell?.x ?? 3_000;
+      const cameraY = mainCell?.y ?? 3_000;
+      const scale = Math.min(width, height) / 1_100;
+      context.clearRect(0, 0, width, height);
+      context.fillStyle = "#09111e";
+      context.fillRect(0, 0, width, height);
+
+      context.save();
+      context.translate(width / 2 - cameraX * scale, height / 2 - cameraY * scale);
+      context.scale(scale, scale);
+
+      context.strokeStyle = "#18283d";
+      context.lineWidth = 1 / scale;
+      for (let x = 0; x <= 6_000; x += 100) {
+        context.beginPath(); context.moveTo(x, 0); context.lineTo(x, 6_000); context.stroke();
+      }
+      for (let y = 0; y <= 6_000; y += 100) {
+        context.beginPath(); context.moveTo(0, y); context.lineTo(6_000, y); context.stroke();
+      }
+      context.strokeStyle = "#40536e";
+      context.lineWidth = 8 / scale;
+      context.strokeRect(0, 0, 6_000, 6_000);
+
+      for (const food of state.food) {
+        context.beginPath(); context.arc(food.x, food.y, 5, 0, Math.PI * 2);
+        context.fillStyle = food.color; context.fill();
+      }
+      for (const player of state.players) {
+        for (const cell of player.cells) {
+          const radius = Math.sqrt(cell.mass * 100);
+          context.beginPath(); context.arc(cell.x, cell.y, radius, 0, Math.PI * 2);
+          context.fillStyle = player.id === playerIdRef.current ? "#6ba5ff" : "#e28b8b";
+          context.fill();
+          context.lineWidth = 5;
+          context.strokeStyle = player.id === playerIdRef.current ? "#b4d1ff" : "#ffd0d0";
+          context.stroke();
+          context.fillStyle = "#fff";
+          context.textAlign = "center";
+          context.font = `${Math.max(12, radius * 0.28)}px sans-serif`;
+          context.fillText(player.name, cell.x, cell.y + 4);
+        }
+      }
+      context.restore();
+
+      context.fillStyle = "#dce9ff";
+      context.font = "12px sans-serif";
+      context.textAlign = "left";
+      context.fillText(`TICK ${state.tick}`, 18, 24);
+      frame += 1;
+      animation = requestAnimationFrame(draw);
+    };
+    animation = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(animation);
+      window.removeEventListener("resize", resize);
+    };
+  }, [joined]);
+
+  useEffect(() => {
+    if (!joined) return;
+    const sendInput = () => {
+      const canvas = canvasRef.current;
+      const socket = socketRef.current;
+      if (!canvas || !socket || socket.readyState !== WebSocket.OPEN) return;
+      const me = snapshotRef.current.players.find((player) => player.id === playerIdRef.current);
+      const cell = me?.cells[0];
+      if (!cell) return;
+      const rect = canvas.getBoundingClientRect();
+      const scale = Math.min(rect.width, rect.height) / 1_100;
+      const x = cell.x + (pointerRef.current.x - rect.width / 2) / scale;
+      const y = cell.y + (pointerRef.current.y - rect.height / 2) / scale;
+      socket.send(JSON.stringify({ type: "input", sequence: ++sequenceRef.current, x: Math.max(0, Math.min(6_000, x)), y: Math.max(0, Math.min(6_000, y)) }));
+    };
+    const inputTimer = window.setInterval(sendInput, 33);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code === "Space") {
+        event.preventDefault();
+        socketRef.current?.send(JSON.stringify({ type: "split" }));
+      }
+      if (event.key.toLowerCase() === "w") socketRef.current?.send(JSON.stringify({ type: "eject" }));
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      const rect = canvasRef.current?.getBoundingClientRect();
+      if (rect) pointerRef.current = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    };
+    window.addEventListener("keydown", onKeyDown);
+    canvasRef.current?.addEventListener("pointermove", onPointerMove);
+    return () => {
+      window.clearInterval(inputTimer);
+      window.removeEventListener("keydown", onKeyDown);
+      canvasRef.current?.removeEventListener("pointermove", onPointerMove);
+    };
+  }, [joined]);
+
+  if (!joined) {
+    return <main className="game-entry"><Link href="/" className="back-link">← Ana sayfa</Link><section className="entry-card"><div className="entry-logo">A</div><p className="entry-kicker">AGARZ REPLICA · TEST ARENA</p><h1>Arenaya katıl</h1><p>Şu an erken erişim oyun sunucusuna misafir olarak bağlanabilirsin.</p><label htmlFor="game-name">Oyuncu adı</label><input id="game-name" maxLength={24} value={name} onChange={(event) => setName(event.target.value)} placeholder="Oyuncu adın" /><button onClick={connect} disabled={connected}>{connected ? "Bağlanıyor..." : "Oyuna katıl"}</button><span className="connection-status">{status}</span></section></main>;
+  }
+
+  return <main className="game-screen"><canvas ref={canvasRef} className="game-canvas" /><div className="game-hud"><Link href="/" className="hud-brand">AGARZ REPLICA</Link><span>{status}</span><strong>Kütle: {score}</strong><button onClick={() => socketRef.current?.close()}>Çıkış</button></div><div className="game-help">Mouse: hareket · Space: bölün · W: kütle fırlat</div></main>;
+}
