@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
         reason: adminAuditLog.reason,
         createdAt: adminAuditLog.createdAt,
       }).from(adminAuditLog).orderBy(desc(adminAuditLog.createdAt)).limit(12),
-    ]);
+    ] as const);
 
     return NextResponse.json({
       stats: {
