@@ -7,12 +7,14 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "tsx --test src/**/*.test.ts",
+    "test": "tsx --test src/index.test.ts",
     "lint": "prettier --check ."
   },
   "dependencies": {
     "@agarz/game-core": "workspace:*",
-    "ws": "^8.18.0"
+    "@agarz/protocol": "workspace:*",
+    "ws": "^8.18.0",
+    "zod": "^3.24.0"
   },
   "devDependencies": {
     "@types/node": "^22.13.0",
