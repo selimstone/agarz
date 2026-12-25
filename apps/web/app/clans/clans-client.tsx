@@ -5,9 +5,11 @@ import Link from "next/link";
 
 type Member = { clanId: string; userId: string; publicName: string; role: "leader" | "officer" | "member" };
 type Clan = { id: string; name: string; tag: string; ownerUserId: string; ownerName: string; memberCount: number; members: Member[]; createdAt: string };
+type TopClan = { clanId: string; name: string; tag: string; memberCount: number; totalScore: number; matchesPlayed: number; rank: number };
 
 export default function ClansClient() {
   const [clans, setClans] = useState<Clan[]>([]);
+  const [topClans, setTopClans] = useState<TopClan[]>([]);
   const [myMembership, setMyMembership] = useState<Member | null>(null);
   const [name, setName] = useState("");
   const [tag, setTag] = useState("");
@@ -24,6 +26,7 @@ export default function ClansClient() {
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Klanlar yüklenemedi.");
       setClans(data.clans ?? []);
+      setTopClans(data.topClans ?? []);
       setMyMembership(data.myMembership ?? null);
       setMessage("");
     } catch (error) {
@@ -106,6 +109,7 @@ export default function ClansClient() {
         </section>
       )}
 
+      <section className="clan-top-rankings"><div><h2>En iyi klanlar</h2><p>Üyelerin tamamlanmış maçlardaki toplam kayıtlı puanına göre sıralama.</p></div><div className="clan-ranking-list">{topClans.map((clan) => <article key={clan.clanId}><b>#{clan.rank}</b><strong>[{clan.tag}] {clan.name}</strong><span>{clan.totalScore.toLocaleString("tr-TR")} puan</span><small>{clan.memberCount} üye · {clan.matchesPlayed} maç</small></article>)}{!topClans.length && <p className="clan-empty">Tamamlanmış maçlar kaydedildikçe klan sıralaması oluşacak.</p>}</div></section>
       <section className="clan-directory"><div className="clan-directory-head"><div><h2>Topluluk klanları</h2><p>Son oluşturulan klanlar ve üyeleri.</p></div><button type="button" onClick={() => void refresh()} disabled={loading}>Yenile</button></div>
         <div className="clan-list">{clans.map((clan) => <article className="clan-card" key={clan.id}><div className="clan-tag">{clan.tag}</div><div className="clan-card-main"><h3>{clan.name}</h3><p>Lider: {clan.ownerName} · {clan.memberCount}/50 üye</p><small>{clan.members.map((member) => member.publicName).join(" · ")}</small></div>{!myMembership && <button type="button" onClick={() => { setJoinTag(clan.tag); window.scrollTo({ top: 0, behavior: "smooth" }); }} disabled={busy}>Etiketi kullan</button>}</article>)}
           {!clans.length && !loading && <p className="clan-empty">Henüz klan kurulmamış. İlk klanı sen oluştur.</p>}
