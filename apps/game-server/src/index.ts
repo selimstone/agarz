@@ -238,7 +238,7 @@ async function captureReplayFrame(room: RoomState): Promise<void> {
       })),
     };
     await db.insert(matchFrames).values({ matchId, frameNumber, state });
-    room.replayFrameNumber = frameNumber;
+    if (room.matchId === matchId) room.replayFrameNumber = frameNumber;
   } catch (error) {
     process.stderr.write(`Replay frame write failed for ${room.id}: ${error instanceof Error ? error.message : "unknown error"}\\n`);
   } finally {
@@ -552,6 +552,10 @@ wss.on("connection", (socket, request) => {
         const selectedRoom = getRoom(ticketRoom);
         const world = selectedRoom.world;
         if (observerRequested) {
+          if (selectedRoom.observers.size >= maxPlayersPerRoom * 2) {
+            socket.close(1013, "Observer capacity reached");
+            return;
+          }
           if (selectedRoom.observers.has(subject)) {
             socket.close(1008, "Observer session is already connected");
             return;
