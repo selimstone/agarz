@@ -432,3 +432,17 @@ footer a,footer span:last-child{display:flex;align-items:center;gap:6px}
 .theme-dark .agarz-game-chat .game-chat-messages b{color:#bfd6f3}
 @media(max-width:850px){.agarz-lobby-header nav{display:none}.agarz-lobby-grid{grid-template-columns:1fr}.agarz-game-topbar{gap:7px;padding:0 7px}.agarz-game-topbar nav{gap:7px}.agarz-game-topbar nav a{font-size:8px}.agarz-game-status{gap:3px;padding:0 2px}.agarz-leaderboard{top:62px;right:7px;width:160px}.agarz-game-chat{left:7px;bottom:50px;width:235px}.agarz-game-help{left:7px;bottom:7px;max-width:calc(100% - 250px)}}
 @media(max-width:560px){.agarz-lobby-main{padding:25px 12px}.agarz-lobby-grid{gap:10px}.agarz-lobby-panel{padding:15px}.agarz-game-topbar{min-height:48px}.agarz-game-room,.agarz-game-status span,.agarz-game-topbar nav{display:none}.agarz-game-topbar .agarz-game-logo{flex:1}.agarz-game-topbar>button{padding:6px 7px}.agarz-game-chat{width:min(230px,calc(100vw - 175px));bottom:51px}.agarz-game-chat .game-chat-messages{height:110px}.agarz-leaderboard{width:150px;max-height:37vh;overflow:auto}.agarz-game-actions{right:7px;bottom:7px;flex-direction:column}.agarz-game-help{left:7px;right:170px;bottom:7px;font-size:8px}.agarz-lobby-footer{flex-direction:column}.agarz-game-settings{right:7px;top:53px}}
+
+.gold-stat{color:#c18a23!important}
+.agarz-game-actions button:nth-child(3){border-color:#ead69b;background:#fff8dc;color:#8a6a15}
+.agarz-game-actions button:nth-child(4){border-color:#e7c88d;background:#fff0d4;color:#8d5714}
+.ban-history-button{border:1px solid #d7e0ea;border-radius:7px;background:#f7f9fc;color:#62738b;padding:7px 9px;font-size:9px;font-weight:800;cursor:pointer}
+.ban-history-modal{max-width:620px}
+.ban-history-list{display:grid;gap:9px;max-height:min(62vh,560px);overflow:auto;padding-right:3px}
+.ban-history-list article{padding:13px;border:1px solid #2b3e59;border-radius:8px;background:#091321}
+.ban-history-meta{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.ban-history-meta strong{color:#a8caff;font-size:10px}
+.ban-history-meta time{color:#8296b2;font-size:9px}
+.ban-history-list article p{margin:8px 0;color:#d7e2f1;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.ban-history-list article small{color:#8599b5;font-size:9px}
+@media(max-width:560px){.agarz-lobby-header{gap:10px;padding:0 9px}.agarz-header-actions{margin-left:auto}.agarz-header-actions button{font-size:7px;padding:7px}.agarz-game-status{display:none}.agarz-game-chat{width:min(230px,calc(100vw - 175px))}}
