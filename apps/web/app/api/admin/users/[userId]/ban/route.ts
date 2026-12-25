@@ -11,8 +11,12 @@ export const dynamic = "force-dynamic";
 
 const banSchema = z.object({
   reason: z.string().trim().min(5).max(500),
+  permanent: z.boolean().optional(),
   durationHours: z.number().int().min(1).max(8_760).optional(),
-}).strict();
+  expiresAt: z.string().datetime().optional(),
+}).strict().refine((value) => [value.permanent === true, value.durationHours !== undefined, value.expiresAt !== undefined].filter(Boolean).length === 1, {
+  message: "Ban süresi, bitiş tarihi veya süresiz ban seçeneklerinden yalnızca biri seçilmeli.",
+});
 
 export async function POST(request: NextRequest, context: { params: Promise<{ userId: string }> }) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
@@ -29,7 +33,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ us
 
   const payload = banSchema.safeParse(await readJsonBody(request));
   if (!payload.success) {
-    return NextResponse.json({ error: "Geçerli bir gerekçe ve süre belirt." }, { status: 400 });
+    return NextResponse.json({ error: "Geçerli bir gerekçe ve tek bir ban süresi seçeneği belirt." }, { status: 400 });
   }
 
   try {
@@ -48,9 +52,12 @@ export async function POST(request: NextRequest, context: { params: Promise<{ us
       )).limit(1);
       if (active) return { error: "already-banned" as const };
 
-      const expiresAt = payload.data.durationHours
-        ? new Date(now.getTime() + payload.data.durationHours * 60 * 60 * 1_000)
-        : null;
+      const expiresAt = payload.data.permanent
+        ? null
+        : payload.data.durationHours !== undefined
+          ? new Date(now.getTime() + payload.data.durationHours * 60 * 60 * 1_000)
+          : new Date(payload.data.expiresAt!);
+      if (expiresAt && expiresAt.getTime() <= now.getTime()) return { error: "invalid-expiry" as const };
       const [banRecord] = await tx.insert(bans).values({
         userId,
         actorUserId: access.user.id,
@@ -72,6 +79,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ us
     if (result.error === "not-found") return NextResponse.json({ error: "Kullanıcı bulunamadı." }, { status: 404 });
     if (result.error === "protected") return NextResponse.json({ error: "Yönetici hesaplarını yalnızca ana yönetici yasaklayabilir." }, { status: 403 });
     if (result.error === "already-banned") return NextResponse.json({ error: "Kullanıcının zaten aktif yasağı var." }, { status: 409 });
+    if (result.error === "invalid-expiry") return NextResponse.json({ error: "Ban bitiş tarihi gelecekte olmalı." }, { status: 400 });
     return NextResponse.json({ success: true, banId: result.banId });
   } catch (error) {
     console.error("Admin ban action failed", error);
