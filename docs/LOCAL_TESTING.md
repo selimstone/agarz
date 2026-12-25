@@ -169,7 +169,17 @@ Get-Content -Raw .\packages\database\migrations\0001_initial.sql | docker compos
 
 Komut tamamlandığında SQL işleminin `COMMIT` ile bittiğini görmelisin. Bu SQL dosyası kullanıcı, profil, oturum, Gold cüzdanı, skin, klan, maç, rapor, ban, yönetici rolü, denetim kaydı ve API hız sınırı tablolarını oluşturur.
 
-**Migration'ı başarılı olduktan sonra tekrar çalıştırma.** Tekrar çalıştırmak mevcut tabloların/enum'ların zaten var olduğu hatasını verir.
+**Migration sırası önemlidir:**
+- `0001_initial.sql` yalnızca boş veritabanında ilk kurulum için bir kez çalıştırılır.
+- `0002_reconcile_admin_roles_timestamp.sql`, eski `created_at` şemasını veri kaybetmeden `granted_at` ile uzlaştırır ve tekrar çalıştırılabilir.
+- `0003_skin_marketplace.sql`, skin fiyatı ve satın alma geçmişi tablosunu ekler; `IF NOT EXISTS` kullandığı için tekrar çalıştırılabilir.
+
+İlk kurulumda 0001 tamamlandıktan sonra 0002 ve 0003 dosyalarını sırayla çalıştır. Mevcut kurulumda 0001'i yeniden çalıştırma; yalnızca 0002 ve 0003'ü uygula:
+
+```powershell
+Get-Content -Raw .\\packages\\database\\migrations\\0002_reconcile_admin_roles_timestamp.sql | docker compose exec -T postgres psql -U agarz -d agarz
+Get-Content -Raw .\\packages\\database\\migrations\\0003_skin_marketplace.sql | docker compose exec -T postgres psql -U agarz -d agarz
+```
 
 Tabloları kontrol etmek için:
 
