@@ -29,6 +29,8 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ to
       playerOneUserId: tournamentGames.playerOneUserId,
       playerTwoUserId: tournamentGames.playerTwoUserId,
       winnerUserId: tournamentGames.winnerUserId,
+      roomId: tournamentGames.roomId,
+      matchId: tournamentGames.matchId,
       status: tournamentGames.status,
       playedAt: tournamentGames.playedAt,
       playerOneName: playerProfiles.publicName,
