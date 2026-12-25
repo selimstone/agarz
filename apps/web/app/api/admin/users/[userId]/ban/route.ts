@@ -3,6 +3,7 @@ import { and, eq, gt, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { db, adminAuditLog, adminRoles, bans, users } from "@agarz/database";
 import { requireAdmin } from "@/lib/admin-access";
+import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,6 +14,7 @@ const banSchema = z.object({
 }).strict();
 
 export async function POST(request: NextRequest, context: { params: Promise<{ userId: string }> }) {
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
   const access = await requireAdmin(request, ["owner", "administrator", "moderator"]);
   if (!access.ok) return access.response;
 
@@ -24,7 +26,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ us
     return NextResponse.json({ error: "Kendi hesabını yasaklayamazsın." }, { status: 400 });
   }
 
-  const payload = banSchema.safeParse(await request.json().catch(() => null));
+  const payload = banSchema.safeParse(await readJsonBody(request));
   if (!payload.success) {
     return NextResponse.json({ error: "Geçerli bir gerekçe ve süre belirt." }, { status: 400 });
   }
