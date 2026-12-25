@@ -206,6 +206,13 @@ export const userSessions = pgTable("user_sessions", {
 ]);
 
 
+export const appSettings = pgTable("app_settings", {
+  key: varchar("key", { length: 96 }).primaryKey(),
+  value: jsonb("value").$type<Record<string, unknown>>().notNull(),
+  updatedByUserId: uuid("updated_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: updatedAt(),
+});
+
 export const apiRateLimits = pgTable("api_rate_limits", {
   keyHash: varchar("key_hash", { length: 64 }).primaryKey(),
   requestCount: integer("request_count").notNull().default(0),
