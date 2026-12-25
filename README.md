@@ -35,7 +35,7 @@ apps/
 packages/
   game-core/        # Deterministic game rules and simulation
   protocol/         # Versioned client/server messages
-  database/         # Schema and persistence adapters
+  database/         # PostgreSQL schema, wallet ledger and persistence
 docs/
   ARCHITECTURE.md
   RESEARCH.md
@@ -60,9 +60,10 @@ pnpm dev
 
 - Web uygulaması: http://localhost:3000
 - Oyun sunucusu: ws://localhost:4000
+- Veritabanı: PostgreSQL (Docker Compose)
 - Sağlık kontrolü: http://localhost:4000/health
 
-Web istemcisinin gerçek oyuna bağlanması için oyun sunucusu çalışıyor olmalıdır. Bu erken sürüm misafir bağlantısı kullanır; kalıcı hesap ve kimlik doğrulama henüz eklenmemiştir.
+Web istemcisinin gerçek oyuna bağlanması için oyun sunucusu çalışıyor olmalıdır. Bu erken sürüm misafir bağlantısı kullanır; kalıcı hesap ve kimlik doğrulama henüz eklenmemiştir. PostgreSQL şeması ve atomik Gold ledger servislerinin ilk taslağı eklendi; migration henüz üretilip uygulanmadı.
 
 ## Doğrulama
 
