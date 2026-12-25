@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateAccount, createSession } from "@agarz/database";
+import { authenticateAccount, consumeApiRateLimit, createSession } from "@agarz/database";
 import { z } from "zod";
 import { attachSessionCookie, isSameOriginRequest } from "@/lib/auth-session";
 
@@ -14,6 +14,15 @@ const loginSchema = z.object({
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) {
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
+  }
+
+  const address = request.headers.get("x-real-ip") ?? "unknown";
+  try {
+    const allowed = await consumeApiRateLimit("login:" + address, 10, 60000);
+    if (!allowed) return NextResponse.json({ error: "Çok fazla deneme yapıldı. Daha sonra tekrar dene." }, { status: 429 });
+  } catch (error) {
+    console.error("Auth rate limiter unavailable", error);
+    return NextResponse.json({ error: "Kimlik doğrulama servisi şu anda kullanılamıyor." }, { status: 503 });
   }
 
   const payload = loginSchema.safeParse(await request.json().catch(() => null));
