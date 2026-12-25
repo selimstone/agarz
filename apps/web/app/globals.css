@@ -281,3 +281,8 @@ footer a,footer span:last-child{display:flex;align-items:center;gap:6px}
 .tournament-result button{padding:8px 10px}
 @media(max-width:960px){.tournament-create{grid-template-columns:1fr 1fr}.tournament-layout{grid-template-columns:1fr}.tournament-list{max-height:300px;overflow:auto}}
 @media(max-width:650px){.tournament-create{grid-template-columns:1fr}.tournament-detail-heading{align-items:flex-start;flex-direction:column}.tournament-columns{grid-template-columns:1fr}.tournament-result{flex-direction:column}}
+
+.market-owned>div{align-items:center}
+.market-owned>div>span{display:grid;gap:3px}
+.market-owned>div>button{border:1px solid #35577e;border-radius:6px;background:#142741;color:#c5dbf7;padding:6px 9px;font-size:9px;white-space:nowrap;cursor:pointer}
+.market-owned>div>button:disabled{opacity:.5;cursor:wait}
