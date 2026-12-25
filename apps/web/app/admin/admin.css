@@ -34,3 +34,16 @@
 .admin-report-actions button{border:1px solid #344d6d;border-radius:7px;background:#14243a;color:#bfd6f4;padding:8px 10px;font-size:10px;cursor:pointer}
 .admin-report-actions button:disabled{opacity:.5;cursor:wait}
 @media(max-width:700px){.admin-report{flex-direction:column}.admin-report-actions{width:100%}.admin-report-actions button{flex:1}.admin-section-title{align-items:flex-start;gap:12px;flex-wrap:wrap}}
+
+.admin-pending-count{border:1px solid #344c6b;border-radius:8px;background:#14243a;color:#b8d1f4;padding:7px 10px;font-size:10px}
+.admin-skin-queue{display:grid;gap:8px}
+.admin-skin-row{display:flex;align-items:center;gap:13px;padding:10px;border:1px solid #253953;border-radius:9px;background:#091321}
+.admin-skin-row img{width:58px;height:58px;flex-shrink:0;border-radius:8px;object-fit:cover;background:#17243a}
+.admin-skin-row>div:first-of-type{display:grid;gap:5px;flex:1;min-width:0}
+.admin-skin-row strong{font-size:11px}
+.admin-skin-row span,.admin-skin-row small{font-size:9px;color:#8599b5;overflow-wrap:anywhere}
+.admin-skin-actions{display:flex;gap:6px}
+.admin-skin-actions button{border:1px solid #37685d;border-radius:7px;background:#142b27;color:#9ce0c8;padding:8px 10px;font-size:10px;cursor:pointer}
+.admin-skin-actions button+button{border-color:#70504d;background:#2a1d20;color:#efaaa0}
+.admin-skin-actions button:disabled{opacity:.5;cursor:wait}
+@media(max-width:700px){.admin-skin-row{flex-wrap:wrap}.admin-skin-actions{width:100%}.admin-skin-actions button{flex:1}}
