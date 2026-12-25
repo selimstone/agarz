@@ -19,7 +19,7 @@ type ReplayState = {
   tick: number;
   world: { width: number; height: number };
   players: ReplayPlayer[];
-  food: { x: number; y: number; color: string }[];
+  food: { x: number; y: number; mass: number; color: string }[];
   viruses: { x: number; y: number; mass: number }[];
 };
 type ReplayFrame = { frameNumber: number; capturedAt: string; state: ReplayState };
@@ -117,7 +117,7 @@ export default function ReplaysClient() {
 
     for (const food of frame.state.food ?? []) {
       context.beginPath();
-      context.arc(food.x, food.y, 6, 0, Math.PI * 2);
+      context.arc(food.x, food.y, Math.max(4, Math.min(15, Math.sqrt(food.mass) * 2.5)), 0, Math.PI * 2);
       context.fillStyle = food.color || "#70c1b3";
       context.fill();
     }
