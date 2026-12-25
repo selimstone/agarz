@@ -125,6 +125,18 @@ pnpm install
 
 Bu işlem gerekli JavaScript paketlerini indirir. Repository'de henüz kilit dosyası bulunmadığı için pnpm yerel `pnpm-lock.yaml` dosyası oluşturabilir; bu beklenen bir durumdur.
 
+### Servisleri başlatmadan önce kod kontrolü
+
+Aynı klasörde aşağıdaki komutları sırayla çalıştır:
+
+```powershell
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+Üç komutun da hatasız tamamlanması gerekir. Herhangi biri hata verirse burada dur, hata metnini kaydet ve bildir. Bu kontroller başarılı olmadan veritabanı veya oyun testi aşamasına geçme.
+
 ## 6. PostgreSQL ve Redis servislerini başlatma
 
 Docker Desktop'ın açık olduğunu doğrula. Repository kökünde:
@@ -216,6 +228,8 @@ Beklenen çıktı, owner rolünün e-posta hesabına verildiğini söylemelidir.
 ## 9. Alt yönetici hesapları ve rol testleri
 
 Sistemde hazır test hesapları veya ortak parolalar yoktur. Her test hesabını kendin oluştur ve parolalarını yalnızca kendi bilgisayarında sakla.
+
+Kayıt endpoint'i IP başına saatte en fazla 5 kayıt isteğine izin verir. Bu yüzden aşağıdaki dört test hesabını planlı şekilde oluştur; aynı saat içinde sürekli yeni hesap denemeleri yapma.
 
 Önerilen yerel test hesapları:
 
