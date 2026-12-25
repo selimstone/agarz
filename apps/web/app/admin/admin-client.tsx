@@ -11,10 +11,23 @@ type Overview = {
   audit: Array<{ id: string; action: string; targetType: string; targetId: string | null; reason: string | null; createdAt: string }>;
 };
 type AdminUser = { id: string; email: string | null; status: string; publicName: string; createdAt: string; isBanned: boolean; isAdmin: boolean; roles: string[] };
+type AdminReport = {
+  id: string;
+  category: string;
+  details: string;
+  status: "open" | "reviewing" | "resolved" | "dismissed";
+  reporterName: string;
+  targetName: string | null;
+  createdAt: string;
+};
 
 export default function AdminClient() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
+  const [reports, setReports] = useState<AdminReport[]>([]);
+  const [canResolveReports, setCanResolveReports] = useState(false);
+  const [reportFilter, setReportFilter] = useState("open");
+  const [reportBusyId, setReportBusyId] = useState<string | null>(null);
   const [canModerate, setCanModerate] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [query, setQuery] = useState("");
@@ -64,19 +77,50 @@ export default function AdminClient() {
     }
   }, [query]);
 
+  const loadReports = useCallback(async (filter = reportFilter) => {
+    const suffix = filter === "all" ? "" : `?status=${encodeURIComponent(filter)}`;
+    const response = await fetch("/api/admin/reports" + suffix, { cache: "no-store" });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(data?.error ?? "Rapor kuyruğu alınamadı.");
+    setReports(data.reports ?? []);
+    setCanResolveReports(Boolean(data.permissions?.canModerate));
+  }, [reportFilter]);
+
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
       await loadOverview();
       await searchUsers("");
+      await loadReports();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Panel yüklenemedi.");
     } finally {
       setLoading(false);
     }
-  }, [loadOverview, searchUsers]);
+  }, [loadOverview, loadReports, searchUsers]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  async function updateReport(reportId: string, nextStatus: "reviewing" | "resolved" | "dismissed") {
+    setReportBusyId(reportId);
+    setStatus("Rapor durumu güncelleniyor...");
+    try {
+      const response = await fetch(`/api/admin/reports/${reportId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Rapor güncellenemedi.");
+      await loadReports();
+      setStatus(nextStatus === "reviewing" ? "Rapor incelemeye alındı." : nextStatus === "resolved" ? "Rapor çözüldü olarak işaretlendi." : "Rapor reddedildi.");
+      await loadOverview();
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Rapor güncellenemedi.");
+    } finally {
+      setReportBusyId(null);
+    }
+  }
 
   async function changeRole(user: AdminUser, role: "administrator" | "moderator" | "support" | "auditor", action: "grant" | "revoke") {
     setStatus("Yönetici rolü güncelleniyor...");
@@ -210,6 +254,35 @@ export default function AdminClient() {
                 ))}
                 {!users.length && <p className="admin-empty">{searching ? "Kullanıcılar aranıyor..." : "Gösterilecek kullanıcı bulunamadı."}</p>}
               </div>
+            </section>
+
+            <section className="admin-section">
+              <div className="admin-section-title">
+                <div><h2>Oyuncu raporları</h2><p>Raporları incele, değerlendirmeye al veya sonuçlandır.</p></div>
+                <select className="admin-report-filter" aria-label="Rapor filtresi" value={reportFilter} onChange={(event) => { setReportFilter(event.target.value); void loadReports(event.target.value); }}>
+                  <option value="open">Açık</option><option value="reviewing">İnceleniyor</option><option value="resolved">Çözüldü</option><option value="dismissed">Reddedildi</option><option value="all">Tümü</option>
+                </select>
+              </div>
+              <div className="admin-report-list">
+                {reports.map((report) => (
+                  <article className="admin-report" key={report.id}>
+                    <div className="admin-report-main">
+                      <div className="admin-report-meta"><strong>{report.category}</strong><span>{report.status === "open" ? "Açık" : report.status === "reviewing" ? "İnceleniyor" : report.status === "resolved" ? "Çözüldü" : "Reddedildi"}</span><time>{new Date(report.createdAt).toLocaleString("tr-TR")}</time></div>
+                      <p>{report.details}</p>
+                      <small>Bildiren: {report.reporterName}{report.targetName ? " · Hedef: " + report.targetName : ""}</small>
+                    </div>
+                    {canResolveReports && report.status !== "resolved" && report.status !== "dismissed" && (
+                      <div className="admin-report-actions">
+                        {report.status === "open" && <button type="button" disabled={reportBusyId === report.id} onClick={() => void updateReport(report.id, "reviewing")}>İncelemeye al</button>}
+                        <button type="button" disabled={reportBusyId === report.id} onClick={() => void updateReport(report.id, "resolved")}>Çözüldü</button>
+                        <button type="button" disabled={reportBusyId === report.id} onClick={() => void updateReport(report.id, "dismissed")}>Reddet</button>
+                      </div>
+                    )}
+                  </article>
+                ))}
+                {!reports.length && <p className="admin-empty">Bu filtrede rapor bulunmuyor.</p>}
+              </div>
+              {!canResolveReports && <p className="admin-muted">Salt okunur rol: raporları görüntüleyebilirsin, durumlarını değiştiremezsin.</p>}
             </section>
 
             <section className="admin-section">
