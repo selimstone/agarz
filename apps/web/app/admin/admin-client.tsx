@@ -28,6 +28,12 @@ type AdminSkin = {
   ownerName: string;
   createdAt: string;
 };
+type GameSettings = {
+  maintenanceMode: boolean;
+  chatEnabled: boolean;
+  maxPlayersPerRoom: number;
+  matchDurationMinutes: number;
+};
 
 export default function AdminClient() {
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -39,6 +45,9 @@ export default function AdminClient() {
   const [pendingSkins, setPendingSkins] = useState<AdminSkin[]>([]);
   const [canModerateSkins, setCanModerateSkins] = useState(false);
   const [skinBusyId, setSkinBusyId] = useState<string | null>(null);
+  const [gameSettings, setGameSettings] = useState<GameSettings | null>(null);
+  const [canEditSettings, setCanEditSettings] = useState(false);
+  const [savingSettings, setSavingSettings] = useState(false);
   const [canModerate, setCanModerate] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [query, setQuery] = useState("");
@@ -105,6 +114,14 @@ export default function AdminClient() {
     setCanModerateSkins(Boolean(data.permissions?.canModerate));
   }, []);
 
+  const loadGameSettings = useCallback(async () => {
+    const response = await fetch("/api/admin/settings", { cache: "no-store" });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(data?.error ?? "Oyun ayarları alınamadı.");
+    setGameSettings(data.settings);
+    setCanEditSettings(Boolean(overview?.roles.some((role) => role === "owner" || role === "administrator")));
+  }, [overview?.roles]);
+
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
@@ -112,12 +129,13 @@ export default function AdminClient() {
       await searchUsers("");
       await loadReports();
       await loadPendingSkins();
+      await loadGameSettings();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Panel yüklenemedi.");
     } finally {
       setLoading(false);
     }
-  }, [loadOverview, loadPendingSkins, loadReports, searchUsers]);
+  }, [loadGameSettings, loadOverview, loadPendingSkins, loadReports, searchUsers]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
@@ -139,6 +157,29 @@ export default function AdminClient() {
       setStatus(error instanceof Error ? error.message : "Rapor güncellenemedi.");
     } finally {
       setReportBusyId(null);
+    }
+  }
+
+  async function saveGameSettings(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!gameSettings) return;
+    setSavingSettings(true);
+    setStatus("Oyun ayarları kaydediliyor...");
+    try {
+      const response = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(gameSettings),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Oyun ayarları kaydedilemedi.");
+      setGameSettings(data.settings);
+      setStatus("Oyun ayarları kaydedildi. Oyun sunucusu yaklaşık 10 saniye içinde yeni değerleri alır.");
+      await loadOverview();
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Oyun ayarları kaydedilemedi.");
+    } finally {
+      setSavingSettings(false);
     }
   }
 
@@ -337,6 +378,17 @@ export default function AdminClient() {
                 {!pendingSkins.length && <p className="admin-empty">Bekleyen skin ilanı bulunmuyor.</p>}
               </div>
               {!canModerateSkins && <p className="admin-muted">Salt okunur rol: skin ilanlarını görüntüleyebilirsin.</p>}
+            </section>
+
+            <section className="admin-section">
+              <div className="admin-section-title"><div><h2>Oyun ve sunucu ayarları</h2><p>Canlı oyun sunucusu bu değerleri yaklaşık 10 saniyede bir yeniler.</p></div></div>
+              {gameSettings && <form className="admin-settings-form" onSubmit={saveGameSettings}>
+                <label className="admin-setting-toggle"><span><strong>Bakım modu</strong><small>Etkinleşirse yeni oyuncular geçici olarak odaya alınmaz.</small></span><input type="checkbox" checked={gameSettings.maintenanceMode} onChange={(event) => setGameSettings({ ...gameSettings, maintenanceMode: event.target.checked })} disabled={!canEditSettings} /></label>
+                <label className="admin-setting-toggle"><span><strong>Oyun içi sohbet</strong><small>Oda içi tüm sohbet kanallarını açar veya kapatır.</small></span><input type="checkbox" checked={gameSettings.chatEnabled} onChange={(event) => setGameSettings({ ...gameSettings, chatEnabled: event.target.checked })} disabled={!canEditSettings} /></label>
+                <label><span>Maksimum oda oyuncusu</span><input type="number" min="2" max="100" value={gameSettings.maxPlayersPerRoom} onChange={(event) => setGameSettings({ ...gameSettings, maxPlayersPerRoom: Number(event.target.value) })} disabled={!canEditSettings} /></label>
+                <label><span>Maç süresi (dakika)</span><input type="number" min="5" max="120" value={gameSettings.matchDurationMinutes} onChange={(event) => setGameSettings({ ...gameSettings, matchDurationMinutes: Number(event.target.value) })} disabled={!canEditSettings} /></label>
+                {canEditSettings ? <button type="submit" disabled={savingSettings}>{savingSettings ? "Kaydediliyor..." : "Ayarları kaydet"}</button> : <p className="admin-muted">Salt okunur rol: bu ayarları yalnızca Owner veya Administrator değiştirebilir.</p>}
+              </form>}
             </section>
 
             <section className="admin-section">
