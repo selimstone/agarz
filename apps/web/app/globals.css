@@ -173,3 +173,25 @@ footer a,footer span:last-child{display:flex;align-items:center;gap:6px}
 .game-chat form button{border:0;border-radius:6px;background:#78a6ff;color:#07111e;padding:0 9px;font-size:9px;font-weight:700;cursor:pointer}
 .game-chat form button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:700px){.game-chat{left:8px;bottom:76px;width:min(280px,calc(100vw - 16px))}.game-chat-messages{height:125px}.game-help{display:none}}
+
+.records-shell{max-width:1180px;min-height:100vh;margin:0 auto;padding:0 28px;color:#edf4ff}
+.records-topbar{height:78px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff14}
+.records-topbar nav{display:flex;gap:20px;color:#9aacc5;font-size:12px}
+.records-hero{padding:60px 0 30px;text-align:center}
+.records-hero h1{margin:14px 0;font-size:clamp(38px,6vw,58px)}
+.records-hero>p:last-child{color:#93a4bd;font-size:12px}
+.records-panel{overflow:hidden;margin:10px 0 55px;border:1px solid #243650;border-radius:13px;background:#0d1726}
+.records-table-head,.records-table-row{display:grid;grid-template-columns:75px minmax(160px,1fr) 150px 130px 70px;gap:14px;align-items:center;padding:14px 18px}
+.records-table-head{background:#101e31;color:#8196b4;font-size:9px;letter-spacing:.12em;text-transform:uppercase}
+.records-table-row{border-top:1px solid #ffffff0d;color:#bacbe2;font-size:12px}
+.records-table-row strong{color:#eef5ff}
+.records-table-row span,.records-table-row small{text-align:right;font-variant-numeric:tabular-nums}
+.records-table-row .top-rank{color:#f2d27d}
+.records-empty{padding:26px;text-align:center;color:#8396b2;font-size:12px}
+.history-row{display:grid;grid-template-columns:1fr 70px 130px;align-items:center;gap:15px;padding:17px 20px;border-bottom:1px solid #ffffff0d;font-size:12px}
+.history-row>div{display:grid;gap:5px}
+.history-row>div small{color:#8295af;font-size:10px}
+.history-row>b{color:#9fc3ff}
+.history-row>span{text-align:right;color:#b8cbe4;font-variant-numeric:tabular-nums}
+.records-empty a{color:#82adff;margin-left:5px}
+@media(max-width:680px){.records-shell{padding:0 14px}.records-topbar nav{gap:9px;font-size:10px}.records-table-head,.records-table-row{grid-template-columns:42px minmax(90px,1fr) 80px 70px 42px;gap:6px;padding:12px 8px;font-size:9px}.history-row{grid-template-columns:1fr 40px 85px;gap:7px;padding:14px 10px;font-size:10px}}
