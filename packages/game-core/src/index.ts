@@ -26,6 +26,7 @@ export type Player = {
   alive: boolean;
   deadAt?: number;
   accountId?: string;
+  clanTag?: string;
 };
 
 export type World = {
@@ -83,13 +84,14 @@ export function movePlayer(player: Player, deltaMs: number, world: World): void 
   }
 }
 
-export function createPlayer(id: string, name: string, position: Vec2, accountId?: string): Player {
+export function createPlayer(id: string, name: string, position: Vec2, accountId?: string, clanTag?: string): Player {
   return {
     id,
     name: name.slice(0, 24),
     target: position,
     alive: true,
     accountId,
+    clanTag,
     cells: [{ id: `${id}:0`, ownerId: id, position: { ...position }, mass: GAME_RULES.startMass, velocity: { x: 0, y: 0 } }],
   };
 }
