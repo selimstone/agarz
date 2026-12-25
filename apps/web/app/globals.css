@@ -446,3 +446,122 @@ footer a,footer span:last-child{display:flex;align-items:center;gap:6px}
 .ban-history-list article p{margin:8px 0;color:#d7e2f1;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
 .ban-history-list article small{color:#8599b5;font-size:9px}
 @media(max-width:560px){.agarz-lobby-header{gap:10px;padding:0 9px}.agarz-header-actions{margin-left:auto}.agarz-header-actions button{font-size:7px;padding:7px}.agarz-game-status{display:none}.agarz-game-chat{width:min(230px,calc(100vw - 175px))}}
+
+/* Account, profile, payments and homepage surfaces */
+.agarz-home{min-height:100vh;background:#eef1f5;color:#263449;font-family:Arial,Helvetica,sans-serif}
+.agarz-home-header{height:66px;display:flex;align-items:center;gap:24px;padding:0 clamp(14px,3vw,44px);background:#fff;border-bottom:1px solid #d7dce4}
+.agarz-home-header nav{display:flex;gap:clamp(8px,1.7vw,21px);flex:1}
+.agarz-home-header nav a{color:#667387;font-size:9px;font-weight:800;white-space:nowrap}
+.agarz-home-login{padding:9px 12px;border-radius:5px;background:#263b5b;color:#fff;font-size:8px;font-weight:900;white-space:nowrap}
+.agarz-home-hero{display:grid;justify-items:center;padding:50px 16px 34px;text-align:center;background:radial-gradient(ellipse at 50% 28%,#fff 0,#f0f3f7 55%,#e8edf3 100%)}
+.agarz-home-kicker{color:#dd685c;font-size:9px;font-weight:900;letter-spacing:.22em}
+.agarz-home-hero h1{margin:10px 0 7px;color:#27374f;font-size:clamp(35px,5vw,58px);letter-spacing:-.06em}
+.agarz-home-hero>p:not(.agarz-home-kicker){color:#7a8798;font-size:12px}
+.agarz-home-play{width:min(100%,520px);margin:21px 0 0;padding:20px;text-align:left;border:1px solid #d7dfe8;border-radius:10px;background:#fff;box-shadow:0 12px 36px #293b530c}
+.agarz-home-form-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;padding-bottom:12px;border-bottom:1px solid #edf0f3}
+.agarz-home-form-head strong{color:#2b3c56;font-size:12px;letter-spacing:.12em}
+.agarz-home-form-head span{color:#9aa5b3;font-size:8px;font-weight:900;letter-spacing:.12em}
+.agarz-home-play>label{display:block;margin:11px 0 6px;color:#687589;font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.07em}
+.agarz-home-play>label small{color:#9ca6b3;font-weight:400;text-transform:none;letter-spacing:0}
+.agarz-home-play>input{width:100%;height:39px;border:1px solid #d6dce5;border-radius:6px;background:#fbfcfd;color:#27374e;padding:0 10px;font-size:12px}
+.agarz-home-mode{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:7px 0}
+.agarz-home-mode>*{display:grid;place-items:center;min-height:36px;border:1px solid #d6dce5;border-radius:6px;background:#f6f8fa;color:#66748a;font-size:9px;font-weight:900;cursor:pointer}
+.agarz-home-mode>.active{border-color:#263b5b;background:#263b5b;color:#fff}
+.agarz-home-play-button{width:100%;height:45px;margin-top:13px;border:0;border-radius:6px;background:#df6558;color:#fff;font-size:11px;font-weight:900;letter-spacing:.12em;cursor:pointer}
+.agarz-home-play-button:hover{background:#cb5348}
+.agarz-home-note{margin:9px 0 0;color:#98a2af;font-size:9px;text-align:center}
+.agarz-home-features{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:1120px;margin:0 auto;padding:14px 22px 38px}
+.agarz-home-features a{display:grid;gap:7px;padding:17px;border:1px solid #d9e0e8;border-radius:8px;background:#fff;box-shadow:0 6px 18px #24354b08}
+.agarz-home-features small{color:#d66d60;font-size:8px;font-weight:900;letter-spacing:.15em}
+.agarz-home-features strong{color:#2c3d55;font-size:14px}
+.agarz-home-features span{color:#8692a2;font-size:9px}
+.agarz-home-help{display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:1076px;margin:0 auto 35px;padding:24px;border-top:1px solid #d7dfe8;border-bottom:1px solid #d7dfe8}
+.agarz-home-help>div:first-child>small{color:#d66d60;font-size:8px;font-weight:900;letter-spacing:.18em}
+.agarz-home-help h2{margin:7px 0;color:#2b3a50;font-size:23px}
+.agarz-home-help p{color:#7a8797;font-size:11px;line-height:1.7}
+.agarz-home-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:center}
+.agarz-home-controls span{display:flex;align-items:center;gap:8px;color:#728094;font-size:9px}
+.agarz-home-controls kbd{border:1px solid #d1d9e3;border-radius:4px;background:#fff;color:#344761;padding:5px 7px;font-size:8px;font-weight:900}
+.agarz-home-footer{display:flex;justify-content:space-between;gap:15px;padding:20px clamp(14px,3vw,44px);border-top:1px solid #d7dfe8;color:#929eac;font-size:9px}
+.agarz-home-footer a{color:#61758f;font-weight:700}
+.agarz-account-shell{background:#eef1f5!important;color:#263449!important}
+.account-nav{width:min(100%,1100px);height:62px;margin:0 auto 25px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #d8dfe7}
+.account-nav nav{display:flex;gap:16px}
+.account-nav nav a{color:#6d798b;font-size:10px;font-weight:700}
+.agarz-account-card{background:#fff!important;border:1px solid #d8dfe7!important;box-shadow:0 12px 35px #293b530d}
+.account-profile-links{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0}
+.account-profile-links a,.account-secondary-links button,.account-link-button{border:1px solid #d6dee8;border-radius:6px;background:#f7f9fb;color:#536982;padding:9px 11px;font-size:10px;font-weight:700;text-align:center;cursor:pointer}
+.account-secondary-links{display:flex;justify-content:space-between;gap:10px;margin-top:13px}
+.account-secondary-links button{font-weight:600}
+.account-link-button{display:block;margin:12px auto 0}
+.agarz-profile{min-height:100vh;padding:0 22px;background:#eef1f5;color:#27364a;font-family:Arial,Helvetica,sans-serif}
+.agarz-profile .account-nav{max-width:1120px}
+.profile-message{max-width:1080px;margin:15px auto;color:#718097;font-size:11px;text-align:center}
+.profile-message a{margin-left:8px;color:#3c6897}
+.profile-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,.6fr);gap:16px;max-width:1080px;margin:28px auto 45px}
+.profile-card-main,.profile-side-card{border:1px solid #d8dfe8;border-radius:9px;background:#fff;box-shadow:0 8px 25px #293b5308}
+.profile-card-main{padding:22px}
+.profile-hero{display:flex;align-items:center;gap:15px}
+.profile-avatar{width:65px;height:65px;display:grid;place-items:center;overflow:hidden;border:1px solid #d6dee8;border-radius:50%;background:#e8eef5;color:#345271;font-size:25px;font-weight:900}
+.profile-avatar img{width:100%;height:100%;object-fit:cover}
+.profile-hero>div:nth-child(2){flex:1;min-width:0}
+.profile-hero small{color:#d66d60;font-size:8px;font-weight:900;letter-spacing:.16em}
+.profile-hero h1{margin:5px 0;color:#2a3a51;font-size:25px}
+.profile-hero p{margin:0;color:#8490a0;font-size:10px}
+.profile-hero>button{border:1px solid #d4dce6;border-radius:6px;background:#f8fafc;color:#556d89;padding:9px 12px;font-size:9px;font-weight:800;cursor:pointer}
+.profile-verified,.profile-unverified{display:inline-block;margin-top:6px;border-radius:4px;padding:4px 6px;font-size:7px;font-weight:900;letter-spacing:.08em}
+.profile-verified{background:#e6f5ee;color:#348162}.profile-unverified{background:#fff3d9;color:#926a19}
+.profile-bio{margin:20px 0;color:#718095;font-size:11px;line-height:1.75}
+.profile-form{display:grid;gap:11px;margin:20px 0}
+.profile-form label{display:grid;gap:5px;color:#607188;font-size:9px;font-weight:800}
+.profile-form input,.profile-form textarea{border:1px solid #d5dce5;border-radius:6px;background:#fbfcfd;color:#29394e;padding:10px;font:inherit;font-size:11px}
+.profile-form>div{display:flex;justify-content:flex-end;gap:8px}
+.profile-form button{border:1px solid #d3dce6;border-radius:6px;background:#f6f8fa;color:#536b89;padding:9px 12px;font-size:9px;font-weight:800;cursor:pointer}
+.profile-form button[type=submit]{border-color:#263b5b;background:#263b5b;color:#fff}
+.profile-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:19px 0}
+.profile-stats>div{display:grid;gap:5px;padding:12px;border:1px solid #e6ebf1;border-radius:6px;background:#fafbfd}
+.profile-stats small{color:#9aa5b3;font-size:7px;font-weight:900;letter-spacing:.08em}
+.profile-stats strong{color:#344962;font-size:16px}
+.profile-shortcuts{display:flex;flex-wrap:wrap;gap:8px}
+.profile-shortcuts a{border-radius:6px;background:#edf2f7;color:#506783;padding:8px 10px;font-size:9px;font-weight:800}
+.profile-side{display:grid;align-content:start;gap:13px}
+.profile-side-card{display:grid;gap:9px;padding:17px}
+.profile-side-card h2{margin:0 0 4px;color:#34445c;font-size:13px}
+.profile-side-card>img{width:100%;max-height:180px;object-fit:cover;border-radius:6px;background:#e8edf3}
+.profile-side-card>strong{color:#415771;font-size:11px}
+.profile-side-card>p{color:#8794a4;font-size:10px}
+.profile-side-card>a{color:#54779d;font-size:9px;font-weight:800}
+.profile-match{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #edf0f4;color:#66768c;font-size:9px}
+.profile-match b{color:#405a7b}
+.agarz-topup{min-height:100vh;padding:0 22px;background:#eef1f5;color:#27364a;font-family:Arial,Helvetica,sans-serif}
+.topup-layout{display:grid;grid-template-columns:minmax(260px,.7fr) minmax(440px,1.3fr);gap:25px;max-width:1100px;margin:55px auto}
+.topup-intro{padding:30px 10px}
+.topup-intro h1{margin:10px 0;color:#283a52;font-size:40px}
+.topup-intro>p:not(.agarz-eyebrow){color:#748195;font-size:12px;line-height:1.8}
+.topup-intro>a{color:#55769a;font-size:10px;font-weight:800}
+.topup-safety{display:grid;gap:7px;margin:27px 0;padding:16px;border:1px solid #d6e0e9;border-radius:8px;background:#fff}
+.topup-safety strong{color:#345a78;font-size:11px}
+.topup-safety span{color:#7e8a9b;font-size:10px;line-height:1.6}
+.topup-card{padding:22px;border:1px solid #d6dee8;border-radius:10px;background:#fff;box-shadow:0 10px 30px #293b5308}
+.topup-card h2{margin:0 0 16px;color:#34455d;font-size:18px}
+.topup-packages{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.topup-packages button{display:grid;gap:5px;padding:13px;border:1px solid #d9e0e8;border-radius:7px;background:#fafbfd;text-align:left;cursor:pointer}
+.topup-packages button.active{border-color:#df6558;background:#fff5f3;box-shadow:inset 0 0 0 1px #df6558}
+.topup-packages strong{color:#364c69;font-size:15px}
+.topup-packages span{color:#8a95a3;font-size:9px}
+.topup-packages b{color:#c65a50;font-size:12px}
+.topup-total{display:flex;justify-content:space-between;gap:12px;margin:14px 0;padding:12px;border-radius:6px;background:#f3f6f9;color:#78869a;font-size:10px}
+.topup-total strong{color:#324b69}
+.topup-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.topup-form-grid label{display:grid;gap:5px;color:#68778b;font-size:9px;font-weight:800}
+.topup-form-grid input,.topup-form-grid textarea{width:100%;min-width:0;border:1px solid #d4dce6;border-radius:6px;background:#fbfcfe;color:#2b3c52;padding:9px;font:inherit;font-size:10px}
+.topup-form-grid textarea{resize:vertical}
+.topup-full{grid-column:1/-1}
+.topup-privacy{color:#9aa4b1;font-size:8px;line-height:1.6}
+.topup-pay-button{width:100%;height:43px;border:0;border-radius:6px;background:#df6558;color:#fff;font-size:10px;font-weight:900;letter-spacing:.06em;cursor:pointer}
+.topup-pay-button:disabled{opacity:.45;cursor:not-allowed}
+.topup-config-warning,.topup-message{color:#99701b;font-size:10px;line-height:1.6}
+.market-hero-links{display:flex;justify-content:center;gap:9px;margin-top:16px}
+.market-hero-links a{border:1px solid #344b68;border-radius:7px;background:#13243b;color:#c8d9ef;padding:8px 12px;font-size:10px}
+@media(max-width:850px){.agarz-home-header nav{display:none}.agarz-home-features{grid-template-columns:1fr 1fr}.topup-layout{grid-template-columns:1fr;margin:25px auto}.topup-intro{padding:15px 5px}.profile-layout{grid-template-columns:1fr}}
+@media(max-width:580px){.agarz-home-header{gap:10px;padding:0 9px}.agarz-home-header nav{display:none}.agarz-home-login{margin-left:auto}.agarz-home-hero{padding:30px 10px}.agarz-home-play{padding:14px}.agarz-home-features{padding:5px 12px 25px;gap:8px}.agarz-home-features a{padding:13px}.agarz-home-help{grid-template-columns:1fr;padding:18px}.agarz-home-controls{grid-template-columns:1fr 1fr}.agarz-home-footer{flex-direction:column}.account-nav nav{gap:8px}.account-nav nav a{font-size:8px}.account-profile-links{grid-template-columns:1fr}.profile-layout{margin:14px auto}.profile-card-main{padding:14px}.profile-hero{flex-wrap:wrap}.profile-hero>button{margin-left:auto}.profile-stats{grid-template-columns:1fr 1fr}.topup-form-grid{grid-template-columns:1fr}.topup-full{grid-column:auto}.topup-card{padding:14px}}
