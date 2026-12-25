@@ -8,7 +8,6 @@ import {
   pgTable,
   primaryKey,
   timestamp,
-  uniqueIndex,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
@@ -49,7 +48,10 @@ export const walletBalances = pgTable("wallet_balances", {
   gold: bigint("gold", { mode: "number" }).notNull().default(0),
   bonusGold: bigint("bonus_gold", { mode: "number" }).notNull().default(0),
   updatedAt: updatedAt(),
-});
+}, (table) => [
+  check("wallet_gold_nonnegative", sql`${table.gold} >= 0`),
+  check("wallet_bonus_gold_nonnegative", sql`${table.bonusGold} >= 0`),
+]);
 
 export const walletLedger = pgTable("wallet_ledger", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -65,6 +67,7 @@ export const walletLedger = pgTable("wallet_ledger", {
   createdAt: createdAt(),
 }, (table) => [
   check("wallet_ledger_amount_positive", sql`${table.amount} > 0`),
+  check("wallet_ledger_balance_nonnegative", sql`${table.balanceAfter} >= 0`),
   index("wallet_ledger_user_created_idx").on(table.userId, table.createdAt),
 ]);
 
