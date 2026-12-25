@@ -4,7 +4,7 @@ import { WebSocket, WebSocketServer } from "ws";
 import { createClient } from "redis";
 import { jwtVerify } from "jose";
 import { db, isAccountAllowedToPlay } from "@agarz/database";
-import { appSettings, clanMembers, clans, matches, matchFrames, playerProfiles, playerRecords, skins, teamMembers, teams, walletBalances, walletLedger } from "@agarz/database/schema";
+import { appSettings, clanMembers, clans, matches, matchFrames, playerProfiles, playerRecords, skins, teamMembers, teams, tournamentGames, tournaments, walletBalances, walletLedger } from "@agarz/database/schema";
 import { and, eq, gt, gte, sql } from "drizzle-orm";
 import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
 import {
@@ -99,8 +99,8 @@ function roomLeaseKey(roomId: string): string {
 }
 
 function canServeRoom(roomId: string): boolean {
-  if (!configuredRooms.has(roomId)) return false;
-  return redisClient ? redisReady && ownedRooms.has(roomId) : true;
+  if (redisClient) return redisReady && ownedRooms.has(roomId);
+  return configuredRooms.has(roomId) || (/^tournament-[0-9a-f-]{36}$/i.test(roomId) && configuredRooms.size > 0);
 }
 
 async function dropOwnedRooms(reason: string): Promise<void> {
@@ -174,6 +174,20 @@ async function renewRoomLeases(): Promise<void> {
   }
   // Automatically take over rooms whose previous owner stopped renewing its lease.
   await claimRoomLeases();
+}
+
+async function releaseSpecificRoomLease(roomId: string): Promise<void> {
+  const leaseValue = ownedRooms.get(roomId);
+  ownedRooms.delete(roomId);
+  if (!leaseValue || !redisClient?.isOpen) return;
+  try {
+    await redisClient.eval(
+      "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end",
+      { keys: [roomLeaseKey(roomId)], arguments: [leaseValue] },
+    );
+  } catch (error) {
+    process.stderr.write(`Room lease release failed for ${roomId}: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+  }
 }
 
 async function releaseRoomLeases(): Promise<void> {
@@ -375,7 +389,13 @@ async function ensureMatchRecord(room: RoomState): Promise<void> {
         startedAt: room.matchStartedAt,
         result: { status: "in-progress" },
       }).returning({ id: matches.id });
-      if (created) room.matchId = created.id;
+      if (created) {
+        room.matchId = created.id;
+        if (room.id.startsWith("tournament-")) {
+          await db.update(tournamentGames).set({ matchId: created.id })
+            .where(eq(tournamentGames.roomId, room.id));
+        }
+      }
     } catch (error) {
       process.stderr.write(`Match creation failed for ${room.id}: ${error instanceof Error ? error.message : "unknown error"}\\n`);
     } finally {
@@ -403,7 +423,7 @@ async function persistMatchAndRotate(room: RoomState, rotate = true): Promise<vo
       }))
       .sort((a, b) => b.score - a.score);
     const now = new Date();
-    const nextMatch = await db.transaction(async (tx) => {
+    const outcome = await db.transaction(async (tx) => {
       if (ranked.length) {
         await tx.insert(playerRecords).values(ranked.map((entry, index) => ({
           matchId,
@@ -416,7 +436,7 @@ async function persistMatchAndRotate(room: RoomState, rotate = true): Promise<vo
       }
       await tx.update(matches).set({
         endedAt: now,
-        winnerUserId: ranked[0]?.userId ?? null,
+        winnerUserId: ranked.find((entry) => entry.userId)?.userId ?? null,
         result: {
           status: "completed",
           playerCount: ranked.length,
@@ -424,21 +444,102 @@ async function persistMatchAndRotate(room: RoomState, rotate = true): Promise<vo
           topPlayer: ranked[0]?.playerName ?? null,
         },
       }).where(eq(matches.id, matchId));
-      if (!rotate) return null;
+
+      if (rotate) {
+        const [tournamentGame] = await tx.select({
+          id: tournamentGames.id,
+          tournamentId: tournamentGames.tournamentId,
+          roundNumber: tournamentGames.roundNumber,
+          playerOneUserId: tournamentGames.playerOneUserId,
+          playerTwoUserId: tournamentGames.playerTwoUserId,
+          status: tournamentGames.status,
+        }).from(tournamentGames)
+          .innerJoin(tournaments, eq(tournaments.id, tournamentGames.tournamentId))
+          .where(and(
+            eq(tournamentGames.roomId, room.id),
+            eq(tournamentGames.status, "pending"),
+            eq(tournaments.status, "running"),
+          )).for("update")
+          .limit(1);
+
+        if (tournamentGame) {
+          const winnerUserId = ranked.find((entry) => entry.userId)?.userId ?? null;
+          if (!winnerUserId || ![tournamentGame.playerOneUserId, tournamentGame.playerTwoUserId].includes(winnerUserId)) {
+            throw new Error("TOURNAMENT_MATCH_HAS_NO_VALID_WINNER");
+          }
+          await tx.update(tournamentGames).set({
+            winnerUserId,
+            matchId,
+            status: "completed",
+            playedAt: now,
+          }).where(eq(tournamentGames.id, tournamentGame.id));
+
+          const roundGames = await tx.select({
+            id: tournamentGames.id,
+            matchNumber: tournamentGames.matchNumber,
+            status: tournamentGames.status,
+            winnerUserId: tournamentGames.winnerUserId,
+          }).from(tournamentGames)
+            .where(and(
+              eq(tournamentGames.tournamentId, tournamentGame.tournamentId),
+              eq(tournamentGames.roundNumber, tournamentGame.roundNumber),
+            )).orderBy(tournamentGames.matchNumber)
+            .for("update");
+          const completeRound = roundGames.every((game) => game.status === "completed");
+          if (completeRound) {
+            const winners = roundGames.map((game) => game.winnerUserId).filter((value): value is string => Boolean(value));
+            if (winners.length === 1) {
+              await tx.update(tournaments).set({
+                status: "completed",
+                endedAt: now,
+                updatedAt: now,
+              }).where(eq(tournaments.id, tournamentGame.tournamentId));
+            } else if (winners.length >= 2 && winners.length % 2 === 0) {
+              const nextRound = tournamentGame.roundNumber + 1;
+              const nextGames = [];
+              for (let index = 0; index < winners.length; index += 2) {
+                const nextGameId = randomUUID();
+                nextGames.push({
+                  id: nextGameId,
+                  tournamentId: tournamentGame.tournamentId,
+                  roundNumber: nextRound,
+                  matchNumber: index / 2 + 1,
+                  playerOneUserId: winners[index]!,
+                  playerTwoUserId: winners[index + 1]!,
+                  roomId: `tournament-${nextGameId}`,
+                });
+              }
+              await tx.insert(tournamentGames).values(nextGames);
+            } else {
+              throw new Error("TOURNAMENT_BRACKET_INVALID");
+            }
+          }
+          return { nextMatch: null, tournamentRoom: true };
+        }
+      }
+
+      if (!rotate) return { nextMatch: null, tournamentRoom: false };
       const [created] = await tx.insert(matches).values({
         roomId: room.id,
         startedAt: now,
         result: { status: "in-progress" },
       }).returning({ id: matches.id });
-      return created ?? null;
+      return { nextMatch: created ?? null, tournamentRoom: false };
     });
 
-    if (nextMatch) {
-      room.matchId = nextMatch.id;
+    if (outcome.nextMatch) {
+      room.matchId = outcome.nextMatch.id;
       room.matchStartedAt = now;
       room.participants.clear();
       room.replayFrameNumber = 0;
       room.lastReplayFrameAt = 0;
+    } else if (outcome.tournamentRoom) {
+      for (const socket of room.sockets.values()) socket.close(1000, "Tournament match completed");
+      for (const socket of room.observers.values()) socket.close(1000, "Tournament match completed");
+      room.matchId = null;
+      room.participants.clear();
+      rooms.delete(room.id);
+      await releaseSpecificRoomLease(room.id);
     } else if (!rotate) {
       room.matchId = null;
       room.participants.clear();
@@ -503,7 +604,7 @@ const wss = new WebSocketServer({
 wss.on("connection", (socket, request) => {
   const requestUrl = new URL(request.url ?? "/", "http://localhost");
   const roomId = requestUrl.searchParams.get("room") ?? "";
-  if (!configuredRooms.has(roomId)) {
+  if (!configuredRooms.has(roomId) && !/^tournament-[0-9a-f-]{36}$/i.test(roomId)) {
     socket.close(1008, "Invalid room");
     return;
   }
