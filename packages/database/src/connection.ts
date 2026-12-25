@@ -1,9 +1,9 @@
 import postgres from "postgres";
-import { drizzle } from "drizzle-orm/postgres-js";
+import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import * as schema from "./schema.js";
 
 type PostgresClient = ReturnType<typeof postgres>;
-type DrizzleDatabase = ReturnType<typeof drizzle>;
+type DrizzleDatabase = PostgresJsDatabase<typeof schema>;
 
 let client: PostgresClient | null = null;
 let database: DrizzleDatabase | null = null;
