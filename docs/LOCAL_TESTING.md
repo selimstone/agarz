@@ -172,14 +172,19 @@ Komut tamamlandığında SQL işleminin `COMMIT` ile bittiğini görmelisin. Bu 
 **Migration sırası önemlidir:**
 - `0001_initial.sql` yalnızca boş veritabanında ilk kurulum için bir kez çalıştırılır.
 - `0002_reconcile_admin_roles_timestamp.sql`, eski `created_at` şemasını veri kaybetmeden `granted_at` ile uzlaştırır ve tekrar çalıştırılabilir.
-- `0003_skin_marketplace.sql`, skin fiyatı ve satın alma geçmişi tablosunu ekler; `IF NOT EXISTS` kullandığı için tekrar çalıştırılabilir.\n- `0004_app_settings.sql`, başlangıç oyun ayarlarını ekler; var olan ayar satırlarını değiştirmez.
+- `0003_skin_marketplace.sql`, skin fiyatı ve satın alma geçmişi tablosunu ekler.
+- `0004_app_settings.sql`, başlangıç oyun ayarlarını ekler; var olan ayar satırlarını değiştirmez.
+- `0005_match_replays.sql`, maç replay karelerini saklayan tabloyu ekler.
+- `0006_tournaments.sql`, turnuva, katılımcı ve tek eleme bracket tablolarını ekler.
 
-İlk kurulumda 0001 tamamlandıktan sonra 0002, 0003 ve 0004 dosyalarını sırayla çalıştır. Mevcut kurulumda 0001'i yeniden çalıştırma; yalnızca 0002, 0003 ve 0004'ü uygula:
+İlk kurulumda 0001 tamamlandıktan sonra 0002, 0003, 0004, 0005 ve 0006 dosyalarını sırayla çalıştır. Mevcut veritabanında 0001'i yeniden çalıştırma; yalnızca henüz uygulanmamış sonraki migration dosyalarını sırayla uygula:
 
 ```powershell
 Get-Content -Raw .\packages\database\migrations\0002_reconcile_admin_roles_timestamp.sql | docker compose exec -T postgres psql -U agarz -d agarz
 Get-Content -Raw .\packages\database\migrations\0003_skin_marketplace.sql | docker compose exec -T postgres psql -U agarz -d agarz
 Get-Content -Raw .\packages\database\migrations\0004_app_settings.sql | docker compose exec -T postgres psql -U agarz -d agarz
+Get-Content -Raw .\packages\database\migrations\0005_match_replays.sql | docker compose exec -T postgres psql -U agarz -d agarz
+Get-Content -Raw .\packages\database\migrations\0006_tournaments.sql | docker compose exec -T postgres psql -U agarz -d agarz
 ```
 
 Tabloları kontrol etmek için:
@@ -205,6 +210,11 @@ Yerel adresler:
 | Ana sayfa | http://localhost:3000 |
 | Hesap ekranı | http://localhost:3000/account |
 | Oyun | http://localhost:3000/play |
+| Turnuvalar | http://localhost:3000/tournaments |
+| Replay | http://localhost:3000/replays |
+| Global leaderboard | http://localhost:3000/leaderboard |
+| Maç geçmişim | http://localhost:3000/history |
+| Sağlık ekranı (admin) | http://localhost:3000/health |
 | Admin paneli | http://localhost:3000/admin |
 | Oyun sunucusu sağlık kontrolü | http://localhost:4000/health |
 
@@ -448,19 +458,26 @@ pnpm install
 
 Yerel `.env` dosyan Git tarafından yok sayılır ve güncelleme sırasında gönderilmez.
 
-## 18. Yeni özellik kontrolleri\n\n- `/clans`: iki ayrı hesapla klan kur, etiketle katıl, üyelik ve liderlik devrini dene. Lider doğrudan ayrılamaz; liderliği devretmeli veya klanı dağıtmalıdır.\n- `/market`: cüzdanı ve ledger geçmişini görüntüle. Skin ilanı aç; pending ilan markette görünmemeli. Admin onayından sonra markette görünür. Satın alma için test hesaplarına Owner tarafından güvenli şekilde Gold kredisi verilmiş olmalıdır.\n- `/play`: skor tablosundaki oyuncuya tıklayarak rapor gönder. Admin panelinde raporu incelemeye al, çöz veya reddet. Support/Auditor yalnızca okuyabilmelidir.\n- Oyun içi sohbet: Herkes kanalını genel odada test et; Takım/Klan kanalları aynı klan etiketindeki oyunculara gitmeli. Sohbet 200 karakterle sınırlıdır ve hızlı mesajları sınırlar.
+## 18. Yeni özellik kontrolleri
+
+- `/clans`: iki ayrı hesapla klan kur, etiketle katıl, üyelik ve liderlik devrini dene. Lider doğrudan ayrılamaz; liderliği devretmeli veya klanı dağıtmalıdır.
+- `/market`: cüzdanı ve ledger geçmişini görüntüle. Skin ilanı aç; pending ilan markette görünmemeli. Admin onayından sonra markette görünür. Satın alma için test hesaplarına Owner tarafından güvenli şekilde Gold kredisi verilmiş olmalıdır.
+- `/play`: skor tablosundaki oyuncuya tıklayarak rapor gönder. Admin panelinde raporu incelemeye al, çöz veya reddet. Support/Auditor yalnızca okuyabilmelidir.
+- Oyun içi sohbet: Herkes kanalını genel odada test et; Takım/Klan kanalları aynı klan etiketindeki oyunculara gitmeli. Sohbet 200 karakterle sınırlıdır ve hızlı mesajları sınırlar.
 - /play: giriş ekranında İzle modunu seç; FFA odasına bağlan; skor tablosundan farklı oyuncuları seçerek kamera takibini doğrula. İzleyicinin hareket, bölünme, rapor ve mesaj gönderme kontrolleri olmamalıdır.
 - /leaderboard ve /history: tamamlanan maç sonrasında global toplam skorları ve hesap maç geçmişini doğrula. Maçlar varsayılan 10 dakika; test ayarı ile süre 5 dakikaya düşürülebilir.
 - /health: Owner/Administrator/Moderator/Support/Auditor ile açılabildiğini, anonim kullanıcının 401/403 aldığını ve PostgreSQL/Game server/Redis durumlarını kontrol et.
 - Admin paneli: Oyun ayarlarında bakım modu, sohbet, oda oyuncu limiti ve maç süresini düzenle. Owner/Administrator yazabilir; diğer roller salt okunur görmelidir.
-- /market: Owner/Administrator admin kullanıcı bölümünden test hesabına Gold kredisi tanımladıktan sonra market satın alımını iki hesapla dene; satın alma alıcının bakiyesini azaltmalı, satıcıya aktarmalı ve iki ledger kaydı oluşturmalıdır.\n\n## 19. Henüz tamamlanmamış veya harici gereksinimli özellikler
+- /market: Owner/Administrator admin kullanıcı bölümünden test hesabına Gold kredisi tanımladıktan sonra market satın alımını iki hesapla dene; satın alma alıcının bakiyesini azaltmalı, satıcıya aktarmalı ve iki ledger kaydı oluşturmalıdır.
+
+## 19. Henüz tamamlanmamış veya harici gereksinimli özellikler
 
 Aşağıdaki özellikler henüz tamamlanmış bir kullanıcı arayüzü veya iş akışı olarak mevcut değildir; bu nedenle şu an test adımı yoktur:
 
 - E-posta doğrulaması ve kullanıcıya açık parola sıfırlama (owner parolası yerel CLI üzerinden yenilenebilir).
 - Gerçek para ile Gold satın alma/ödeme sağlayıcısı entegrasyonu.
 - Skinin oyun hücresine uygulanması (market sahipliği ve alım-satımı vardır).
-- Turnuva ağacı ve replay oynatma (izleyici modu salt okunur olarak eklendi).
+- Gerçek oyun odasına otomatik turnuva eşlemesi ve maç sonucunun oyun sunucusundan otomatik alınması (bracket yönetimi ve yetkili sonuç kaydı hazırdır).
 - Çoklu sunucuda oyuncu simülasyonunun ortak oda otoritesi/leader election sistemi. Redis şu an ticket tekilleştirme ve sohbet yayını için kullanılır; tek bir odanın iki ayrı game-server instance tarafından simüle edilmesini engelleyen sharding/ownership kontrolü henüz yok.
 
 Bu işlevler tamamlandığında rehber güncellenecektir.
