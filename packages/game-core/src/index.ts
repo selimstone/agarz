@@ -24,6 +24,7 @@ export type Player = {
   cells: Cell[];
   target: Vec2;
   alive: boolean;
+  deadAt?: number;
 };
 
 export type World = {
@@ -167,7 +168,7 @@ export function resolvePlayerConsumption(world: World): void {
           else remaining.push(victimCell);
         }
         victim.cells = remaining;
-        if (remaining.length === 0) victim.alive = false;
+        if (remaining.length === 0 && victim.alive) { victim.alive = false; victim.deadAt = Date.now(); }
       }
     }
   }
