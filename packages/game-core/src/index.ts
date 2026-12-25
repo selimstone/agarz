@@ -69,13 +69,13 @@ export function movePlayer(player: Player, deltaMs: number, world: World): void 
     const dx = player.target.x - cell.position.x;
     const dy = player.target.y - cell.position.y;
     const distance = Math.hypot(dx, dy);
-    if (distance < 1) continue;
-
     const speed = GAME_RULES.playerSpeedFactor * 100 / Math.pow(Math.max(cell.mass, 1), 0.22);
-    const step = Math.min(distance, speed * dt * 60);
+    const step = distance < 1 ? 0 : Math.min(distance, speed * dt * 60);
+    const directionX = distance < 1 ? 0 : dx / distance;
+    const directionY = distance < 1 ? 0 : dy / distance;
     cell.position = clampToWorld({
-      x: cell.position.x + (dx / distance) * step + cell.velocity.x * dt,
-      y: cell.position.y + (dy / distance) * step + cell.velocity.y * dt,
+      x: cell.position.x + directionX * step + cell.velocity.x * dt,
+      y: cell.position.y + directionY * step + cell.velocity.y * dt,
     }, radiusFromMass(cell.mass), world);
     cell.velocity.x *= Math.pow(0.08, dt);
     cell.velocity.y *= Math.pow(0.08, dt);
@@ -109,10 +109,10 @@ export function splitPlayer(player: Player): void {
       id: `${cell.id}:s${++nextCellSequence}`,
       ownerId: player.id,
       mass: childMass,
-      position: {
+      position: clampToWorld({
         x: cell.position.x + Math.cos(angle) * radiusFromMass(childMass),
         y: cell.position.y + Math.sin(angle) * radiusFromMass(childMass),
-      },
+      }, radiusFromMass(childMass), { width: GAME_RULES.worldWidth, height: GAME_RULES.worldHeight }),
       velocity: { x: Math.cos(angle) * 18, y: Math.sin(angle) * 18 },
       mergeAt,
     });
@@ -126,10 +126,10 @@ export function ejectMass(player: Player, createFood: (food: Omit<Food, "id">) =
     const angle = Math.atan2(player.target.y - cell.position.y, player.target.x - cell.position.x);
     cell.mass -= GAME_RULES.ejectMass;
     createFood({
-      position: {
+      position: clampToWorld({
         x: cell.position.x + Math.cos(angle) * (radiusFromMass(cell.mass) + 12),
         y: cell.position.y + Math.sin(angle) * (radiusFromMass(cell.mass) + 12),
-      },
+      }, 4, { width: GAME_RULES.worldWidth, height: GAME_RULES.worldHeight }),
       mass: GAME_RULES.ejectMass,
       color: "#f4d35e",
     });
