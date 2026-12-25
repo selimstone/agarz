@@ -229,6 +229,7 @@ async function captureReplayFrame(room: RoomState): Promise<void> {
       food: [...room.world.food.values()].slice(0, 100).map((food) => ({
         x: Math.round(food.position.x),
         y: Math.round(food.position.y),
+        mass: food.mass,
         color: food.color,
       })),
       viruses: [...(room.world.viruses?.values() ?? [])].slice(0, 40).map((virus) => ({
@@ -802,6 +803,7 @@ setInterval(() => {
         id: food.id,
         x: food.position.x,
         y: food.position.y,
+        mass: food.mass,
         color: food.color,
       })),
       viruses: [...(world.viruses?.values() ?? [])].map((virus) => ({
