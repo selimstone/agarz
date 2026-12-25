@@ -6,14 +6,15 @@ import Link from "next/link";
 type Cell = { id: string; x: number; y: number; mass: number };
 type Player = { id: string; name: string; cells: Cell[] };
 type Food = { id: string; x: number; y: number; color: string };
-type Snapshot = { type: "snapshot"; tick: number; players: Player[]; food: Food[] };
+type Virus = { id: string; x: number; y: number; mass: number };
+type Snapshot = { type: "snapshot"; tick: number; players: Player[]; food: Food[]; viruses: Virus[] };
 
 const WS_URL = process.env.NEXT_PUBLIC_GAME_WS_URL ?? "ws://localhost:4000";
 
 export default function GameClient() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const socketRef = useRef<WebSocket | null>(null);
-  const snapshotRef = useRef<Snapshot>({ type: "snapshot", tick: 0, players: [], food: [] });
+  const snapshotRef = useRef<Snapshot>({ type: "snapshot", tick: 0, players: [], food: [], viruses: [] });
   const playerIdRef = useRef("");
   const pointerRef = useRef({ x: 0, y: 0 });
   const sequenceRef = useRef(0);
@@ -110,6 +111,23 @@ export default function GameClient() {
       for (const food of state.food) {
         context.beginPath(); context.arc(food.x, food.y, 5, 0, Math.PI * 2);
         context.fillStyle = food.color; context.fill();
+      }
+      for (const virus of state.viruses ?? []) {
+        const radius = Math.sqrt(virus.mass * 100);
+        context.beginPath();
+        for (let point = 0; point < 40; point += 1) {
+          const angle = (Math.PI * 2 * point) / 40;
+          const r = radius * (point % 2 === 0 ? 1 : 0.88);
+          const x = virus.x + Math.cos(angle) * r;
+          const y = virus.y + Math.sin(angle) * r;
+          if (point === 0) context.moveTo(x, y); else context.lineTo(x, y);
+        }
+        context.closePath();
+        context.fillStyle = "#64d69b";
+        context.fill();
+        context.strokeStyle = "#b5ffd4";
+        context.lineWidth = 4;
+        context.stroke();
       }
       for (const player of state.players) {
         for (const cell of player.cells) {
