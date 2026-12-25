@@ -375,6 +375,7 @@ setInterval(() => {
       players: [...world.players.values()].map((current: Player) => ({
         id: current.id,
         name: current.name,
+        accountId: current.accountId ?? null,
         cells: current.cells.map((cell) => ({
           id: cell.id,
           x: cell.position.x,
