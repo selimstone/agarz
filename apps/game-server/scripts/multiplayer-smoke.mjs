@@ -37,8 +37,9 @@ function waitFor(condition, timeoutMs = 8_000) {
 try {
   const tickets = await Promise.all([getTicket("Smoke-One"), getTicket("Smoke-Two")]);
   for (const ticket of tickets) {
-    const socket = new WebSocket(`${socketBase}?room=ffa-1&ticket=${encodeURIComponent(ticket)}`);
+    const socket = new WebSocket(`${socketBase}?room=ffa-1`);
     clients.push(socket);
+    socket.once("open", () => socket.send(JSON.stringify({ type: "auth", ticket })));
     socket.on("message", (raw) => {
       const message = JSON.parse(raw.toString());
       if (message.type === "welcome") {
