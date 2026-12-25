@@ -158,22 +158,30 @@ export default function GameClient() {
       socket.send(JSON.stringify({ type: "input", sequence: ++sequenceRef.current, x: Math.max(0, Math.min(6_000, x)), y: Math.max(0, Math.min(6_000, y)) }));
     };
     const inputTimer = window.setInterval(sendInput, 33);
+    let ejectTimer = 0;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code === "Space") {
         event.preventDefault();
         socketRef.current?.send(JSON.stringify({ type: "split" }));
       }
       if (event.key.toLowerCase() === "w") socketRef.current?.send(JSON.stringify({ type: "eject" }));
+      if (event.key.toLowerCase() === "e" && !ejectTimer) ejectTimer = window.setInterval(() => socketRef.current?.send(JSON.stringify({ type: "eject" })), 110);
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() === "e" && ejectTimer) { window.clearInterval(ejectTimer); ejectTimer = 0; }
     };
     const onPointerMove = (event: PointerEvent) => {
       const rect = canvasRef.current?.getBoundingClientRect();
       if (rect) pointerRef.current = { x: event.clientX - rect.left, y: event.clientY - rect.top };
     };
     window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
     canvasRef.current?.addEventListener("pointermove", onPointerMove);
     return () => {
       window.clearInterval(inputTimer);
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      if (ejectTimer) window.clearInterval(ejectTimer);
       canvasRef.current?.removeEventListener("pointermove", onPointerMove);
     };
   }, [joined]);
@@ -182,5 +190,5 @@ export default function GameClient() {
     return <main className="game-entry"><Link href="/" className="back-link">← Ana sayfa</Link><section className="entry-card"><div className="entry-logo">A</div><p className="entry-kicker">AGARZ REPLICA · TEST ARENA</p><h1>Arenaya katıl</h1><p>Şu an erken erişim oyun sunucusuna misafir olarak bağlanabilirsin.</p><label htmlFor="game-name">Oyuncu adı</label><input id="game-name" maxLength={24} value={name} onChange={(event) => setName(event.target.value)} placeholder="Oyuncu adın" /><button onClick={connect} disabled={connected}>{connected ? "Bağlanıyor..." : "Oyuna katıl"}</button><span className="connection-status">{status}</span></section></main>;
   }
 
-  return <main className="game-screen"><canvas ref={canvasRef} className="game-canvas" /><div className="game-hud"><Link href="/" className="hud-brand">AGARZ REPLICA</Link><span>{status}</span><strong>Kütle: {score}</strong><button onClick={() => socketRef.current?.close()}>Çıkış</button></div><div className="game-help">Mouse: hareket · Space: bölün · W: kütle fırlat</div></main>;
+  return <main className="game-screen"><canvas ref={canvasRef} className="game-canvas" /><div className="game-hud"><Link href="/" className="hud-brand">AGARZ REPLICA</Link><span>{status}</span><strong>Kütle: {score}</strong><button onClick={() => socketRef.current?.close()}>Çıkış</button></div><div className="game-help">Mouse: hareket · Space: bölün · W: tek atış · E: sürekli fırlat</div></main>;
 }
