@@ -1,5 +1,4 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
-@import "tailwindcss";
 
 :root{color-scheme:dark;--bg:#080d16;--panel:#101a2a;--line:#1d2a3e;--muted:#91a0b7;--text:#edf4ff;--blue:#78a6ff;--cyan:#69e0d0}
 *{box-sizing:border-box}
@@ -22,7 +21,7 @@ h1,h2{font-family:'Space Grotesk',sans-serif}
 h1{font-size:clamp(48px,7vw,78px);line-height:1.03;letter-spacing:-.065em;margin:24px 0}
 h1 span{background:linear-gradient(90deg,#81adff,#72e3d4);background-clip:text;color:transparent}
 .hero-copy{max-width:570px;margin:0 auto;color:var(--muted);line-height:1.8;font-size:15px}
-.play-panel{position:relative;z-index:2;max-width:520px;margin:40px auto 0;padding:23px;text-align:left;background:#0e1828eF;border:1px solid #2b3c55;border-radius:16px;box-shadow:0 25px 90px #0006}
+.play-panel{position:relative;z-index:2;max-width:520px;margin:40px auto 0;padding:23px;text-align:left;background:#0e1828ef;border:1px solid #2b3c55;border-radius:16px;box-shadow:0 25px 90px #0006}
 .play-panel label{display:block;color:#8294b0;font-size:10px;letter-spacing:.16em;font-weight:700;margin-bottom:10px}
 .play-panel input{width:100%;height:48px;border:1px solid #2b3b52;border-radius:9px;background:#080f1b;padding:0 14px;color:white;outline:none}
 .play-panel input:disabled{opacity:.65}
