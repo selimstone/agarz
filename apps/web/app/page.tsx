@@ -1,4 +1,5 @@
 import { Activity, CircleHelp, Crown, Gamepad2, Shield, Users } from "lucide-react";
+import Link from "next/link";
 
 const features = [
   { icon: Users, label: "Gerçek Multiplayer", detail: "Aynı arenada diğer oyuncularla karşılaş." },
@@ -23,8 +24,8 @@ export default function HomePage() {
           <label htmlFor="player-name">OYUNCU ADI</label>
           <input id="player-name" maxLength={24} placeholder="Oyuncu adını yaz..." disabled />
           <div className="play-actions">
-            <button className="primary-button" type="button" disabled><Gamepad2 size={18} /> Oyun sunucusu hazırlanıyor</button>
-            <span className="status-note">Oynanabilir sürüm henüz yayında değil.</span>
+            <Link className="primary-button" href="/play"><Gamepad2 size={18} /> Test arenasına katıl</Link>
+            <span className="status-note">Yerel / yapılandırılmış WebSocket sunucusu gerektirir.</span>
           </div>
         </div>
         <div className="hero-orbs" aria-hidden="true"><i /><i /><i /><i /><i /></div>
