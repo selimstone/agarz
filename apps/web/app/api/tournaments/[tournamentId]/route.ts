@@ -48,7 +48,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ to
         : [];
       return { ...game, playerTwoName: playerTwo?.publicName ?? null, winnerName: winner?.publicName ?? null };
     }));
-    return NextResponse.json({ tournament, entrants, games: gameRows }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ tournament: { ...tournament, entrantCount: entrants.length }, entrants, games: gameRows }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Tournament detail lookup failed", error);
     return NextResponse.json({ error: "Turnuva ayrıntıları alınamadı." }, { status: 503 });
