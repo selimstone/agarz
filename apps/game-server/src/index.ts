@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
 import { jwtVerify } from "jose";
 import { db, isAccountAllowedToPlay } from "@agarz/database";
-import { clanMembers, clans, matches, playerRecords } from "@agarz/database/schema";
+import { appSettings, clanMembers, clans, matches, playerRecords } from "@agarz/database/schema";
 import { eq } from "drizzle-orm";
 import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
 import {
@@ -25,7 +25,12 @@ import {
 
 const port = Number(process.env.GAME_SERVER_PORT ?? 4000);
 const allowedOrigins = new Set((process.env.ALLOWED_WEB_ORIGINS ?? "http://localhost:3000").split(","));
-const maxPlayersPerRoom = 100;
+let maxPlayersPerRoom = 100;
+let runtimeSettings = {
+  maintenanceMode: false,
+  chatEnabled: true,
+  matchDurationMinutes: 10,
+};
 const configuredRooms = new Set(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]);
 
 type MatchParticipant = {
@@ -45,10 +50,28 @@ type RoomState = {
   participants: Map<string, MatchParticipant>;
 };
 
-const MATCH_DURATION_MS = 10 * 60_000;
-
 const rooms = new Map<string, RoomState>();
 const consumedTickets = new Map<string, number>();
+
+async function refreshRuntimeSettings(): Promise<void> {
+  try {
+    const [row] = await db.select({ value: appSettings.value })
+      .from(appSettings).where(eq(appSettings.key, "game")).limit(1);
+    const value = row?.value ?? {};
+    runtimeSettings = {
+      maintenanceMode: typeof value.maintenanceMode === "boolean" ? value.maintenanceMode : false,
+      chatEnabled: typeof value.chatEnabled === "boolean" ? value.chatEnabled : true,
+      matchDurationMinutes: typeof value.matchDurationMinutes === "number"
+        ? Math.max(5, Math.min(120, Math.floor(value.matchDurationMinutes)))
+        : 10,
+    };
+    maxPlayersPerRoom = typeof value.maxPlayersPerRoom === "number"
+      ? Math.max(2, Math.min(100, Math.floor(value.maxPlayersPerRoom)))
+      : 100;
+  } catch (error) {
+    process.stderr.write(`Runtime settings refresh failed: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+  }
+}
 
 function randomPosition(world: World): Vec2 {
   return { x: Math.random() * world.width, y: Math.random() * world.height };
@@ -211,7 +234,17 @@ const server = createServer((request, response) => {
   if (request.url === "/health") {
     const playerCount = [...rooms.values()].reduce((total, room) => total + room.world.players.size, 0);
     response.writeHead(200, { "content-type": "application/json" });
-    response.end(JSON.stringify({ status: "ok", rooms: rooms.size, players: playerCount }));
+    response.end(JSON.stringify({
+      status: "ok",
+      rooms: rooms.size,
+      players: playerCount,
+      settings: {
+        maintenanceMode: runtimeSettings.maintenanceMode,
+        chatEnabled: runtimeSettings.chatEnabled,
+        maxPlayersPerRoom,
+        matchDurationMinutes: runtimeSettings.matchDurationMinutes,
+      },
+    }));
     return;
   }
   response.writeHead(404);
@@ -341,6 +374,10 @@ wss.on("connection", (socket, request) => {
         }
 
         if (socket.readyState !== WebSocket.OPEN) return;
+        if (runtimeSettings.maintenanceMode) {
+          socket.close(1013, "The game is temporarily under maintenance");
+          return;
+        }
         for (const [usedId, expiry] of consumedTickets) {
           if (expiry <= Date.now()) consumedTickets.delete(usedId);
         }
@@ -430,6 +467,10 @@ wss.on("connection", (socket, request) => {
       lastEjectAt = now;
       ejectMass(player, (food) => addFood(room!, food));
     } else if (data.type === "chat") {
+      if (!runtimeSettings.chatEnabled) {
+        send(socket, { type: "chat:error", message: "Sohbet geçici olarak devre dışı." });
+        return;
+      }
       if (now - lastChatAt < 650) {
         send(socket, { type: "chat:error", message: "Sohbete çok hızlı mesaj gönderiyorsun." });
         return;
@@ -494,10 +535,13 @@ setInterval(() => {
   }
 }, 15_000);
 
+void refreshRuntimeSettings();
+setInterval(() => { void refreshRuntimeSettings(); }, 10_000);
+
 setInterval(() => {
   const now = Date.now();
   for (const room of rooms.values()) {
-    if (now - room.matchStartedAt.getTime() >= MATCH_DURATION_MS) {
+    if (now - room.matchStartedAt.getTime() >= runtimeSettings.matchDurationMinutes * 60_000) {
       void persistMatchAndRotate(room);
     } else if (!room.matchId && !room.matchCreation) {
       void ensureMatchRecord(room);
