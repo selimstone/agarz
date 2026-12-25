@@ -27,6 +27,7 @@ export type Player = {
   deadAt?: number;
   accountId?: string;
   clanTag?: string;
+  teamId?: string;
   skinUrl?: string;
 };
 
@@ -40,8 +41,8 @@ export type World = {
 };
 
 export const GAME_RULES = {
-  worldWidth: 6_000,
-  worldHeight: 6_000,
+  worldWidth: 10_000,
+  worldHeight: 10_000,
   startMass: 30,
   maxCells: 16,
   minSplitMass: 70,
@@ -49,9 +50,9 @@ export const GAME_RULES = {
   minEjectMass: 35,
   playerSpeedFactor: 4.2,
   foodMass: 1,
-  foodTargetCount: 650,
+  foodTargetCount: 1_450,
   virusMass: 100,
-  virusTargetCount: 28,
+  virusTargetCount: 42,
   mergeDelayMs: 15_000,
 } as const;
 
@@ -85,7 +86,7 @@ export function movePlayer(player: Player, deltaMs: number, world: World): void 
   }
 }
 
-export function createPlayer(id: string, name: string, position: Vec2, accountId?: string, clanTag?: string, skinUrl?: string): Player {
+export function createPlayer(id: string, name: string, position: Vec2, accountId?: string, clanTag?: string, skinUrl?: string, teamId?: string): Player {
   return {
     id,
     name: name.slice(0, 24),
@@ -93,6 +94,7 @@ export function createPlayer(id: string, name: string, position: Vec2, accountId
     alive: true,
     accountId,
     clanTag,
+    teamId,
     skinUrl,
     cells: [{ id: `${id}:0`, ownerId: id, position: { ...position }, mass: GAME_RULES.startMass, velocity: { x: 0, y: 0 } }],
   };
