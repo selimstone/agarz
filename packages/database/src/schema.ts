@@ -126,6 +126,17 @@ export const matches = pgTable("matches", {
   index("matches_room_started_idx").on(table.roomId, table.startedAt),
 ]);
 
+export const matchFrames = pgTable("match_frames", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  matchId: uuid("match_id").notNull().references(() => matches.id, { onDelete: "cascade" }),
+  frameNumber: integer("frame_number").notNull(),
+  capturedAt: timestamp("captured_at", { withTimezone: true }).notNull().defaultNow(),
+  state: jsonb("state").$type<Record<string, unknown>>().notNull(),
+}, (table) => [
+  check("match_frames_frame_positive", sql`${table.frameNumber} > 0`),
+  index("match_frames_match_frame_idx").on(table.matchId, table.frameNumber),
+]);
+
 export const playerRecords = pgTable("player_records", {
   id: uuid("id").defaultRandom().primaryKey(),
   matchId: uuid("match_id").notNull().references(() => matches.id, { onDelete: "cascade" }),
