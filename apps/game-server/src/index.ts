@@ -4,7 +4,7 @@ import { WebSocket, WebSocketServer } from "ws";
 import { createClient } from "redis";
 import { jwtVerify } from "jose";
 import { db, isAccountAllowedToPlay } from "@agarz/database";
-import { appSettings, clanMembers, clans, matches, matchFrames, playerRecords } from "@agarz/database/schema";
+import { appSettings, clanMembers, clans, matches, matchFrames, playerProfiles, playerRecords, skins } from "@agarz/database/schema";
 import { eq } from "drizzle-orm";
 import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
 import {
@@ -583,20 +583,26 @@ wss.on("connection", (socket, request) => {
         }
 
         let clanTag: string | undefined;
+        let skinUrl: string | undefined;
         if (accountId) {
           try {
-            const [membership] = await db.select({ tag: clans.tag })
-              .from(clanMembers)
-              .innerJoin(clans, eq(clans.id, clanMembers.clanId))
-              .where(eq(clanMembers.userId, accountId))
+            const [profile] = await db.select({
+              tag: clans.tag,
+              skinUrl: skins.imageUrl,
+            }).from(playerProfiles)
+              .leftJoin(clanMembers, eq(clanMembers.userId, playerProfiles.userId))
+              .leftJoin(clans, eq(clans.id, clanMembers.clanId))
+              .leftJoin(skins, eq(skins.id, playerProfiles.equippedSkinId))
+              .where(eq(playerProfiles.userId, accountId))
               .limit(1);
-            clanTag = membership?.tag;
+            clanTag = profile?.tag ?? undefined;
+            skinUrl = profile?.skinUrl ?? undefined;
           } catch (error) {
-            process.stderr.write(`Clan presence lookup failed: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+            process.stderr.write(`Player appearance lookup failed: ${error instanceof Error ? error.message : "unknown error"}\\n`);
           }
         }
         const spawn = randomPosition(world);
-        const createdPlayer = createPlayer(subject, playerName, spawn, accountId, clanTag);
+        const createdPlayer = createPlayer(subject, playerName, spawn, accountId, clanTag, skinUrl);
         room = selectedRoom;
         player = createdPlayer;
         playerId = subject;
@@ -746,7 +752,7 @@ setInterval(() => {
     for (const player of world.players.values()) {
       if (!player.alive && player.deadAt && Date.now() - player.deadAt >= 2_500) {
         const spawn = randomPosition(world);
-        const respawned = createPlayer(player.id, player.name, spawn, player.accountId, player.clanTag);
+        const respawned = createPlayer(player.id, player.name, spawn, player.accountId, player.clanTag, player.skinUrl);
         player.cells = respawned.cells;
         player.target = spawn;
         player.alive = true;
@@ -780,6 +786,7 @@ setInterval(() => {
         name: current.name,
         accountId: current.accountId ?? null,
         clanTag: current.clanTag ?? null,
+        skinUrl: current.skinUrl ?? null,
         cells: current.cells.map((cell) => ({
           id: cell.id,
           x: cell.position.x,
