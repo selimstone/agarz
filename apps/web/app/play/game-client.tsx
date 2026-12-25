@@ -19,6 +19,7 @@ export default function GameClient() {
   const pointerRef = useRef({ x: 0, y: 0 });
   const sequenceRef = useRef(0);
   const [name, setName] = useState("");
+  const [room, setRoom] = useState("ffa-1");
   const [connected, setConnected] = useState(false);
   const [status, setStatus] = useState("Bağlantı bekleniyor");
   const [joined, setJoined] = useState(false);
@@ -27,7 +28,7 @@ export default function GameClient() {
   const connect = useCallback(() => {
     if (socketRef.current && socketRef.current.readyState <= WebSocket.OPEN) return;
     setStatus("Sunucuya bağlanılıyor...");
-    const socket = new WebSocket(WS_URL);
+    const socket = new WebSocket(`${WS_URL}?room=${encodeURIComponent(room)}`);
     socketRef.current = socket;
     socket.addEventListener("open", () => {
       setConnected(true);
@@ -55,7 +56,7 @@ export default function GameClient() {
       setStatus("Bağlantı kesildi. Yeniden bağlanmak için tekrar katıl.");
     });
     socket.addEventListener("error", () => setStatus("Sunucuya ulaşılamıyor. Game server çalışıyor mu?"));
-  }, [name]);
+  }, [name, room]);
 
   useEffect(() => () => {
     socketRef.current?.close();
@@ -205,8 +206,8 @@ export default function GameClient() {
   }, [joined]);
 
   if (!joined) {
-    return <main className="game-entry"><Link href="/" className="back-link">← Ana sayfa</Link><section className="entry-card"><div className="entry-logo">A</div><p className="entry-kicker">AGARZ REPLICA · TEST ARENA</p><h1>Arenaya katıl</h1><p>Şu an erken erişim oyun sunucusuna misafir olarak bağlanabilirsin.</p><label htmlFor="game-name">Oyuncu adı</label><input id="game-name" maxLength={24} value={name} onChange={(event) => setName(event.target.value)} placeholder="Oyuncu adın" /><button onClick={connect} disabled={connected}>{connected ? "Bağlanıyor..." : "Oyuna katıl"}</button><span className="connection-status">{status}</span></section></main>;
+    return <main className="game-entry"><Link href="/" className="back-link">← Ana sayfa</Link><section className="entry-card"><div className="entry-logo">A</div><p className="entry-kicker">AGARZ REPLICA · TEST ARENA</p><h1>Arenaya katıl</h1><p>Şu an erken erişim oyun sunucusuna misafir olarak bağlanabilirsin.</p><label htmlFor="game-name">Oyuncu adı</label><input id="game-name" maxLength={24} value={name} onChange={(event) => setName(event.target.value)} placeholder="Oyuncu adın" /><label htmlFor="game-room">Oyun odası</label><select id="game-room" value={room} onChange={(event) => setRoom(event.target.value)}><option value="ffa-1">FFA-1</option><option value="ffa-2">FFA-2</option><option value="ffa-3">FFA-3</option><option value="ffa-4">FFA-4</option><option value="ffa-5">FFA-5</option></select><button onClick={connect} disabled={connected}>{connected ? "Bağlanıyor..." : "Oyuna katıl"}</button><span className="connection-status">{status}</span></section></main>;
   }
 
-  return <main className="game-screen"><canvas ref={canvasRef} className="game-canvas" /><div className="game-hud"><Link href="/" className="hud-brand">AGARZ REPLICA</Link><span>{status}</span><strong>Kütle: {score}</strong><button onClick={() => socketRef.current?.close()}>Çıkış</button></div><div className="game-help">Mouse: hareket · Space: bölün · W: tek atış · E: sürekli fırlat</div></main>;
+  return <main className="game-screen"><canvas ref={canvasRef} className="game-canvas" /><div className="game-hud"><Link href="/" className="hud-brand">AGARZ REPLICA</Link><span>{status}</span><strong>{room.toUpperCase()} · Kütle: {score}</strong><button onClick={() => socketRef.current?.close()}>Çıkış</button></div><div className="game-help">Mouse: hareket · Space: bölün · W: tek atış · E: sürekli fırlat</div></main>;
 }
