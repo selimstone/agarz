@@ -64,7 +64,7 @@ export async function GET(_request: NextRequest) {
       clanId: clans.id,
       name: clans.name,
       tag: clans.tag,
-      memberCount: count(clanMembers.userId),
+      memberCount: sql<number>`COUNT(DISTINCT ${clanMembers.userId})`,
       totalScore: sql<string>`COALESCE(SUM(${playerRecords.score}), 0)::text`,
       matchesPlayed: count(playerRecords.id),
     }).from(clans)
