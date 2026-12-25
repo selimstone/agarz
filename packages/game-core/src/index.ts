@@ -28,6 +28,7 @@ export type Player = {
   accountId?: string;
   clanTag?: string;
   teamId?: string;
+  teamCode?: string;
   skinUrl?: string;
 };
 
@@ -86,7 +87,7 @@ export function movePlayer(player: Player, deltaMs: number, world: World): void 
   }
 }
 
-export function createPlayer(id: string, name: string, position: Vec2, accountId?: string, clanTag?: string, skinUrl?: string, teamId?: string): Player {
+export function createPlayer(id: string, name: string, position: Vec2, accountId?: string, clanTag?: string, skinUrl?: string, teamId?: string, teamCode?: string): Player {
   return {
     id,
     name: name.slice(0, 24),
@@ -95,6 +96,7 @@ export function createPlayer(id: string, name: string, position: Vec2, accountId
     accountId,
     clanTag,
     teamId,
+    teamCode,
     skinUrl,
     cells: [{ id: `${id}:0`, ownerId: id, position: { ...position }, mass: GAME_RULES.startMass, velocity: { x: 0, y: 0 } }],
   };
