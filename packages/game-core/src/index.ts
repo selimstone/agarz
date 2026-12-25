@@ -136,8 +136,6 @@ export function ejectMass(player: Player, createFood: (food: Omit<Food, "id">) =
   }
 }
 
-type Positioned = { position: Vec2 };
-
 function createSpatialHash<T>(
   items: Iterable<T>,
   cellSize: number,
