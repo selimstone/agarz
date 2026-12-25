@@ -7,12 +7,15 @@ import {
   ejectMass,
   GAME_RULES,
   movePlayer,
+  resolveCellMerging,
   resolveFoodConsumption,
   resolvePlayerConsumption,
+  resolveVirusCollisions,
   splitPlayer,
   type Food,
   type Player,
   type Vec2,
+  type Virus,
   type World,
 } from "@agarz/game-core";
 
@@ -23,6 +26,7 @@ const world: World = {
   height: GAME_RULES.worldHeight,
   players: new Map(),
   food: new Map(),
+  viruses: new Map(),
   tick: 0,
 };
 
@@ -34,6 +38,15 @@ const randomPosition = (): Vec2 => ({
 function addFood(food: Omit<Food, "id">): void {
   const id = randomUUID();
   world.food.set(id, { ...food, id });
+}
+
+function addVirus(virus: Omit<Virus, "id">): void {
+  const id = randomUUID();
+  world.viruses?.set(id, { ...virus, id });
+}
+
+for (let i = 0; i < GAME_RULES.virusTargetCount; i += 1) {
+  addVirus({ position: randomPosition(), mass: GAME_RULES.virusMass });
 }
 
 for (let i = 0; i < GAME_RULES.foodTargetCount; i += 1) {
@@ -134,9 +147,13 @@ setInterval(() => {
   previous = now;
   world.tick += 1;
 
-  for (const player of world.players.values()) movePlayer(player, delta, world);
+  for (const player of world.players.values()) {
+    movePlayer(player, delta, world);
+    resolveCellMerging(player);
+  }
   resolveFoodConsumption(world);
   resolvePlayerConsumption(world);
+  resolveVirusCollisions(world);
 
   while (world.food.size < GAME_RULES.foodTargetCount) {
     addFood({ position: randomPosition(), mass: GAME_RULES.foodMass, color: "#70c1b3" });
@@ -153,6 +170,7 @@ setInterval(() => {
       cells: player.cells.map((cell) => ({ id: cell.id, x: cell.position.x, y: cell.position.y, mass: cell.mass })),
     })),
     food: [...world.food.values()].map((food) => ({ id: food.id, x: food.position.x, y: food.position.y, color: food.color })),
+    viruses: [...(world.viruses?.values() ?? [])].map((virus) => ({ id: virus.id, x: virus.position.x, y: virus.position.y, mass: virus.mass })),
   };
   for (const socket of sockets.values()) send(socket, snapshot);
 }, tickMs);
