@@ -5,7 +5,7 @@ import Link from "next/link";
 
 type Cell = { id: string; x: number; y: number; mass: number };
 type Player = { id: string; name: string; accountId?: string | null; clanTag?: string | null; skinUrl?: string | null; cells: Cell[] };
-type Food = { id: string; x: number; y: number; color: string };
+type Food = { id: string; x: number; y: number; mass: number; color: string };
 type Virus = { id: string; x: number; y: number; mass: number };
 type Snapshot = { type: "snapshot"; tick: number; players: Player[]; food: Food[]; viruses: Virus[] };
 type ChatMessage = { id: string; channel: "everyone" | "team" | "clan"; sender: string; clanTag: string | null; message: string; sentAt: number };
@@ -35,6 +35,8 @@ export default function GameClient() {
   const pointerRef = useRef({ x: 0, y: 0 });
   const sequenceRef = useRef(0);
   const zoomRef = useRef(1);
+  const zoomTargetRef = useRef(1);
+  const cameraRef = useRef({ x: 3_000, y: 3_000 });
   const [name, setName] = useState("");
   const [room, setRoom] = useState("ffa-1");
   const [mode, setMode] = useState<"player" | "observer">("player");
@@ -201,8 +203,13 @@ export default function GameClient() {
         : me;
       const mainCell = followedPlayer?.cells[0];
       const cameraPosition = mainCell && followedPlayer ? interpolatedPosition(followedPlayer.id, mainCell) : null;
-      const cameraX = cameraPosition?.x ?? 3_000;
-      const cameraY = cameraPosition?.y ?? 3_000;
+      const targetCameraX = cameraPosition?.x ?? 3_000;
+      const targetCameraY = cameraPosition?.y ?? 3_000;
+      cameraRef.current.x += (targetCameraX - cameraRef.current.x) * 0.16;
+      cameraRef.current.y += (targetCameraY - cameraRef.current.y) * 0.16;
+      zoomRef.current += (zoomTargetRef.current - zoomRef.current) * 0.12;
+      const cameraX = cameraRef.current.x;
+      const cameraY = cameraRef.current.y;
       const scale = (Math.min(width, height) / 1_100) * zoomRef.current;
       context.clearRect(0, 0, width, height);
       context.fillStyle = "#09111e";
@@ -225,8 +232,15 @@ export default function GameClient() {
       context.strokeRect(0, 0, 6_000, 6_000);
 
       for (const food of state.food) {
-        context.beginPath(); context.arc(food.x, food.y, 5, 0, Math.PI * 2);
-        context.fillStyle = food.color; context.fill();
+        const foodRadius = Math.max(4, Math.min(15, Math.sqrt(food.mass) * 2.5));
+        context.beginPath(); context.arc(food.x, food.y, foodRadius, 0, Math.PI * 2);
+        context.fillStyle = food.color;
+        context.fill();
+        if (food.mass >= 10) {
+          context.strokeStyle = "#fff2b0";
+          context.lineWidth = 2;
+          context.stroke();
+        }
       }
       for (const virus of state.viruses ?? []) {
         const radius = Math.sqrt(virus.mass * 100);
@@ -272,7 +286,7 @@ export default function GameClient() {
       }
       context.restore();
 
-      const mapSize = Math.min(150, width * 0.28);
+      const mapSize = Math.min(196, width * 0.36);
       const mapX = width - mapSize - 18;
       const mapY = height - mapSize - 18;
       context.fillStyle = "#07101ddd";
@@ -342,7 +356,7 @@ export default function GameClient() {
     };
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
-      zoomRef.current = Math.max(0.55, Math.min(1.8, zoomRef.current * (event.deltaY > 0 ? 0.92 : 1.08)));
+      zoomTargetRef.current = Math.max(0.62, Math.min(1.65, zoomTargetRef.current * (event.deltaY > 0 ? 0.975 : 1.025)));
     };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
