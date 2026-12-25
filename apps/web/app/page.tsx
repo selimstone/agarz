@@ -13,7 +13,7 @@ export default function HomePage() {
       <header className="topbar">
         <a className="brand" href="/" aria-label="AGARZ REPLICA ana sayfa"><span className="brand-mark">A</span> AGARZ <span className="brand-muted">REPLICA</span></a>
         <nav><a href="#features">Özellikler</a><a href="#how-to-play">Nasıl oynanır?</a><a href="/admin">Yönetim</a></nav>
-        <button className="ghost-button" type="button" disabled title="Hesap sistemi henüz geliştirilmedi">Giriş yap</button>
+        <Link className="ghost-button" href="/play">Oyuna katıl</Link>
       </header>
 
       <section className="hero">
@@ -21,11 +21,9 @@ export default function HomePage() {
         <h1>Küçük başla.<br /><span>Büyümek için savaş.</span></h1>
         <p className="hero-copy">Arkadaşlarınla aynı arenaya katıl, yemleri topla ve stratejik hamlelerle büyü. AGARZ REPLICA bağımsız bir multiplayer oyun projesidir.</p>
         <div className="play-panel">
-          <label htmlFor="player-name">OYUNCU ADI</label>
-          <input id="player-name" maxLength={24} placeholder="Oyuncu adını yaz..." disabled />
           <div className="play-actions">
             <Link className="primary-button" href="/play"><Gamepad2 size={18} /> Test arenasına katıl</Link>
-            <span className="status-note">Yerel / yapılandırılmış WebSocket sunucusu gerektirir.</span>
+            <span className="status-note">Oyuncu adını sonraki ekranda seç. Yerel WebSocket sunucusu gerekir.</span>
           </div>
         </div>
         <div className="hero-orbs" aria-hidden="true"><i /><i /><i /><i /><i /></div>
