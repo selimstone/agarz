@@ -413,7 +413,7 @@ export default function GameClient() {
           context.fillStyle = theme === "light" ? "#17202b" : "#fff";
           context.textAlign = "center";
           context.font = `${Math.max(12, radius * 0.28)}px sans-serif`;
-          context.fillText(player.clanTag ? `[${player.clanTag}] ${player.name}` : player.name, position.x, position.y + 4);
+          context.fillText(player.teamCode ? `[${player.teamCode}] ${player.name}` : player.clanTag ? `[${player.clanTag}] ${player.name}` : player.name, position.x, position.y + 4);
         }
       }
       context.restore();
