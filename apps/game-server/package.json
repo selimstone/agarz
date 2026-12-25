@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@agarz/game-core": "workspace:*",
+    "@agarz/database": "workspace:*",
     "@agarz/protocol": "workspace:*",
     "ws": "^8.18.0",
     "jose": "^6.1.0",
