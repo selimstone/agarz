@@ -31,11 +31,25 @@ export default function GameClient() {
   const [playerCount, setPlayerCount] = useState(0);
   const [isAlive, setIsAlive] = useState(true);
 
-  const connect = useCallback(() => {
+  const connect = useCallback(async () => {
     if (socketRef.current && socketRef.current.readyState <= WebSocket.OPEN) return;
-    setStatus("Sunucuya bağlanılıyor...");
-    const socket = new WebSocket(`${WS_URL}?room=${encodeURIComponent(room)}`);
-    socketRef.current = socket;
+    setStatus("Oyun bileti alınıyor...");
+    try {
+      const ticketResponse = await fetch("/api/game-ticket", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.trim().slice(0, 24) || "Guest", room }),
+        cache: "no-store",
+      });
+      if (!ticketResponse.ok) {
+        const problem = await ticketResponse.json().catch(() => null);
+        throw new Error(problem?.error ?? "Oyun bileti alınamadı.");
+      }
+      const { ticket } = await ticketResponse.json() as { ticket: string };
+      if (!ticket) throw new Error("Sunucudan geçersiz oyun bileti alındı.");
+      setStatus("Sunucuya bağlanılıyor...");
+      const socket = new WebSocket(`${WS_URL}?room=${encodeURIComponent(room)}&ticket=${encodeURIComponent(ticket)}`);
+      socketRef.current = socket;
     socket.addEventListener("open", () => {
       setConnected(true);
       setStatus("Bağlandı · Arenaya giriliyor");
@@ -45,7 +59,6 @@ export default function GameClient() {
       try { data = JSON.parse(event.data); } catch { return; }
       if (data.type === "welcome") {
         playerIdRef.current = data.playerId;
-        socket.send(JSON.stringify({ type: "join", name: name.trim().slice(0, 24) || "Guest" }));
         setJoined(true);
         setStatus("Canlı oyun · Hareket etmek için fareyi kullan");
       } else if (data.type === "snapshot") {
@@ -66,7 +79,11 @@ export default function GameClient() {
       setJoined(false);
       setStatus("Bağlantı kesildi. Yeniden bağlanmak için tekrar katıl.");
     });
-    socket.addEventListener("error", () => setStatus("Sunucuya ulaşılamıyor. Game server çalışıyor mu?"));
+      socket.addEventListener("error", () => setStatus("Sunucuya ulaşılamıyor. Game server çalışıyor mu?"));
+    } catch (error) {
+      setConnected(false);
+      setStatus(error instanceof Error ? error.message : "Oyuna bağlanırken bilinmeyen bir hata oluştu.");
+    }
   }, [name, room]);
 
   useEffect(() => () => {
