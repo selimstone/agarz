@@ -537,6 +537,7 @@ wss.on("connection", (socket, request) => {
         consumedTickets.set(ticketId, expiresAt);
 
         const accountId = typeof claims.userId === "string" ? claims.userId : undefined;
+        const requestedSkinId = typeof claims.skinId === "string" ? claims.skinId : undefined;
         if (accountId) {
           let accountAllowed = false;
           try {
@@ -603,7 +604,11 @@ wss.on("connection", (socket, request) => {
             }).from(playerProfiles)
               .leftJoin(clanMembers, eq(clanMembers.userId, playerProfiles.userId))
               .leftJoin(clans, eq(clans.id, clanMembers.clanId))
-              .leftJoin(skins, eq(skins.id, playerProfiles.equippedSkinId))
+              .leftJoin(skins, and(
+                eq(skins.id, requestedSkinId ?? playerProfiles.equippedSkinId),
+                eq(skins.ownerUserId, accountId),
+                eq(skins.moderationStatus, "approved"),
+              ))
               .leftJoin(teamMembers, eq(teamMembers.userId, playerProfiles.userId))
               .leftJoin(teams, and(eq(teams.id, teamMembers.teamId), gt(teams.expiresAt, new Date())))
               .where(eq(playerProfiles.userId, accountId))
@@ -617,7 +622,7 @@ wss.on("connection", (socket, request) => {
           }
         }
         const spawn = randomPosition(world);
-        const createdPlayer = createPlayer(subject, playerName, spawn, accountId, clanTag, skinUrl, teamId);
+        const createdPlayer = createPlayer(subject, playerName, spawn, accountId, clanTag, skinUrl, teamId, teamCode);
         room = selectedRoom;
         player = createdPlayer;
         playerId = subject;
@@ -774,7 +779,7 @@ setInterval(() => {
     for (const player of world.players.values()) {
       if (!player.alive && player.deadAt && Date.now() - player.deadAt >= 2_500) {
         const spawn = randomPosition(world);
-        const respawned = createPlayer(player.id, player.name, spawn, player.accountId, player.clanTag, player.skinUrl, player.teamId);
+        const respawned = createPlayer(player.id, player.name, spawn, player.accountId, player.clanTag, player.skinUrl, player.teamId, player.teamCode);
         player.cells = respawned.cells;
         player.target = spawn;
         player.alive = true;
@@ -810,6 +815,7 @@ setInterval(() => {
         accountId: current.accountId ?? null,
         clanTag: current.clanTag ?? null,
         teamId: current.teamId ?? null,
+        teamCode: current.teamCode ?? null,
         skinUrl: current.skinUrl ?? null,
         cells: current.cells.map((cell) => ({
           id: cell.id,
