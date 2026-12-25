@@ -11,3 +11,5 @@ export const sql = postgres(databaseUrl, { max: 10, prepare: false });
 export const db = drizzle(sql, { schema });
 export type Database = typeof db;
 export * from "./schema.js";
+
+export { creditGold, debitGold } from "./wallet.js";
