@@ -28,6 +28,12 @@ const allowedOrigins = new Set((process.env.ALLOWED_WEB_ORIGINS ?? "http://local
 const maxPlayersPerRoom = 100;
 const configuredRooms = new Set(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]);
 
+type MatchParticipant = {
+  userId: string | null;
+  playerName: string;
+  score: number;
+};
+
 type RoomState = {
   id: string;
   world: World;
@@ -35,7 +41,7 @@ type RoomState = {
   matchId: string | null;
   matchStartedAt: Date;
   matchCreation: Promise<void> | null;
-  rotationInFlight: boolean;
+  rotationInFlight: boolean;\n  participants: Map<string, MatchParticipant>;
 };
 
 const MATCH_DURATION_MS = 10 * 60_000;
@@ -74,6 +80,7 @@ function createRoom(id: string): RoomState {
     matchStartedAt: new Date(),
     matchCreation: null,
     rotationInFlight: false,
+    participants: new Map(),
   };
 
   for (let i = 0; i < GAME_RULES.foodTargetCount; i += 1) {
@@ -87,6 +94,16 @@ function createRoom(id: string): RoomState {
     addVirus(room, { position: randomPosition(world), mass: GAME_RULES.virusMass });
   }
   return room;
+}
+
+function rememberMatchParticipant(room: RoomState, player: Player): void {
+  const score = Math.max(0, Math.floor(player.cells.reduce((total, cell) => total + cell.mass, 0)));
+  const previous = room.participants.get(player.id);
+  room.participants.set(player.id, {
+    userId: player.accountId ?? null,
+    playerName: player.name.slice(0, 24),
+    score: Math.max(previous?.score ?? 0, score),
+  });
 }
 
 async function ensureMatchRecord(room: RoomState): Promise<void> {
@@ -119,12 +136,13 @@ async function persistMatchAndRotate(room: RoomState): Promise<void> {
     const matchId = room.matchId;
     if (!matchId) return;
 
-    const ranked = [...room.world.players.values()]
-      .map((current) => ({
-        userId: current.accountId ?? null,
-        playerName: current.name.slice(0, 24),
+    for (const current of room.world.players.values()) rememberMatchParticipant(room, current);
+    const ranked = [...room.participants.values()]
+      .map((participant) => ({
+        userId: participant.userId,
+        playerName: participant.playerName,
         roomId: room.id,
-        score: Math.max(0, Math.floor(current.cells.reduce((total, cell) => total + cell.mass, 0))),
+        score: participant.score,
       }))
       .sort((a, b) => b.score - a.score);
     const now = new Date();
@@ -159,6 +177,7 @@ async function persistMatchAndRotate(room: RoomState): Promise<void> {
     if (nextMatch) {
       room.matchId = nextMatch.id;
       room.matchStartedAt = now;
+      room.participants.clear();
     }
   } catch (error) {
     process.stderr.write(`Match persistence failed for ${room.id}: ${error instanceof Error ? error.message : "unknown error"}\\n`);
@@ -229,6 +248,7 @@ wss.on("connection", (socket, request) => {
   const removePlayer = () => {
     clearTimeout(authTimeout);
     if (room && playerId) {
+      if (player) rememberMatchParticipant(room, player);
       room.world.players.delete(playerId);
       room.sockets.delete(playerId);
     }
@@ -502,6 +522,7 @@ setInterval(() => {
       if (!player.alive) continue;
       movePlayer(player, delta, world);
       resolveCellMerging(player);
+      rememberMatchParticipant(room, player);
     }
 
     resolveFoodConsumption(world);
