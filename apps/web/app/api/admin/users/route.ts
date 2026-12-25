@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
             isNull(bans.revokedAt),
             or(isNull(bans.expiresAt), gt(bans.expiresAt, new Date())),
           )),
-          db.select({ userId: adminRoles.userId }).from(adminRoles).where(inArray(adminRoles.userId, ids)),
+          db.select({ userId: adminRoles.userId, role: adminRoles.role }).from(adminRoles).where(inArray(adminRoles.userId, ids)),
         ])
       : [[], []];
     const banned = new Set(activeBans.map((ban) => ban.userId));
@@ -45,7 +45,12 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       permissions: { canModerate },
-      users: rows.map((row) => ({ ...row, isBanned: banned.has(row.id), isAdmin: admins.has(row.id) })),
+      users: rows.map((row) => ({
+        ...row,
+        isBanned: banned.has(row.id),
+        isAdmin: admins.has(row.id),
+        roles: adminAssignments.filter((assignment) => assignment.userId === row.id).map((assignment) => assignment.role),
+      })),
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Admin user search failed", error);
