@@ -4,3 +4,4 @@ export * from "./schema.js";
 export { creditGold, debitGold } from "./wallet.js";
 export { authenticateAccount, createAccount, createSession, getSession, revokeSession } from "./auth.js";
 export { consumeApiRateLimit } from "./rate-limit.js";
+export { isAccountAllowedToPlay } from "./auth.js";
