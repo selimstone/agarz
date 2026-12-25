@@ -49,6 +49,7 @@ export default function GameClient() {
   const [status, setStatus] = useState("Bağlantı bekleniyor");
   const [joined, setJoined] = useState(false);
   const [score, setScore] = useState(0);
+  const [goldBalance, setGoldBalance] = useState(0);
   const [leaders, setLeaders] = useState<Player[]>([]);
   const [playerCount, setPlayerCount] = useState(0);
   const [isAlive, setIsAlive] = useState(true);
@@ -123,6 +124,12 @@ export default function GameClient() {
         setIsAlive(mode === "observer" || Boolean(me?.cells.length));
         setPlayerCount(data.players.length);
         setLeaders([...data.players].sort((a: Player, b: Player) => b.cells.reduce((sum, cell) => sum + cell.mass, 0) - a.cells.reduce((sum, cell) => sum + cell.mass, 0)).slice(0, 10));
+      } else if (data.type === "gold:balance") {
+        setGoldBalance(Number(data.balance ?? 0));
+        setStatus(`+${data.massGain ?? 0} mass · ${Number(data.balance ?? 0).toLocaleString("tr-TR")} Gold remaining`);
+      } else if (data.type === "gold:error") {
+        if (typeof data.balance === "number") setGoldBalance(data.balance);
+        setStatus(data.message ?? "Gold transaction failed.");
       } else if (data.type === "chat") {
         setChatMessages((current) => [...current.slice(-39), data as ChatMessage]);
       } else if (data.type === "chat:error") {
@@ -162,6 +169,16 @@ export default function GameClient() {
     }
   }, []);
 
+  const refreshWallet = useCallback(async () => {
+    try {
+      const response = await fetch("/api/wallet", { cache: "no-store" });
+      const data = await response.json().catch(() => null);
+      if (response.ok) setGoldBalance(Number(data.balance?.gold ?? 0));
+    } catch {
+      // Guests and temporarily offline wallets display zero until the next refresh.
+    }
+  }, []);
+
   const refreshTeam = useCallback(async () => {
     try {
       const response = await fetch("/api/teams", { cache: "no-store" });
@@ -186,7 +203,8 @@ export default function GameClient() {
     if (saved === "light" || saved === "dark") setTheme(saved);
     void refreshTeam();
     void refreshSkins();
-  }, [refreshTeam, refreshSkins]);
+    void refreshWallet();
+  }, [refreshTeam, refreshSkins, refreshWallet]);
 
   useEffect(() => {
     window.localStorage.setItem("agarz-game-theme", theme);
@@ -484,20 +502,52 @@ export default function GameClient() {
     };
     const inputTimer = spectator ? 0 : window.setInterval(sendInput, 33);
     let ejectTimer = 0;
+    let rapidEjectTimer = 0;
+    const sendAction = (message: Record<string, unknown>) => {
+      const socket = socketRef.current;
+      if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+    };
+    const followRank = (rank: number) => {
+      const ranked = [...snapshotRef.current.players]
+        .sort((a, b) => b.cells.reduce((sum, cell) => sum + cell.mass, 0) - a.cells.reduce((sum, cell) => sum + cell.mass, 0));
+      if (ranked[rank]) {
+        observedPlayerIdRef.current = ranked[rank]!.id;
+        setStatus(`Following ${ranked[rank]!.name}.`);
+      }
+    };
+    const cycleFollow = () => {
+      const ranked = [...snapshotRef.current.players]
+        .sort((a, b) => b.cells.reduce((sum, cell) => sum + cell.mass, 0) - a.cells.reduce((sum, cell) => sum + cell.mass, 0));
+      if (!ranked.length) return;
+      const currentIndex = ranked.findIndex((player) => player.id === observedPlayerIdRef.current);
+      followRank((currentIndex + 1) % ranked.length);
+    };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (spectator) return;
       if (event.target instanceof HTMLElement && ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)) return;
+      if (spectator) {
+        if (event.key === "1") followRank(0);
+        if (event.key === "2") followRank(1);
+        if (event.key.toLowerCase() === "q") cycleFollow();
+        return;
+      }
       if (event.code === "Space") {
         event.preventDefault();
-        socketRef.current?.send(JSON.stringify({ type: "split" }));
+        sendAction({ type: "split" });
       }
-      if (event.key.toLowerCase() === "w") socketRef.current?.send(JSON.stringify({ type: "eject" }));
-      if (event.key.toLowerCase() === "e" && !ejectTimer) ejectTimer = window.setInterval(() => socketRef.current?.send(JSON.stringify({ type: "eject" })), 110);
+      const key = event.key.toLowerCase();
+      if (key === "w") sendAction({ type: "eject" });
+      if (key === "e" && !ejectTimer) ejectTimer = window.setInterval(() => sendAction({ type: "eject" }), 110);
+      if (key === "r" && !rapidEjectTimer) {
+        sendAction({ type: "eject" });
+        rapidEjectTimer = window.setInterval(() => sendAction({ type: "eject" }), 75);
+      }
+      if (key === "a") sendAction({ type: "goldBoost", tier: "small" });
+      if (key === "s") sendAction({ type: "goldBoost", tier: "large" });
     };
     const onKeyUp = (event: KeyboardEvent) => {
-      if (spectator) return;
-      if (event.target instanceof HTMLElement && ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)) return;
-      if (event.key.toLowerCase() === "e" && ejectTimer) { window.clearInterval(ejectTimer); ejectTimer = 0; }
+      const key = event.key.toLowerCase();
+      if (key === "e" && ejectTimer) { window.clearInterval(ejectTimer); ejectTimer = 0; }
+      if (key === "r" && rapidEjectTimer) { window.clearInterval(rapidEjectTimer); rapidEjectTimer = 0; }
     };
     const onPointerMove = (event: PointerEvent) => {
       const rect = canvasRef.current?.getBoundingClientRect();
@@ -516,6 +566,7 @@ export default function GameClient() {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       if (ejectTimer) window.clearInterval(ejectTimer);
+      if (rapidEjectTimer) window.clearInterval(rapidEjectTimer);
       canvasRef.current?.removeEventListener("pointermove", onPointerMove);
       canvasRef.current?.removeEventListener("wheel", onWheel);
     };
@@ -627,7 +678,7 @@ export default function GameClient() {
       <header className="agarz-game-topbar">
         <Link href="/" className="agarz-game-logo"><span>A</span> AGARZ</Link>
         <div className="agarz-game-room"><strong>{room.toUpperCase()}</strong><span>{spectator ? "OBSERVER" : "LIVE ARENA"}</span></div>
-        <div className="agarz-game-status"><b>{playerCount}</b><span>PLAYERS</span><b>{score.toLocaleString("tr-TR")}</b><span>MASS</span></div>
+        <div className="agarz-game-status"><b>{playerCount}</b><span>PLAYERS</span><b>{score.toLocaleString("tr-TR")}</b><span>MASS</span><b className="gold-stat">{goldBalance.toLocaleString("tr-TR")}</b><span>GOLD</span></div>
         <nav><Link href="/clans">Clans</Link><Link href="/market">Market</Link><Link href="/leaderboard">Ranking</Link><Link href="/replays">Replay</Link></nav>
         <button type="button" onClick={() => setShowSettings((value) => !value)}>Settings</button>
         <button type="button" className="agarz-exit-button" onClick={() => socketRef.current?.close()}>EXIT</button>
@@ -679,6 +730,8 @@ export default function GameClient() {
       {!spectator && <div className="agarz-game-actions">
         <button type="button" onClick={() => socketRef.current?.send(JSON.stringify({ type: "split" }))}>SPLIT</button>
         <button type="button" onClick={() => socketRef.current?.send(JSON.stringify({ type: "eject" }))}>EJECT</button>
+        <button type="button" onClick={() => socketRef.current?.send(JSON.stringify({ type: "goldBoost", tier: "small" }))}>A · +50 / 10G</button>
+        <button type="button" onClick={() => socketRef.current?.send(JSON.stringify({ type: "goldBoost", tier: "large" }))}>S · +250 / 100G</button>
         <button type="button" onClick={() => setShowSettings(true)}>SETTINGS</button>
       </div>}
 
