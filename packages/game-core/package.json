@@ -4,6 +4,11 @@
   "private": true,
   "type": "module",
   "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc --noEmit", "test": "tsx --test src/**/*.test.ts", "lint": "prettier --check ." },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/index.test.ts",
+    "lint": "prettier --check ."
+  },
   "devDependencies": { "tsx": "^4.19.0", "typescript": "^5.8.0" }
 }
