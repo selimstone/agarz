@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -37,12 +38,15 @@ export async function POST(request: NextRequest, context: { params: Promise<{ to
       }
       const firstRound = [];
       for (let index = 0; index < entrants.length; index += 2) {
+        const gameId = randomUUID();
         firstRound.push({
+          id: gameId,
           tournamentId,
           roundNumber: 1,
           matchNumber: index / 2 + 1,
           playerOneUserId: entrants[index]!.userId,
           playerTwoUserId: entrants[index + 1]!.userId,
+          roomId: `tournament-${gameId}`,
         });
       }
       await tx.insert(tournamentGames).values(firstRound);
