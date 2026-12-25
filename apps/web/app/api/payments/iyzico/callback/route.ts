@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { goldPayments, walletBalances, walletLedger } from "@agarz/database/schema";
 import { iyzicoRequest } from "@/lib/iyzico";
