@@ -45,7 +45,10 @@ export async function GET(request: NextRequest) {
     const canModerate = access.roles.some((role) => ["owner", "administrator", "moderator"].includes(role));
 
     return NextResponse.json({
-      permissions: { canModerate },
+      permissions: {
+        canModerate,
+        canManageWallet: access.roles.some((role) => ["owner", "administrator"].includes(role)),
+      },
       users: rows.map((row) => ({
         ...row,
         isBanned: banned.has(row.id),
