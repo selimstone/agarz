@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { db, adminAuditLog, adminRoles, bans, users } from "@agarz/database";
+import { db } from "@agarz/database";
+import { adminAuditLog, adminRoles, bans, users } from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 
