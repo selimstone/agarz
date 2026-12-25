@@ -115,3 +115,19 @@ export async function revokeSession(token: string): Promise<void> {
   const tokenHash = createHash("sha256").update(token).digest("hex");
   await db.delete(userSessions).where(eq(userSessions.tokenHash, tokenHash));
 }
+
+
+export async function isAccountAllowedToPlay(userId: string): Promise<boolean> {
+  const [account] = await db.select({ status: users.status }).from(users).where(eq(users.id, userId)).limit(1);
+  if (!account || account.status !== "active") return false;
+
+  const [activeBan] = await db.select({ id: bans.id })
+    .from(bans)
+    .where(and(
+      eq(bans.userId, userId),
+      isNull(bans.revokedAt),
+      or(isNull(bans.expiresAt), gt(bans.expiresAt, new Date())),
+    ))
+    .limit(1);
+  return !activeBan;
+}
