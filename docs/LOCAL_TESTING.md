@@ -176,8 +176,9 @@ Komut tamamlandığında SQL işleminin `COMMIT` ile bittiğini görmelisin. Bu 
 - `0004_app_settings.sql`, başlangıç oyun ayarlarını ekler; var olan ayar satırlarını değiştirmez.
 - `0005_match_replays.sql`, maç replay karelerini saklayan tabloyu ekler.
 - `0006_tournaments.sql`, turnuva, katılımcı ve tek eleme bracket tablolarını ekler.
+- `0007_player_equipped_skin.sql`, oyuncu profilindeki kuşanılmış skin referansını ekler.
 
-İlk kurulumda 0001 tamamlandıktan sonra 0002, 0003, 0004, 0005 ve 0006 dosyalarını sırayla çalıştır. Mevcut veritabanında 0001'i yeniden çalıştırma; yalnızca henüz uygulanmamış sonraki migration dosyalarını sırayla uygula:
+İlk kurulumda 0001 tamamlandıktan sonra 0002, 0003, 0004, 0005, 0006 ve 0007 dosyalarını sırayla çalıştır. Mevcut veritabanında 0001'i yeniden çalıştırma; yalnızca henüz uygulanmamış sonraki migration dosyalarını sırayla uygula:
 
 ```powershell
 Get-Content -Raw .\packages\database\migrations\0002_reconcile_admin_roles_timestamp.sql | docker compose exec -T postgres psql -U agarz -d agarz
@@ -185,6 +186,7 @@ Get-Content -Raw .\packages\database\migrations\0003_skin_marketplace.sql | dock
 Get-Content -Raw .\packages\database\migrations\0004_app_settings.sql | docker compose exec -T postgres psql -U agarz -d agarz
 Get-Content -Raw .\packages\database\migrations\0005_match_replays.sql | docker compose exec -T postgres psql -U agarz -d agarz
 Get-Content -Raw .\packages\database\migrations\0006_tournaments.sql | docker compose exec -T postgres psql -U agarz -d agarz
+Get-Content -Raw .\packages\database\migrations\0007_player_equipped_skin.sql | docker compose exec -T postgres psql -U agarz -d agarz
 ```
 
 Tabloları kontrol etmek için:
