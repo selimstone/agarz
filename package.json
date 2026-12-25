@@ -10,7 +10,8 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "lint": "pnpm -r lint",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "admin:bootstrap": "dotenv -e .env -- pnpm --filter @agarz/database admin:bootstrap"
   },
   "devDependencies": {
     "dotenv-cli": "^8.0.0",
