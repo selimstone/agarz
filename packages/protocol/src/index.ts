@@ -10,6 +10,11 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   }).strict(),
   z.object({ type: z.literal("split") }).strict(),
   z.object({ type: z.literal("eject") }).strict(),
+  z.object({
+    type: z.literal("chat"),
+    channel: z.enum(["everyone", "team", "clan"]),
+    message: z.string().trim().min(1).max(200),
+  }).strict(),
   z.object({ type: z.literal("ping"), sentAt: z.number().finite() }).strict(),
 ]);
 
