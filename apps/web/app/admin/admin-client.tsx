@@ -34,6 +34,15 @@ type GameSettings = {
   maxPlayersPerRoom: number;
   matchDurationMinutes: number;
 };
+type BanRecord = {
+  id: string;
+  reason: string;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+  state: "active" | "expired" | "revoked";
+  actorName: string;
+};
 
 export default function AdminClient() {
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -67,6 +76,9 @@ export default function AdminClient() {
   const [banHours, setBanHours] = useState("24");
   const [banUntil, setBanUntil] = useState("");
   const [banSubmitting, setBanSubmitting] = useState(false);
+  const [banHistoryTarget, setBanHistoryTarget] = useState<AdminUser | null>(null);
+  const [banHistory, setBanHistory] = useState<BanRecord[]>([]);
+  const [banHistoryLoading, setBanHistoryLoading] = useState(false);
 
   const loadOverview = useCallback(async () => {
     const response = await fetch("/api/admin/overview", { cache: "no-store" });
@@ -208,6 +220,22 @@ export default function AdminClient() {
       setStatus(error instanceof Error ? error.message : "Skin moderasyonu başarısız.");
     } finally {
       setSkinBusyId(null);
+    }
+  }
+
+  async function openBanHistory(user: AdminUser) {
+    setBanHistoryTarget(user);
+    setBanHistory([]);
+    setBanHistoryLoading(true);
+    try {
+      const response = await fetch(`/api/admin/users/${user.id}/bans`, { cache: "no-store" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Ban geçmişi alınamadı.");
+      setBanHistory(data.bans ?? []);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Ban geçmişi alınamadı.");
+    } finally {
+      setBanHistoryLoading(false);
     }
   }
 
@@ -364,6 +392,7 @@ export default function AdminClient() {
                       }}>Rol ver</button>
                       {user.roles.filter((role) => role !== "owner").map((role) => <button key={role} type="button" onClick={() => void changeRole(user, role as "administrator" | "moderator" | "support" | "auditor", "revoke")}>{role} kaldır</button>)}
                     </div>}
+                    <button className="ban-history-button" type="button" onClick={() => void openBanHistory(user)}>Ban geçmişi</button>
                     {canManageWallet && user.id !== overview.currentUser.id && <button className="gold-adjust-button" type="button" onClick={() => { setGoldTarget(user); setGoldOperation("credit"); setGoldAmount("100"); setGoldReason("Admin test wallet adjustment"); }}>Gold düzenle</button>}
                     {canModerate && user.id !== overview.currentUser.id && (!user.isAdmin || overview.roles.includes("owner")) && (user.isBanned
                       ? <button className="unban-button" type="button" onClick={() => void moderate(user, "unban")}>Yasağı kaldır</button>
@@ -435,6 +464,23 @@ export default function AdminClient() {
               </div>
             </section>
           </>
+        )}
+        {banHistoryTarget && (
+          <div className="ban-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setBanHistoryTarget(null); }}>
+            <section className="ban-modal ban-history-modal" role="dialog" aria-modal="true" aria-labelledby="ban-history-title">
+              <div className="ban-modal-heading"><div><p className="admin-kicker">MODERATION HISTORY</p><h2 id="ban-history-title">{banHistoryTarget.publicName} · Ban geçmişi</h2></div><button type="button" onClick={() => setBanHistoryTarget(null)} aria-label="Kapat">×</button></div>
+              {banHistoryLoading ? <p className="admin-muted">Ban geçmişi yükleniyor...</p> : (
+                <div className="ban-history-list">
+                  {banHistory.map((item) => <article key={item.id}>
+                    <div className="ban-history-meta"><strong>{item.state === "active" ? "Aktif" : item.state === "expired" ? "Süresi doldu" : "Kaldırıldı"}</strong><time>{new Date(item.createdAt).toLocaleString("tr-TR")}</time></div>
+                    <p>{item.reason}</p>
+                    <small>İşlemi yapan: {item.actorName} · {item.expiresAt ? "Bitiş: " + new Date(item.expiresAt).toLocaleString("tr-TR") : "Süresiz"}{item.revokedAt ? " · Kaldırılma: " + new Date(item.revokedAt).toLocaleString("tr-TR") : ""}</small>
+                  </article>)}
+                  {!banHistory.length && <p className="admin-empty">Bu hesap için ban geçmişi bulunmuyor.</p>}
+                </div>
+              )}
+            </section>
+          </div>
         )}
         {goldTarget && (
           <div className="ban-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !goldSubmitting) setGoldTarget(null); }}>
