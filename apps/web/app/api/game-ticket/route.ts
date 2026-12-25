@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { SignJWT } from "jose";
+import { getSession } from "@agarz/database";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -46,8 +47,27 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Game ticket service is not configured" }, { status: 503 });
   }
 
-  const { name, room } = parsedBody.data;
-  const ticket = await new SignJWT({ name, roomId: room, guest: true })
+  const sessionToken = request.cookies.get("agarz_session")?.value;
+  let account = null;
+  if (sessionToken) {
+    try {
+      account = await getSession(sessionToken);
+    } catch {
+      return NextResponse.json({ error: "Hesap oturumu doğrulanamadı." }, { status: 503 });
+    }
+    if (!account) {
+      return NextResponse.json({ error: "Oturumun geçersiz veya süresi dolmuş. Yeniden giriş yap." }, { status: 401 });
+    }
+  }
+
+  const { name: guestName, room } = parsedBody.data;
+  const name = account?.publicName ?? guestName;
+  const ticket = await new SignJWT({
+    name,
+    roomId: room,
+    guest: !account,
+    ...(account ? { userId: account.id } : {}),
+  })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setIssuer("agarz-web")
     .setAudience("agarz-game")
