@@ -4,11 +4,13 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import Link from "next/link";
 
 type Cell = { id: string; x: number; y: number; mass: number };
-type Player = { id: string; name: string; accountId?: string | null; clanTag?: string | null; skinUrl?: string | null; cells: Cell[] };
+type Player = { id: string; name: string; accountId?: string | null; clanTag?: string | null; teamId?: string | null; skinUrl?: string | null; cells: Cell[] };
 type Food = { id: string; x: number; y: number; mass: number; color: string };
 type Virus = { id: string; x: number; y: number; mass: number };
-type Snapshot = { type: "snapshot"; tick: number; players: Player[]; food: Food[]; viruses: Virus[] };
-type ChatMessage = { id: string; channel: "everyone" | "team" | "clan"; sender: string; clanTag: string | null; message: string; sentAt: number };
+type Snapshot = { type: "snapshot"; tick: number; players: Player[]; food: Food[]; viruses: Virus[]; world?: { width: number; height: number } };
+type ChatMessage = { id: string; channel: "everyone" | "team" | "clan"; sender: string; clanTag: string | null; teamId: string | null; message: string; sentAt: number };
+type TeamInfo = { teamId: string; code: string; expiresAt: string; memberCount: number; isLeader: boolean; members?: { userId: string; publicName: string }[] };
+type GameTheme = "light" | "dark";
 
 const WS_URL = process.env.NEXT_PUBLIC_GAME_WS_URL ?? "ws://localhost:4000";
 
@@ -36,7 +38,8 @@ export default function GameClient() {
   const sequenceRef = useRef(0);
   const zoomRef = useRef(1);
   const zoomTargetRef = useRef(1);
-  const cameraRef = useRef({ x: 3_000, y: 3_000 });
+  const cameraRef = useRef({ x: 5_000, y: 5_000 });
+  const worldSizeRef = useRef({ width: 10_000, height: 10_000 });
   const [name, setName] = useState("");
   const [room, setRoom] = useState("ffa-1");
   const [mode, setMode] = useState<"player" | "observer">("player");
@@ -49,6 +52,13 @@ export default function GameClient() {
   const [playerCount, setPlayerCount] = useState(0);
   const [isAlive, setIsAlive] = useState(true);
   const [myClanTag, setMyClanTag] = useState<string | null>(null);
+  const [myTeamId, setMyTeamId] = useState<string | null>(null);
+  const [myTeamCode, setMyTeamCode] = useState<string | null>(null);
+  const [teamInfo, setTeamInfo] = useState<TeamInfo | null>(null);
+  const [teamCodeInput, setTeamCodeInput] = useState("");
+  const [teamBusy, setTeamBusy] = useState(false);
+  const [theme, setTheme] = useState<GameTheme>("light");
+  const [showSettings, setShowSettings] = useState(false);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatChannel, setChatChannel] = useState<"everyone" | "team" | "clan">("everyone");
   const [chatText, setChatText] = useState("");
@@ -91,11 +101,18 @@ export default function GameClient() {
         playerIdRef.current = typeof data.playerId === "string" ? data.playerId : "";
         setSpectator(watching);
         setMyClanTag(data.clanTag ?? null);
+        setMyTeamId(data.teamId ?? null);
+        setMyTeamCode(data.teamCode ?? null);
+        if (data.world?.width && data.world?.height) {
+          worldSizeRef.current = { width: data.world.width, height: data.world.height };
+          cameraRef.current = { x: data.world.width / 2, y: data.world.height / 2 };
+        }
         setJoined(true);
         setStatus(watching ? "İzleyici modu · Skor tablosundan oyuncu seçerek takip et" : "Canlı oyun · Hareket etmek için fareyi kullan");
       } else if (data.type === "snapshot") {
         previousSnapshotRef.current = snapshotRef.current;
         snapshotRef.current = data as Snapshot;
+        if (data.world?.width && data.world?.height) worldSizeRef.current = data.world;
         snapshotReceivedAtRef.current = performance.now();
         const me = data.players.find((player: Player) => player.id === playerIdRef.current);
         setScore(me ? Math.floor(me.cells.reduce((sum: number, cell: Cell) => sum + cell.mass, 0)) : 0);
@@ -121,6 +138,93 @@ export default function GameClient() {
       setStatus(error instanceof Error ? error.message : "Oyuna bağlanırken bilinmeyen bir hata oluştu.");
     }
   }, [mode, name, room]);
+
+  const refreshTeam = useCallback(async () => {
+    try {
+      const response = await fetch("/api/teams", { cache: "no-store" });
+      const data = await response.json().catch(() => null);
+      if (response.ok) setTeamInfo(data.team ?? null);
+    } catch {
+      // Team information is optional for guest play.
+    }
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const queryName = params.get("name");
+    const queryRoom = params.get("room");
+    const queryMode = params.get("mode");
+    const queryTeam = params.get("team");
+    if (queryName) setName(queryName.slice(0, 24));
+    if (queryRoom && /^ffa-[1-5]$/.test(queryRoom)) setRoom(queryRoom);
+    if (queryMode === "observer" || queryMode === "player") setMode(queryMode);
+    if (queryTeam) setTeamCodeInput(queryTeam.slice(0, 8).toUpperCase());
+    const saved = window.localStorage.getItem("agarz-game-theme");
+    if (saved === "light" || saved === "dark") setTheme(saved);
+    void refreshTeam();
+  }, [refreshTeam]);
+
+  useEffect(() => {
+    window.localStorage.setItem("agarz-game-theme", theme);
+  }, [theme]);
+
+  async function createTeam() {
+    setTeamBusy(true);
+    setStatus("Takım oluşturuluyor...");
+    try {
+      const response = await fetch("/api/teams", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Takım oluşturulamadı.");
+      await refreshTeam();
+      setTeamCodeInput(data.team?.code ?? "");
+      setStatus(data.alreadyInTeam ? "Zaten bir takımın üyesisin." : "Takım oluşturuldu. Kodu arkadaşlarınla paylaş.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Takım oluşturulamadı.");
+    } finally {
+      setTeamBusy(false);
+    }
+  }
+
+  async function joinTeam(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setTeamBusy(true);
+    try {
+      const response = await fetch("/api/teams/join", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: teamCodeInput.trim().toUpperCase() }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Takıma katılınamadı.");
+      await refreshTeam();
+      setStatus(data.alreadyMember ? "Bu takımın zaten üyesisin." : "Takıma katıldın. Takım arkadaşların sarı görünecek.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Takıma katılınamadı.");
+    } finally {
+      setTeamBusy(false);
+    }
+  }
+
+  async function leaveTeam() {
+    setTeamBusy(true);
+    try {
+      const response = await fetch("/api/teams/leave", { method: "POST" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Takımdan ayrılamadın.");
+      setTeamInfo(null);
+      setMyTeamId(null);
+      setMyTeamCode(null);
+      setStatus("Takımdan ayrıldın.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Takımdan ayrılamadın.");
+    } finally {
+      setTeamBusy(false);
+    }
+  }
 
   async function submitPlayerReport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
