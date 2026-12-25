@@ -104,7 +104,7 @@ export default function AccountClient() {
             <form onSubmit={submit} className="account-form">
               {mode === "register" && (
                 <label>Oyuncu adı
-                  <input value={publicName} onChange={(event) => setPublicName(event.target.value)} required minLength={3} maxLength={24} pattern="[A-Za-z0-9_\-]+" autoComplete="nickname" placeholder="Oyuncu adın" />
+                  <input value={publicName} onChange={(event) => setPublicName(event.target.value)} required minLength={3} maxLength={24} autoComplete="nickname" placeholder="Oyuncu adın" />
                   <small>3–24 karakter; harf, rakam, alt çizgi ve tire.</small>
                 </label>
               )}
