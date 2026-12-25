@@ -158,3 +158,18 @@ footer a,footer span:last-child{display:flex;align-items:center;gap:6px}
 .clan-card>button{border:1px solid #334967;border-radius:7px;background:#14243a;color:#c5d9f5;padding:8px 10px;font-size:10px;cursor:pointer}
 .clan-empty{text-align:center;padding:25px;color:#8294ad;font-size:12px}
 @media(max-width:760px){.clan-shell{padding:0 14px}.clan-action-grid{grid-template-columns:1fr}.clan-topbar nav{gap:10px;font-size:10px}.clan-card{align-items:flex-start}.clan-inline-form{align-items:stretch;flex-direction:column}.clan-inline-form select,.clan-inline-form button{width:100%}}
+
+/* Realtime room chat */
+.game-chat{position:fixed;left:18px;bottom:18px;z-index:8;width:min(330px,calc(100vw - 36px));border:1px solid #344a67;border-radius:12px;background:#091321ed;box-shadow:0 15px 55px #0009;backdrop-filter:blur(8px);color:#dce8f8}
+.game-chat>header{height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #ffffff12}
+.game-chat>header strong{font-size:10px;letter-spacing:.16em;color:#9bb7df}
+.game-chat>header button{border:1px solid #30445f;border-radius:6px;background:#12223a;color:#aebfd6;padding:4px 8px;font-size:9px;cursor:pointer}
+.game-chat-messages{height:205px;overflow-y:auto;padding:10px 12px;scrollbar-width:thin;scrollbar-color:#344b68 transparent}
+.game-chat-messages p{margin:0 0 8px;font-size:10px;line-height:1.55;overflow-wrap:anywhere;color:#d7e3f3}
+.game-chat-messages small{display:inline-block;margin-right:5px;color:#7596c2;font-size:8px;letter-spacing:.08em}
+.game-chat-messages b{margin-right:4px;color:#a9c9f9}
+.game-chat form{display:grid;grid-template-columns:75px 1fr auto;gap:5px;padding:8px;border-top:1px solid #ffffff12}
+.game-chat form select,.game-chat form input{min-width:0;height:31px;border:1px solid #2a3c56;border-radius:6px;background:#0d1b2d;color:#dce8f8;padding:0 7px;font-size:9px}
+.game-chat form button{border:0;border-radius:6px;background:#78a6ff;color:#07111e;padding:0 9px;font-size:9px;font-weight:700;cursor:pointer}
+.game-chat form button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:700px){.game-chat{left:8px;bottom:76px;width:min(280px,calc(100vw - 16px))}.game-chat-messages{height:125px}.game-help{display:none}}
