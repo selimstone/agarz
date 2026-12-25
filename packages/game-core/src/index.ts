@@ -136,3 +136,26 @@ export function resolveFoodConsumption(world: World): void {
     }
   }
 }
+
+
+export function resolvePlayerConsumption(world: World): void {
+  const players = [...world.players.values()];
+  for (const hunter of players) {
+    for (const hunterCell of hunter.cells) {
+      for (const victim of players) {
+        if (victim.id === hunter.id || !victim.alive) continue;
+        const remaining: Cell[] = [];
+        for (const victimCell of victim.cells) {
+          const hunterRadius = radiusFromMass(hunterCell.mass);
+          const victimRadius = radiusFromMass(victimCell.mass);
+          const distance = Math.hypot(hunterCell.position.x - victimCell.position.x, hunterCell.position.y - victimCell.position.y);
+          const canConsume = hunterCell.mass >= victimCell.mass * 1.25 && distance < hunterRadius - victimRadius * 0.35;
+          if (canConsume) hunterCell.mass += victimCell.mass;
+          else remaining.push(victimCell);
+        }
+        victim.cells = remaining;
+        if (remaining.length === 0) victim.alive = false;
+      }
+    }
+  }
+}
