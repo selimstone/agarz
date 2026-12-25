@@ -35,6 +35,7 @@ export default function HealthClient() {
     if (value === "ok") return "Çalışıyor";
     if (value === "configured-not-integrated") return "Tanımlı · Uygulama entegrasyonu yok";
     if (value === "not-configured") return "Tanımlanmamış";
+    if (value === "unavailable") return "Bağlantı yok";
     return "Erişilemiyor";
   }
 
