@@ -21,7 +21,7 @@ AgarZ tarzı hücre tabanlı gerçek zamanlı çok oyunculu oyun deneyimini teme
 - Next.js, React ve TypeScript
 - Node.js, WebSocket ve paylaşılan TypeScript oyun çekirdeği
 - PostgreSQL + Drizzle ORM
-- Redis: tek kullanımlık oyun bileti tekilleştirme ve sohbet Pub/Sub
+- Redis: tek kullanımlık oyun bileti, sohbet Pub/Sub ve oda başına lease tabanlı game-server sahipliği
 - pnpm workspace ve Docker Compose
 
 ## Repository yapısı
@@ -115,11 +115,11 @@ Bu smoke testi iki oyuncunun aynı FFA odasına bağlanmasını, genel sohbet da
 
 ## Açık entegrasyon sınırları
 
-- Gerçek para ile Gold yükleme için ödeme sağlayıcısı entegrasyonu eklenmedi; Gold bakiyeleri Owner/Administrator tarafından gerekçeli ve denetimli olarak ayarlanabilir.
-- E-posta doğrulama ve kullanıcıya açık parola kurtarma akışı bulunmuyor; Owner parolası yerel CLI komutuyla sıfırlanabilir.
-- Turnuva bracket/sonuç yönetimi hazır; oyuncuların gerçek oyun odalarına otomatik eşlenmesi ve sonuçların maç sunucusundan otomatik alınması henüz bağlı değil.
+- Gerçek Gold yükleme iyzico Checkout Form üzerinden hazırdır; `IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, HTTPS callback ve `GOLD_PACKAGES_JSON` yapılandırılmadan gerçek ödeme başlatılmaz.
+- E-posta doğrulaması ve tek kullanımlık parola kurtarma Resend üzerinden çalışır; `RESEND_API_KEY` ve `AUTH_EMAIL_FROM` gerekir.
+- Turnuva maçları özel WebSocket odalarına yönlendirilir; süre tamamlandığında oyun sunucusu sonucu kaydeder ve sonraki turu üretir.
 - Takım ve klan kanalları şu anda klan kapsamını paylaşır; geçici bağımsız takım/party sistemi yoktur.
-- Redis, ticket tekilleştirme ve chat yayını için entegredir. Çoklu oyun sunucusunda oda sahipliği/sharding henüz uygulanmamıştır.
+- Redis, ticket tekilleştirme, chat yayını ve tekil oda lease sahipliği için entegredir. Production failover/soak testleri ayrıca çalıştırılmalıdır.
 - Replay, beş saniyede bir alınan sınırlı durum karelerini oynatır; tam video kaydı değildir.
 
 ## Güvenlik ve veri koruma
