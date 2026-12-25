@@ -2,11 +2,40 @@ import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import * as schema from "./schema.js";
 
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-  throw new Error("DATABASE_URL must be configured before importing @agarz/database");
+type PostgresClient = ReturnType<typeof postgres>;
+type DrizzleDatabase = ReturnType<typeof drizzle>;
+
+let client: PostgresClient | null = null;
+let database: DrizzleDatabase | null = null;
+
+function getClient(): PostgresClient {
+  if (client) return client;
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) throw new Error("DATABASE_URL must be configured before using @agarz/database");
+  client = postgres(databaseUrl, { max: 10, prepare: false });
+  return client;
 }
 
-export const sql = postgres(databaseUrl, { max: 10, prepare: false });
-export const db = drizzle(sql, { schema });
-export type Database = typeof db;
+function getDatabase(): DrizzleDatabase {
+  if (!database) database = drizzle(getClient(), { schema });
+  return database;
+}
+
+// Lazy proxies keep Next.js build-time route analysis independent from deployment secrets.
+export const sql = new Proxy({} as PostgresClient, {
+  get(_target, property) {
+    const instance = getClient();
+    const value = Reflect.get(instance, property, instance) as unknown;
+    return typeof value === "function" ? value.bind(instance) : value;
+  },
+});
+
+export const db = new Proxy({} as DrizzleDatabase, {
+  get(_target, property) {
+    const instance = getDatabase();
+    const value = Reflect.get(instance, property, instance) as unknown;
+    return typeof value === "function" ? value.bind(instance) : value;
+  },
+});
+
+export type Database = DrizzleDatabase;
