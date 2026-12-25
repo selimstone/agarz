@@ -113,3 +113,48 @@ footer a,footer span:last-child{display:flex;align-items:center;gap:6px}
 .market-ledger>p{color:#8294ad;font-size:11px}
 .market-footer{padding:25px 0 35px;border-top:1px solid #ffffff12;text-align:center;color:#71839d;font-size:10px}
 @media(max-width:760px){.market-shell{padding:0 14px}.market-lower{grid-template-columns:1fr}.market-topbar nav{gap:10px;font-size:10px}.market-wallet{flex-wrap:wrap}.market-hero{padding:46px 0 26px}}
+
+.clan-shell{max-width:1180px;min-height:100vh;margin:0 auto;padding:0 28px;color:#edf4ff}
+.clan-topbar{height:78px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff14}
+.clan-topbar nav{display:flex;gap:22px;color:#9aacc5;font-size:12px}
+.clan-hero{padding:58px 0 28px;text-align:center}
+.clan-hero h1{margin:13px 0;font-size:clamp(40px,6vw,62px)}
+.clan-hero>p:last-child{color:#93a4bd;font-size:13px}
+.clan-message{margin:12px 0 22px;text-align:center;color:#a9c7eb;font-size:12px}
+.clan-message a{margin-left:10px;color:#83adff}
+.clan-action-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0 40px}
+.clan-panel,.clan-my-panel{padding:23px;border:1px solid #243650;border-radius:13px;background:#0d1726}
+.clan-panel h2,.clan-my-panel h2,.clan-directory h2{margin:0;font-family:'Space Grotesk',sans-serif;font-size:19px}
+.clan-panel p,.clan-my-heading p,.clan-directory-head p{color:#879ab5;font-size:11px;line-height:1.7}
+.clan-panel form{display:grid}
+.clan-panel label,.clan-inline-form label{margin:10px 0 6px;color:#a7b7ce;font-size:10px}
+.clan-panel input,.clan-inline-form select{height:42px;border:1px solid #2b3e59;border-radius:8px;background:#08111f;color:#eff5ff;padding:0 12px;font-size:12px}
+.clan-panel button,.clan-inline-form button,.clan-directory-head button{margin-top:13px;border:0;border-radius:8px;background:#78a6ff;color:#07111e;padding:11px;font-size:11px;font-weight:700;cursor:pointer}
+.clan-my-panel{margin:20px 0 40px}
+.clan-my-heading{display:flex;align-items:center;justify-content:space-between}
+.clan-my-heading small{color:#7fa9e7;font-size:9px;letter-spacing:.18em}
+.clan-my-heading h2{margin-top:8px;font-size:24px}
+.clan-my-heading h2 span{color:#80a9ea}
+.clan-my-heading>strong{display:grid;place-items:center;width:62px;height:62px;border-radius:14px;background:#172b47;color:#b8d4ff;font-size:14px}
+.clan-member-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;margin-top:20px}
+.clan-member-grid>div{display:flex;justify-content:space-between;gap:8px;padding:10px;border:1px solid #22344d;border-radius:8px;background:#091321;font-size:10px}
+.clan-member-grid small{color:#8497b2}
+.clan-inline-form{display:flex;align-items:center;gap:8px;margin-top:20px;flex-wrap:wrap}
+.clan-inline-form label{margin:0}
+.clan-inline-form select{min-width:180px}
+.clan-inline-form button{margin:0}
+.clan-danger-actions{display:flex;justify-content:flex-end;margin-top:18px}
+.clan-danger-actions button{border:1px solid #744b4b;border-radius:8px;background:#291b20;color:#f0a7a0;padding:9px 12px;font-size:10px;cursor:pointer}
+.clan-directory{margin:28px 0 50px}
+.clan-directory-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.clan-directory-head button{margin:0;background:#152640;color:#bed3f3;border:1px solid #2d4360}
+.clan-list{display:grid;gap:9px}
+.clan-card{display:flex;align-items:center;gap:14px;padding:15px;border:1px solid #243650;border-radius:11px;background:#0d1726}
+.clan-tag{display:grid;place-items:center;width:46px;height:46px;flex-shrink:0;border-radius:10px;background:#172b47;color:#b8d4ff;font-size:11px;font-weight:700}
+.clan-card-main{flex:1;min-width:0}
+.clan-card h3{margin:0;font-size:13px}
+.clan-card p{margin:5px 0;color:#8598b4;font-size:10px}
+.clan-card small{color:#7286a1;font-size:9px;overflow-wrap:anywhere}
+.clan-card>button{border:1px solid #334967;border-radius:7px;background:#14243a;color:#c5d9f5;padding:8px 10px;font-size:10px;cursor:pointer}
+.clan-empty{text-align:center;padding:25px;color:#8294ad;font-size:12px}
+@media(max-width:760px){.clan-shell{padding:0 14px}.clan-action-grid{grid-template-columns:1fr}.clan-topbar nav{gap:10px;font-size:10px}.clan-card{align-items:flex-start}.clan-inline-form{align-items:stretch;flex-direction:column}.clan-inline-form select,.clan-inline-form button{width:100%}}
