@@ -2,7 +2,7 @@
 
 Bu rehber Windows 11 ve PowerShell içindir. Komutları sırayla uygula. İlk kez kurulum yaparken herhangi bir adımı atlama.
 
-> **Durum notu:** Bu repository erken geliştirme aşamasındadır. Aşağıdaki adımlar mevcut kaynak kodunda bulunan özellikleri test etmek içindir; tamamlanmamış sistemlerin var olduğu anlamına gelmez. Testte hata çıkarsa ilgili aşamada dur ve hata metnini geliştiriciye ilet.
+> **Durum notu:** Rehber mevcut kod ve GitHub Actions doğrulama akışını esas alır. Henüz harici ödeme, kullanıcıya açık parola kurtarma, otomatik turnuva-oyun odası bağlantısı ve çoklu sunucu oda sahipliği tamamlanmış kabul edilmez. Yerel Docker ve gerçek tarayıcı profili kontrolleri bu rehberle yapılır.
 
 ## 1. Gerekli programlar
 
@@ -123,7 +123,7 @@ Aynı PowerShell penceresinde, `C:\Projeler\agarz` klasöründeyken:
 pnpm install
 ```
 
-Bu işlem gerekli JavaScript paketlerini indirir. Repository'de henüz kilit dosyası bulunmadığı için pnpm yerel `pnpm-lock.yaml` dosyası oluşturabilir; bu beklenen bir durumdur.
+Bu işlem gerekli JavaScript paketlerini indirir. Repository kökündeki `pnpm-lock.yaml` dosyası sürümlenmiştir. `pnpm install` lockfile ile eşleşen bağımlılıkları kurmalıdır; beklenmeyen lockfile değişikliği görürsen dosyayı incelemeden commit etme.
 
 ### Servisleri başlatmadan önce kod kontrolü
 
@@ -164,7 +164,7 @@ PostgreSQL ve Redis portları yalnızca kendi bilgisayarına (`127.0.0.1`) bağl
 Aşağıdaki migration komutunu ilk kurulumda bir kez çalıştır:
 
 ```powershell
-Get-Content -Raw .\packages\database\migrations\0001_initial.sql | docker compose exec -T postgres psql -U agarz -d agarz
+Get-Content -Raw .\packages\database\migrations\0001_initial.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
 Komut tamamlandığında SQL işleminin `COMMIT` ile bittiğini görmelisin. Bu SQL dosyası kullanıcı, profil, oturum, Gold cüzdanı, skin, klan, maç, rapor, ban, yönetici rolü, denetim kaydı ve API hız sınırı tablolarını oluşturur.
@@ -192,7 +192,7 @@ Get-Content -Raw .\packages\database\migrations\0007_player_equipped_skin.sql | 
 Tabloları kontrol etmek için:
 
 ```powershell
-docker compose exec postgres psql -U agarz -d agarz -c "\dt"
+docker compose exec postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\\dt"'
 ```
 
 ## 7. Web sitesini ve oyun sunucusunu başlatma
@@ -478,9 +478,10 @@ Aşağıdaki özellikler henüz tamamlanmış bir kullanıcı arayüzü veya iş
 
 - E-posta doğrulaması ve kullanıcıya açık parola sıfırlama (owner parolası yerel CLI üzerinden yenilenebilir).
 - Gerçek para ile Gold satın alma/ödeme sağlayıcısı entegrasyonu.
-- Skinin oyun hücresine uygulanması (market sahipliği ve alım-satımı vardır).
+- Gerçek para ile Gold satın alma/ödeme sağlayıcısı entegrasyonu.
 - Gerçek oyun odasına otomatik turnuva eşlemesi ve maç sonucunun oyun sunucusundan otomatik alınması (bracket yönetimi ve yetkili sonuç kaydı hazırdır).
-- Çoklu sunucuda oyuncu simülasyonunun ortak oda otoritesi/leader election sistemi. Redis şu an ticket tekilleştirme ve sohbet yayını için kullanılır; tek bir odanın iki ayrı game-server instance tarafından simüle edilmesini engelleyen sharding/ownership kontrolü henüz yok.
+- Takım sohbetinin klan sohbetinden ayrı, geçici takım/party üyeliğiyle çalışması. Şu an Takım ve Klan kanalları üyelik/klan etiketi bazında aynı kapsama sahiptir.
+- Çoklu sunucuda oyuncu simülasyonunun ortak oda otoritesi/leader election sistemi. Redis ticket tekilleştirme ve sohbet yayını için kullanılır; tek bir odanın iki ayrı game-server instance tarafından simüle edilmesini engelleyen sharding/ownership kontrolü henüz yok.
 
 Bu işlevler tamamlandığında rehber güncellenecektir.
 
