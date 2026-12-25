@@ -5,7 +5,7 @@
   "packageManager": "pnpm@9.15.0",
   "engines": { "node": ">=22" },
   "scripts": {
-    "dev": "pnpm --parallel --filter @agarz/web --filter @agarz/game-server dev",
+    "dev": "dotenv -e .env -- pnpm --parallel --filter @agarz/web --filter @agarz/game-server dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
@@ -13,6 +13,7 @@
     "format": "prettier --write ."
   },
   "devDependencies": {
+    "dotenv-cli": "^8.0.0",
     "prettier": "^3.5.0",
     "typescript": "^5.8.0"
   }
