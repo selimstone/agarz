@@ -20,6 +20,7 @@ export default function GameClient() {
   const playerIdRef = useRef("");
   const pointerRef = useRef({ x: 0, y: 0 });
   const sequenceRef = useRef(0);
+  const zoomRef = useRef(1);
   const [name, setName] = useState("");
   const [room, setRoom] = useState("ffa-1");
   const [connected, setConnected] = useState(false);
@@ -110,7 +111,7 @@ export default function GameClient() {
       const cameraPosition = mainCell ? interpolatedPosition(me!.id, mainCell) : null;
       const cameraX = cameraPosition?.x ?? 3_000;
       const cameraY = cameraPosition?.y ?? 3_000;
-      const scale = Math.min(width, height) / 1_100;
+      const scale = (Math.min(width, height) / 1_100) * zoomRef.current;
       context.clearRect(0, 0, width, height);
       context.fillStyle = "#09111e";
       context.fillRect(0, 0, width, height);
@@ -212,7 +213,7 @@ export default function GameClient() {
       const cell = me?.cells[0];
       if (!cell) return;
       const rect = canvas.getBoundingClientRect();
-      const scale = Math.min(rect.width, rect.height) / 1_100;
+      const scale = (Math.min(rect.width, rect.height) / 1_100) * zoomRef.current;
       const x = cell.x + (pointerRef.current.x - rect.width / 2) / scale;
       const y = cell.y + (pointerRef.current.y - rect.height / 2) / scale;
       socket.send(JSON.stringify({ type: "input", sequence: ++sequenceRef.current, x: Math.max(0, Math.min(6_000, x)), y: Math.max(0, Math.min(6_000, y)) }));
@@ -234,15 +235,21 @@ export default function GameClient() {
       const rect = canvasRef.current?.getBoundingClientRect();
       if (rect) pointerRef.current = { x: event.clientX - rect.left, y: event.clientY - rect.top };
     };
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      zoomRef.current = Math.max(0.55, Math.min(1.8, zoomRef.current * (event.deltaY > 0 ? 0.92 : 1.08)));
+    };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     canvasRef.current?.addEventListener("pointermove", onPointerMove);
+    canvasRef.current?.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       window.clearInterval(inputTimer);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       if (ejectTimer) window.clearInterval(ejectTimer);
       canvasRef.current?.removeEventListener("pointermove", onPointerMove);
+      canvasRef.current?.removeEventListener("wheel", onWheel);
     };
   }, [joined]);
 
