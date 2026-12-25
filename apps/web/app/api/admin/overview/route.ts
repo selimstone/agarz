@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, count, desc, gt, isNull, or } from "drizzle-orm";
+import { and, count, desc, eq, gt, isNull, or } from "drizzle-orm";
 import { db, adminAuditLog, adminRoles, bans, reports, users } from "@agarz/database";
 import { requireAdmin } from "@/lib/admin-access";
 
