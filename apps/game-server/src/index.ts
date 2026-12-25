@@ -592,12 +592,14 @@ wss.on("connection", (socket, request) => {
         let clanTag: string | undefined;
         let skinUrl: string | undefined;
         let teamId: string | undefined;
+        let teamCode: string | undefined;
         if (accountId) {
           try {
             const [profile] = await db.select({
               tag: clans.tag,
               skinUrl: skins.imageUrl,
-              teamId: teamMembers.teamId,
+              teamId: teams.id,
+              teamCode: teams.code,
             }).from(playerProfiles)
               .leftJoin(clanMembers, eq(clanMembers.userId, playerProfiles.userId))
               .leftJoin(clans, eq(clans.id, clanMembers.clanId))
@@ -609,6 +611,7 @@ wss.on("connection", (socket, request) => {
             clanTag = profile?.tag ?? undefined;
             skinUrl = profile?.skinUrl ?? undefined;
             teamId = profile?.teamId ?? undefined;
+            teamCode = profile?.teamCode ?? undefined;
           } catch (error) {
             process.stderr.write(`Player appearance lookup failed: ${error instanceof Error ? error.message : "unknown error"}\\n`);
           }
@@ -632,6 +635,7 @@ wss.on("connection", (socket, request) => {
           tickRate: 30,
           clanTag: clanTag ?? null,
           teamId: teamId ?? null,
+          teamCode: teamCode ?? null,
         });
       })();
       return;
@@ -799,6 +803,7 @@ setInterval(() => {
       type: "snapshot",
       tick: world.tick,
       roomId: room.id,
+      world: { width: world.width, height: world.height },
       players: [...world.players.values()].map((current: Player) => ({
         id: current.id,
         name: current.name,
