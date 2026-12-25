@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -67,12 +68,15 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ t
           const nextRound = game.roundNumber + 1;
           const nextGames = [];
           for (let index = 0; index < winners.length; index += 2) {
+            const nextGameId = randomUUID();
             nextGames.push({
+              id: nextGameId,
               tournamentId,
               roundNumber: nextRound,
               matchNumber: index / 2 + 1,
               playerOneUserId: winners[index]!,
               playerTwoUserId: winners[index + 1]!,
+              roomId: `tournament-${nextGameId}`,
             });
           }
           await tx.insert(tournamentGames).values(nextGames);
