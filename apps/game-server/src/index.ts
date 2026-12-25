@@ -44,6 +44,7 @@ type RoomState = {
   id: string;
   world: World;
   sockets: Map<string, WebSocket>;
+  observers: Map<string, WebSocket>;
   matchId: string | null;
   matchStartedAt: Date;
   matchCreation: Promise<void> | null;
@@ -160,6 +161,7 @@ function createRoom(id: string): RoomState {
     id,
     world,
     sockets: new Map(),
+    observers: new Map(),
     matchId: null,
     matchStartedAt: new Date(),
     matchCreation: null,
@@ -334,6 +336,7 @@ wss.on("connection", (socket, request) => {
   let room: RoomState | null = null;
   let player: Player | null = null;
   let playerId = "";
+  let isObserver = false;
   let windowStartedAt = Date.now();
   let messageCount = 0;
   let lastSplitAt = 0;
@@ -348,9 +351,13 @@ wss.on("connection", (socket, request) => {
   const removePlayer = () => {
     clearTimeout(authTimeout);
     if (room && playerId) {
-      if (player) rememberMatchParticipant(room, player);
-      room.world.players.delete(playerId);
-      room.sockets.delete(playerId);
+      if (isObserver) {
+        room.observers.delete(playerId);
+      } else {
+        if (player) rememberMatchParticipant(room, player);
+        room.world.players.delete(playerId);
+        room.sockets.delete(playerId);
+      }
     }
   };
 
@@ -425,6 +432,7 @@ wss.on("connection", (socket, request) => {
           typeof claims.exp !== "number" ||
           expiresAt <= Date.now() ||
           typeof claims.guest !== "boolean" ||
+          (claims.mode !== undefined && claims.mode !== "player" && claims.mode !== "observer") ||
           (claims.guest === true && claims.userId !== undefined) ||
           (claims.guest === false && typeof claims.userId !== "string") ||
           roomId !== ticketRoom ||
@@ -435,7 +443,8 @@ wss.on("connection", (socket, request) => {
         }
 
         if (socket.readyState !== WebSocket.OPEN) return;
-        if (runtimeSettings.maintenanceMode) {
+        const observerRequested = claims.mode === "observer";
+        if (runtimeSettings.maintenanceMode && !observerRequested) {
           socket.close(1013, "The game is temporarily under maintenance");
           return;
         }
@@ -484,6 +493,28 @@ wss.on("connection", (socket, request) => {
         if (socket.readyState !== WebSocket.OPEN) return;
         const selectedRoom = getRoom(ticketRoom);
         const world = selectedRoom.world;
+        if (observerRequested) {
+          if (selectedRoom.observers.has(subject)) {
+            socket.close(1008, "Observer session is already connected");
+            return;
+          }
+          room = selectedRoom;
+          playerId = subject;
+          isObserver = true;
+          selectedRoom.observers.set(subject, socket);
+          authenticated = true;
+          clearTimeout(authTimeout);
+          send(socket, {
+            type: "welcome",
+            mode: "observer",
+            playerId: null,
+            roomId: ticketRoom,
+            protocolVersion: PROTOCOL_VERSION,
+            world: { width: world.width, height: world.height },
+            tickRate: 30,
+          });
+          return;
+        }
         if (world.players.size >= maxPlayersPerRoom) {
           socket.close(1013, "Room is full");
           return;
@@ -493,7 +524,6 @@ wss.on("connection", (socket, request) => {
           return;
         }
 
-        consumedTickets.set(ticketId, expiresAt);
         let clanTag: string | undefined;
         if (accountId) {
           try {
@@ -518,6 +548,7 @@ wss.on("connection", (socket, request) => {
         clearTimeout(authTimeout);
         send(socket, {
           type: "welcome",
+          mode: "player",
           playerId: subject,
           roomId: ticketRoom,
           protocolVersion: PROTOCOL_VERSION,
@@ -526,6 +557,15 @@ wss.on("connection", (socket, request) => {
           clanTag: clanTag ?? null,
         });
       })();
+      return;
+    }
+
+    if (isObserver && room) {
+      if (data.type === "ping") {
+        send(socket, { type: "pong", sentAt: data.sentAt, serverTime: now });
+      } else {
+        send(socket, { type: "observer:read-only", message: "İzleyici bağlantısı salt okunurdur." });
+      }
       return;
     }
 
@@ -701,6 +741,7 @@ setInterval(() => {
       })),
     };
     for (const socket of room.sockets.values()) send(socket, snapshot);
+    for (const socket of room.observers.values()) send(socket, snapshot);
   }
 }, tickMs);
 
@@ -711,6 +752,7 @@ server.listen(port, () => {
 async function shutdown(): Promise<void> {
   for (const room of rooms.values()) {
     for (const socket of room.sockets.values()) socket.close(1001, "Server shutting down");
+    for (const socket of room.observers.values()) socket.close(1001, "Server shutting down");
   }
   await Promise.all([...rooms.values()].map((room) => persistMatchAndRotate(room, false)));
   if (redisSubscriber?.isOpen) await redisSubscriber.quit().catch(() => undefined);
