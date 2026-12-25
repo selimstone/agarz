@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { desc, eq, inArray } from "drizzle-orm";
+import { count, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
-import { clanMembers, clans, playerProfiles } from "@agarz/database/schema";
+import { clanMembers, clans, playerProfiles, playerRecords } from "@agarz/database/schema";
 import { getRequestUser } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
@@ -60,6 +60,20 @@ export async function GET(_request: NextRequest) {
       if (myClan) allRows = [...rows, myClan];
     }
 
+    const topClans = await db.select({
+      clanId: clans.id,
+      name: clans.name,
+      tag: clans.tag,
+      memberCount: count(clanMembers.userId),
+      totalScore: sql<string>`COALESCE(SUM(${playerRecords.score}), 0)::text`,
+      matchesPlayed: count(playerRecords.id),
+    }).from(clans)
+      .innerJoin(clanMembers, eq(clanMembers.clanId, clans.id))
+      .leftJoin(playerRecords, eq(playerRecords.userId, clanMembers.userId))
+      .groupBy(clans.id, clans.name, clans.tag)
+      .orderBy(desc(sql`COALESCE(SUM(${playerRecords.score}), 0)`))
+      .limit(20);
+
     const memberGroups = new Map<string, typeof memberships>();
     for (const member of memberships) {
       const group = memberGroups.get(member.clanId) ?? [];
@@ -73,6 +87,11 @@ export async function GET(_request: NextRequest) {
         memberCount: (memberGroups.get(clan.id) ?? []).length,
       })),
       myMembership,
+      topClans: topClans.map((clan, index) => ({
+        rank: index + 1,
+        ...clan,
+        totalScore: Number(clan.totalScore),
+      })),
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Clan list failed", error);
