@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 
 type Cell = { id: string; x: number; y: number; mass: number };
@@ -92,7 +92,7 @@ export default function GameClient() {
     }
   }, [name, room]);
 
-  async function submitPlayerReport(event: React.FormEvent<HTMLFormElement>) {
+  async function submitPlayerReport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!reportTarget) return;
     setReportSending(true);
