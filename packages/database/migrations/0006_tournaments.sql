@@ -1,7 +1,14 @@
 BEGIN;
 
-CREATE TYPE IF NOT EXISTS tournament_status AS ENUM ('registration', 'running', 'completed', 'cancelled');
-CREATE TYPE IF NOT EXISTS tournament_game_status AS ENUM ('pending', 'completed');
+DO $ BEGIN
+  CREATE TYPE tournament_status AS ENUM ('registration', 'running', 'completed', 'cancelled');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $;
+
+DO $ BEGIN
+  CREATE TYPE tournament_game_status AS ENUM ('pending', 'completed');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $;
 
 CREATE TABLE IF NOT EXISTS tournaments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
