@@ -1,0 +1,173 @@
+import {
+  bigint,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
+
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
+
+export const userStatusEnum = pgEnum("user_status", ["active", "suspended", "deleted"]);
+export const walletCurrencyEnum = pgEnum("wallet_currency", ["gold", "bonus_gold"]);
+export const walletEntryTypeEnum = pgEnum("wallet_entry_type", ["credit", "debit", "transfer", "adjustment"]);
+export const skinVisibilityEnum = pgEnum("skin_visibility", ["private", "public"]);
+export const moderationStatusEnum = pgEnum("moderation_status", ["pending", "approved", "rejected"]);
+export const clanRoleEnum = pgEnum("clan_role", ["leader", "officer", "member"]);
+export const reportStatusEnum = pgEnum("report_status", ["open", "reviewing", "resolved", "dismissed"]);
+export const adminRoleEnum = pgEnum("admin_role", ["owner", "administrator", "moderator", "support", "auditor"]);
+
+export const users = pgTable("users", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  email: varchar("email", { length: 320 }).unique(),
+  passwordHash: varchar("password_hash", { length: 255 }),
+  status: userStatusEnum("status").notNull().default("active"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const playerProfiles = pgTable("player_profiles", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  publicName: varchar("public_name", { length: 24 }).notNull().unique(),
+  bio: varchar("bio", { length: 500 }),
+  avatarUrl: varchar("avatar_url", { length: 2_048 }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const walletBalances = pgTable("wallet_balances", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  gold: bigint("gold", { mode: "number" }).notNull().default(0),
+  bonusGold: bigint("bonus_gold", { mode: "number" }).notNull().default(0),
+  updatedAt: updatedAt(),
+});
+
+export const walletLedger = pgTable("wallet_ledger", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  actorUserId: uuid("actor_user_id").references(() => users.id, { onDelete: "set null" }),
+  currency: walletCurrencyEnum("currency").notNull(),
+  entryType: walletEntryTypeEnum("entry_type").notNull(),
+  amount: bigint("amount", { mode: "number" }).notNull(),
+  balanceAfter: bigint("balance_after", { mode: "number" }).notNull(),
+  reason: varchar("reason", { length: 240 }).notNull(),
+  referenceId: varchar("reference_id", { length: 120 }),
+  metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: createdAt(),
+}, (table) => [
+  index("wallet_ledger_user_created_idx").on(table.userId, table.createdAt),
+]);
+
+export const skins = pgTable("skins", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerUserId: uuid("owner_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 48 }).notNull(),
+  imageUrl: varchar("image_url", { length: 2_048 }).notNull(),
+  visibility: skinVisibilityEnum("visibility").notNull().default("private"),
+  moderationStatus: moderationStatusEnum("moderation_status").notNull().default("pending"),
+  createdAt: createdAt(),
+}, (table) => [
+  index("skins_owner_created_idx").on(table.ownerUserId, table.createdAt),
+]);
+
+export const clans = pgTable("clans", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  name: varchar("name", { length: 48 }).notNull(),
+  tag: varchar("tag", { length: 12 }).notNull().unique(),
+  ownerUserId: uuid("owner_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+  createdAt: createdAt(),
+});
+
+export const clanMembers = pgTable("clan_members", {
+  clanId: uuid("clan_id").notNull().references(() => clans.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  role: clanRoleEnum("role").notNull().default("member"),
+  joinedAt: createdAt(),
+}, (table) => [
+  primaryKey({ columns: [table.clanId, table.userId] }),
+  index("clan_members_user_idx").on(table.userId),
+]);
+
+export const matches = pgTable("matches", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  roomId: varchar("room_id", { length: 32 }).notNull(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+  endedAt: timestamp("ended_at", { withTimezone: true }),
+  winnerUserId: uuid("winner_user_id").references(() => users.id, { onDelete: "set null" }),
+  result: jsonb("result").$type<Record<string, unknown>>().notNull().default({}),
+}, (table) => [
+  index("matches_room_started_idx").on(table.roomId, table.startedAt),
+]);
+
+export const playerRecords = pgTable("player_records", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  matchId: uuid("match_id").notNull().references(() => matches.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+  playerName: varchar("player_name", { length: 24 }).notNull(),
+  roomId: varchar("room_id", { length: 32 }).notNull(),
+  score: bigint("score", { mode: "number" }).notNull(),
+  rank: integer("rank").notNull(),
+  createdAt: createdAt(),
+}, (table) => [
+  index("player_records_user_score_idx").on(table.userId, table.score),
+  index("player_records_room_created_idx").on(table.roomId, table.createdAt),
+]);
+
+export const bans = pgTable("bans", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  actorUserId: uuid("actor_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+  reason: varchar("reason", { length: 500 }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (table) => [
+  index("bans_user_active_idx").on(table.userId, table.revokedAt, table.expiresAt),
+]);
+
+export const reports = pgTable("reports", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  reporterUserId: uuid("reporter_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  targetUserId: uuid("target_user_id").references(() => users.id, { onDelete: "set null" }),
+  category: varchar("category", { length: 48 }).notNull(),
+  details: varchar("details", { length: 2_000 }).notNull(),
+  status: reportStatusEnum("status").notNull().default("open"),
+  resolvedByUserId: uuid("resolved_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (table) => [
+  index("reports_status_created_idx").on(table.status, table.createdAt),
+]);
+
+export const adminRoles = pgTable("admin_roles", {
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  role: adminRoleEnum("role").notNull(),
+  grantedByUserId: uuid("granted_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  grantedAt: createdAt(),
+}, (table) => [
+  primaryKey({ columns: [table.userId, table.role] }),
+]);
+
+export const adminAuditLog = pgTable("admin_audit_log", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  actorUserId: uuid("actor_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+  action: varchar("action", { length: 100 }).notNull(),
+  targetType: varchar("target_type", { length: 64 }).notNull(),
+  targetId: varchar("target_id", { length: 120 }),
+  reason: varchar("reason", { length: 500 }),
+  beforeState: jsonb("before_state").$type<Record<string, unknown>>(),
+  afterState: jsonb("after_state").$type<Record<string, unknown>>(),
+  createdAt: createdAt(),
+}, (table) => [
+  index("admin_audit_actor_created_idx").on(table.actorUserId, table.createdAt),
+  index("admin_audit_target_idx").on(table.targetType, table.targetId),
+]);
+
+export const uniqueProfileNameIndex = uniqueIndex("player_profiles_public_name_idx").on(playerProfiles.publicName);
