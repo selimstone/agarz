@@ -1,0 +1,41 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAccount, createSession } from "@agarz/database";
+import { z } from "zod";
+import { attachSessionCookie, isSameOriginRequest } from "@/lib/auth-session";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const registerSchema = z.object({
+  email: z.string().trim().email().max(320),
+  password: z.string().min(10).max(128),
+  publicName: z.string().trim().min(3).max(24).regex(/^[\p{L}\p{N}_-]+$/u),
+}).strict();
+
+export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
+  }
+
+  const payload = registerSchema.safeParse(await request.json().catch(() => null));
+  if (!payload.success) {
+    return NextResponse.json({ error: "E-posta, oyuncu adı veya parola kurallara uygun değil." }, { status: 400 });
+  }
+  if (!process.env.DATABASE_URL) {
+    return NextResponse.json({ error: "Account storage is not configured." }, { status: 503 });
+  }
+
+  try {
+    const account = await createAccount(payload.data);
+    const session = await createSession(account.id, request.headers.get("user-agent"));
+    const response = NextResponse.json({ user: account }, { status: 201, headers: { "Cache-Control": "no-store" } });
+    return attachSessionCookie(response, session.token, session.expiresAt);
+  } catch (error) {
+    const databaseError = error as { code?: string };
+    if (databaseError.code === "23505") {
+      return NextResponse.json({ error: "Bu e-posta veya oyuncu adı zaten kullanılıyor." }, { status: 409 });
+    }
+    console.error("Account registration failed", error);
+    return NextResponse.json({ error: "Hesap oluşturulamadı." }, { status: 500 });
+  }
+}
