@@ -5,8 +5,8 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("input"),
     sequence: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
-    x: z.number().finite().min(0).max(6_000),
-    y: z.number().finite().min(0).max(6_000),
+    x: z.number().finite().min(0).max(10_000),
+    y: z.number().finite().min(0).max(10_000),
   }).strict(),
   z.object({ type: z.literal("split") }).strict(),
   z.object({ type: z.literal("eject") }).strict(),
