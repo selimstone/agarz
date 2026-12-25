@@ -656,7 +656,7 @@ export default function GameClient() {
                 <Link href="/leaderboard">Best players <span>↗</span></Link>
                 <Link href="/history">Last records <span>↗</span></Link>
                 <Link href="/tournaments">Tournaments <span>↗</span></Link>
-                <Link href="/health">Server status <span>↗</span></Link>
+                
               </div>
 
               <div className="agarz-lobby-panel agarz-controls-panel">
