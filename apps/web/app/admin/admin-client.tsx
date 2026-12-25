@@ -49,6 +49,12 @@ export default function AdminClient() {
   const [canEditSettings, setCanEditSettings] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [canModerate, setCanModerate] = useState(false);
+  const [canManageWallet, setCanManageWallet] = useState(false);
+  const [goldTarget, setGoldTarget] = useState<AdminUser | null>(null);
+  const [goldOperation, setGoldOperation] = useState<"credit" | "debit">("credit");
+  const [goldAmount, setGoldAmount] = useState("100");
+  const [goldReason, setGoldReason] = useState("Admin test wallet adjustment");
+  const [goldSubmitting, setGoldSubmitting] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("Yönetim erişimi kontrol ediliyor...");
@@ -90,6 +96,7 @@ export default function AdminClient() {
       if (!response.ok) throw new Error(data?.error ?? "Kullanıcılar yüklenemedi.");
       setUsers(data.users ?? []);
       setCanModerate(Boolean(data.permissions?.canModerate));
+      setCanManageWallet(Boolean(data.permissions?.canManageWallet));
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Kullanıcılar yüklenemedi.");
     } finally {
@@ -201,6 +208,34 @@ export default function AdminClient() {
       setStatus(error instanceof Error ? error.message : "Skin moderasyonu başarısız.");
     } finally {
       setSkinBusyId(null);
+    }
+  }
+
+  async function submitGoldAdjustment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!goldTarget) return;
+    setGoldSubmitting(true);
+    setStatus("Gold bakiyesi güncelleniyor...");
+    try {
+      const response = await fetch(`/api/admin/users/${goldTarget.id}/wallet`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          operation: goldOperation,
+          amount: Number(goldAmount),
+          reason: goldReason.trim(),
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Gold bakiyesi güncellenemedi.");
+      setStatus(`${data.publicName} hesabının yeni bakiyesi: ${Number(data.balance).toLocaleString("tr-TR")} Gold.`);
+      setGoldTarget(null);
+      await loadOverview();
+      await searchUsers("");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Gold bakiyesi güncellenemedi.");
+    } finally {
+      setGoldSubmitting(false);
     }
   }
 
@@ -329,6 +364,7 @@ export default function AdminClient() {
                       }}>Rol ver</button>
                       {user.roles.filter((role) => role !== "owner").map((role) => <button key={role} type="button" onClick={() => void changeRole(user, role as "administrator" | "moderator" | "support" | "auditor", "revoke")}>{role} kaldır</button>)}
                     </div>}
+                    {canManageWallet && user.id !== overview.currentUser.id && <button className="gold-adjust-button" type="button" onClick={() => { setGoldTarget(user); setGoldOperation("credit"); setGoldAmount("100"); setGoldReason("Admin test wallet adjustment"); }}>Gold düzenle</button>}
                     {canModerate && user.id !== overview.currentUser.id && (!user.isAdmin || overview.roles.includes("owner")) && (user.isBanned
                       ? <button className="unban-button" type="button" onClick={() => void moderate(user, "unban")}>Yasağı kaldır</button>
                       : <button className="ban-button" type="button" onClick={() => void moderate(user, "ban")}>24 saat yasakla</button>)}
@@ -399,6 +435,20 @@ export default function AdminClient() {
               </div>
             </section>
           </>
+        )}
+        {goldTarget && (
+          <div className="ban-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !goldSubmitting) setGoldTarget(null); }}>
+            <section className="ban-modal" role="dialog" aria-modal="true" aria-labelledby="gold-modal-title">
+              <div className="ban-modal-heading"><div><p className="admin-kicker">WALLET MANAGEMENT</p><h2 id="gold-modal-title">{goldTarget.publicName} · Gold bakiyesi</h2></div><button type="button" onClick={() => setGoldTarget(null)} disabled={goldSubmitting} aria-label="Kapat">×</button></div>
+              <form onSubmit={submitGoldAdjustment}>
+                <label>İşlem<select value={goldOperation} onChange={(event) => setGoldOperation(event.target.value as typeof goldOperation)}><option value="credit">Gold ekle</option><option value="debit">Gold düş</option></select></label>
+                <label>Tutar<input type="number" min="1" max="1000000" step="1" value={goldAmount} onChange={(event) => setGoldAmount(event.target.value)} required /></label>
+                <label>Denetim gerekçesi<textarea value={goldReason} onChange={(event) => setGoldReason(event.target.value)} minLength={5} maxLength={240} required /></label>
+                <p className="ban-permanent-note">Her işlem cüzdan ledger kaydına ve yönetici denetim geçmişine yazılır.</p>
+                <div className="ban-modal-actions"><button type="button" onClick={() => setGoldTarget(null)} disabled={goldSubmitting}>Vazgeç</button><button type="submit" disabled={goldSubmitting || !Number.isInteger(Number(goldAmount)) || Number(goldAmount) < 1 || Number(goldAmount) > 1_000_000 || goldReason.trim().length < 5}>{goldSubmitting ? "Kaydediliyor..." : "Gold işlemini uygula"}</button></div>
+              </form>
+            </section>
+          </div>
         )}
         {banTarget && (
           <div className="ban-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !banSubmitting) setBanTarget(null); }}>
