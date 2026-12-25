@@ -1,12 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { WebSocketServer, WebSocket } from "ws";
+import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
 import {
   createPlayer,
   ejectMass,
   GAME_RULES,
   movePlayer,
   resolveFoodConsumption,
+  resolvePlayerConsumption,
   splitPlayer,
   type Food,
   type Player,
@@ -70,25 +72,44 @@ wss.on("connection", (socket) => {
   const player = createPlayer(id, `Guest-${id.slice(0, 5)}`, position);
   world.players.set(id, player);
   sockets.set(id, socket);
-  send(socket, { type: "welcome", playerId: id, world: { width: world.width, height: world.height }, tickRate: 30 });
+  send(socket, { type: "welcome", playerId: id, protocolVersion: PROTOCOL_VERSION, world: { width: world.width, height: world.height }, tickRate: 30 });
+
+  let windowStartedAt = Date.now();
+  let messageCount = 0;
+  let lastSplitAt = 0;
+  let lastEjectAt = 0;
+  let lastSequence = -1;
 
   socket.on("message", (raw) => {
-    if (raw.length > 1_024) return;
-    let message: unknown;
-    try { message = JSON.parse(raw.toString()); } catch { return; }
-    if (!message || typeof message !== "object") return;
-    const data = message as Record<string, unknown>;
+    if (raw.toString().length > 1_024) return;
+    const now = Date.now();
+    if (now - windowStartedAt >= 1_000) {
+      windowStartedAt = now;
+      messageCount = 0;
+    }
+    messageCount += 1;
+    if (messageCount > 40) return;
 
-    if (data.type === "input" && typeof data.x === "number" && typeof data.y === "number") {
-      if (!Number.isFinite(data.x) || !Number.isFinite(data.y)) return;
-      player.target = {
-        x: Math.max(0, Math.min(world.width, data.x)),
-        y: Math.max(0, Math.min(world.height, data.y)),
-      };
+    let parsed: unknown;
+    try { parsed = JSON.parse(raw.toString()); } catch { return; }
+    const result = ClientMessageSchema.safeParse(parsed);
+    if (!result.success) return;
+    const data = result.data;
+
+    if (data.type === "input") {
+      if (data.sequence <= lastSequence) return;
+      lastSequence = data.sequence;
+      player.target = { x: data.x, y: data.y };
     } else if (data.type === "split") {
+      if (now - lastSplitAt < 180) return;
+      lastSplitAt = now;
       splitPlayer(player);
     } else if (data.type === "eject") {
+      if (now - lastEjectAt < 70) return;
+      lastEjectAt = now;
       ejectMass(player, addFood);
+    } else if (data.type === "ping") {
+      send(socket, { type: "pong", sentAt: data.sentAt, serverTime: now });
     }
   });
 
@@ -112,6 +133,7 @@ setInterval(() => {
 
   for (const player of world.players.values()) movePlayer(player, delta, world);
   resolveFoodConsumption(world);
+  resolvePlayerConsumption(world);
 
   while (world.food.size < GAME_RULES.foodTargetCount) {
     addFood({ position: randomPosition(), mass: GAME_RULES.foodMass, color: "#70c1b3" });
