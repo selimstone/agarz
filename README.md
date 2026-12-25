@@ -65,7 +65,7 @@ docs/
    corepack enable
    pnpm install
    docker compose up -d
-   psql $env:DATABASE_URL -f packages/database/migrations/0001_initial.sql
+   psql "postgresql://agarz:agarz_dev@localhost:5432/agarz" -f packages/database/migrations/0001_initial.sql
    ```
    `psql` kurulu değilse migration SQL dosyasını PostgreSQL Docker container'ına aktar:
    ```powershell
