@@ -1,5 +1,5 @@
 import { and, eq, gte, sql } from "drizzle-orm";
-import { db } from "./index.js";
+import { db } from "./connection.js";
 import { walletBalances, walletLedger } from "./schema.js";
 
 function assertPositiveAmount(amount: number): void {
