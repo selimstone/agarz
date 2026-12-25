@@ -17,7 +17,8 @@
     "@agarz/protocol": "workspace:*",
     "ws": "^8.18.0",
     "jose": "^6.1.0",
-    "zod": "^3.24.0"
+    "zod": "^3.24.0",
+    "redis": "^4.7.0"
   },
   "devDependencies": {
     "@types/node": "^22.13.0",
