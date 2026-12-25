@@ -176,3 +176,17 @@ export const adminAuditLog = pgTable("admin_audit_log", {
   index("admin_audit_target_idx").on(table.targetType, table.targetId),
 ]);
 
+
+
+export const userSessions = pgTable("user_sessions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  userAgent: varchar("user_agent", { length: 512 }),
+  createdAt: createdAt(),
+}, (table) => [
+  index("user_sessions_user_idx").on(table.userId),
+  index("user_sessions_expiry_idx").on(table.expiresAt),
+]);
