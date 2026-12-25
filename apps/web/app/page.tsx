@@ -13,7 +13,7 @@ export default function HomePage() {
       <header className="topbar">
         <a className="brand" href="/" aria-label="AGARZ REPLICA ana sayfa"><span className="brand-mark">A</span> AGARZ <span className="brand-muted">REPLICA</span></a>
         <nav><a href="#features">Özellikler</a><a href="#how-to-play">Nasıl oynanır?</a><a href="/admin">Yönetim</a></nav>
-        <Link className="ghost-button" href="/play">Oyuna katıl</Link>
+        <Link className="ghost-button" href="/account">Giriş yap</Link>
       </header>
 
       <section className="hero">
