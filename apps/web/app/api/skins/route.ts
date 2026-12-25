@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { skins } from "@agarz/database/schema";
+import { playerProfiles, skins } from "@agarz/database/schema";
 import { getRequestUser, isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
@@ -18,6 +18,8 @@ export async function GET(request: NextRequest) {
   const user = await getRequestUser(request);
   if (!user) return NextResponse.json({ error: "Giriş yapmalısın." }, { status: 401 });
   try {
+    const [profile] = await db.select({ equippedSkinId: playerProfiles.equippedSkinId })
+      .from(playerProfiles).where(eq(playerProfiles.userId, user.id)).limit(1);
     const owned = await db.select({
       id: skins.id,
       name: skins.name,
@@ -28,7 +30,7 @@ export async function GET(request: NextRequest) {
       createdAt: skins.createdAt,
     }).from(skins).where(eq(skins.ownerUserId, user.id))
       .orderBy(desc(skins.createdAt)).limit(50);
-    return NextResponse.json({ skins: owned }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ skins: owned, equippedSkinId: profile?.equippedSkinId ?? null }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Owned skins lookup failed", error);
     return NextResponse.json({ error: "Skin listen alınamadı." }, { status: 503 });
