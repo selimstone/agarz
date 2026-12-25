@@ -301,6 +301,36 @@ wss.on("connection", (socket, request) => {
   socket.on("close", removePlayer);
   socket.on("error", removePlayer);
 });
+const accountBanCheckInFlight = new Set<string>();
+setInterval(() => {
+  const socketsByAccount = new Map<string, WebSocket[]>();
+  for (const room of rooms.values()) {
+    for (const player of room.world.players.values()) {
+      if (!player.accountId) continue;
+      const socket = room.sockets.get(player.id);
+      if (!socket || socket.readyState !== WebSocket.OPEN) continue;
+      const current = socketsByAccount.get(player.accountId) ?? [];
+      current.push(socket);
+      socketsByAccount.set(player.accountId, current);
+    }
+  }
+
+  for (const [accountId, sockets] of socketsByAccount) {
+    if (accountBanCheckInFlight.has(accountId)) continue;
+    accountBanCheckInFlight.add(accountId);
+    void isAccountAllowedToPlay(accountId)
+      .then((allowed) => {
+        if (!allowed) {
+          for (const socket of sockets) socket.close(4003, "Account is banned or suspended");
+        }
+      })
+      .catch((error: unknown) => {
+        process.stderr.write(`Account ban recheck failed: ${error instanceof Error ? error.message : "unknown error"}\n`);
+      })
+      .finally(() => accountBanCheckInFlight.delete(accountId));
+  }
+}, 15_000);
+
 const tickMs = 1_000 / 30;
 let previous = performance.now();
 setInterval(() => {
