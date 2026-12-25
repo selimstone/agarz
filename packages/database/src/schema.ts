@@ -8,6 +8,7 @@ import {
   pgTable,
   primaryKey,
   timestamp,
+  uniqueIndex,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
@@ -137,6 +138,7 @@ export const matchFrames = pgTable("match_frames", {
   state: jsonb("state").$type<Record<string, unknown>>().notNull(),
 }, (table) => [
   check("match_frames_frame_positive", sql`${table.frameNumber} > 0`),
+  uniqueIndex("match_frames_match_frame_unique").on(table.matchId, table.frameNumber),
   index("match_frames_match_frame_idx").on(table.matchId, table.frameNumber),
 ]);
 
