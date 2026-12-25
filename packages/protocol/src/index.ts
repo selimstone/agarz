@@ -7,6 +7,7 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
     x: z.number().finite().min(0).max(6_000),
     y: z.number().finite().min(0).max(6_000),
   }).strict(),
+  z.object({ type: z.literal("join"), name: z.string().trim().min(1).max(24) }).strict(),
   z.object({ type: z.literal("split") }).strict(),
   z.object({ type: z.literal("eject") }).strict(),
   z.object({ type: z.literal("ping"), sentAt: z.number().finite() }).strict(),
