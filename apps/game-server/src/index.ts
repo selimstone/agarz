@@ -148,6 +148,15 @@ setInterval(() => {
   world.tick += 1;
 
   for (const player of world.players.values()) {
+    if (!player.alive && player.deadAt && Date.now() - player.deadAt >= 2_500) {
+      const spawn = randomPosition();
+      const respawned = createPlayer(player.id, player.name, spawn);
+      player.cells = respawned.cells;
+      player.target = spawn;
+      player.alive = true;
+      player.deadAt = undefined;
+    }
+    if (!player.alive) continue;
     movePlayer(player, delta, world);
     resolveCellMerging(player);
   }
@@ -155,6 +164,9 @@ setInterval(() => {
   resolvePlayerConsumption(world);
   resolveVirusCollisions(world);
 
+  while ((world.viruses?.size ?? 0) < GAME_RULES.virusTargetCount) {
+    addVirus({ position: randomPosition(), mass: GAME_RULES.virusMass });
+  }
   while (world.food.size < GAME_RULES.foodTargetCount) {
     addFood({ position: randomPosition(), mass: GAME_RULES.foodMass, color: "#70c1b3" });
   }
