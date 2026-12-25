@@ -155,7 +155,7 @@ export default function MarketClient() {
       <section className="market-hero">
         <p className="market-kicker">PLAYER ECONOMY</p>
         <h1>Skin Market</h1>
-        <p>Topluluk tasarımlarını keşfet, Gold ile satın al ve kendi tasarımını incelemeye gönder.</p>
+        <p>Topluluk tasarımlarını keşfet, Gold ile satın al ve kendi tasarımını incelemeye gönder.</p><div className="market-hero-links"><Link href="/wallet/topup">Gold yükle ↗</Link><Link href="/profile">Oyuncu profili ↗</Link></div>
         {signedIn && <div className="market-wallet"><span>Gold bakiyesi <strong>{gold.toLocaleString("tr-TR")}</strong></span><span>Bonus Gold <strong>{bonusGold.toLocaleString("tr-TR")}</strong></span></div>}
       </section>
       {message && <p className="market-message" role="status">{message}{!signedIn && <Link href="/account">Giriş yap →</Link>}</p>}
