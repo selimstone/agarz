@@ -10,6 +10,7 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   }).strict(),
   z.object({ type: z.literal("split") }).strict(),
   z.object({ type: z.literal("eject") }).strict(),
+  z.object({ type: z.literal("goldBoost"), tier: z.enum(["small", "large"]) }).strict(),
   z.object({
     type: z.literal("chat"),
     channel: z.enum(["everyone", "team", "clan"]),
