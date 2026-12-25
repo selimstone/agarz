@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
+import { jwtVerify } from "jose";
 import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
 import {
   createPlayer,
@@ -31,6 +32,7 @@ type RoomState = {
 };
 
 const rooms = new Map<string, RoomState>();
+const consumedTickets = new Map<string, number>();
 
 function randomPosition(world: World): Vec2 {
   return { x: Math.random() * world.width, y: Math.random() * world.height };
@@ -99,89 +101,138 @@ const wss = new WebSocketServer({
   server,
   maxPayload: 2_048,
   verifyClient: ({ origin }, done) => {
-    if (!origin || allowedOrigins.has(origin)) done(true);
+    if (!origin && process.env.NODE_ENV !== "production") done(true);
+    else if (origin && allowedOrigins.has(origin)) done(true);
     else done(false, 403, "Origin not allowed");
   },
 });
 
 wss.on("connection", (socket, request) => {
-  const requestUrl = new URL(request.url ?? "/", "http://localhost");
-  const roomId = requestUrl.searchParams.get("room") ?? "ffa-1";
-  if (!configuredRooms.has(roomId)) {
-    socket.close(1008, "Invalid room");
-    return;
-  }
+  void (async () => {
+    const requestUrl = new URL(request.url ?? "/", "http://localhost");
+    const roomId = requestUrl.searchParams.get("room") ?? "";
+    const ticket = requestUrl.searchParams.get("ticket") ?? "";
+    const secret = process.env.GAME_TICKET_SECRET;
 
-  const room = getRoom(roomId);
-  const world = room.world;
-  if (world.players.size >= maxPlayersPerRoom) {
-    socket.close(1013, "Room is full");
-    return;
-  }
+    if (!secret || new TextEncoder().encode(secret).byteLength < 32 || !ticket) {
+      socket.close(1008, "A valid game ticket is required");
+      return;
+    }
 
-  const id = randomUUID();
-  const spawn = randomPosition(world);
-  const player = createPlayer(id, `Guest-${id.slice(0, 5)}`, spawn);
-  world.players.set(id, player);
-  room.sockets.set(id, socket);
-  send(socket, {
-    type: "welcome",
-    playerId: id,
-    roomId,
-    protocolVersion: PROTOCOL_VERSION,
-    world: { width: world.width, height: world.height },
-    tickRate: 30,
-  });
+    let claims;
+    try {
+      const verified = await jwtVerify(ticket, new TextEncoder().encode(secret), {
+        issuer: "agarz-web",
+        audience: "agarz-game",
+        algorithms: ["HS256"],
+      });
+      claims = verified.payload;
+    } catch {
+      socket.close(1008, "Invalid or expired game ticket");
+      return;
+    }
 
-  let windowStartedAt = Date.now();
-  let messageCount = 0;
-  let lastSplitAt = 0;
-  let lastEjectAt = 0;
-  let lastSequence = -1;
+    const ticketId = claims.jti;
+    const playerId = claims.sub;
+    const ticketRoom = claims.roomId;
+    const playerName = claims.name;
+    const expiresAt = typeof claims.exp === "number" ? claims.exp * 1_000 : 0;
+    if (
+      typeof ticketId !== "string" ||
+      typeof playerId !== "string" ||
+      typeof ticketRoom !== "string" ||
+      typeof playerName !== "string" ||
+      playerName.length < 1 ||
+      playerName.length > 24 ||
+      claims.guest !== true ||
+      roomId !== ticketRoom ||
+      !configuredRooms.has(roomId)
+    ) {
+      socket.close(1008, "Invalid game ticket claims");
+      return;
+    }
 
-  socket.on("message", (raw) => {
-    if (raw.toString().length > 1_024) return;
     const now = Date.now();
-    if (now - windowStartedAt >= 1_000) {
-      windowStartedAt = now;
-      messageCount = 0;
+    for (const [usedId, expiry] of consumedTickets) {
+      if (expiry <= now) consumedTickets.delete(usedId);
     }
-    messageCount += 1;
-    if (messageCount > 40) return;
-
-    let parsed: unknown;
-    try { parsed = JSON.parse(raw.toString()); } catch { return; }
-    const result = ClientMessageSchema.safeParse(parsed);
-    if (!result.success) return;
-    const data = result.data;
-
-    if (data.type === "join") {
-      player.name = data.name;
-    } else if (data.type === "input") {
-      if (data.sequence <= lastSequence) return;
-      lastSequence = data.sequence;
-      player.target = { x: data.x, y: data.y };
-    } else if (data.type === "split") {
-      if (now - lastSplitAt < 180) return;
-      lastSplitAt = now;
-      splitPlayer(player);
-    } else if (data.type === "eject") {
-      if (now - lastEjectAt < 70) return;
-      lastEjectAt = now;
-      ejectMass(player, (food) => addFood(room, food));
-    } else if (data.type === "ping") {
-      send(socket, { type: "pong", sentAt: data.sentAt, serverTime: now });
+    if (consumedTickets.has(ticketId)) {
+      socket.close(1008, "Game ticket has already been used");
+      return;
     }
-  });
+    consumedTickets.set(ticketId, expiresAt);
 
-  const removePlayer = () => {
-    world.players.delete(id);
-    room.sockets.delete(id);
-  };
-  socket.on("close", removePlayer);
-  socket.on("error", removePlayer);
+    const room = getRoom(roomId);
+    const world = room.world;
+    if (world.players.size >= maxPlayersPerRoom) {
+      socket.close(1013, "Room is full");
+      return;
+    }
+    if (world.players.has(playerId)) {
+      socket.close(1008, "Player is already connected");
+      return;
+    }
+
+    const spawn = randomPosition(world);
+    const player = createPlayer(playerId, playerName, spawn);
+    world.players.set(playerId, player);
+    room.sockets.set(playerId, socket);
+    send(socket, {
+      type: "welcome",
+      playerId,
+      roomId,
+      protocolVersion: PROTOCOL_VERSION,
+      world: { width: world.width, height: world.height },
+      tickRate: 30,
+    });
+
+    let windowStartedAt = Date.now();
+    let messageCount = 0;
+    let lastSplitAt = 0;
+    let lastEjectAt = 0;
+    let lastSequence = -1;
+
+    socket.on("message", (raw) => {
+      if (raw.toString().length > 1_024) return;
+      const messageTime = Date.now();
+      if (messageTime - windowStartedAt >= 1_000) {
+        windowStartedAt = messageTime;
+        messageCount = 0;
+      }
+      messageCount += 1;
+      if (messageCount > 40) return;
+
+      let parsed: unknown;
+      try { parsed = JSON.parse(raw.toString()); } catch { return; }
+      const result = ClientMessageSchema.safeParse(parsed);
+      if (!result.success) return;
+      const data = result.data;
+
+      if (data.type === "input") {
+        if (data.sequence <= lastSequence) return;
+        lastSequence = data.sequence;
+        player.target = { x: data.x, y: data.y };
+      } else if (data.type === "split") {
+        if (messageTime - lastSplitAt < 180) return;
+        lastSplitAt = messageTime;
+        splitPlayer(player);
+      } else if (data.type === "eject") {
+        if (messageTime - lastEjectAt < 70) return;
+        lastEjectAt = messageTime;
+        ejectMass(player, (food) => addFood(room, food));
+      } else if (data.type === "ping") {
+        send(socket, { type: "pong", sentAt: data.sentAt, serverTime: messageTime });
+      }
+    });
+
+    const removePlayer = () => {
+      world.players.delete(playerId);
+      room.sockets.delete(playerId);
+    };
+    socket.on("close", removePlayer);
+    socket.on("error", removePlayer);
+  })();
 });
-
 const tickMs = 1_000 / 30;
 let previous = performance.now();
 setInterval(() => {
