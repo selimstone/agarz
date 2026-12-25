@@ -36,6 +36,17 @@ The English landing page additionally lists Z/X macro keys and observer controls
 
 A public 2024 tournament-system video describes local display preferences such as showing/hiding skins, names and scores, changing own name color and outline thickness, and transparency mode. This is evidence of a community tool/video feature, not proof that these controls are built into the official game.
 
+## Additional public pages inspected
+
+- **Best Players** is a public ranked list with numbered player names and scores.
+- **Best Clans** is a public ranked clan list with aggregate values.
+- **Last Records** lists room identifiers (for example FFA room labels), record holders and match scores; rows expose a “Spent Gold” action.
+- **Last Updates** documents dated economy, tournament, clan, premium, account-name, skin and record-trading changes. It confirms timed tournaments, Gold rewards, bonus Gold, Premium-related reward multipliers, private-name/skin fees and record trading.
+- **Record Trading** says only clan heads can buy a record and displays room, score, holder and Gold asking price.
+- **Premium buy/sell** currently returns a login-required page to an unauthenticated visitor.
+- The public Market link points to `market.agarz.com`, but the page could not be retrieved in this research environment.
+- The Hall of Fame link and name/Premium search pages could not be retrieved by the browser research tool.
+
 ## Not publicly verified
 
 The following cannot be established from public page text alone:
@@ -55,6 +66,11 @@ Do not probe private endpoints, bypass authentication, or attempt to access hidd
 - https://agarz.com/en
 - https://agarz.com/tr/howtoplay
 - https://agarz.com/en/howtoplay
+- https://agarz.com/en/bestplayers
+- https://agarz.com/en/bestclans
+- https://agarz.com/en/lastrecords
+- https://agarz.com/en/lastupdates
+- https://agarz.com/en/rekorsat
 - https://www.youtube.com/watch?v=mUHR4LEuKOI
 - https://github.com/i-radwan/agar.io (public architecture notes for an independent Agar.io-style implementation)
 
