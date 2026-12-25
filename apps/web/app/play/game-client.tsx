@@ -15,6 +15,8 @@ export default function GameClient() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const snapshotRef = useRef<Snapshot>({ type: "snapshot", tick: 0, players: [], food: [], viruses: [] });
+  const previousSnapshotRef = useRef<Snapshot | null>(null);
+  const snapshotReceivedAtRef = useRef(0);
   const playerIdRef = useRef("");
   const pointerRef = useRef({ x: 0, y: 0 });
   const sequenceRef = useRef(0);
@@ -46,7 +48,9 @@ export default function GameClient() {
         setJoined(true);
         setStatus("Canlı oyun · Hareket etmek için fareyi kullan");
       } else if (data.type === "snapshot") {
+        previousSnapshotRef.current = snapshotRef.current;
         snapshotRef.current = data as Snapshot;
+        snapshotReceivedAtRef.current = performance.now();
         const me = data.players.find((player: Player) => player.id === playerIdRef.current);
         setScore(me ? Math.floor(me.cells.reduce((sum: number, cell: Cell) => sum + cell.mass, 0)) : 0);
         setIsAlive(Boolean(me?.cells.length));
@@ -90,10 +94,22 @@ export default function GameClient() {
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
       const state = snapshotRef.current;
+      const previous = previousSnapshotRef.current;
+      const alpha = Math.min(1, Math.max(0, (performance.now() - snapshotReceivedAtRef.current) / 66.67));
+      const interpolatedPosition = (playerId: string, cell: Cell) => {
+        const oldPlayer = previous?.players.find((player) => player.id === playerId);
+        const oldCell = oldPlayer?.cells.find((candidate) => candidate.id === cell.id);
+        if (!oldCell) return { x: cell.x, y: cell.y };
+        return {
+          x: oldCell.x + (cell.x - oldCell.x) * alpha,
+          y: oldCell.y + (cell.y - oldCell.y) * alpha,
+        };
+      };
       const me = state.players.find((player) => player.id === playerIdRef.current);
       const mainCell = me?.cells[0];
-      const cameraX = mainCell?.x ?? 3_000;
-      const cameraY = mainCell?.y ?? 3_000;
+      const cameraPosition = mainCell ? interpolatedPosition(me!.id, mainCell) : null;
+      const cameraX = cameraPosition?.x ?? 3_000;
+      const cameraY = cameraPosition?.y ?? 3_000;
       const scale = Math.min(width, height) / 1_100;
       context.clearRect(0, 0, width, height);
       context.fillStyle = "#09111e";
@@ -138,8 +154,9 @@ export default function GameClient() {
       }
       for (const player of state.players) {
         for (const cell of player.cells) {
+          const position = interpolatedPosition(player.id, cell);
           const radius = Math.sqrt(cell.mass * 100);
-          context.beginPath(); context.arc(cell.x, cell.y, radius, 0, Math.PI * 2);
+          context.beginPath(); context.arc(position.x, position.y, radius, 0, Math.PI * 2);
           context.fillStyle = player.id === playerIdRef.current ? "#6ba5ff" : "#e28b8b";
           context.fill();
           context.lineWidth = 5;
@@ -148,7 +165,7 @@ export default function GameClient() {
           context.fillStyle = "#fff";
           context.textAlign = "center";
           context.font = `${Math.max(12, radius * 0.28)}px sans-serif`;
-          context.fillText(player.name, cell.x, cell.y + 4);
+          context.fillText(player.name, position.x, position.y + 4);
         }
       }
       context.restore();
@@ -164,8 +181,9 @@ export default function GameClient() {
       for (const player of state.players) {
         const first = player.cells[0];
         if (!first) continue;
+        const position = interpolatedPosition(player.id, first);
         context.beginPath();
-        context.arc(mapX + (first.x / 6_000) * mapSize, mapY + (first.y / 6_000) * mapSize, player.id === playerIdRef.current ? 3.5 : 2, 0, Math.PI * 2);
+        context.arc(mapX + (position.x / 6_000) * mapSize, mapY + (position.y / 6_000) * mapSize, player.id === playerIdRef.current ? 3.5 : 2, 0, Math.PI * 2);
         context.fillStyle = player.id === playerIdRef.current ? "#78a6ff" : "#e28b8b";
         context.fill();
       }
