@@ -697,7 +697,11 @@ wss.on("connection", (socket, request) => {
         const subject = claims.sub;
         const ticketRoom = claims.roomId;
         const playerName = claims.name;
+        const tournamentGameId = claims.tournamentGameId;
         const expiresAt = typeof claims.exp === "number" ? claims.exp * 1_000 : 0;
+        const isTournamentRoom = typeof tournamentGameId === "string"
+          && /^[0-9a-f-]{36}$/i.test(tournamentGameId)
+          && ticketRoom === `tournament-${tournamentGameId}`;
         if (
           typeof ticketId !== "string" ||
           typeof subject !== "string" ||
@@ -713,10 +717,62 @@ wss.on("connection", (socket, request) => {
           (claims.guest === true && claims.userId !== undefined) ||
           (claims.guest === false && typeof claims.userId !== "string") ||
           roomId !== ticketRoom ||
-          !configuredRooms.has(ticketRoom) ||
-          (Boolean(redisClient) && !canServeRoom(ticketRoom))
+          (!configuredRooms.has(ticketRoom) && !isTournamentRoom)
         ) {
           socket.close(1008, "Invalid game ticket claims");
+          return;
+        }
+
+        if (isTournamentRoom) {
+          if (claims.guest || typeof claims.userId !== "string") {
+            socket.close(1008, "Tournament play requires an account");
+            return;
+          }
+          const [tournamentGame] = await db.select({
+            roomId: tournamentGames.roomId,
+            playerOneUserId: tournamentGames.playerOneUserId,
+            playerTwoUserId: tournamentGames.playerTwoUserId,
+            gameStatus: tournamentGames.status,
+            tournamentStatus: tournaments.status,
+          }).from(tournamentGames)
+            .innerJoin(tournaments, eq(tournaments.id, tournamentGames.tournamentId))
+            .where(and(
+              eq(tournamentGames.id, tournamentGameId),
+              eq(tournamentGames.roomId, ticketRoom),
+            )).limit(1);
+          if (
+            !tournamentGame ||
+            tournamentGame.gameStatus !== "pending" ||
+            tournamentGame.tournamentStatus !== "running" ||
+            (claims.mode !== "observer" && ![tournamentGame.playerOneUserId, tournamentGame.playerTwoUserId].includes(claims.userId))
+          ) {
+            socket.close(1008, "Tournament match ticket is no longer valid");
+            return;
+          }
+
+          if (redisClient) {
+            try {
+              const leaseValue = await redisClient.get(roomLeaseKey(ticketRoom));
+              if (!leaseValue) {
+                socket.close(1013, "Tournament match server lease is unavailable");
+                return;
+              }
+              const lease = JSON.parse(leaseValue) as { instanceId?: unknown };
+              if (lease.instanceId !== gameServerInstanceId) {
+                socket.close(1013, "Tournament match belongs to another game server");
+                return;
+              }
+              ownedRooms.set(ticketRoom, leaseValue);
+            } catch (error) {
+              process.stderr.write(`Tournament room lease lookup failed: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+              socket.close(1013, "Tournament room ownership could not be confirmed");
+              return;
+            }
+          }
+        }
+
+        if (redisClient && !canServeRoom(ticketRoom)) {
+          socket.close(1013, "This game server does not own the requested room");
           return;
         }
 
