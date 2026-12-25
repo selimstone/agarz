@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@agarz/database";
-import { adminRoles } from "@agarz/database";
+import { adminRoles } from "@agarz/database/schema";
 import { eq } from "drizzle-orm";
 import { getRequestUser } from "@/lib/auth-session";
 
