@@ -225,6 +225,16 @@ Beklenen çıktı, owner rolünün e-posta hesabına verildiğini söylemelidir.
 
 Şimdi tarayıcıda http://localhost:3000/admin adresini aç veya yenile. Yönetim paneline erişebilmelisin.
 
+### Owner parolası unutulursa (yerel geliştirme)
+
+Web arayüzünde henüz parola sıfırlama/e-posta akışı yoktur. Yerel geliştirme ortamında mevcut Owner hesabının parolasını güvenli biçimde yenilemek için repository kökünde şu komutu çalıştır:
+
+```powershell
+pnpm admin:reset-password
+```
+
+Komut yalnızca `.env` içindeki `ADMIN_OWNER_EMAIL` ile eşleşen ve veritabanında zaten `owner` rolüne sahip hesabın parolasını değiştirir. Yeni parola terminalde maskeli olarak iki kez istenir; parola komut satırı argümanına veya dosyaya yazılmaz. İşlem sonunda Owner hesabının mevcut oturumları iptal edilir. Bu komut Owner rolünü değiştirmez ve diğer hesaplara dokunmaz.
+
 ## 9. Alt yönetici hesapları ve rol testleri
 
 Sistemde hazır test hesapları veya ortak parolalar yoktur. Her test hesabını kendin oluştur ve parolalarını yalnızca kendi bilgisayarında sakla.
