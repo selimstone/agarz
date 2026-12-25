@@ -4,8 +4,8 @@ import { WebSocket, WebSocketServer } from "ws";
 import { createClient } from "redis";
 import { jwtVerify } from "jose";
 import { db, isAccountAllowedToPlay } from "@agarz/database";
-import { appSettings, clanMembers, clans, matches, matchFrames, playerProfiles, playerRecords, skins, teamMembers, teams } from "@agarz/database/schema";
-import { and, eq, gt } from "drizzle-orm";
+import { appSettings, clanMembers, clans, matches, matchFrames, playerProfiles, playerRecords, skins, teamMembers, teams, walletBalances, walletLedger } from "@agarz/database/schema";
+import { and, eq, gt, gte, sql } from "drizzle-orm";
 import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
 import {
   createPlayer,
@@ -57,6 +57,7 @@ type RoomState = {
 
 const rooms = new Map<string, RoomState>();
 const consumedTickets = new Map<string, number>();
+const goldBoostCooldown = new Map<string, number>();
 const redisClient = process.env.REDIS_URL ? createClient({ url: process.env.REDIS_URL }) : null;
 let redisSubscriber: ReturnType<typeof createClient> | null = null;
 let redisReady = false;
@@ -672,6 +673,56 @@ wss.on("connection", (socket, request) => {
       if (now - lastEjectAt < 70) return;
       lastEjectAt = now;
       ejectMass(player, (food) => addFood(room!, food));
+    } else if (data.type === "goldBoost") {
+      if (!player.accountId) {
+        send(socket, { type: "gold:error", message: "Gold kullanmak için giriş yapmalısın." });
+        return;
+      }
+      const lastBoostAt = goldBoostCooldown.get(player.id) ?? 0;
+      if (now - lastBoostAt < 1_200) {
+        send(socket, { type: "gold:error", message: "Gold güçlendirmesini çok sık kullanıyorsun." });
+        return;
+      }
+      goldBoostCooldown.set(player.id, now);
+      const cost = data.tier === "small" ? 10 : 100;
+      const massGain = data.tier === "small" ? 50 : 250;
+      try {
+        const result = await db.transaction(async (tx) => {
+          await tx.insert(walletBalances).values({ userId: player.accountId! }).onConflictDoNothing();
+          const [wallet] = await tx.select().from(walletBalances)
+            .where(eq(walletBalances.userId, player.accountId!)).for("update").limit(1);
+          if (!wallet || wallet.gold < cost) return { error: "funds" as const, balance: wallet?.gold ?? 0 };
+          const [updated] = await tx.update(walletBalances).set({
+            gold: sql`${walletBalances.gold} - ${cost}`,
+            updatedAt: new Date(),
+          }).where(and(eq(walletBalances.userId, player.accountId!), gte(walletBalances.gold, cost)))
+            .returning({ gold: walletBalances.gold });
+          if (!updated) return { error: "funds" as const, balance: wallet.gold };
+          await tx.insert(walletLedger).values({
+            userId: player.accountId!,
+            actorUserId: player.accountId!,
+            currency: "gold",
+            entryType: "debit",
+            amount: cost,
+            balanceAfter: updated.gold,
+            reason: data.tier === "small" ? "Arena small mass boost" : "Arena large mass boost",
+            metadata: { roomId: room.id, massGain },
+          });
+          return { error: null as null, balance: updated.gold };
+        });
+        if (result.error) {
+          send(socket, { type: "gold:error", message: "Yetersiz Gold bakiyesi.", balance: result.balance });
+          return;
+        }
+        const largestCell = [...player.cells].sort((a, b) => b.mass - a.mass)[0];
+        if (largestCell) largestCell.mass += massGain;
+        rememberMatchParticipant(room, player);
+        send(socket, { type: "gold:balance", balance: result.balance, massGain });
+      } catch (error) {
+        goldBoostCooldown.delete(player.id);
+        process.stderr.write(`Gold boost failed: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+        send(socket, { type: "gold:error", message: "Gold işlemi şu anda tamamlanamadı." });
+      }
     } else if (data.type === "chat") {
       if (!runtimeSettings.chatEnabled) {
         send(socket, { type: "chat:error", message: "Sohbet geçici olarak devre dışı." });
