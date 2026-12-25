@@ -4,13 +4,25 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import Link from "next/link";
 
 type Cell = { id: string; x: number; y: number; mass: number };
-type Player = { id: string; name: string; accountId?: string | null; clanTag?: string | null; cells: Cell[] };
+type Player = { id: string; name: string; accountId?: string | null; clanTag?: string | null; skinUrl?: string | null; cells: Cell[] };
 type Food = { id: string; x: number; y: number; color: string };
 type Virus = { id: string; x: number; y: number; mass: number };
 type Snapshot = { type: "snapshot"; tick: number; players: Player[]; food: Food[]; viruses: Virus[] };
 type ChatMessage = { id: string; channel: "everyone" | "team" | "clan"; sender: string; clanTag: string | null; message: string; sentAt: number };
 
 const WS_URL = process.env.NEXT_PUBLIC_GAME_WS_URL ?? "ws://localhost:4000";
+
+const playerSkinImages = new Map<string, HTMLImageElement>();
+
+function getPlayerSkinImage(url: string): HTMLImageElement {
+  const existing = playerSkinImages.get(url);
+  if (existing) return existing;
+  const image = new Image();
+  image.src = url;
+  playerSkinImages.set(url, image);
+  return image;
+}
+
 
 export default function GameClient() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -237,9 +249,18 @@ export default function GameClient() {
         for (const cell of player.cells) {
           const position = interpolatedPosition(player.id, cell);
           const radius = Math.sqrt(cell.mass * 100);
-          context.beginPath(); context.arc(position.x, position.y, radius, 0, Math.PI * 2);
-          context.fillStyle = player.id === playerIdRef.current ? "#6ba5ff" : "#e28b8b";
-          context.fill();
+          context.beginPath();
+          context.arc(position.x, position.y, radius, 0, Math.PI * 2);
+          const skinImage = player.skinUrl ? getPlayerSkinImage(player.skinUrl) : null;
+          if (skinImage?.complete && skinImage.naturalWidth > 0) {
+            context.save();
+            context.clip();
+            context.drawImage(skinImage, position.x - radius, position.y - radius, radius * 2, radius * 2);
+            context.restore();
+          } else {
+            context.fillStyle = player.id === playerIdRef.current ? "#6ba5ff" : "#e28b8b";
+            context.fill();
+          }
           context.lineWidth = 5;
           context.strokeStyle = player.id === playerIdRef.current ? "#b4d1ff" : "#ffd0d0";
           context.stroke();
