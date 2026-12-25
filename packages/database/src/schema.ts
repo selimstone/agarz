@@ -41,6 +41,7 @@ export const playerProfiles = pgTable("player_profiles", {
   publicName: varchar("public_name", { length: 24 }).notNull().unique(),
   bio: varchar("bio", { length: 500 }),
   avatarUrl: varchar("avatar_url", { length: 2_048 }),
+  equippedSkinId: uuid("equipped_skin_id"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
