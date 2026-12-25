@@ -60,7 +60,11 @@ export async function POST(request: NextRequest, context: { params: Promise<{ to
     });
     if (result.error === "not-found") return NextResponse.json({ error: "Turnuva bulunamadı." }, { status: 404 });
     if (result.error === "closed") return NextResponse.json({ error: "Turnuva kayıt aşamasında değil." }, { status: 409 });
-    if (result.error === "count") return NextResponse.json({ error: "Başlatmak için en az 4 katılımcı ve 2'nin kuvveti kadar kayıt gerekir.", ...result }, { status: 409 });
+    if (result.error === "count") return NextResponse.json({
+      error: "Başlatmak için en az 4 katılımcı ve 2'nin kuvveti kadar kayıt gerekir.",
+      count: result.count,
+      capacity: result.capacity,
+    }, { status: 409 });
     return NextResponse.json({ success: true, entrantCount: result.entrantCount, firstRoundMatches: result.matchCount });
   } catch (error) {
     console.error("Tournament start failed", error);
