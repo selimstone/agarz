@@ -41,7 +41,8 @@ type RoomState = {
   matchId: string | null;
   matchStartedAt: Date;
   matchCreation: Promise<void> | null;
-  rotationInFlight: boolean;\n  participants: Map<string, MatchParticipant>;
+  rotationInFlight: boolean;
+  participants: Map<string, MatchParticipant>;
 };
 
 const MATCH_DURATION_MS = 10 * 60_000;
@@ -128,7 +129,7 @@ async function ensureMatchRecord(room: RoomState): Promise<void> {
   await room.matchCreation;
 }
 
-async function persistMatchAndRotate(room: RoomState): Promise<void> {
+async function persistMatchAndRotate(room: RoomState, rotate = true): Promise<void> {
   if (room.rotationInFlight) return;
   room.rotationInFlight = true;
   try {
@@ -146,7 +147,7 @@ async function persistMatchAndRotate(room: RoomState): Promise<void> {
       }))
       .sort((a, b) => b.score - a.score);
     const now = new Date();
-    const [nextMatch] = await db.transaction(async (tx) => {
+    const nextMatch = await db.transaction(async (tx) => {
       if (ranked.length) {
         await tx.insert(playerRecords).values(ranked.map((entry, index) => ({
           matchId,
@@ -167,16 +168,21 @@ async function persistMatchAndRotate(room: RoomState): Promise<void> {
           topPlayer: ranked[0]?.playerName ?? null,
         },
       }).where(eq(matches.id, matchId));
-      return tx.insert(matches).values({
+      if (!rotate) return null;
+      const [created] = await tx.insert(matches).values({
         roomId: room.id,
         startedAt: now,
         result: { status: "in-progress" },
       }).returning({ id: matches.id });
+      return created ?? null;
     });
 
     if (nextMatch) {
       room.matchId = nextMatch.id;
       room.matchStartedAt = now;
+      room.participants.clear();
+    } else if (!rotate) {
+      room.matchId = null;
       room.participants.clear();
     }
   } catch (error) {
@@ -429,7 +435,7 @@ wss.on("connection", (socket, request) => {
         return;
       }
       lastChatAt = now;
-      const message = data.message.replace(/[\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").trim().slice(0, 200);
+      const message = data.message.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
       if (!message) return;
       if (data.channel !== "everyone" && !player.clanTag) {
         send(socket, { type: "chat:error", message: "Takım ve klan sohbeti için bir klana katılmalısın." });
@@ -578,7 +584,7 @@ async function shutdown(): Promise<void> {
   for (const room of rooms.values()) {
     for (const socket of room.sockets.values()) socket.close(1001, "Server shutting down");
   }
-  await Promise.all([...rooms.values()].map((room) => persistMatchAndRotate(room)));
+  await Promise.all([...rooms.values()].map((room) => persistMatchAndRotate(room, false)));
   server.close(() => process.exit(0));
 }
 process.on("SIGINT", shutdown);
