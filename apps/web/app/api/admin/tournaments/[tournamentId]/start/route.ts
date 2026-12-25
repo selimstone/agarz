@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
 import { adminAuditLog, tournamentEntrants, tournamentGames, tournaments } from "@agarz/database/schema";
@@ -33,7 +33,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ to
 
       const startedAt = new Date();
       for (let index = 0; index < entrants.length; index += 1) {
-        await tx.update(tournamentEntrants).set({ seed: index + 1 }).where(eq(tournamentEntrants.userId, entrants[index]!.userId));
+        await tx.update(tournamentEntrants).set({ seed: index + 1 }).where(and(eq(tournamentEntrants.tournamentId, tournamentId), eq(tournamentEntrants.userId, entrants[index]!.userId)));
       }
       const firstRound = [];
       for (let index = 0; index < entrants.length; index += 2) {
