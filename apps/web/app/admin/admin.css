@@ -20,3 +20,17 @@
 .ban-modal-actions button{border:1px solid #344b68;border-radius:8px;padding:10px 14px;background:#142239;color:#cbd9ed;cursor:pointer}
 .ban-modal-actions button[type=submit]{border-color:#a95650;background:#8f3734;color:white;font-weight:700}
 .ban-modal-actions button:disabled{opacity:.55;cursor:not-allowed}
+
+.admin-report-filter{border:1px solid #314660;border-radius:8px;background:#101d30;color:#cbd9ee;padding:9px 12px;font-size:11px}
+.admin-report-list{display:grid;gap:10px}
+.admin-report{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding:16px;border:1px solid #263953;border-radius:10px;background:#091321}
+.admin-report-main{min-width:0;flex:1}
+.admin-report-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.admin-report-meta strong{color:#a8caff;font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.admin-report-meta span{padding:4px 7px;border-radius:6px;background:#172944;color:#9eb9dc;font-size:9px}
+.admin-report-meta time,.admin-report-main small{color:#7f91aa;font-size:10px}
+.admin-report-main p{margin:11px 0;color:#d4deed;font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.admin-report-actions{display:flex;gap:6px;flex-wrap:wrap}
+.admin-report-actions button{border:1px solid #344d6d;border-radius:7px;background:#14243a;color:#bfd6f4;padding:8px 10px;font-size:10px;cursor:pointer}
+.admin-report-actions button:disabled{opacity:.5;cursor:wait}
+@media(max-width:700px){.admin-report{flex-direction:column}.admin-report-actions{width:100%}.admin-report-actions button{flex:1}.admin-section-title{align-items:flex-start;gap:12px;flex-wrap:wrap}}
