@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const requestSchema = z.object({
-  name: z.string().trim().min(1).max(24).regex(/^[\\p{L}\\p{N}_ .-]+$/u).default("Guest"),
+  name: z.string().trim().min(1).max(24).regex(/^[\p{L}\p{N}_ .-]+$/u).default("Guest"),
   room: z.enum(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]),
 }).strict();
 
