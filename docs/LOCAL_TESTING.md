@@ -177,8 +177,12 @@ Komut tamamlandığında SQL işleminin `COMMIT` ile bittiğini görmelisin. Bu 
 - `0005_match_replays.sql`, maç replay karelerini saklayan tabloyu ekler.
 - `0006_tournaments.sql`, turnuva, katılımcı ve tek eleme bracket tablolarını ekler.
 - `0007_player_equipped_skin.sql`, oyuncu profilindeki kuşanılmış skin referansını ekler.
+- `0008_teams.sql`, süreli Team kodları ve bağımsız Team üyeliklerini ekler.
+- `0009_email_verification_and_password_reset.sql`, yeni e-posta doğrulama tokenlarını ekler ve mevcut hesapları erişimi koruyacak şekilde doğrulanmış olarak işaretler.
+- `0010_gold_payments.sql`, iyzico Gold ödeme siparişlerini ve idempotent ödeme kimliklerini saklar.
+- `0011_tournament_game_rooms.sql`, her turnuva maçına özel oda ve maç referansını ekler.
 
-İlk kurulumda 0001 tamamlandıktan sonra 0002, 0003, 0004, 0005, 0006 ve 0007 dosyalarını sırayla çalıştır. Mevcut veritabanında 0001'i yeniden çalıştırma; yalnızca henüz uygulanmamış sonraki migration dosyalarını sırayla uygula:
+İlk kurulumda 0001 tamamlandıktan sonra 0002, 0003, 0004, 0005, 0006, 0007, 0008, 0009, 0010 ve 0011 dosyalarını sırayla çalıştır. Mevcut veritabanında 0001'i yeniden çalıştırma; yalnızca henüz uygulanmamış sonraki migration dosyalarını sırayla uygula:
 
 ```powershell
 Get-Content -Raw .\packages\database\migrations\0002_reconcile_admin_roles_timestamp.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
@@ -194,6 +198,15 @@ Tabloları kontrol etmek için:
 ```powershell
 docker compose exec postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\\dt"'
 ```
+
+
+### E-posta doğrulama, parola kurtarma ve Gold ödemeleri
+
+- Yeni hesap kaydı için Resend yapılandırılmalıdır: `RESEND_API_KEY`, `AUTH_EMAIL_FROM` ve doğrulama linklerinin kök adresi olan `NEXT_PUBLIC_APP_URL`.
+- Gerçek Gold yüklemesi iyzico Checkout Form ile çalışır. `IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, `IYZICO_BASE_URL` ve HTTPS `IYZICO_CALLBACK_URL` gerekir. Sandbox için `IYZICO_BASE_URL=https://sandbox-api.iyzipay.com` kullanılabilir.
+- Gold paketleri `GOLD_PACKAGES_JSON` ile yalnızca sunucuda tanımlanır. Örnek biçim: `[{"id":"small","name":"Small pack","gold":1000,"amountKurus":4990}]`. Bu sadece biçim örneğidir; gerçek fiyat ve Gold miktarlarını kendi ticari kararınla belirle.
+- Ödeme callback'i iyzico detail API'sinden başarı, TRY para birimi, tam tutar, conversation id, payment id ve `fraudStatus=1` doğrulaması olmadan Gold kredisi vermez. `fraudStatus=0` beklemede kalır. Gerçek ödeme yalnızca iyzico hesabının merchant anahtarları/HTTPS callback adresi tanımlandığında denenebilir.
+- Kimlik ve fatura bilgileri ödeme başlatılırken doğrudan iyzico'ya gönderilir; AGARZ ödeme tablosunda saklanmaz. Kart bilgileri hosted Checkout Form üzerinde girilir.
 
 ## 7. Web sitesini ve oyun sunucusunu başlatma
 
@@ -479,7 +492,7 @@ Aşağıdaki özellikler henüz tamamlanmış bir kullanıcı arayüzü veya iş
 - E-posta doğrulaması ve kullanıcıya açık parola sıfırlama (owner parolası yerel CLI üzerinden yenilenebilir).
 - Gerçek oyun odasına otomatik turnuva eşlemesi ve maç sonucunun oyun sunucusundan otomatik alınması (bracket yönetimi ve yetkili sonuç kaydı hazırdır).
 - Takım sohbetinin klan sohbetinden ayrı, geçici takım/party üyeliğiyle çalışması. Şu an Takım ve Klan kanalları üyelik/klan etiketi bazında aynı kapsama sahiptir.
-- Çoklu sunucuda oyuncu simülasyonunun ortak oda otoritesi/leader election sistemi. Redis ticket tekilleştirme ve sohbet yayını için kullanılır; tek bir odanın iki ayrı game-server instance tarafından simüle edilmesini engelleyen sharding/ownership kontrolü henüz yok.
+- Çoklu sunucu oda sahipliği Redis lease ile tekilleştirilir; ancak production ölçeğinde yük testi, ağ bölünmesi/failover ve çoklu instance soak testi yerel/production altyapıda ayrıca yapılmalıdır.
 
 Bu işlevler tamamlandığında rehber güncellenecektir.
 
