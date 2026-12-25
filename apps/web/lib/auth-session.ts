@@ -47,3 +47,19 @@ export async function clearSessionCookie(request: NextRequest, response: NextRes
   });
   return response;
 }
+
+export async function readJsonBody(request: NextRequest, maxBytes = 4_096): Promise<unknown | null> {
+  const contentType = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
+  if (contentType !== "application/json") return null;
+
+  const advertisedLength = Number(request.headers.get("content-length") ?? "0");
+  if (advertisedLength > maxBytes) return null;
+
+  const raw = await request.text();
+  if (new TextEncoder().encode(raw).byteLength > maxBytes) return null;
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return null;
+  }
+}
