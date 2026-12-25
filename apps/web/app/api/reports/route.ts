@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { consumeApiRateLimit, db } from "@agarz/database";
 import { reports, playerProfiles } from "@agarz/database/schema";
