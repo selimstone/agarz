@@ -50,13 +50,34 @@ docs/
 
 ## Yerel kurulum
 
-Bu repository'nin ilk altyapı commit'inde uygulama paketleri henüz oluşturulmamıştır. Çalıştırılabilir geliştirme komutları, web ve game-server paketleri eklendikten sonra bu bölüme eklenecektir.
-
 ```bash
 corepack enable
 pnpm install
 cp .env.example .env
 docker compose up -d
+pnpm dev
+```
+
+- Web uygulaması: http://localhost:3000
+- Oyun sunucusu: ws://localhost:4000
+- Sağlık kontrolü: http://localhost:4000/health
+
+Web istemcisinin gerçek oyuna bağlanması için oyun sunucusu çalışıyor olmalıdır. Bu erken sürüm misafir bağlantısı kullanır; kalıcı hesap ve kimlik doğrulama henüz eklenmemiştir.
+
+## Doğrulama
+
+```bash
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+CI workflow bu komutları GitHub Actions üzerinde çalıştırmak üzere tanımlanmıştır. Workflow sonuçları alınmadan testlerin başarılı olduğu iddia edilmez.
+
+Dockerfile'lar repository kökünden build context verilerek kullanılmalıdır:
+```bash
+docker build -f apps/game-server/Dockerfile -t agarz-game-server .
+docker build -f apps/web/Dockerfile -t agarz-web .
 ```
 
 ## Güvenlik
