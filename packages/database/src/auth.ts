@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, isNull, or } from "drizzle-orm";
 import { db } from "./connection.js";
-import { playerProfiles, userSessions, users, walletBalances } from "./schema.js";
+import { bans, playerProfiles, userSessions, users, walletBalances } from "./schema.js";
 import { hashPassword, verifyPassword } from "./password.js";
 
 export type PublicAccount = {
@@ -50,6 +50,15 @@ export async function authenticateAccount(emailInput: string, password: string):
 
   if (!record || record.status !== "active" || !record.email || !record.passwordHash) return null;
   if (!(await verifyPassword(password, record.passwordHash))) return null;
+  const [activeBan] = await db.select({ id: bans.id })
+    .from(bans)
+    .where(and(
+      eq(bans.userId, record.id),
+      isNull(bans.revokedAt),
+      or(isNull(bans.expiresAt), gt(bans.expiresAt, new Date())),
+    ))
+    .limit(1);
+  if (activeBan) return null;
   return { id: record.id, email: record.email, publicName: record.publicName };
 }
 
@@ -84,6 +93,16 @@ export async function getSession(token: string): Promise<PublicAccount | null> {
     .limit(1);
 
   if (!record || record.status !== "active" || !record.email) return null;
+
+  const [activeBan] = await db.select({ id: bans.id })
+    .from(bans)
+    .where(and(
+      eq(bans.userId, record.id),
+      isNull(bans.revokedAt),
+      or(isNull(bans.expiresAt), gt(bans.expiresAt, new Date())),
+    ))
+    .limit(1);
+  if (activeBan) return null;
 
   await db.update(userSessions)
     .set({ lastSeenAt: new Date() })
