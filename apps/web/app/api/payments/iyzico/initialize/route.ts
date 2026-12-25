@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { goldPayments } from "@agarz/database/schema";
 import { z } from "zod";
