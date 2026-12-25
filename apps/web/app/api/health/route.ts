@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
 import { db } from "@agarz/database";
+import { requireAdmin } from "@/lib/admin-access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const access = await requireAdmin(request as never, ["owner", "administrator", "moderator", "support", "auditor"]);
+  if (!access.ok) return access.response;
   const checkedAt = new Date().toISOString();
   let database: "ok" | "error" = "ok";
   let gameServer: "ok" | "unreachable" = "unreachable";
