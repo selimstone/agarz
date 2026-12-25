@@ -10,14 +10,14 @@ export async function GET(_request: NextRequest) {
   try {
     const rows = await db.select({
       userId: playerRecords.userId,
-      playerName: playerRecords.playerName,
+      playerName: sql<string>`MAX(${playerRecords.playerName})`,
       totalScore: sql<string>`COALESCE(SUM(${playerRecords.score}), 0)::text`,
       bestScore: sql<string>`COALESCE(MAX(${playerRecords.score}), 0)::text`,
       matchesPlayed: count(playerRecords.id),
       firstRecordAt: sql<Date>`MIN(${playerRecords.createdAt})`,
     }).from(playerRecords)
       .where(isNotNull(playerRecords.userId))
-      .groupBy(playerRecords.userId, playerRecords.playerName)
+      .groupBy(playerRecords.userId)
       .orderBy(desc(sql`SUM(${playerRecords.score})`), desc(sql`MAX(${playerRecords.score})`))
       .limit(100);
 
