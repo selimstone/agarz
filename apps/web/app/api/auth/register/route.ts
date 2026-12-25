@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const registerSchema = z.object({
   email: z.string().trim().email().max(320),
   password: z.string().min(10).max(128),
-  publicName: z.string().trim().min(3).max(24).regex(/^[\\p{L}\\p{N}_-]+$/u),
+  publicName: z.string().trim().min(3).max(24).regex(/^[\p{L}\p{N}_-]+$/u),
 }).strict();
 
 export async function POST(request: NextRequest) {
