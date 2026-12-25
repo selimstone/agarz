@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, count, desc, eq, gt, isNull, or } from "drizzle-orm";
-import { db, adminAuditLog, adminRoles, bans, reports, users } from "@agarz/database";
+import { db } from "@agarz/database";
+import { adminAuditLog, adminRoles, bans, reports, users } from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
 
 export const runtime = "nodejs";
