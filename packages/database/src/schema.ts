@@ -190,3 +190,13 @@ export const userSessions = pgTable("user_sessions", {
   index("user_sessions_user_idx").on(table.userId),
   index("user_sessions_expiry_idx").on(table.expiresAt),
 ]);
+
+
+export const apiRateLimits = pgTable("api_rate_limits", {
+  keyHash: varchar("key_hash", { length: 64 }).primaryKey(),
+  requestCount: integer("request_count").notNull().default(0),
+  windowStartedAt: timestamp("window_started_at", { withTimezone: true }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (table) => [
+  index("api_rate_limits_expiry_idx").on(table.expiresAt),
+]);
