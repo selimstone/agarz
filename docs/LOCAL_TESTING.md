@@ -414,7 +414,7 @@ Her komutun bitmesini beklemeden diğerini başlatma. Bir komut hata verirse hat
 ## 15. PostgreSQL / Redis / Supabase / Vercel açıklaması
 
 - **PostgreSQL:** Hesaplar, oturumlar, admin rolleri, banlar, raporlar, Gold ledger ve test verileri için gereklidir. Docker Compose üzerinden yerel çalışır.
-- **Redis:** Docker Compose tanımında bulunur ve başlatılabilir; mevcut oyun/hesap akışında henüz zorunlu bir uygulama bağımlılığı değildir.
+- **Redis:** Oyun sunucusu Redis'e bağlanır; tek kullanımlık game ticket tüketimi ve oda sohbetinin sunucular arası yayını için kullanır. Redis erişilemiyorsa tek sunuculu yerel testte bellek tabanlı ticket korumasına düşer; çoklu sunucu koordinasyonu için Redis'in sağlıklı olması gerekir.
 - **Supabase:** Bu repository'nin mevcut yerel hesap/veritabanı akışında kullanılmıyor. Supabase projesi, anahtarı veya hesabı oluşturman gerekmiyor.
 - **Vercel:** Yerel test için kullanılmıyor. `pnpm dev` ile çalışmak Vercel deployment kotası tüketmez. `vercel`, `vercel dev` veya deployment komutu çalıştırma.
 
@@ -456,7 +456,7 @@ Aşağıdaki özellikler henüz tamamlanmış bir kullanıcı arayüzü veya iş
 - Gerçek para ile Gold satın alma/ödeme sağlayıcısı entegrasyonu.
 - Skinin oyun hücresine uygulanması (market sahipliği ve alım-satımı vardır).
 - Turnuva ağacı, observer modu ve replay oynatma.
-- Redis üzerinden çoklu oyun sunucusuna oda/chat yayını (tek oyun sunucusu akışında Redis ticket koruması entegrasyonu ayrıca doğrulanmalıdır).
+- Çoklu sunucuda oyuncu simülasyonunun ortak oda otoritesi/leader election sistemi. Redis şu an ticket tekilleştirme ve sohbet yayını için kullanılır; tek bir odanın iki ayrı game-server instance tarafından simüle edilmesini engelleyen sharding/ownership kontrolü henüz yok.
 
 Bu işlevler tamamlandığında rehber güncellenecektir.
 
