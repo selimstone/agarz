@@ -49,3 +49,19 @@ kbd{min-width:68px;text-align:center;padding:8px;border:1px solid #31435c;border
 footer{min-height:76px;border-top:1px solid #ffffff12;display:flex;align-items:center;justify-content:space-between;gap:15px;color:#75849a;font-size:11px}
 footer a,footer span:last-child{display:flex;align-items:center;gap:6px}
 @media(max-width:720px){.shell{padding:0 18px}.topbar{height:70px}nav{display:none}.hero{padding:82px 0 66px}.hero-copy{font-size:14px}.play-panel{padding:17px}.features{grid-template-columns:1fr;padding-bottom:55px}.how{grid-template-columns:1fr;gap:22px}.key-list{gap:10px}footer{padding:20px 0;flex-wrap:wrap;justify-content:flex-start}footer span:nth-child(2){width:100%}}
+
+.game-leaderboard-player{display:flex;width:100%;justify-content:space-between;gap:10px;border:0;border-bottom:1px solid #ffffff12;background:transparent;color:#cbd9ee;padding:7px 0;text-align:left;font-size:11px;cursor:pointer}
+.game-leaderboard-player:hover{color:#fff}
+.game-report-backdrop{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#02050bdc;backdrop-filter:blur(6px)}
+.game-report-dialog{position:relative;width:min(100%,470px);padding:26px;border:1px solid #314761;border-radius:16px;background:#0d1726;box-shadow:0 30px 100px #000b}
+.game-report-dialog h2{margin:8px 0 20px;font-size:23px}
+.game-report-dialog form{display:grid;gap:10px}
+.game-report-dialog label{margin-top:5px;color:#a9bad1;font-size:11px}
+.game-report-dialog select,.game-report-dialog textarea{width:100%;border:1px solid #2c405c;border-radius:8px;background:#08111f;color:#eef5ff;padding:11px;font:inherit;font-size:12px}
+.game-report-dialog textarea{min-height:120px;resize:vertical}
+.game-report-dialog form>div{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.game-report-dialog form button,.game-report-close{border:1px solid #344b68;border-radius:8px;background:#14243a;color:#d8e7fa;padding:9px 13px;font-size:11px;cursor:pointer}
+.game-report-dialog form button[type=submit]{background:#78a6ff;color:#07111e;border-color:#78a6ff;font-weight:700}
+.game-report-dialog button:disabled{opacity:.5;cursor:not-allowed}
+.game-report-close{position:absolute;right:14px;top:14px;font-size:20px;line-height:1;padding:4px 9px}
+.game-report-notice{min-height:16px;margin:0;color:#8bd7c6;font-size:11px}
