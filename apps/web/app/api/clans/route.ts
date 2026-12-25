@@ -21,7 +21,19 @@ export async function GET(_request: NextRequest) {
       .innerJoin(playerProfiles, eq(playerProfiles.userId, clans.ownerUserId))
       .orderBy(desc(clans.createdAt)).limit(60);
 
-    const clanIds = rows.map((row) => row.id);
+    const userMembershipRows = user
+      ? await db.select({
+          clanId: clanMembers.clanId,
+          userId: clanMembers.userId,
+          publicName: playerProfiles.publicName,
+          role: clanMembers.role,
+        }).from(clanMembers)
+          .innerJoin(playerProfiles, eq(playerProfiles.userId, clanMembers.userId))
+          .where(eq(clanMembers.userId, user.id))
+          .limit(1)
+      : [];
+    const myMembership = userMembershipRows[0] ?? null;
+    const clanIds = [...new Set([...rows.map((row) => row.id), ...(myMembership ? [myMembership.clanId] : [])])];
     const memberships = clanIds.length
       ? await db.select({
           clanId: clanMembers.clanId,
@@ -32,9 +44,21 @@ export async function GET(_request: NextRequest) {
           .innerJoin(playerProfiles, eq(playerProfiles.userId, clanMembers.userId))
           .where(inArray(clanMembers.clanId, clanIds))
       : [];
-    const myMembership = user
-      ? memberships.find((membership) => membership.userId === user.id) ?? null
-      : null;
+    let allRows = rows;
+    if (myMembership && !rows.some((row) => row.id === myMembership.clanId)) {
+      const [myClan] = await db.select({
+        id: clans.id,
+        name: clans.name,
+        tag: clans.tag,
+        ownerUserId: clans.ownerUserId,
+        createdAt: clans.createdAt,
+        ownerName: playerProfiles.publicName,
+      }).from(clans)
+        .innerJoin(playerProfiles, eq(playerProfiles.userId, clans.ownerUserId))
+        .where(eq(clans.id, myMembership.clanId))
+        .limit(1);
+      if (myClan) allRows = [...rows, myClan];
+    }
 
     const memberGroups = new Map<string, typeof memberships>();
     for (const member of memberships) {
@@ -43,7 +67,7 @@ export async function GET(_request: NextRequest) {
       memberGroups.set(member.clanId, group);
     }
     return NextResponse.json({
-      clans: rows.map((clan) => ({
+      clans: allRows.map((clan) => ({
         ...clan,
         members: (memberGroups.get(clan.id) ?? []).slice(0, 12),
         memberCount: (memberGroups.get(clan.id) ?? []).length,
