@@ -73,6 +73,7 @@ export default function AdminAnnouncementsClient() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const wasEditing = Boolean(editingId);
     setBusy(true);
     setStatus("");
     try {
@@ -93,7 +94,7 @@ export default function AdminAnnouncementsClient() {
         throw new Error(data?.error ?? "Duyuru kaydedilemedi.");
       resetForm();
       await refresh();
-      setStatus(editingId ? "Duyuru güncellendi." : "Duyuru oluşturuldu.");
+      setStatus(wasEditing ? "Duyuru güncellendi." : "Duyuru oluşturuldu.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Duyuru kaydedilemedi.");
     } finally {
