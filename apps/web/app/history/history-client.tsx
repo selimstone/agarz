@@ -65,6 +65,9 @@ function activityLabel(action: string) {
     "clan.leadership.transfer": "Klan liderliği devredildi",
     "auth.login": "Giriş yapıldı",
     "auth.logout": "Çıkış yapıldı",
+    "auth.email.verify": "E-posta doğrulandı",
+    "auth.password.reset": "Parola sıfırlandı",
+    "profile.avatar.remove": "Profil fotoğrafı kaldırıldı",
     "account.temporary.create": "Geçici hesap oluşturuldu",
     "account.temporary.disable": "Geçici hesap devre dışı bırakıldı",
   };
