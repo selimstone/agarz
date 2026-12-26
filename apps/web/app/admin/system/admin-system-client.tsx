@@ -60,18 +60,47 @@ const fields: Array<{
 }> = [
   { key: "durationMinutes", label: "Oyun süresi (dakika)", min: 1, max: 180 },
   { key: "maxPlayers", label: "Maksimum oyuncu", min: 2, max: 200 },
-  { key: "startingMass", label: "Başlangıç skoru/kütlesi", min: 10, max: 10_000 },
+  {
+    key: "startingMass",
+    label: "Başlangıç skoru/kütlesi",
+    min: 10,
+    max: 10_000,
+  },
   { key: "foodTargetCount", label: "Food hedefi", min: 100, max: 10_000 },
   { key: "virusTargetCount", label: "Virus hedefi", min: 0, max: 500 },
-  { key: "goldBoostSmallCost", label: "Küçük Gold boost maliyeti", min: 1, max: 100_000 },
-  { key: "goldBoostSmallMass", label: "Küçük Gold boost kazancı", min: 1, max: 100_000 },
-  { key: "goldBoostLargeCost", label: "Büyük Gold boost maliyeti", min: 1, max: 1_000_000 },
-  { key: "goldBoostLargeMass", label: "Büyük Gold boost kazancı", min: 1, max: 1_000_000 },
+  {
+    key: "goldBoostSmallCost",
+    label: "Küçük Gold boost maliyeti",
+    min: 1,
+    max: 100_000,
+  },
+  {
+    key: "goldBoostSmallMass",
+    label: "Küçük Gold boost kazancı",
+    min: 1,
+    max: 100_000,
+  },
+  {
+    key: "goldBoostLargeCost",
+    label: "Büyük Gold boost maliyeti",
+    min: 1,
+    max: 1_000_000,
+  },
+  {
+    key: "goldBoostLargeMass",
+    label: "Büyük Gold boost kazancı",
+    min: 1,
+    max: 1_000_000,
+  },
 ];
 function formatTime(value: number) {
   const seconds = Math.max(0, value);
   const minutes = Math.floor(seconds / 60);
-  return String(minutes).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
+  return (
+    String(minutes).padStart(2, "0") +
+    ":" +
+    String(seconds % 60).padStart(2, "0")
+  );
 }
 export default function AdminSystemClient() {
   const [rooms, setRooms] = useState<RoomMap | null>(null);
@@ -101,7 +130,9 @@ export default function AdminSystemClient() {
       setMessage("");
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : "FFA sistem verileri alınamadı.",
+        error instanceof Error
+          ? error.message
+          : "FFA sistem verileri alınamadı.",
       );
     } finally {
       setLoading(false);
@@ -111,7 +142,10 @@ export default function AdminSystemClient() {
   useEffect(() => {
     void refresh();
     const refreshTimer = window.setInterval(() => void refresh(), 10_000);
-    const clockTimer = window.setInterval(() => setTick((value) => value + 1), 1_000);
+    const clockTimer = window.setInterval(
+      () => setTick((value) => value + 1),
+      1_000,
+    );
     return () => {
       window.clearInterval(refreshTimer);
       window.clearInterval(clockTimer);
@@ -182,13 +216,18 @@ export default function AdminSystemClient() {
         return;
       }
     } else if (
-      !window.confirm(roomId.toUpperCase() + " maçını bitirip sonuçları kaydetmek istiyor musun?")
+      !window.confirm(
+        roomId.toUpperCase() +
+          " maçını bitirip sonuçları kaydetmek istiyor musun?",
+      )
     ) {
       return;
     }
     const reason = window.prompt(
       "İşlem gerekçesi (en az 5 karakter):",
-      action === "end-match" ? "Admin tarafından maç sonlandırıldı." : "Admin FFA oyuncu düzeltmesi",
+      action === "end-match"
+        ? "Admin tarafından maç sonlandırıldı."
+        : "Admin FFA oyuncu düzeltmesi",
     );
     if (!reason || reason.trim().length < 5) {
       setMessage("İşlem gerekçesi en az 5 karakter olmalı.");
@@ -214,8 +253,10 @@ export default function AdminSystemClient() {
         throw new Error(data?.error ?? "FFA komutu uygulanamadı.");
       setMessage(
         action === "end-match"
-          ? roomId.toUpperCase() + " maçı sonlandırıldı ve sonuçları kaydedildi."
-          : player!.name + " için değişiklik canlı oyuna ve veritabanına uygulandı.",
+          ? roomId.toUpperCase() +
+              " maçı sonlandırıldı ve sonuçları kaydedildi."
+          : player!.name +
+              " için değişiklik canlı oyuna ve veritabanına uygulandı.",
       );
       await refresh();
     } catch (error) {
@@ -245,27 +286,66 @@ export default function AdminSystemClient() {
             doğrudan oda sahibi FFA sunucusundan okunur.
           </p>
         </div>
-        <button type="button" onClick={() => { setLoading(true); void refresh(); }} disabled={loading}>
+        <button
+          type="button"
+          onClick={() => {
+            setLoading(true);
+            void refresh();
+          }}
+          disabled={loading}
+        >
           {loading ? "Yenileniyor..." : "Durumu yenile"}
         </button>
       </div>
 
       {!serverAdminConfigured && (
         <p className="admin-message denied">
-          GAME_SERVER_ADMIN_TOKEN yapılandırılmamış. Ayarlar veritabanına kaydedilebilir
-          ancak canlı oyuncu/komut bağlantısı için aynı en az 32 karakterli token
-          web ve oyun sunucusu ortamına eklenmelidir.
+          GAME_SERVER_ADMIN_TOKEN yapılandırılmamış. Ayarlar veritabanına
+          kaydedilebilir ancak canlı oyuncu/komut bağlantısı için aynı en az 32
+          karakterli token web ve oyun sunucusu ortamına eklenmelidir.
         </p>
       )}
-      {message && <p className="admin-message" role="status">{message}</p>}
+      {message && (
+        <p className="admin-message" role="status">
+          {message}
+        </p>
+      )}
 
       {rooms && (
         <>
           <div className="admin-system-summary">
-            <div><strong>{servers.filter((server) => server.ok).length}</strong><span>Bağlı sunucu örneği</span></div>
-            <div><strong>{servers.reduce((total, server) => total + server.rooms.reduce((sum, room) => sum + room.players.length, 0), 0)}</strong><span>Canlı oyuncu</span></div>
-            <div><strong>{serverAdminConfigured ? "Yetkili" : "Salt kayıt"}</strong><span>Kontrol bağlantısı</span></div>
-            <div><strong>{lastChecked ? new Date(lastChecked).toLocaleTimeString("tr-TR") : "—"}</strong><span>Son kontrol</span></div>
+            <div>
+              <strong>{servers.filter((server) => server.ok).length}</strong>
+              <span>Bağlı sunucu örneği</span>
+            </div>
+            <div>
+              <strong>
+                {servers.reduce(
+                  (total, server) =>
+                    total +
+                    server.rooms.reduce(
+                      (sum, room) => sum + room.players.length,
+                      0,
+                    ),
+                  0,
+                )}
+              </strong>
+              <span>Canlı oyuncu</span>
+            </div>
+            <div>
+              <strong>
+                {serverAdminConfigured ? "Yetkili" : "Salt kayıt"}
+              </strong>
+              <span>Kontrol bağlantısı</span>
+            </div>
+            <div>
+              <strong>
+                {lastChecked
+                  ? new Date(lastChecked).toLocaleTimeString("tr-TR")
+                  : "—"}
+              </strong>
+              <span>Son kontrol</span>
+            </div>
           </div>
           <div className="admin-ffa-room-grid">
             {roomIds.map((roomId) => {
@@ -277,7 +357,9 @@ export default function AdminSystemClient() {
                   ? Math.max(
                       0,
                       liveRoom.remainingSeconds -
-                        Math.floor((Date.now() - serverStateReceivedAt) / 1_000),
+                        Math.floor(
+                          (Date.now() - serverStateReceivedAt) / 1_000,
+                        ),
                     )
                   : null;
               return (
@@ -285,23 +367,56 @@ export default function AdminSystemClient() {
                   <header>
                     <div>
                       <h3>{roomId.toUpperCase()}</h3>
-                      <small>{live?.server.instanceId ?? "Sunucu bağlantısı bekleniyor"}</small>
+                      <small>
+                        {live?.server.instanceId ??
+                          "Sunucu bağlantısı bekleniyor"}
+                      </small>
                     </div>
-                    <span className={liveRoom?.enabled ? "admin-server-state online" : "admin-server-state offline"}>
-                      {liveRoom ? (liveRoom.enabled ? "Açık" : "Kapalı") : "Çevrimdışı"}
+                    <span
+                      className={
+                        liveRoom?.enabled
+                          ? "admin-server-state online"
+                          : "admin-server-state offline"
+                      }
+                    >
+                      {liveRoom
+                        ? liveRoom.enabled
+                          ? "Açık"
+                          : "Kapalı"
+                        : "Çevrimdışı"}
                     </span>
                   </header>
                   <div className="admin-ffa-live-stats">
-                    <div><strong>{shownRemaining === null ? "—" : formatTime(shownRemaining)}</strong><span>Kalan süre</span></div>
-                    <div><strong>{liveRoom?.players.length ?? "—"}/{liveRoom?.maxPlayers ?? settings.maxPlayers}</strong><span>Oyuncu</span></div>
-                    <div><strong>{liveRoom?.matchId ? liveRoom.matchId.slice(0, 8) : "—"}</strong><span>Maç ID</span></div>
+                    <div>
+                      <strong>
+                        {shownRemaining === null
+                          ? "—"
+                          : formatTime(shownRemaining)}
+                      </strong>
+                      <span>Kalan süre</span>
+                    </div>
+                    <div>
+                      <strong>
+                        {liveRoom?.players.length ?? "—"}/
+                        {liveRoom?.maxPlayers ?? settings.maxPlayers}
+                      </strong>
+                      <span>Oyuncu</span>
+                    </div>
+                    <div>
+                      <strong>
+                        {liveRoom?.matchId ? liveRoom.matchId.slice(0, 8) : "—"}
+                      </strong>
+                      <span>Maç ID</span>
+                    </div>
                   </div>
                   <label className="admin-ffa-toggle">
                     <input
                       type="checkbox"
                       checked={settings.enabled}
                       disabled={!canEdit}
-                      onChange={(event) => changeRoom(roomId, "enabled", event.target.checked)}
+                      onChange={(event) =>
+                        changeRoom(roomId, "enabled", event.target.checked)
+                      }
                     />
                     Oda bağlantılara açık
                   </label>
@@ -316,7 +431,11 @@ export default function AdminSystemClient() {
                           value={settings[field.key]}
                           disabled={!canEdit}
                           onChange={(event) =>
-                            changeRoom(roomId, field.key, Number(event.target.value))
+                            changeRoom(
+                              roomId,
+                              field.key,
+                              Number(event.target.value),
+                            )
                           }
                         />
                       </label>
@@ -325,7 +444,11 @@ export default function AdminSystemClient() {
                   <div className="admin-ffa-actions">
                     <button
                       type="button"
-                      disabled={!canEdit || !liveRoom || busyCommand === roomId + ":end-match"}
+                      disabled={
+                        !canEdit ||
+                        !liveRoom ||
+                        busyCommand === roomId + ":end-match"
+                      }
                       onClick={() => void sendCommand("end-match", roomId)}
                     >
                       Maçı bitir
@@ -334,39 +457,61 @@ export default function AdminSystemClient() {
                   <div className="admin-ffa-player-list">
                     <h4>Canlı oyuncular ({liveRoom?.players.length ?? 0})</h4>
                     {!liveRoom?.players.length ? (
-                      <p className="admin-empty">Bu oda örneğinde canlı oyuncu yok.</p>
-                    ) : liveRoom.players.map((player) => (
-                      <article key={player.playerId}>
-                        <div>
-                          <strong>{player.name}</strong>
-                          <small>
-                            {player.membershipNumber ? "Üye #" + player.membershipNumber : "Misafir"}
-                            {" · "}
-                            {player.score.toLocaleString("tr-TR")} skor
-                            {" · "}
-                            {player.gold === null ? "Gold —" : player.gold.toLocaleString("tr-TR") + " Gold"}
-                          </small>
-                        </div>
-                        {player.accountId && player.alive && (
-                          <div className="admin-ffa-player-actions">
-                            <button
-                              type="button"
-                              disabled={!canEdit || !serverAdminConfigured || busyCommand === roomId + ":" + player.accountId}
-                              onClick={() => void sendCommand("score-add", roomId, player)}
-                            >
-                              Skor ekle
-                            </button>
-                            <button
-                              type="button"
-                              disabled={!canEdit || !serverAdminConfigured || busyCommand === roomId + ":" + player.accountId}
-                              onClick={() => void sendCommand("gold-add", roomId, player)}
-                            >
-                              Gold ekle
-                            </button>
+                      <p className="admin-empty">
+                        Bu oda örneğinde canlı oyuncu yok.
+                      </p>
+                    ) : (
+                      liveRoom.players.map((player) => (
+                        <article key={player.playerId}>
+                          <div>
+                            <strong>{player.name}</strong>
+                            <small>
+                              {player.membershipNumber
+                                ? "Üye #" + player.membershipNumber
+                                : "Misafir"}
+                              {" · "}
+                              {player.score.toLocaleString("tr-TR")} skor
+                              {" · "}
+                              {player.gold === null
+                                ? "Gold —"
+                                : player.gold.toLocaleString("tr-TR") + " Gold"}
+                            </small>
                           </div>
-                        )}
-                      </article>
-                    ))}
+                          {player.accountId && player.alive && (
+                            <div className="admin-ffa-player-actions">
+                              <button
+                                type="button"
+                                disabled={
+                                  !canEdit ||
+                                  !serverAdminConfigured ||
+                                  busyCommand ===
+                                    roomId + ":" + player.accountId
+                                }
+                                onClick={() =>
+                                  void sendCommand("score-add", roomId, player)
+                                }
+                              >
+                                Skor ekle
+                              </button>
+                              <button
+                                type="button"
+                                disabled={
+                                  !canEdit ||
+                                  !serverAdminConfigured ||
+                                  busyCommand ===
+                                    roomId + ":" + player.accountId
+                                }
+                                onClick={() =>
+                                  void sendCommand("gold-add", roomId, player)
+                                }
+                              >
+                                Gold ekle
+                              </button>
+                            </div>
+                          )}
+                        </article>
+                      ))
+                    )}
                   </div>
                 </article>
               );
@@ -375,11 +520,15 @@ export default function AdminSystemClient() {
           {canEdit && (
             <div className="admin-system-save">
               <p>
-                Kaydetme sonrası ayarlar Supabase'e yazılır, bağlı oyun sunucuları
-                reload komutuyla güncellenir; ayrıca sunucu 10 saniyede bir DB
-                ayarlarını yeniler.
+                Kaydetme sonrası ayarlar Supabase'e yazılır, bağlı oyun
+                sunucuları reload komutuyla güncellenir; ayrıca sunucu 10
+                saniyede bir DB ayarlarını yeniler.
               </p>
-              <button type="button" onClick={() => void saveSettings()} disabled={saving}>
+              <button
+                type="button"
+                onClick={() => void saveSettings()}
+                disabled={saving}
+              >
                 {saving ? "Kaydediliyor..." : "Bütün FFA ayarlarını kaydet"}
               </button>
             </div>

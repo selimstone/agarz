@@ -395,7 +395,6 @@ html[data-theme="dark"] .agarz-clan-tag {
   }
 }
 
-
 /* FFA System live administration */
 html[data-theme] .admin-system-page .admin-system-summary,
 html[data-theme] .admin-system-page .admin-ffa-room-grid {
@@ -520,7 +519,7 @@ html[data-theme] .admin-system-save button {
 html[data-theme] .admin-ffa-actions button:disabled,
 html[data-theme] .admin-ffa-player-actions button:disabled,
 html[data-theme] .admin-system-save button:disabled {
-  opacity: .45;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 html[data-theme] .admin-ffa-player-list {
