@@ -182,9 +182,18 @@ export async function GET(request: NextRequest) {
 
 const updateClanSchema = z
   .object({
-    name: z.string().trim().min(3).max(48),
+    name: z.string().trim().min(3).max(48).optional(),
+    tag: z
+      .string()
+      .trim()
+      .min(1)
+      .max(12)
+      .regex(/^[A-Za-z0-9]+$/)
+      .transform((value) => value.toUpperCase())
+      .optional(),
   })
-  .strict();
+  .strict()
+  .refine((value) => value.name !== undefined || value.tag !== undefined);
 
 export async function PATCH(request: NextRequest) {
   if (!isSameOriginRequest(request))
@@ -199,7 +208,7 @@ export async function PATCH(request: NextRequest) {
   const parsed = updateClanSchema.safeParse(await readJsonBody(request));
   if (!parsed.success)
     return NextResponse.json(
-      { error: "Klan adı 3–48 karakter olmalı." },
+      { error: "Klan adı 3–48 karakter, TAG ise 1–12 harf/rakam olmalı." },
       { status: 400 },
     );
 
@@ -216,7 +225,7 @@ export async function PATCH(request: NextRequest) {
       );
 
     const [previous] = await db
-      .select({ name: clans.name, clanNumber: clans.clanNumber })
+      .select({ name: clans.name, tag: clans.tag, clanNumber: clans.clanNumber })
       .from(clans)
       .where(eq(clans.id, membership.clanId))
       .limit(1);
@@ -225,9 +234,12 @@ export async function PATCH(request: NextRequest) {
 
     const [updated] = await db
       .update(clans)
-      .set({ name: parsed.data.name })
+      .set({
+        ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
+        ...(parsed.data.tag !== undefined ? { tag: parsed.data.tag } : {}),
+      })
       .where(eq(clans.id, membership.clanId))
-      .returning({ name: clans.name, clanNumber: clans.clanNumber });
+      .returning({ name: clans.name, tag: clans.tag, clanNumber: clans.clanNumber });
     if (!updated)
       return NextResponse.json(
         { error: "Klan güncellenemedi." },
@@ -241,8 +253,8 @@ export async function PATCH(request: NextRequest) {
       targetType: "clan",
       targetId: String(updated.clanNumber),
       source: "clan_management",
-      beforeState: { name: previous.name },
-      afterState: { name: updated.name },
+      beforeState: { name: previous.name, tag: previous.tag },
+      afterState: { name: updated.name, tag: updated.tag },
     });
 
     return NextResponse.json({
@@ -250,9 +262,15 @@ export async function PATCH(request: NextRequest) {
       clan: {
         clanNumber: String(updated.clanNumber),
         name: updated.name,
+        tag: updated.tag,
       },
     });
   } catch (error) {
+    if ((error as { code?: string }).code === "23505")
+      return NextResponse.json(
+        { error: "Bu klan TAG kodu başka bir klan tarafından kullanılıyor." },
+        { status: 409 },
+      );
     console.error("Clan update failed", error);
     return NextResponse.json(
       { error: "Klan adı güncellenemedi." },
