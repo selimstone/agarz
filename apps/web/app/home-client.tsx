@@ -24,6 +24,14 @@ type GameStatus = {
   uptimeSeconds: number | null;
   availableRooms: string[];
   roomStats: RoomStatus[];
+  servers?: Array<{
+    instanceId: string;
+    region: string;
+    rooms: number;
+    players: number;
+    redis: string;
+  }>;
+  regions?: string[];
   checkedAt: string;
   message?: string;
 };
@@ -437,11 +445,18 @@ export default function HomePage() {
         </Link>
         <div className="agarz-reference-header-status">
           <i className={serverOnline ? "online" : "offline"} />
-          {statusLoading
-            ? "Sunucu kontrol ediliyor"
-            : serverOnline
-              ? "FFA sunucuları çevrimiçi"
-              : "FFA sunucularına ulaşılamıyor"}
+          <span>
+            {statusLoading
+              ? "Sunucu kontrol ediliyor"
+              : serverOnline
+                ? (gameStatus?.servers?.length ?? 1) + " oyun sunucusu çevrimiçi"
+                : "FFA sunucularına ulaşılamıyor"}
+            {serverOnline && gameStatus?.regions?.length ? (
+              <small>
+                {gameStatus.regions.map((region) => region.toUpperCase()).join(" · ")}
+              </small>
+            ) : null}
+          </span>
         </div>
         <div className="agarz-reference-header-account">
           {account ? (
