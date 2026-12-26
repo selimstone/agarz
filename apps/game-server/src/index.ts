@@ -1199,7 +1199,9 @@ async function handleInternalAdminRequest(
           .from(walletBalances)
           .where(inArray(walletBalances.userId, accountIds))
       : [];
-    const walletByUser = new Map(wallets.map((wallet) => [wallet.userId, wallet.gold]));
+    const walletByUser = new Map(
+      wallets.map((wallet) => [wallet.userId, wallet.gold]),
+    );
 
     writeJson(response, 200, {
       status: redisClient && !redisReady ? "degraded" : "ok",
@@ -1311,8 +1313,7 @@ async function handleInternalAdminRequest(
           : "Admin FFA player adjustment";
       const scoreDelta =
         typeof body.scoreDelta === "number" ? body.scoreDelta : 0;
-      const goldDelta =
-        typeof body.goldDelta === "number" ? body.goldDelta : 0;
+      const goldDelta = typeof body.goldDelta === "number" ? body.goldDelta : 0;
       if (
         typeof roomId !== "string" ||
         !/^ffa-[1-5]$/.test(roomId) ||
@@ -1339,7 +1340,8 @@ async function handleInternalAdminRequest(
         : undefined;
       if (!room || !player || !player.alive) {
         writeJson(response, 404, {
-          error: "The selected account is not alive in this room on this server.",
+          error:
+            "The selected account is not alive in this room on this server.",
         });
         return true;
       }
@@ -1354,9 +1356,7 @@ async function handleInternalAdminRequest(
 
       const previousScore = Math.max(
         0,
-        Math.floor(
-          player.cells.reduce((total, cell) => total + cell.mass, 0),
-        ),
+        Math.floor(player.cells.reduce((total, cell) => total + cell.mass, 0)),
       );
       let newGold: number | null = null;
       await db.transaction(async (tx) => {
@@ -1434,9 +1434,7 @@ async function handleInternalAdminRequest(
 
       const currentScore = Math.max(
         0,
-        Math.floor(
-          player.cells.reduce((total, cell) => total + cell.mass, 0),
-        ),
+        Math.floor(player.cells.reduce((total, cell) => total + cell.mass, 0)),
       );
       writeJson(response, 200, {
         success: true,
@@ -1452,7 +1450,8 @@ async function handleInternalAdminRequest(
         `Admin FFA player adjustment failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
       );
       writeJson(response, 503, {
-        error: error instanceof Error ? error.message : "Player adjustment failed",
+        error:
+          error instanceof Error ? error.message : "Player adjustment failed",
       });
     }
     return true;
@@ -1463,10 +1462,7 @@ async function handleInternalAdminRequest(
 }
 
 const server = createServer(async (request, response) => {
-  const pathname = new URL(
-    request.url ?? "/",
-    "http://localhost",
-  ).pathname;
+  const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
 
   if (pathname.startsWith("/admin/")) {
     await handleInternalAdminRequest(request, response, pathname);
@@ -1494,11 +1490,7 @@ const server = createServer(async (request, response) => {
       ffaEnabled: runtimeSettings.ffaEnabled,
       availableRooms: [...configuredRooms],
       roomStats: [
-        ...new Set([
-          ...configuredRooms,
-          ...ownedRooms.keys(),
-          ...rooms.keys(),
-        ]),
+        ...new Set([...configuredRooms, ...ownedRooms.keys(), ...rooms.keys()]),
       ]
         .sort()
         .map((roomId) => {
