@@ -152,9 +152,11 @@ export default function SitePage({ kind }: { kind: PageKind }) {
       const matches = (data?.matches ?? []) as NameMatch[];
       setNameMatches(matches);
       setNameMessage(
-        matches.length
-          ? "Bu isim veya benzer isimler kayıtlı hesaplarla eşleşti."
-          : "Bu isimle eşleşen kayıtlı hesap bulunamadı. Kullanılabilirlik kayıt sırasında tekrar kontrol edilir.",
+        data?.exactMatch
+          ? "Bu isim başka bir hesaba kayıtlı."
+          : matches.length
+            ? "Bu isim tam olarak kayıtlı görünmüyor; benzer hesap adları listeleniyor."
+            : "Bu isimle eşleşen kayıtlı hesap bulunamadı. Kullanılabilirlik kayıt sırasında tekrar kontrol edilir.",
       );
     } catch (error) {
       setNameMessage(
