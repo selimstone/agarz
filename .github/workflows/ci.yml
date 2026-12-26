@@ -67,6 +67,13 @@ jobs:
         run: pnpm typecheck
       - name: Run unit tests
         run: pnpm test
+      - name: Check migration sequence numbers
+        run: |
+          duplicates="$(find packages/database/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\\n' | sed 's/_.*//' | sort | uniq -d)"
+          if [ -n "$duplicates" ]; then
+            echo "Duplicate migration sequence numbers: $duplicates"
+            exit 1
+          fi
       - name: Validate SQL migrations on PostgreSQL 16
         env:
           PGPASSWORD: postgres
