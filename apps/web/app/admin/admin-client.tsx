@@ -677,6 +677,7 @@ export default function AdminClient({
           <span className="admin-sidebar-label">YÖNETİM</span>
           <Link href="/admin#overview">Genel Bakış</Link>
           <Link href="/admin/servers">Sunucular</Link>
+          <Link href="/admin/system">FFA System</Link>
           <Link href="/admin/users">Kullanıcılar</Link>
           <Link href="/admin/reports">Raporlar</Link>
           <Link href="/admin/skins">Skinler</Link>
