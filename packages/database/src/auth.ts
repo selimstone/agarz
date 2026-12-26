@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt, isNull, lt, notExists, or } from "drizzle-orm";
 import { db } from "./connection.js";
 import {
+  accountActivityLogs,
   authTokens,
   adminAuditLog,
   bans,
@@ -268,10 +269,20 @@ export async function verifyEmailWithToken(token: string): Promise<boolean> {
       .update(authTokens)
       .set({ consumedAt: new Date() })
       .where(eq(authTokens.id, record.id));
+    const verifiedAt = new Date();
     await tx
       .update(users)
-      .set({ emailVerifiedAt: new Date() })
+      .set({ emailVerifiedAt: verifiedAt })
       .where(eq(users.id, record.userId));
+    await tx.insert(accountActivityLogs).values({
+      actorUserId: record.userId,
+      subjectUserId: record.userId,
+      action: "auth.email.verify",
+      targetType: "user",
+      targetId: record.userId,
+      source: "email_verification",
+      afterState: { emailVerifiedAt: verifiedAt.toISOString() },
+    });
     return true;
   });
 }
@@ -310,6 +321,15 @@ export async function resetPasswordWithToken(
       .set({ passwordHash, updatedAt: new Date() })
       .where(eq(users.id, record.userId));
     await tx.delete(userSessions).where(eq(userSessions.userId, record.userId));
+    await tx.insert(accountActivityLogs).values({
+      actorUserId: record.userId,
+      subjectUserId: record.userId,
+      action: "auth.password.reset",
+      targetType: "user",
+      targetId: record.userId,
+      source: "password_reset",
+      metadata: { allSessionsRevoked: true },
+    });
     return true;
   });
 }
