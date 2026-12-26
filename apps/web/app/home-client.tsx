@@ -33,12 +33,21 @@ export default function HomePage() {
     setLoginBusy(true);
     setLoginNotice("");
     try {
-      const response = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: loginEmail, password: loginPassword }) });
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: loginEmail, password: loginPassword }),
+      });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Giriş yapılamadı.");
       router.push("/play");
-    } catch (error) { setLoginNotice(error instanceof Error ? error.message : "Giriş yapılamadı."); }
-    finally { setLoginBusy(false); }
+    } catch (error) {
+      setLoginNotice(
+        error instanceof Error ? error.message : "Giriş yapılamadı.",
+      );
+    } finally {
+      setLoginBusy(false);
+    }
   }
 
   function launch(event: FormEvent<HTMLFormElement>) {
@@ -92,9 +101,33 @@ export default function HomePage() {
             </div>
             <strong>Kullanıcı Girişi</strong>
             <form onSubmit={login}>
-              <label>E-posta<input type="email" value={loginEmail} onChange={(event) => setLoginEmail(event.target.value)} required placeholder="ornek@eposta.com" /></label>
-              <label>Parola<input type="password" value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} required placeholder="Parolan" /></label>
-              <button className="lobby-login-button" type="submit" disabled={loginBusy}>{loginBusy ? "Giriş yapılıyor..." : "Giriş"}</button>
+              <label>
+                E-posta
+                <input
+                  type="email"
+                  value={loginEmail}
+                  onChange={(event) => setLoginEmail(event.target.value)}
+                  required
+                  placeholder="ornek@eposta.com"
+                />
+              </label>
+              <label>
+                Parola
+                <input
+                  type="password"
+                  value={loginPassword}
+                  onChange={(event) => setLoginPassword(event.target.value)}
+                  required
+                  placeholder="Parolan"
+                />
+              </label>
+              <button
+                className="lobby-login-button"
+                type="submit"
+                disabled={loginBusy}
+              >
+                {loginBusy ? "Giriş yapılıyor..." : "Giriş"}
+              </button>
             </form>
             {loginNotice && <small role="status">{loginNotice}</small>}
           </section>

@@ -134,11 +134,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                 "İzleme modu",
                 "İzleme sırasında farklı oyuncu ve kamera görünümleri arasında geçiş yapın.",
               ],
-              [
-                "Z / X",
-                "Makro",
-                "Makro kontrollerini açıp kapatın.",
-              ],
+              ["Z / X", "Makro", "Makro kontrollerini açıp kapatın."],
               [
                 "T",
                 "Otomatik hareket",
@@ -222,15 +218,26 @@ export default function SitePage({ kind }: { kind: PageKind }) {
               <div className="site-server-rows">
                 {["FFA-1", "FFA-2", "FFA-3", "FFA-4", "FFA-5"].map((server) => (
                   <div className="site-server-row" key={server}>
-                    <strong>{server}</strong><span>—</span><span>—</span><span>—</span><small>Canlı veri bekleniyor</small>
+                    <strong>{server}</strong>
+                    <span>—</span>
+                    <span>—</span>
+                    <span>—</span>
+                    <small>Canlı veri bekleniyor</small>
                   </div>
                 ))}
-                <p className="site-info-note">Sunucu adları yapılandırılmış oda listesini temsil eder. Son kazanan, rekor sahibi ve kalan süre bilgileri henüz canlı maç verisine bağlı değildir.</p>
+                <p className="site-info-note">
+                  Sunucu adları yapılandırılmış oda listesini temsil eder. Son
+                  kazanan, rekor sahibi ve kalan süre bilgileri henüz canlı maç
+                  verisine bağlı değildir.
+                </p>
               </div>
             ) : (
               <div className="site-empty-state">
                 <strong>Veri bağlantısı bekleniyor</strong>
-                <p>Bu sayfanın arayüzü hazır. Canlı sıralama, galibiyet, skor ve tarih bilgileri veritabanı entegrasyonu aşamasında bağlanacak.</p>
+                <p>
+                  Bu sayfanın arayüzü hazır. Canlı sıralama, galibiyet, skor ve
+                  tarih bilgileri veritabanı entegrasyonu aşamasında bağlanacak.
+                </p>
               </div>
             )}
           </section>
