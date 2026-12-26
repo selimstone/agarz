@@ -66,6 +66,11 @@ export async function GET(request: NextRequest) {
           redis: typeof data?.redis === "string" ? data.redis : "unknown",
           instanceId:
             typeof data?.instanceId === "string" ? data.instanceId : null,
+          region: typeof data?.region === "string" ? data.region : "unknown",
+          metrics:
+            data?.metrics && typeof data.metrics === "object"
+              ? data.metrics
+              : null,
         };
       } catch {
         return {
@@ -83,6 +88,8 @@ export async function GET(request: NextRequest) {
           roomStats: [],
           redis: "unknown",
           instanceId: null,
+          region: "unknown",
+          metrics: null,
         };
       }
     }),
