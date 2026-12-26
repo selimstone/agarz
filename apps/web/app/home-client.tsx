@@ -170,7 +170,9 @@ export default function HomePage() {
 
     const hostname = window.location.hostname;
     const allowDark =
-      hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+      hostname === "localhost" ||
+      hostname === "127.0.0.1" ||
+      hostname === "::1";
     setLocalThemeAllowed(allowDark);
     try {
       const saved = window.localStorage.getItem("agarz-lobby-preferences");
@@ -179,12 +181,16 @@ export default function HomePage() {
         setPreferences({
           ...defaultPreferences,
           ...parsed,
-          theme: allowDark ? parsed.theme ?? "light" : "light",
+          theme: allowDark ? (parsed.theme ?? "light") : "light",
         });
         if (!allowDark && parsed.theme === "dark") {
           window.localStorage.setItem(
             "agarz-lobby-preferences",
-            JSON.stringify({ ...defaultPreferences, ...parsed, theme: "light" }),
+            JSON.stringify({
+              ...defaultPreferences,
+              ...parsed,
+              theme: "light",
+            }),
           );
         }
       }
