@@ -90,10 +90,15 @@ export async function POST(request: NextRequest) {
       if (referer) {
         try {
           const refererUrl = new URL(referer);
+          const ownProfilePaths = [
+            `/home/${profile.membershipNumber}`,
+            `/home/${profile.membershipNumber}/`,
+            `/tr/home/${profile.membershipNumber}`,
+            `/tr/home/${profile.membershipNumber}/`,
+          ];
           profilePageRequest =
             refererUrl.origin === request.nextUrl.origin &&
-            (refererUrl.pathname === `/home/${profile.membershipNumber}` ||
-              refererUrl.pathname === `/home/${profile.membershipNumber}/`);
+            ownProfilePaths.includes(refererUrl.pathname);
         } catch {
           profilePageRequest = false;
         }
