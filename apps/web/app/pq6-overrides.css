@@ -244,3 +244,32 @@
 .agarz-wins-player a {
   color: #1769c2;
 }
+
+.pq6-update-list{display:grid;gap:14px}
+.pq6-update-list .site-update{padding:18px 20px;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
+.pq6-update-list .site-update time{color:#64748b;font-size:13px}
+.pq6-update-list .site-update h2{margin:7px 0;color:#172033;font-size:19px}
+.pq6-update-list .site-update p{margin:0;color:#475569;line-height:1.65;white-space:pre-wrap}
+.pq6-admin-updates{min-height:100vh;padding:28px max(18px,calc((100vw - 1050px)/2));background:#f8fafc;color:#172033}
+.pq6-admin-updates-top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
+.pq6-admin-updates h1{margin:4px 0 0;font-size:30px}
+.pq6-admin-updates a{color:#1769c2}
+.pq6-admin-updates-form,.pq6-admin-updates-list{padding:22px;margin:18px 0;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
+.pq6-admin-updates-form{display:grid;gap:14px}
+.pq6-admin-updates-form label{display:grid;gap:6px;font-weight:600}
+.pq6-admin-updates-form input,.pq6-admin-updates-form textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px;color:#172033;background:#fff}
+.pq6-admin-updates button{padding:9px 14px;border:0;border-radius:7px;background:#1769c2;color:#fff;cursor:pointer;margin-right:8px}
+.pq6-admin-updates-list article{display:flex;justify-content:space-between;gap:20px;padding:16px 0;border-bottom:1px solid #e2e8f0}
+.pq6-admin-updates-list article p{color:#475569;white-space:pre-wrap}
+.pq6-admin-updates-list time{display:block;color:#64748b;font-size:12px;margin-top:4px}
+.pq6-clan-hero{display:flex;align-items:center;gap:22px;padding:22px;border:1px solid #e2e8f0;border-radius:14px;background:#fff}
+.pq6-clan-hero>img{width:112px;height:112px;object-fit:cover;border-radius:14px}
+.pq6-clan-hero>span{width:112px;height:112px;display:grid;place-items:center;border-radius:14px;background:#f1f5f9;font-weight:800}
+.pq6-clan-hero h1{margin:4px 0 12px}
+.pq6-clan-stats{display:flex;gap:18px;flex-wrap:wrap}
+.pq6-clan-section{margin-top:24px;padding:20px;border:1px solid #e2e8f0;border-radius:14px;background:#fff}
+.pq6-clan-section article{display:grid;grid-template-columns:90px 120px minmax(120px,1fr) minmax(100px,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #eef2f7}
+.pq6-clan-section time{color:#64748b;font-size:12px}
+.pq6-clan-members{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.pq6-clan-members>div{padding:10px;border:1px solid #e2e8f0;border-radius:8px}
+@media(max-width:700px){.pq6-admin-updates-list article,.pq6-admin-updates-top{flex-direction:column;align-items:flex-start}.pq6-clan-section article{grid-template-columns:1fr 1fr}.pq6-clan-hero{align-items:flex-start;flex-direction:column}}
