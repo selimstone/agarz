@@ -61,9 +61,13 @@ export async function GET(request: NextRequest) {
     const names = new Map(
       profiles.map((profile) => [profile.userId, profile.publicName]),
     );
-    const targetIds = [...new Set(rows.map((row) => row.targetUserId).filter(
-      (id): id is string => Boolean(id),
-    ))];
+    const targetIds = [
+      ...new Set(
+        rows
+          .map((row) => row.targetUserId)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
     const muteRows = targetIds.length
       ? await db
           .select({
@@ -75,14 +79,18 @@ export async function GET(request: NextRequest) {
             and(
               inArray(chatMutes.userId, targetIds),
               isNull(chatMutes.revokedAt),
-              or(isNull(chatMutes.expiresAt), gt(chatMutes.expiresAt, new Date())),
+              or(
+                isNull(chatMutes.expiresAt),
+                gt(chatMutes.expiresAt, new Date()),
+              ),
             ),
           )
           .orderBy(desc(chatMutes.createdAt))
       : [];
     const activeMutes = new Map<string, Date | null>();
     for (const mute of muteRows) {
-      if (!activeMutes.has(mute.userId)) activeMutes.set(mute.userId, mute.expiresAt);
+      if (!activeMutes.has(mute.userId))
+        activeMutes.set(mute.userId, mute.expiresAt);
     }
 
     return NextResponse.json(

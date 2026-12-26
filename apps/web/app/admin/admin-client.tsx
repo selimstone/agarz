@@ -421,7 +421,9 @@ export default function AdminClient({
 
   async function updateReportChatMute(report: AdminReport) {
     if (!report.targetUserId) return;
-    let payload: { action: "mute"; reason: string; durationHours: number } | { action: "unmute" };
+    let payload:
+      | { action: "mute"; reason: string; durationHours: number }
+      | { action: "unmute" };
     if (report.chatMuted) {
       payload = { action: "unmute" };
     } else {
@@ -433,10 +435,17 @@ export default function AdminClient({
         setStatus("Sohbet yasağı için en az 5 karakterlik gerekçe gerekli.");
         return;
       }
-      const rawHours = window.prompt("Sohbet yasağı süresi (1–720 saat):", "24");
+      const rawHours = window.prompt(
+        "Sohbet yasağı süresi (1–720 saat):",
+        "24",
+      );
       if (rawHours === null) return;
       const durationHours = Number(rawHours);
-      if (!Number.isInteger(durationHours) || durationHours < 1 || durationHours > 720) {
+      if (
+        !Number.isInteger(durationHours) ||
+        durationHours < 1 ||
+        durationHours > 720
+      ) {
         setStatus("Sohbet yasağı süresi 1–720 saat arasında olmalı.");
         return;
       }
@@ -444,7 +453,11 @@ export default function AdminClient({
     }
 
     setReportBusyId(report.id);
-    setStatus(report.chatMuted ? "Sohbet yasağı kaldırılıyor..." : "Sohbet yasağı uygulanıyor...");
+    setStatus(
+      report.chatMuted
+        ? "Sohbet yasağı kaldırılıyor..."
+        : "Sohbet yasağı uygulanıyor...",
+    );
     try {
       const response = await fetch(
         "/api/admin/users/" + report.targetUserId + "/chat-mute",
@@ -461,11 +474,15 @@ export default function AdminClient({
       setStatus(
         report.chatMuted
           ? "Oyuncunun sohbet yasağı kaldırıldı."
-          : "Oyuncunun sohbeti " + new Date(data.expiresAt).toLocaleString("tr-TR") + " tarihine kadar yasaklandı.",
+          : "Oyuncunun sohbeti " +
+              new Date(data.expiresAt).toLocaleString("tr-TR") +
+              " tarihine kadar yasaklandı.",
       );
     } catch (error) {
       setStatus(
-        error instanceof Error ? error.message : "Sohbet yasağı güncellenemedi.",
+        error instanceof Error
+          ? error.message
+          : "Sohbet yasağı güncellenemedi.",
       );
     } finally {
       setReportBusyId(null);
@@ -747,14 +764,16 @@ export default function AdminClient({
         <div className="admin-top-actions">
           {overview && (
             <span>
-              {overview.currentUser.publicName} · {overview.roles
-                .map((role) =>
-                  ({
-                    owner: "Owner",
-                    administrator: "Admin",
-                    moderator: "Moderator",
-                    support: "Support",
-                  })[role] ?? role,
+              {overview.currentUser.publicName} ·{" "}
+              {overview.roles
+                .map(
+                  (role) =>
+                    ({
+                      owner: "Owner",
+                      administrator: "Admin",
+                      moderator: "Moderator",
+                      support: "Support",
+                    })[role] ?? role,
                 )
                 .join(", ")}
             </span>
@@ -763,7 +782,9 @@ export default function AdminClient({
             className="admin-theme-toggle"
             type="button"
             onClick={toggleTheme}
-            aria-label={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
+            aria-label={
+              theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"
+            }
           >
             {theme === "dark" ? "☀ Açık tema" : "◐ Koyu tema"}
           </button>
@@ -851,7 +872,8 @@ export default function AdminClient({
                       <span>Genel sistem durumu</span>
                       <strong
                         className={
-                          "admin-overview-state " + (overview.stats.serverStatus ?? "offline")
+                          "admin-overview-state " +
+                          (overview.stats.serverStatus ?? "offline")
                         }
                       >
                         {overview.stats.serverStatus === "online"
@@ -876,8 +898,9 @@ export default function AdminClient({
                       <strong>
                         {overview.stats.uptimeMinutes === null
                           ? "Bilinmiyor"
-                          : overview.stats.uptimeMinutes.toLocaleString("tr-TR") +
-                            " dakika"}
+                          : overview.stats.uptimeMinutes.toLocaleString(
+                              "tr-TR",
+                            ) + " dakika"}
                       </strong>
                     </article>
                     <article>
@@ -890,11 +913,7 @@ export default function AdminClient({
               </div>
 
               {initialSection === "servers" && <AdminServers />}
-              {initialSection === "seo" && (
-                <AdminSeo
-                  canEdit={isOwner}
-                />
-              )}
+              {initialSection === "seo" && <AdminSeo canEdit={isOwner} />}
 
               <section className="admin-section" id="users">
                 <div className="admin-section-title">
@@ -1046,9 +1065,7 @@ export default function AdminClient({
                                 void changeRole(
                                   user,
                                   select.value as
-                                    | "administrator"
-                                    | "moderator"
-                                    | "support",
+                                    "administrator" | "moderator" | "support",
                                   "grant",
                                 );
                             }}
@@ -1065,9 +1082,7 @@ export default function AdminClient({
                                   void changeRole(
                                     user,
                                     role as
-                                      | "administrator"
-                                      | "moderator"
-                                      | "support",
+                                      "administrator" | "moderator" | "support",
                                     "revoke",
                                   )
                                 }
@@ -1095,8 +1110,7 @@ export default function AdminClient({
                             Geçici hesabı kapat
                           </button>
                         )}
-                      {canManageWallet &&
-                        (!user.isAdmin || isOwner) && (
+                      {canManageWallet && (!user.isAdmin || isOwner) && (
                         <button
                           className="gold-adjust-button"
                           type="button"
@@ -1121,7 +1135,11 @@ export default function AdminClient({
                                     throw new Error(
                                       data?.error ?? "Gold geçmişi alınamadı.",
                                     );
-                                  setGoldBalance(Number(data.balance?.gold ?? user.goldBalance));
+                                  setGoldBalance(
+                                    Number(
+                                      data.balance?.gold ?? user.goldBalance,
+                                    ),
+                                  );
                                   setGoldHistory(data.history ?? []);
                                 })
                                 .catch((error) =>
@@ -1226,7 +1244,9 @@ export default function AdminClient({
                           <small>
                             Sohbet yasağı aktif · Bitiş:{" "}
                             {report.chatMuteExpiresAt
-                              ? new Date(report.chatMuteExpiresAt).toLocaleString("tr-TR")
+                              ? new Date(
+                                  report.chatMuteExpiresAt,
+                                ).toLocaleString("tr-TR")
                               : "Süresiz"}
                           </small>
                         )}
@@ -1289,7 +1309,9 @@ export default function AdminClient({
                 </div>
                 {!canResolveReports && (
                   <p className="admin-muted">
-                    Support rolü bildirimleri görüntüleyebilir ve hedef oyuncunun sohbet yasağını yönetebilir; rapor durumunu değiştiremez.
+                    Support rolü bildirimleri görüntüleyebilir ve hedef
+                    oyuncunun sohbet yasağını yönetebilir; rapor durumunu
+                    değiştiremez.
                   </p>
                 )}
               </section>
@@ -1769,7 +1791,8 @@ export default function AdminClient({
                       {goldHistory.slice(0, 8).map((entry) => (
                         <small key={entry.id}>
                           {new Date(entry.createdAt).toLocaleString("tr-TR")} ·{" "}
-                          {entry.reason} · {entry.entryType === "debit" ? "−" : "+"}
+                          {entry.reason} ·{" "}
+                          {entry.entryType === "debit" ? "−" : "+"}
                           {entry.amount.toLocaleString("tr-TR")} G
                         </small>
                       ))}
@@ -1791,7 +1814,8 @@ export default function AdminClient({
                       }
                     >
                       <option value="credit">Gold ekle</option>
-                      {(isOwner || overview?.roles.includes("administrator")) && (
+                      {(isOwner ||
+                        overview?.roles.includes("administrator")) && (
                         <option value="debit">Gold düş</option>
                       )}
                     </select>

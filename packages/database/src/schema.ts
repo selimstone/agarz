@@ -865,8 +865,14 @@ export const gameAnnouncements = pgTable(
     updatedAt: updatedAt(),
   },
   (table) => [
-    check("game_announcements_title_nonempty", sql`length(trim(${table.title})) > 0`),
-    check("game_announcements_message_nonempty", sql`length(trim(${table.message})) > 0`),
+    check(
+      "game_announcements_title_nonempty",
+      sql`length(trim(${table.title})) > 0`,
+    ),
+    check(
+      "game_announcements_message_nonempty",
+      sql`length(trim(${table.message})) > 0`,
+    ),
     check(
       "game_announcements_valid_window",
       sql`${table.endsAt} IS NULL OR ${table.startsAt} IS NULL OR ${table.endsAt} > ${table.startsAt}`,

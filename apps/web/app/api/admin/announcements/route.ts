@@ -39,7 +39,10 @@ export async function GET(request: NextRequest) {
     );
   } catch (error) {
     console.error("Admin announcement lookup failed", error);
-    return NextResponse.json({ error: "Duyurular alınamadı." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Duyurular alınamadı." },
+      { status: 503 },
+    );
   }
 }
 
@@ -50,9 +53,15 @@ export async function POST(request: NextRequest) {
   if (!access.ok) return access.response;
   const parsed = createSchema.safeParse(await readJsonBody(request, 8_192));
   if (!parsed.success)
-    return NextResponse.json({ error: "Duyuru alanları geçersiz." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Duyuru alanları geçersiz." },
+      { status: 400 },
+    );
   if (!validWindow(parsed.data.startsAt, parsed.data.endsAt))
-    return NextResponse.json({ error: "Duyuru yayın tarihleri geçersiz." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Duyuru yayın tarihleri geçersiz." },
+      { status: 400 },
+    );
 
   try {
     const result = await db.transaction(async (tx) => {
@@ -62,7 +71,9 @@ export async function POST(request: NextRequest) {
           title: parsed.data.title,
           message: parsed.data.message,
           isPublished: parsed.data.isPublished,
-          startsAt: parsed.data.startsAt ? new Date(parsed.data.startsAt) : null,
+          startsAt: parsed.data.startsAt
+            ? new Date(parsed.data.startsAt)
+            : null,
           endsAt: parsed.data.endsAt ? new Date(parsed.data.endsAt) : null,
           createdByUserId: access.user.id,
         })
@@ -83,10 +94,16 @@ export async function POST(request: NextRequest) {
       });
       return created;
     });
-    return NextResponse.json({ success: true, announcement: result }, { status: 201 });
+    return NextResponse.json(
+      { success: true, announcement: result },
+      { status: 201 },
+    );
   } catch (error) {
     console.error("Admin announcement create failed", error);
-    return NextResponse.json({ error: "Duyuru oluşturulamadı." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Duyuru oluşturulamadı." },
+      { status: 503 },
+    );
   }
 }
 
@@ -97,9 +114,15 @@ export async function PATCH(request: NextRequest) {
   if (!access.ok) return access.response;
   const parsed = updateSchema.safeParse(await readJsonBody(request, 8_192));
   if (!parsed.success)
-    return NextResponse.json({ error: "Duyuru alanları geçersiz." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Duyuru alanları geçersiz." },
+      { status: 400 },
+    );
   if (!validWindow(parsed.data.startsAt, parsed.data.endsAt))
-    return NextResponse.json({ error: "Duyuru yayın tarihleri geçersiz." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Duyuru yayın tarihleri geçersiz." },
+      { status: 400 },
+    );
 
   try {
     const result = await db.transaction(async (tx) => {
@@ -116,7 +139,9 @@ export async function PATCH(request: NextRequest) {
           title: parsed.data.title,
           message: parsed.data.message,
           isPublished: parsed.data.isPublished,
-          startsAt: parsed.data.startsAt ? new Date(parsed.data.startsAt) : null,
+          startsAt: parsed.data.startsAt
+            ? new Date(parsed.data.startsAt)
+            : null,
           endsAt: parsed.data.endsAt ? new Date(parsed.data.endsAt) : null,
           updatedAt: new Date(),
         })
@@ -145,11 +170,17 @@ export async function PATCH(request: NextRequest) {
       return updated;
     });
     if (!result)
-      return NextResponse.json({ error: "Duyuru bulunamadı." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Duyuru bulunamadı." },
+        { status: 404 },
+      );
     return NextResponse.json({ success: true, announcement: result });
   } catch (error) {
     console.error("Admin announcement update failed", error);
-    return NextResponse.json({ error: "Duyuru kaydedilemedi." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Duyuru kaydedilemedi." },
+      { status: 503 },
+    );
   }
 }
 
@@ -158,18 +189,25 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
   const access = await requireAdmin(request, ["owner", "administrator"]);
   if (!access.ok) return access.response;
-  const parsed = z.object({ id: z.string().uuid() }).strict().safeParse(
-    await readJsonBody(request),
-  );
+  const parsed = z
+    .object({ id: z.string().uuid() })
+    .strict()
+    .safeParse(await readJsonBody(request));
   if (!parsed.success)
-    return NextResponse.json({ error: "Duyuru kimliği geçersiz." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Duyuru kimliği geçersiz." },
+      { status: 400 },
+    );
   try {
     const [deleted] = await db
       .delete(gameAnnouncements)
       .where(eq(gameAnnouncements.id, parsed.data.id))
       .returning({ id: gameAnnouncements.id });
     if (!deleted)
-      return NextResponse.json({ error: "Duyuru bulunamadı." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Duyuru bulunamadı." },
+        { status: 404 },
+      );
     await db.insert(adminAuditLog).values({
       actorUserId: access.user.id,
       action: "game.announcement.deleted",

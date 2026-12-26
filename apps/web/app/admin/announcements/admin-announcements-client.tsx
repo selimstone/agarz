@@ -39,16 +39,19 @@ export default function AdminAnnouncementsClient() {
   const [status, setStatus] = useState("");
 
   const refresh = useCallback(async () => {
-    const response = await fetch("/api/admin/announcements", { cache: "no-store" });
+    const response = await fetch("/api/admin/announcements", {
+      cache: "no-store",
+    });
     const data = await response.json().catch(() => null);
-    if (!response.ok)
-      throw new Error(data?.error ?? "Duyurular alınamadı.");
+    if (!response.ok) throw new Error(data?.error ?? "Duyurular alınamadı.");
     setItems(data.announcements ?? []);
   }, []);
 
   useEffect(() => {
     void refresh().catch((error) =>
-      setStatus(error instanceof Error ? error.message : "Duyurular alınamadı."),
+      setStatus(
+        error instanceof Error ? error.message : "Duyurular alınamadı.",
+      ),
     );
   }, [refresh]);
 
@@ -90,13 +93,14 @@ export default function AdminAnnouncementsClient() {
         }),
       });
       const data = await response.json().catch(() => null);
-      if (!response.ok)
-        throw new Error(data?.error ?? "Duyuru kaydedilemedi.");
+      if (!response.ok) throw new Error(data?.error ?? "Duyuru kaydedilemedi.");
       resetForm();
       await refresh();
       setStatus(wasEditing ? "Duyuru güncellendi." : "Duyuru oluşturuldu.");
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Duyuru kaydedilemedi.");
+      setStatus(
+        error instanceof Error ? error.message : "Duyuru kaydedilemedi.",
+      );
     } finally {
       setBusy(false);
     }
@@ -112,8 +116,7 @@ export default function AdminAnnouncementsClient() {
         body: JSON.stringify({ id }),
       });
       const data = await response.json().catch(() => null);
-      if (!response.ok)
-        throw new Error(data?.error ?? "Duyuru silinemedi.");
+      if (!response.ok) throw new Error(data?.error ?? "Duyuru silinemedi.");
       await refresh();
       setStatus("Duyuru silindi.");
       if (editingId === id) resetForm();
@@ -137,7 +140,9 @@ export default function AdminAnnouncementsClient() {
             type="button"
             className="admin-theme-toggle"
             onClick={toggleTheme}
-            aria-label={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
+            aria-label={
+              theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"
+            }
           >
             {theme === "dark" ? "☀ Açık tema" : "◐ Koyu tema"}
           </button>
@@ -145,7 +150,10 @@ export default function AdminAnnouncementsClient() {
         </div>
       </div>
 
-      <form onSubmit={submit} className="pq6-admin-updates-form admin-announce-form">
+      <form
+        onSubmit={submit}
+        className="pq6-admin-updates-form admin-announce-form"
+      >
         <h2>{editingId ? "Duyuruyu düzenle" : "Yeni duyuru oluştur"}</h2>
         <label>
           Başlık
@@ -196,7 +204,11 @@ export default function AdminAnnouncementsClient() {
         </label>
         <div>
           <button type="submit" disabled={busy}>
-            {busy ? "Kaydediliyor..." : editingId ? "Değişiklikleri kaydet" : "Duyuru oluştur"}
+            {busy
+              ? "Kaydediliyor..."
+              : editingId
+                ? "Değişiklikleri kaydet"
+                : "Duyuru oluştur"}
           </button>
           {editingId && (
             <button type="button" disabled={busy} onClick={resetForm}>
@@ -218,18 +230,31 @@ export default function AdminAnnouncementsClient() {
                 <small>{item.isPublished ? "Yayında" : "Taslak"}</small>
               </div>
               <div>
-                <button type="button" disabled={busy} onClick={() => edit(item)}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => edit(item)}
+                >
                   Düzenle
                 </button>
-                <button type="button" disabled={busy} onClick={() => void remove(item.id)}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void remove(item.id)}
+                >
                   Sil
                 </button>
               </div>
             </header>
             <p>{item.message}</p>
             <small>
-              {item.startsAt ? "Başlangıç: " + new Date(item.startsAt).toLocaleString("tr-TR") : "Hemen"}
-              {item.endsAt ? " · Bitiş: " + new Date(item.endsAt).toLocaleString("tr-TR") : " · Bitiş yok"}
+              {item.startsAt
+                ? "Başlangıç: " +
+                  new Date(item.startsAt).toLocaleString("tr-TR")
+                : "Hemen"}
+              {item.endsAt
+                ? " · Bitiş: " + new Date(item.endsAt).toLocaleString("tr-TR")
+                : " · Bitiş yok"}
             </small>
           </article>
         ))}

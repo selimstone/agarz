@@ -167,7 +167,9 @@ export default function GameClient({
   const [spectatorCount, setSpectatorCount] = useState(0);
   const [pingMs, setPingMs] = useState<number | null>(null);
   const [fps, setFps] = useState(0);
-  const [announcement, setAnnouncement] = useState<PlayerAnnouncement | null>(null);
+  const [announcement, setAnnouncement] = useState<PlayerAnnouncement | null>(
+    null,
+  );
   const [goldBalance, setGoldBalance] = useState(0);
   const [adminRole, setAdminRole] = useState<
     "owner" | "administrator" | "moderator" | "support" | null
@@ -412,7 +414,7 @@ export default function GameClient({
           setVisibleVirusCount(
             typeof data.virusCount === "number"
               ? data.virusCount
-              : data.viruses?.length ?? 0,
+              : (data.viruses?.length ?? 0),
           );
           setSpectatorCount(
             typeof data.observerCount === "number" ? data.observerCount : 0,
@@ -740,7 +742,9 @@ export default function GameClient({
     let active = true;
     const refreshAnnouncement = async () => {
       try {
-        const response = await fetch("/api/announcements", { cache: "no-store" });
+        const response = await fetch("/api/announcements", {
+          cache: "no-store",
+        });
         const data = await response.json().catch(() => null);
         if (active && response.ok) {
           setAnnouncement(data.announcements?.[0] ?? null);
@@ -1078,8 +1082,12 @@ export default function GameClient({
 
       if (mapFocus?.cells.length) {
         const focusCell = mapFocus.cells[0]!;
-        const locationX = Math.floor((focusCell.x / worldSizeRef.current.width) * 100);
-        const locationY = Math.floor((focusCell.y / worldSizeRef.current.height) * 100);
+        const locationX = Math.floor(
+          (focusCell.x / worldSizeRef.current.width) * 100,
+        );
+        const locationY = Math.floor(
+          (focusCell.y / worldSizeRef.current.height) * 100,
+        );
         context.fillStyle = theme === "light" ? "#253245" : "#f0f4ff";
         context.font = "bold 10px sans-serif";
         context.textAlign = "left";
@@ -1640,12 +1648,14 @@ export default function GameClient({
       <aside className="agarz-gold-widget" aria-label="Gold and FFA prize">
         {adminRole && (
           <span className="agarz-admin-role-label">
-            {{
-              owner: "ANA YÖNETİCİ",
-              administrator: "YÖNETİCİ",
-              moderator: "MODERATÖR",
-              support: "DESTEK",
-            }[adminRole]}
+            {
+              {
+                owner: "ANA YÖNETİCİ",
+                administrator: "YÖNETİCİ",
+                moderator: "MODERATÖR",
+                support: "DESTEK",
+              }[adminRole]
+            }
           </span>
         )}
         <strong>Gold: {goldBalance.toLocaleString("tr-TR")}</strong>
@@ -1657,8 +1667,23 @@ export default function GameClient({
         <span>Parçalar: {partsCount}/25</span>
       </aside>
       <section className="agarz-ffa-center-hud" aria-live="polite">
-        <strong>{room.toUpperCase()} [{remainingSeconds === null ? "--:--" : `${Math.floor(remainingSeconds / 60).toString().padStart(2, "0")}:${(remainingSeconds % 60).toString().padStart(2, "0")}`}]</strong>
-        <span>{roomRecord?.recordTitle || roomRecord?.playerName || "Rekor henüz oluşmadı"}</span>
+        <strong>
+          {room.toUpperCase()} [
+          {remainingSeconds === null
+            ? "--:--"
+            : `${Math.floor(remainingSeconds / 60)
+                .toString()
+                .padStart(
+                  2,
+                  "0",
+                )}:${(remainingSeconds % 60).toString().padStart(2, "0")}`}
+          ]
+        </strong>
+        <span>
+          {roomRecord?.recordTitle ||
+            roomRecord?.playerName ||
+            "Rekor henüz oluşmadı"}
+        </span>
       </section>
       {announcement && (
         <aside className="agarz-announcement-banner" aria-live="polite">
@@ -1745,12 +1770,19 @@ export default function GameClient({
           <span>{room.toUpperCase()}</span>
         </div>
         {lastWinners.slice(0, 20).map((winner, index) => (
-          <div className="agarz-last-winner-row" key={winner.roomId + winner.playerName + index}>
+          <div
+            className="agarz-last-winner-row"
+            key={winner.roomId + winner.playerName + index}
+          >
             <i>{index + 1}.</i>
             <span>{winner.playerName}</span>
           </div>
         ))}
-        {!lastWinners.length && <small className="agarz-empty-winners">Henüz kazanan kaydı yok.</small>}
+        {!lastWinners.length && (
+          <small className="agarz-empty-winners">
+            Henüz kazanan kaydı yok.
+          </small>
+        )}
       </aside>
 
       <div

@@ -21,8 +21,14 @@ export async function GET(_request: NextRequest) {
       .where(
         and(
           eq(gameAnnouncements.isPublished, true),
-          or(isNull(gameAnnouncements.startsAt), lte(gameAnnouncements.startsAt, now)),
-          or(isNull(gameAnnouncements.endsAt), gt(gameAnnouncements.endsAt, now)),
+          or(
+            isNull(gameAnnouncements.startsAt),
+            lte(gameAnnouncements.startsAt, now),
+          ),
+          or(
+            isNull(gameAnnouncements.endsAt),
+            gt(gameAnnouncements.endsAt, now),
+          ),
         ),
       )
       .orderBy(desc(gameAnnouncements.createdAt))

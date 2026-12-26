@@ -413,7 +413,6 @@
   font-weight: 700;
 }
 
-
 /* FFA reference HUD overlays */
 .agarz-player-hud {
   position: absolute;
@@ -423,7 +422,9 @@
   display: grid;
   gap: 2px;
   color: #f5f5f5;
-  font: 700 12px/1.22 Arial, sans-serif;
+  font:
+    700 12px/1.22 Arial,
+    sans-serif;
   text-shadow: 0 1px 3px #000;
   pointer-events: none;
 }
@@ -450,7 +451,7 @@
   color: #ffe54f;
   font-size: 9px;
   font-weight: 900;
-  letter-spacing: .04em;
+  letter-spacing: 0.04em;
 }
 .agarz-gold-widget strong {
   color: #fff12e;
@@ -526,7 +527,7 @@
   padding: 12px;
   border: 1px solid #424242;
   border-radius: 10px;
-  background: rgba(10, 10, 10, .92);
+  background: rgba(10, 10, 10, 0.92);
   color: #f4f4f4;
   pointer-events: auto;
 }
@@ -541,7 +542,7 @@
 .agarz-leaderboard .agarz-side-heading strong {
   color: #fff32c;
   font-size: 14px;
-  letter-spacing: .03em;
+  letter-spacing: 0.03em;
 }
 .agarz-leaderboard .agarz-side-heading span {
   color: #a8a8a8;

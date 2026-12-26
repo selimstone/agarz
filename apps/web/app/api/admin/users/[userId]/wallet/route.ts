@@ -77,7 +77,11 @@ export async function PATCH(
 ) {
   if (!isSameOriginRequest(request))
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
-  const access = await requireAdmin(request, ["owner", "administrator", "moderator"]);
+  const access = await requireAdmin(request, [
+    "owner",
+    "administrator",
+    "moderator",
+  ]);
   if (!access.ok) return access.response;
 
   const { userId } = await context.params;
@@ -204,7 +208,10 @@ export async function PATCH(
       );
     if (result.error === "protected")
       return NextResponse.json(
-        { error: "Yönetici hesaplarının Gold bakiyesini yalnızca Owner değiştirebilir." },
+        {
+          error:
+            "Yönetici hesaplarının Gold bakiyesini yalnızca Owner değiştirebilir.",
+        },
         { status: 403 },
       );
     if (result.error === "insufficient")

@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq, gt, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { adminAuditLog, adminRoles, chatMutes, users } from "@agarz/database/schema";
+import {
+  adminAuditLog,
+  adminRoles,
+  chatMutes,
+  users,
+} from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 
@@ -10,11 +15,13 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const schema = z.discriminatedUnion("action", [
-  z.object({
-    action: z.literal("mute"),
-    reason: z.string().trim().min(5).max(500),
-    durationHours: z.number().int().min(1).max(720),
-  }).strict(),
+  z
+    .object({
+      action: z.literal("mute"),
+      reason: z.string().trim().min(5).max(500),
+      durationHours: z.number().int().min(1).max(720),
+    })
+    .strict(),
   z.object({ action: z.literal("unmute") }).strict(),
 ]);
 
@@ -35,7 +42,10 @@ export async function PATCH(
 
   const { userId } = await context.params;
   if (!z.string().uuid().safeParse(userId).success)
-    return NextResponse.json({ error: "Geçersiz kullanıcı kimliği." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Geçersiz kullanıcı kimliği." },
+      { status: 400 },
+    );
 
   const parsed = schema.safeParse(await readJsonBody(request));
   if (!parsed.success)
@@ -94,7 +104,10 @@ export async function PATCH(
           targetType: "user",
           targetId: userId,
           reason: parsed.data.reason,
-          afterState: { muteId: created?.id, expiresAt: expiresAt.toISOString() },
+          afterState: {
+            muteId: created?.id,
+            expiresAt: expiresAt.toISOString(),
+          },
         });
         return { error: null as null, action: "muted" as const, expiresAt };
       }
@@ -120,26 +133,42 @@ export async function PATCH(
           beforeState: { muteIds: revoked.map((item) => item.id) },
         });
       }
-      return { error: null as null, action: "unmuted" as const, revokedCount: revoked.length };
+      return {
+        error: null as null,
+        action: "unmuted" as const,
+        revokedCount: revoked.length,
+      };
     });
 
     if (result.error === "not-found")
-      return NextResponse.json({ error: "Kullanıcı bulunamadı." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Kullanıcı bulunamadı." },
+        { status: 404 },
+      );
     if (result.error === "protected")
       return NextResponse.json(
-        { error: "Yönetici hesaplarının sohbet yetkisini yalnızca ana yönetici yönetebilir." },
+        {
+          error:
+            "Yönetici hesaplarının sohbet yetkisini yalnızca ana yönetici yönetebilir.",
+        },
         { status: 403 },
       );
     if (result.error === "already-muted")
-      return NextResponse.json({ error: "Kullanıcının zaten aktif sohbet yasağı var." }, { status: 409 });
+      return NextResponse.json(
+        { error: "Kullanıcının zaten aktif sohbet yasağı var." },
+        { status: 409 },
+      );
 
-    return NextResponse.json({
-      success: true,
-      action: result.action,
-      ...(result.action === "muted"
-        ? { expiresAt: result.expiresAt.toISOString() }
-        : { revokedCount: result.revokedCount }),
-    }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(
+      {
+        success: true,
+        action: result.action,
+        ...(result.action === "muted"
+          ? { expiresAt: result.expiresAt.toISOString() }
+          : { revokedCount: result.revokedCount }),
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     console.error("Admin chat mute update failed", error);
     return NextResponse.json(

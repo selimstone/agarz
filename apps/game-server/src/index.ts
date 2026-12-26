@@ -600,7 +600,10 @@ async function refreshRuntimeSettings(): Promise<void> {
             : defaults.goldBoostLargeMass,
         winnerRewardGold:
           typeof record.winnerRewardGold === "number"
-            ? Math.max(0, Math.min(1_000_000, Math.floor(record.winnerRewardGold)))
+            ? Math.max(
+                0,
+                Math.min(1_000_000, Math.floor(record.winnerRewardGold)),
+              )
             : defaults.winnerRewardGold,
       };
       roomRuntimeSettings.set(roomId, next);
@@ -877,7 +880,8 @@ async function persistMatchAndRotate(
       .sort((a, b) => b.score - a.score);
     const now = new Date();
     const winner = ranked[0] ?? null;
-    let paidReward: { userId: string; balance: number; amount: number } | null = null;
+    let paidReward: { userId: string; balance: number; amount: number } | null =
+      null;
     const outcome = await db.transaction(async (tx) => {
       if (ranked.length) {
         const accountIds = [
@@ -915,11 +919,7 @@ async function persistMatchAndRotate(
       }
       let rewardPaid = false;
       const rewardAmount = room.settings.winnerRewardGold;
-      if (
-        winner?.userId &&
-        /^ffa-[1-5]$/.test(room.id) &&
-        rewardAmount > 0
-      ) {
+      if (winner?.userId && /^ffa-[1-5]$/.test(room.id) && rewardAmount > 0) {
         const [reward] = await tx
           .insert(matchRewards)
           .values({
@@ -2544,7 +2544,8 @@ wss.on("connection", (socket, request) => {
         if (data.channel === "team" && !player.teamId) {
           send(socket, {
             type: "chat:error",
-            message: "Takım sohbeti için takım koduyla bir takıma katılmalısın.",
+            message:
+              "Takım sohbeti için takım koduyla bir takıma katılmalısın.",
           });
           return;
         }

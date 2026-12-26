@@ -50,6 +50,7 @@ export default function AdminThemeProvider({
 
 export function useAdminTheme() {
   const value = useContext(AdminThemeContext);
-  if (!value) throw new Error("useAdminTheme must be used inside AdminThemeProvider");
+  if (!value)
+    throw new Error("useAdminTheme must be used inside AdminThemeProvider");
   return value;
 }

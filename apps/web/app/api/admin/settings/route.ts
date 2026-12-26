@@ -28,9 +28,7 @@ const settingsSchema = z
   .strict();
 
 export async function GET(request: NextRequest) {
-  const access = await requireAdmin(request, [
-    "owner",
-  ]);
+  const access = await requireAdmin(request, ["owner"]);
   if (!access.ok) return access.response;
 
   try {
