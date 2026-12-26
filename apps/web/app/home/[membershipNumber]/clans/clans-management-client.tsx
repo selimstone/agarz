@@ -327,7 +327,12 @@ export default function ClansManagementClient({
                 <input
                   value={tag}
                   onChange={(e) =>
-                    setTag(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12))
+                    setTag(
+                      e.target.value
+                        .toUpperCase()
+                        .replace(/[^A-Z0-9]/g, "")
+                        .slice(0, 12),
+                    )
                   }
                   pattern="[A-Z0-9]{1,12}"
                   minLength={1}
@@ -347,7 +352,12 @@ export default function ClansManagementClient({
                 <input
                   value={joinTag}
                   onChange={(e) =>
-                    setJoinTag(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12))
+                    setJoinTag(
+                      e.target.value
+                        .toUpperCase()
+                        .replace(/[^A-Z0-9]/g, "")
+                        .slice(0, 12),
+                    )
                   }
                   pattern="[A-Z0-9]{1,12}"
                   minLength={1}
@@ -423,7 +433,10 @@ export default function ClansManagementClient({
                         value={editClanTag}
                         onChange={(event) =>
                           setEditClanTag(
-                            event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12),
+                            event.target.value
+                              .toUpperCase()
+                              .replace(/[^A-Z0-9]/g, "")
+                              .slice(0, 12),
                           )
                         }
                         minLength={1}

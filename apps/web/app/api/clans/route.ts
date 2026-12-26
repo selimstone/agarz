@@ -225,7 +225,11 @@ export async function PATCH(request: NextRequest) {
       );
 
     const [previous] = await db
-      .select({ name: clans.name, tag: clans.tag, clanNumber: clans.clanNumber })
+      .select({
+        name: clans.name,
+        tag: clans.tag,
+        clanNumber: clans.clanNumber,
+      })
       .from(clans)
       .where(eq(clans.id, membership.clanId))
       .limit(1);
@@ -239,7 +243,11 @@ export async function PATCH(request: NextRequest) {
         ...(parsed.data.tag !== undefined ? { tag: parsed.data.tag } : {}),
       })
       .where(eq(clans.id, membership.clanId))
-      .returning({ name: clans.name, tag: clans.tag, clanNumber: clans.clanNumber });
+      .returning({
+        name: clans.name,
+        tag: clans.tag,
+        clanNumber: clans.clanNumber,
+      });
     if (!updated)
       return NextResponse.json(
         { error: "Klan güncellenemedi." },

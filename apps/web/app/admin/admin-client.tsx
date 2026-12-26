@@ -1175,13 +1175,19 @@ export default function AdminClient({
                     <div>
                       <h2>Genel skin yükle</h2>
                       <p>
-                        Buraya yüklenen skinler onaylı genel katalogda yayınlanır;
-                        hiçbir kullanıcının kişisel skin listesine eklenmez.
+                        Buraya yüklenen skinler onaylı genel katalogda
+                        yayınlanır; hiçbir kullanıcının kişisel skin listesine
+                        eklenmez.
                       </p>
                     </div>
                     <label>
                       Skin adı
-                      <input name="name" minLength={2} maxLength={48} required />
+                      <input
+                        name="name"
+                        minLength={2}
+                        maxLength={48}
+                        required
+                      />
                     </label>
                     <label>
                       Görsel dosyası
@@ -1193,7 +1199,9 @@ export default function AdminClient({
                       />
                     </label>
                     <button type="submit" disabled={catalogSkinUploading}>
-                      {catalogSkinUploading ? "Yükleniyor..." : "Genel kataloğa yükle"}
+                      {catalogSkinUploading
+                        ? "Yükleniyor..."
+                        : "Genel kataloğa yükle"}
                     </button>
                   </form>
                 )}
