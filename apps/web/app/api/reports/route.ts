@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { consumeApiRateLimit, db } from "@agarz/database";
-import { accountActivityLogs, reports, playerProfiles } from "@agarz/database/schema";
+import {
+  accountActivityLogs,
+  reports,
+  playerProfiles,
+} from "@agarz/database/schema";
 import {
   getRequestUser,
   isSameOriginRequest,

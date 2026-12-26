@@ -156,7 +156,10 @@ export async function POST(request: NextRequest) {
         targetType: "team",
         targetId: created.id,
         source: "team_api",
-        afterState: { code: created.code, expiresAt: created.expiresAt.toISOString() },
+        afterState: {
+          code: created.code,
+          expiresAt: created.expiresAt.toISOString(),
+        },
       });
       return { error: null as null, team: created };
     });
