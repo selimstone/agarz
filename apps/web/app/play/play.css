@@ -412,3 +412,246 @@
   font-size: 11px;
   font-weight: 700;
 }
+
+
+/* FFA reference HUD overlays */
+.agarz-player-hud {
+  position: absolute;
+  z-index: 12;
+  top: 9px;
+  left: 8px;
+  display: grid;
+  gap: 2px;
+  color: #f5f5f5;
+  font: 700 12px/1.22 Arial, sans-serif;
+  text-shadow: 0 1px 3px #000;
+  pointer-events: none;
+}
+.agarz-player-hud strong,
+.agarz-player-hud span {
+  color: #f2f2f2;
+  font-size: 12px;
+  font-weight: 800;
+}
+.agarz-gold-widget {
+  top: 232px;
+  left: 8px;
+  min-width: 0;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.agarz-gold-widget .agarz-admin-role-label {
+  color: #ffe54f;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .04em;
+}
+.agarz-gold-widget strong {
+  color: #fff12e;
+  font-size: 23px;
+  font-weight: 900;
+  text-shadow: 0 1px 4px #000;
+}
+.agarz-gold-widget small {
+  color: #fff12e;
+  font-size: 18px;
+  font-weight: 900;
+  text-shadow: 0 1px 4px #000;
+}
+.agarz-ffa-center-hud {
+  position: absolute;
+  z-index: 13;
+  top: 8px;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: min(720px, calc(100vw - 420px));
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-align: center;
+  text-shadow: 0 2px 4px #000;
+}
+.agarz-ffa-center-hud strong {
+  color: #286cff;
+  font-size: 23px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.agarz-ffa-center-hud span {
+  max-width: 100%;
+  overflow: hidden;
+  color: #fff02c;
+  font-size: 21px;
+  font-weight: 900;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agarz-announcement-banner {
+  position: absolute;
+  z-index: 13;
+  top: 82px;
+  left: 50%;
+  display: grid;
+  gap: 2px;
+  width: min(920px, calc(100vw - 430px));
+  transform: translateX(-50%);
+  color: #1eff26;
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.3;
+  text-align: center;
+  text-shadow: 0 2px 5px #000;
+  pointer-events: none;
+}
+.agarz-announcement-banner strong {
+  color: #30ff35;
+  font-size: 17px;
+}
+.agarz-announcement-banner span {
+  color: #30ff35;
+}
+.agarz-leaderboard {
+  top: 12px;
+  right: 14px;
+  width: 220px;
+  max-height: calc(100vh - 150px);
+  overflow: hidden auto;
+  padding: 12px;
+  border: 1px solid #424242;
+  border-radius: 10px;
+  background: rgba(10, 10, 10, .92);
+  color: #f4f4f4;
+  pointer-events: auto;
+}
+.agarz-leaderboard .agarz-side-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 7px;
+  border: 0;
+  padding: 0 0 7px;
+}
+.agarz-leaderboard .agarz-side-heading strong {
+  color: #fff32c;
+  font-size: 14px;
+  letter-spacing: .03em;
+}
+.agarz-leaderboard .agarz-side-heading span {
+  color: #a8a8a8;
+  font-size: 9px;
+}
+.agarz-leaderboard .agarz-last-winner-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  padding: 4px 0;
+  border-top: 1px solid #ffffff12;
+  color: #f4f4f4;
+  font-size: 12px;
+  line-height: 1.15;
+}
+.agarz-leaderboard .agarz-last-winner-row i {
+  color: #ffdf56;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+}
+.agarz-leaderboard .agarz-last-winner-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agarz-empty-winners {
+  display: block;
+  padding: 10px 0;
+  color: #aaa;
+  font-size: 10px;
+}
+.agarz-ffa-stats {
+  position: absolute;
+  z-index: 12;
+  right: 18px;
+  bottom: 14px;
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  color: #f5f5f5;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: right;
+  text-shadow: 0 1px 4px #000;
+  pointer-events: none;
+}
+.agarz-ffa-stats span {
+  color: #f5f5f5;
+}
+@media (max-width: 760px) {
+  .agarz-player-hud {
+    top: 7px;
+    left: 7px;
+    font-size: 10px;
+  }
+  .agarz-player-hud strong,
+  .agarz-player-hud span {
+    font-size: 10px;
+  }
+  .agarz-gold-widget {
+    top: 190px;
+    left: 7px;
+    min-width: 0;
+    padding: 0;
+  }
+  .agarz-gold-widget strong {
+    font-size: 17px;
+  }
+  .agarz-gold-widget small {
+    font-size: 13px;
+  }
+  .agarz-ffa-center-hud {
+    top: 8px;
+    width: calc(100vw - 300px);
+  }
+  .agarz-ffa-center-hud strong {
+    font-size: 15px;
+  }
+  .agarz-ffa-center-hud span {
+    font-size: 13px;
+  }
+  .agarz-announcement-banner {
+    top: 55px;
+    width: calc(100vw - 300px);
+    font-size: 11px;
+  }
+  .agarz-announcement-banner strong {
+    font-size: 11px;
+  }
+  .agarz-leaderboard {
+    top: 8px;
+    right: 7px;
+    width: 142px;
+    max-height: calc(100vh - 180px);
+    padding: 7px;
+  }
+  .agarz-leaderboard .agarz-side-heading strong {
+    font-size: 10px;
+  }
+  .agarz-leaderboard .agarz-last-winner-row {
+    grid-template-columns: 18px minmax(0, 1fr);
+    gap: 4px;
+    font-size: 9px;
+  }
+  .agarz-ffa-stats {
+    right: 8px;
+    bottom: 8px;
+    font-size: 9px;
+  }
+}
