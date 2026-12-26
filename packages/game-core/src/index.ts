@@ -15,9 +15,17 @@ export type Food = {
   mass: number;
   color: string;
   velocity?: Vec2;
+  isEjected?: boolean;
+  ownerId?: string;
 };
 
-export type Virus = { id: string; position: Vec2; mass: number };
+export type Virus = {
+  id: string;
+  position: Vec2;
+  mass: number;
+  velocity?: Vec2;
+  feedCount?: number;
+};
 
 export type Player = {
   id: string;
@@ -54,6 +62,8 @@ export const GAME_RULES = {
   splitImpulseSpeed: 520,
   ejectImpulseSpeed: 650,
   virusImpulseSpeed: 420,
+  virusSplitImpulseSpeed: 2_500,
+  virusFeedsToSplit: 7,
   foodMass: 1,
   foodTargetCount: 1_450,
   virusMass: 100,
@@ -138,6 +148,7 @@ export function createPlayer(
 }
 
 let nextCellSequence = 0;
+let nextVirusSequence = 0;
 
 export function splitPlayer(player: Player): void {
   if (player.cells.length >= GAME_RULES.maxCells) return;
@@ -205,6 +216,8 @@ export function ejectMass(
         x: Math.cos(angle) * GAME_RULES.ejectImpulseSpeed,
         y: Math.sin(angle) * GAME_RULES.ejectImpulseSpeed,
       },
+      isEjected: true,
+      ownerId: player.id,
     });
   }
 }
@@ -266,6 +279,74 @@ export function moveEjectedFood(world: World, deltaMs: number): void {
       food.velocity = undefined;
     }
   }
+
+  for (const virus of world.viruses?.values() ?? []) {
+    if (!virus.velocity) continue;
+    const radius = radiusFromMass(virus.mass);
+    const nextX = virus.position.x + virus.velocity.x * dt;
+    const nextY = virus.position.y + virus.velocity.y * dt;
+    const hitX = nextX <= radius || nextX >= world.width - radius;
+    const hitY = nextY <= radius || nextY >= world.height - radius;
+    virus.position = clampToWorld({ x: nextX, y: nextY }, radius, world);
+    if (hitX) virus.velocity.x *= -1;
+    if (hitY) virus.velocity.y *= -1;
+    const damping = Math.pow(0.04, dt);
+    virus.velocity.x *= damping;
+    virus.velocity.y *= damping;
+    if (Math.hypot(virus.velocity.x, virus.velocity.y) < 8) {
+      virus.velocity = undefined;
+    }
+  }
+}
+
+export function resolveVirusFeeding(world: World): void {
+  const viruses = world.viruses;
+  if (!viruses) return;
+  const spawned: Virus[] = [];
+
+  for (const virus of viruses.values()) {
+    for (const food of [...world.food.values()]) {
+      if (!food.isEjected) continue;
+      const distance = Math.hypot(
+        virus.position.x - food.position.x,
+        virus.position.y - food.position.y,
+      );
+      if (distance > radiusFromMass(virus.mass) + 4) continue;
+
+      world.food.delete(food.id);
+      virus.feedCount = (virus.feedCount ?? 0) + 1;
+      if (virus.feedCount < GAME_RULES.virusFeedsToSplit) continue;
+
+      const direction = food.velocity ?? {
+        x: food.position.x - virus.position.x,
+        y: food.position.y - virus.position.y,
+      };
+      const angle = Math.hypot(direction.x, direction.y) > 0
+        ? Math.atan2(direction.y, direction.x)
+        : 0;
+      const radius = radiusFromMass(virus.mass);
+      spawned.push({
+        id: `${virus.id}:f${++nextVirusSequence}`,
+        position: clampToWorld(
+          {
+            x: virus.position.x + Math.cos(angle) * (radius + 8),
+            y: virus.position.y + Math.sin(angle) * (radius + 8),
+          },
+          radius,
+          world,
+        ),
+        mass: virus.mass,
+        velocity: {
+          x: Math.cos(angle) * GAME_RULES.virusSplitImpulseSpeed,
+          y: Math.sin(angle) * GAME_RULES.virusSplitImpulseSpeed,
+        },
+        feedCount: 0,
+      });
+      virus.feedCount = 0;
+    }
+  }
+
+  for (const virus of spawned) viruses.set(virus.id, virus);
 }
 
 export function resolveFoodConsumption(world: World): void {
