@@ -118,7 +118,7 @@ export default function NotificationsClient() {
           <Link href="/">Lobi</Link>
           <Link href="/friends">Arkadaşlar</Link>
           <Link href="/messages">Mesajlar</Link>
-          <Link href="/profile">Profil</Link>
+          <Link href="/">Lobi</Link>
         </nav>
       </header>
       <section className="social-shell">
