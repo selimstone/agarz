@@ -38,6 +38,8 @@ export async function GET(request: NextRequest) {
         id: users.id,
         email: users.email,
         status: users.status,
+        isTemporary: users.isTemporary,
+        temporaryExpiresAt: users.temporaryExpiresAt,
         publicName: playerProfiles.publicName,
         membershipNumber: playerProfiles.membershipNumber,
         profileCode: playerProfiles.profileCode,
