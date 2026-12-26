@@ -1451,10 +1451,9 @@ wss.on("connection", (socket, request) => {
               .limit(1);
             clanTag = profile?.tag ?? undefined;
             membershipNumber = profile?.membershipNumber ?? undefined;
-            skinUrl =
-              (await signPrivateSkinImage(profile?.skinUrl)) ??
-              profile?.skinUrl ??
-              undefined;
+            skinUrl = profile?.skinUrl?.startsWith("private-skins/")
+              ? await signPrivateSkinImage(profile.skinUrl)
+              : profile?.skinUrl ?? undefined;
             teamId = profile?.teamId ?? undefined;
             teamCode = profile?.teamCode ?? undefined;
           } catch (error) {
