@@ -12,7 +12,7 @@ Durum anahtarı:
 | # | Geliştirme | Durum | Kalan doğrulama / sınır |
 |---:|---|---|---|
 | 1 | Profil Fotoğrafı Yükleme Sisteminin Uçtan Uca Yeniden Yapılandırılması | Geliştirildi | Avatar API, private Storage, signed URL ve arayüz mevcut; farklı tarayıcı/format/bağlantı kesintisi testleri ayrıca yapılmalı. |
-| 2 | Kullanıcı Profili ve Hesap Yönetiminin Geliştirilmesi | Geliştirildi | Profil, biyografi, gizlilik, isim, avatar, skin, Gold ve kimlik doğrulamalı kişisel veri dışa aktarma var; hesap silme/taşıma akışı ayrıca güvenli biçimde tasarlanmalı. |
+| 2 | Kullanıcı Profili ve Hesap Yönetiminin Geliştirilmesi | Geliştirildi | Profil, biyografi, gizlilik, isim, avatar, skin, Gold ve özel mesajları da içeren kimlik doğrulamalı veri dışa aktarma var; hesap silme/taşıma akışı ayrıca güvenli biçimde tasarlanmalı. |
 | 3 | Gelişmiş Kimlik Doğrulama ve Oturum Güvenliği | Kod mevcut | E-posta doğrulama, parola sıfırlama, session iptali, origin ve rate-limit kontrolleri var; e-posta sağlayıcısı ve abuse testleri gerekli. |
 | 4 | Yeni Nesil Lobby ve Ana Sayfa Tasarımı | Kod mevcut | Lobby, oda seçimi, sunucu durumu ve hesap giriş akışı var; gerçek cihazlarda görsel kabul testi gerekli. |
 | 5 | Oyun İçi HUD ve Kullanıcı Deneyimi Yenilemesi | Kod mevcut | Canvas HUD, leaderboard, minimap, sohbet ve oyun seçenekleri var; düşük donanım/mobil deneyimi ölçülmeli. |
@@ -28,7 +28,7 @@ Durum anahtarı:
 | 15 | Gold Ekonomisi ve Gelişmiş Cüzdan Sistemi | Kod mevcut | Transactional wallet/ledger, Gold boost ve admin ayarlama var; ödeme/ödül istismarı testleri gerekli. |
 | 16 | Skin Mağazası ve Kişiselleştirme Merkezi | Kod mevcut | Galeri, katalog, satın alma, kuşanma ve özel koleksiyon var; iki hesapla satış/kenar durum testleri gerekli. |
 | 17 | Skin Yükleme ve Moderasyon Sistemi | Geliştirildi | Private upload, MIME/size doğrulama, pending moderation ve admin onay akışı var; gerçek Storage yetkileri ve moderasyon E2E testi gerekli. |
-| 18 | Canlı Sohbet ve Mesajlaşma Sistemi | Geliştirildi | Global/team/clan WebSocket sohbetine ek olarak kalıcı özel arkadaş mesajları, okundu durumu, mesaj bildirimleri ve hız limiti eklendi; chat moderasyonu ve spam/rapor uçtan uca testleri sürüyor. |
+| 18 | Canlı Sohbet ve Mesajlaşma Sistemi | Geliştirildi | Global/team/clan WebSocket sohbetine ek olarak kalıcı özel arkadaş mesajları, okundu durumu, mesaj bildirimleri ve hız limiti eklendi; CI arkadaş izni, gönderim, okuma ve yetkisiz erişimi gerçek DB/HTTP ile doğruluyor; chat moderasyonu ve spam/rapor testleri sürüyor. |
 | 19 | Bildirim ve Etkinlik Merkezi | Geliştirildi | Kalıcı bildirim tablosu/API/UI, okundu durumu, arkadaşlık, klan daveti ve özel mesaj olayları eklendi; migration 0029 hedef veritabanına uygulanmalı. |
 | 20 | Oyuncu Raporlama ve Moderasyon Sistemi | Kod mevcut | Rapor API/queue, ban/unban ve moderation rolleri var; moderatör iş akışı gerçek hesaplarla doğrulanmalı. |
 | 21 | Gelişmiş Anti-Cheat ve Hile Tespit Sistemi | Geliştirildi | Bilet tek kullanımlılığı, input sınırları/rate limit ve tekrar protokol ihlallerinde strike/disconnect eklendi; oyun davranışı temelli hile tespit modeli kapsam dışında. |
