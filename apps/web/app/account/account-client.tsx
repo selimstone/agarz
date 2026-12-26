@@ -1,14 +1,12 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 type Account = { id: string; email: string; publicName: string };
 type AccountMode = "login" | "register" | "forgot";
 
 export default function AccountClient() {
-  const router = useRouter();
   const [mode, setMode] = useState<AccountMode>("login");
   const [account, setAccount] = useState<Account | null>(null);
   const [email, setEmail] = useState("");
@@ -108,8 +106,7 @@ export default function AccountClient() {
       }
       setAccount(data.user);
       setPassword("");
-      setStatus("Giriş başarılı. Oyun alanına yönlendiriliyorsun...");
-      router.push("/play");
+      setStatus("Giriş başarılı. Bu sayfada kalabilirsin; oyuna ana sayfadaki Oyna butonuyla girebilirsin.");
     } catch (error) {
       setStatus(
         error instanceof Error ? error.message : "Beklenmeyen bir hata oluştu.",
