@@ -6,6 +6,7 @@ import {
   clanInvitations,
   clanJoinRequests,
   clanMembers,
+  directMessages,
   clans,
   friendRequests,
   nameOwnerships,
@@ -69,6 +70,7 @@ export async function GET(request: NextRequest) {
       sentFriendRequests,
       receivedFriendRequests,
       notifications,
+      privateMessages,
       preferences,
       activity,
     ] = await Promise.all([
@@ -306,6 +308,20 @@ export async function GET(request: NextRequest) {
         .limit(MAX_EXPORT_ROWS),
       db
         .select({
+          body: directMessages.body,
+          direction: sql<string>`case when ${directMessages.senderUserId} = ${user.id} then 'sent' else 'received' end`,
+          readAt: directMessages.readAt,
+          createdAt: directMessages.createdAt,
+        })
+        .from(directMessages)
+        .where(or(
+          eq(directMessages.senderUserId, user.id),
+          eq(directMessages.recipientUserId, user.id),
+        ))
+        .orderBy(desc(directMessages.createdAt))
+        .limit(MAX_EXPORT_ROWS),
+      db
+        .select({
           preferences: userPreferences.preferences,
           updatedAt: userPreferences.updatedAt,
         })
@@ -347,6 +363,7 @@ export async function GET(request: NextRequest) {
       sentFriendRequests,
       receivedFriendRequests,
       notifications,
+      privateMessages,
       accountActivity: activity,
     };
     const truncatedCollections = Object.entries(collections)
