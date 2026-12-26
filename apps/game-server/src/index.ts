@@ -1,13 +1,16 @@
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
 import { createClient } from "redis";
 import { jwtVerify } from "jose";
 import { db, isAccountAllowedToPlay } from "@agarz/database";
 import {
+  accountActivityLogs,
+  adminAuditLog,
   appSettings,
   clanMembers,
   clans,
+  gameScoreAdjustments,
   matches,
   matchFrames,
   nameOwnerships,
@@ -21,7 +24,18 @@ import {
   walletBalances,
   walletLedger,
 } from "@agarz/database/schema";
-import { and, desc, eq, gt, gte, like, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  like,
+  or,
+  sql,
+} from "drizzle-orm";
 import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
 import {
   createPlayer,
@@ -53,12 +67,55 @@ let runtimeSettings = {
   ffaEnabled: true,
   matchDurationMinutes: 10,
 };
+
+type RoomRuntimeSettings = {
+  enabled: boolean;
+  durationMinutes: number;
+  maxPlayers: number;
+  startingMass: number;
+  foodTargetCount: number;
+  virusTargetCount: number;
+  goldBoostSmallCost: number;
+  goldBoostSmallMass: number;
+  goldBoostLargeCost: number;
+  goldBoostLargeMass: number;
+};
+
+function defaultRoomRuntimeSettings(roomId: string): RoomRuntimeSettings {
+  return {
+    enabled: true,
+    durationMinutes: roomId === "ffa-1" || roomId === "ffa-2" ? 30 : 10,
+    maxPlayers: 100,
+    startingMass: 30,
+    foodTargetCount: 1_450,
+    virusTargetCount: 42,
+    goldBoostSmallCost: 10,
+    goldBoostSmallMass: 50,
+    goldBoostLargeCost: 100,
+    goldBoostLargeMass: 250,
+  };
+}
 const configuredRooms = new Set(
   (process.env.GAME_SERVER_ROOMS ?? "ffa-1,ffa-2,ffa-3,ffa-4,ffa-5")
     .split(",")
     .map((room) => room.trim())
     .filter((room) => /^ffa-[1-5]$/.test(room)),
 );
+
+const roomRuntimeSettings = new Map<string, RoomRuntimeSettings>(
+  [...configuredRooms].map((roomId) => [
+    roomId,
+    defaultRoomRuntimeSettings(roomId),
+  ]),
+);
+
+function getRoomRuntimeSettings(roomId: string): RoomRuntimeSettings {
+  return roomRuntimeSettings.get(roomId) ?? {
+    ...defaultRoomRuntimeSettings(roomId),
+    durationMinutes: runtimeSettings.matchDurationMinutes,
+    maxPlayers: maxPlayersPerRoom,
+  };
+}
 const gameServerInstanceId =
   process.env.GAME_SERVER_INSTANCE_ID ?? randomUUID();
 const gameServerPublicUrl =
@@ -80,6 +137,7 @@ type RoomState = {
   observers: Map<string, WebSocket>;
   matchId: string | null;
   matchStartedAt: Date;
+  settings: RoomRuntimeSettings;
   tournamentStarted: boolean;
   matchCreation: Promise<void> | null;
   rotationInFlight: boolean;
