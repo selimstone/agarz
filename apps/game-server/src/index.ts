@@ -795,6 +795,8 @@ const server = createServer((request, response) => {
     response.end(
       JSON.stringify({
         status: healthReady ? "ok" : "degraded",
+        uptimeSeconds: Math.floor(process.uptime()),
+        startedAt: new Date(Date.now() - process.uptime() * 1000).toISOString(),
         rooms: rooms.size,
         players: playerCount,
         settings: {
