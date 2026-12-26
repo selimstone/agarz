@@ -651,7 +651,7 @@ export default function AdminClient({
 
   async function changeRole(
     user: AdminUser,
-    role: "administrator" | "moderator" | "support" | "auditor",
+    role: "administrator" | "moderator" | "support",
     action: "grant" | "revoke",
   ) {
     setStatus("Yönetici rolü güncelleniyor...");
@@ -775,7 +775,7 @@ export default function AdminClient({
           {(isOwner ||
             overview?.roles.some((role) =>
               ["administrator", "moderator"].includes(role),
-            )) && <Link href="/admin/skins">Skinler</Link>}
+            )) || overview?.roles.includes("support")) && <Link href="/admin/skins">Skinler</Link>}
           {isOwner && <Link href="/admin/seo">SEO Yönetimi</Link>}
           {isOwner && <Link href="/admin/settings">Sistem Ayarları</Link>}
           {isOwner && <Link href="/admin/audit">İşlem Geçmişi</Link>}
@@ -1004,10 +1004,9 @@ export default function AdminClient({
                             id={"role-" + user.id}
                             defaultValue="moderator"
                           >
-                            <option value="administrator">Administrator</option>
+                            <option value="administrator">Admin</option>
                             <option value="moderator">Moderator</option>
                             <option value="support">Support</option>
-                            <option value="auditor">Auditor</option>
                           </select>
                           <button
                             type="button"
@@ -1021,8 +1020,7 @@ export default function AdminClient({
                                   select.value as
                                     | "administrator"
                                     | "moderator"
-                                    | "support"
-                                    | "auditor",
+                                    | "support",
                                   "grant",
                                 );
                             }}
@@ -1041,8 +1039,7 @@ export default function AdminClient({
                                     role as
                                       | "administrator"
                                       | "moderator"
-                                      | "support"
-                                      | "auditor",
+                                      | "support",
                                     "revoke",
                                   )
                                 }
