@@ -95,7 +95,10 @@ let lastFfaWinner: RoomHighlight | null = null;
 let lastFfaWinnerLoad: Promise<void> | null = null;
 const ownedRooms = new Map<string, string>();
 const consumedTickets = new Map<string, number>();
-const disconnectedPlayerTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const disconnectedPlayerTimers = new Map<
+  string,
+  ReturnType<typeof setTimeout>
+>();
 const PLAYER_RECONNECT_GRACE_MS = 30_000;
 const goldBoostCooldown = new Map<string, number>();
 
@@ -103,7 +106,9 @@ function reconnectKey(roomId: string, playerId: string) {
   return roomId + ":" + playerId;
 }
 
-async function signPrivateSkinImage(value: string | null | undefined): Promise<string | undefined> {
+async function signPrivateSkinImage(
+  value: string | null | undefined,
+): Promise<string | undefined> {
   if (!value) return undefined;
   const prefix = "private-skins/";
   if (!value.startsWith(prefix)) return value;
@@ -120,7 +125,8 @@ async function signPrivateSkinImage(value: string | null | undefined): Promise<s
     headers.Authorization = "Bearer " + serviceKey;
   try {
     const response = await fetch(
-      baseUrl + "/storage/v1/object/sign/private-skins/" +
+      baseUrl +
+        "/storage/v1/object/sign/private-skins/" +
         objectPath.split("/").map(encodeURIComponent).join("/"),
       {
         method: "POST",
@@ -134,7 +140,9 @@ async function signPrivateSkinImage(value: string | null | undefined): Promise<s
     if (!result.signedURL) return undefined;
     return result.signedURL.startsWith("http")
       ? result.signedURL
-      : baseUrl + (result.signedURL.startsWith("/") ? "" : "/") + result.signedURL;
+      : baseUrl +
+          (result.signedURL.startsWith("/") ? "" : "/") +
+          result.signedURL;
   } catch {
     return undefined;
   }
@@ -1005,11 +1013,15 @@ wss.on("connection", (socket, request) => {
     if (!authenticated) socket.close(1008, "Authentication timeout");
   }, 5_000);
 
-  const removePlayer = (code = 1006, reason = Buffer.from("transport closed")) => {
+  const removePlayer = (
+    code = 1006,
+    reason = Buffer.from("transport closed"),
+  ) => {
     clearTimeout(authTimeout);
     if (!room || !playerId) return;
     if (isObserver) {
-      if (room.observers.get(playerId) === socket) room.observers.delete(playerId);
+      if (room.observers.get(playerId) === socket)
+        room.observers.delete(playerId);
       return;
     }
 
