@@ -79,13 +79,15 @@ jobs:
           GAME_TICKET_SECRET: ci-only-ticket-signing-secret-with-more-than-32-bytes
           GAME_SERVER_ADMIN_TOKEN: ci-only-admin-token-with-more-than-32-bytes
           GAME_SERVER_PORT: "4000"
-          GAME_SERVER_INSTANCE_ID: ci-game-server
-          GAME_SERVER_REGION: ci
-          GAME_SERVER_ROOMS: ffa-1,ffa-2,ffa-3,ffa-4,ffa-5
+          GAME_SERVER_INSTANCE_ID: ci-game-server-a
+          GAME_SERVER_REGION: ci-west
+          GAME_SERVER_ROOMS: ffa-1,ffa-2
           GAME_SERVER_PUBLIC_URL: ws://127.0.0.1:4000
           GAME_SERVER_HEALTH_URL: http://127.0.0.1:4000/health
-          GAME_SERVER_HEALTH_URLS: http://127.0.0.1:4000/health
-          GAME_SERVER_ADMIN_URLS: http://127.0.0.1:4000
+          GAME_SERVER_HEALTH_URLS: http://127.0.0.1:4000/health,http://127.0.0.1:4001/health
+          GAME_SERVER_ADMIN_URLS: http://127.0.0.1:4000,http://127.0.0.1:4001
+          GAME_SERVER_A_WS_URL: ws://127.0.0.1:4000
+          GAME_SERVER_B_WS_URL: ws://127.0.0.1:4001
           ALLOWED_WEB_ORIGINS: http://localhost:3000
         run: pnpm build
       - name: Run live WebSocket multiplayer and load tests
@@ -112,32 +114,47 @@ jobs:
           LOAD_TEST_DURATION_MS: "10000"
         run: |
           set -euo pipefail
-          node apps/game-server/dist/index.js > /tmp/agarz-game-server.log 2>&1 &
+          node apps/game-server/dist/index.js > /tmp/agarz-game-server-a.log 2>&1 &
           GAME_SERVER_PID=$!
+          GAME_SERVER_PORT=4001 \
+            GAME_SERVER_INSTANCE_ID=ci-game-server-b \
+            GAME_SERVER_REGION=ci-east \
+            GAME_SERVER_ROOMS=ffa-3,ffa-4,ffa-5 \
+            GAME_SERVER_PUBLIC_URL=ws://127.0.0.1:4001 \
+            node apps/game-server/dist/index.js > /tmp/agarz-game-server-b.log 2>&1 &
+          GAME_SERVER_B_PID=$!
           pnpm --filter @agarz/web start --hostname 127.0.0.1 --port 3000 > /tmp/agarz-web.log 2>&1 &
           WEB_PID=$!
           cleanup() {
-            kill "$WEB_PID" "$GAME_SERVER_PID" 2>/dev/null || true
+            kill "$WEB_PID" "$GAME_SERVER_PID" "$GAME_SERVER_B_PID" 2>/dev/null || true
           }
           trap cleanup EXIT
 
           ready=false
           for attempt in $(seq 1 60); do
-            if curl --silent --fail http://127.0.0.1:4000/health > /tmp/agarz-health.json; then
-              if grep -q '"status":"ok"' /tmp/agarz-health.json; then
-                ready=true
-                break
-              fi
+            if curl --silent --fail http://127.0.0.1:4000/health > /tmp/agarz-health-a.json \
+              && curl --silent --fail http://127.0.0.1:4001/health > /tmp/agarz-health-b.json \
+              && grep -q '"status":"ok"' /tmp/agarz-health-a.json \
+              && grep -q '"status":"ok"' /tmp/agarz-health-b.json \
+              && grep -q '"ffa-1"' /tmp/agarz-health-a.json \
+              && grep -q '"ffa-3"' /tmp/agarz-health-b.json; then
+              ready=true
+              break
             fi
             if ! kill -0 "$GAME_SERVER_PID" 2>/dev/null; then
-              cat /tmp/agarz-game-server.log
+              cat /tmp/agarz-game-server-a.log
+              exit 1
+            fi
+            if ! kill -0 "$GAME_SERVER_B_PID" 2>/dev/null; then
+              cat /tmp/agarz-game-server-b.log
               exit 1
             fi
             sleep 1
           done
           if [ "$ready" != true ]; then
-            cat /tmp/agarz-game-server.log
-            echo "Game server did not become healthy."
+            cat /tmp/agarz-game-server-a.log
+            cat /tmp/agarz-game-server-b.log
+            echo "Both game-server instances did not become healthy with their room leases."
             exit 1
           fi
 
@@ -160,4 +177,5 @@ jobs:
           fi
 
           pnpm --filter @agarz/game-server smoke:multiplayer
+          pnpm --filter @agarz/game-server smoke:multiserver
           pnpm --filter @agarz/game-server load:test
