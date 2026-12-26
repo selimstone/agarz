@@ -138,6 +138,13 @@ try {
   assert.equal(preferenceData?.preferences?.theme, "midnight");
   assert.equal(preferenceData?.preferences?.showNames, false);
 
+  const invalidPreference = await api("/api/preferences", sender, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ preferences: { theme: "solarized-neon" } }),
+  });
+  assert.equal(invalidPreference.status, 400, "Preferences API must reject unknown fields and themes.");
+
   const exportResponse = await api("/api/account/export", sender);
   assert.equal(exportResponse.status, 200, "A user must be able to download their own account data.");
   assert.match(exportResponse.headers.get("content-type") ?? "", /application\/json/i);
