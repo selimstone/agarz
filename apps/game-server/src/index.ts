@@ -1270,11 +1270,18 @@ async function handleInternalAdminRequest(
       const body = await readInternalJson(request);
       const roomId = body.roomId;
       const action = body.action;
+      const actorUserId = body.actorUserId;
+      const reason =
+        typeof body.reason === "string" && body.reason.trim().length >= 5
+          ? body.reason.trim().slice(0, 240)
+          : "Admin tarafından maç sonlandırıldı.";
       if (
         typeof roomId !== "string" ||
         !/^ffa-[1-5]$/.test(roomId) ||
         !configuredRooms.has(roomId) ||
-        action !== "end"
+        action !== "end" ||
+        typeof actorUserId !== "string" ||
+        !/^[0-9a-f-]{36}$/i.test(actorUserId)
       ) {
         writeJson(response, 400, { error: "Invalid room action" });
         return true;
@@ -1286,11 +1293,33 @@ async function handleInternalAdminRequest(
         });
         return true;
       }
+      const previousMatchId = room.matchId;
+      const previousStartedAt = room.matchStartedAt.toISOString();
+      const previousPlayerCount = room.world.players.size;
       await persistMatchAndRotate(room);
+      await db.insert(adminAuditLog).values({
+        actorUserId,
+        action: "game.match.admin_ended",
+        targetType: "match",
+        targetId: previousMatchId ?? roomId,
+        reason,
+        beforeState: {
+          roomId,
+          matchId: previousMatchId,
+          startedAt: previousStartedAt,
+          playerCount: previousPlayerCount,
+        },
+        afterState: {
+          roomId,
+          endedAt: new Date().toISOString(),
+          nextMatchId: room.matchId,
+        },
+      });
       writeJson(response, 200, {
         success: true,
         roomId,
         action: "end",
+        previousMatchId,
         nextMatchId: room.matchId,
       });
     } catch (error) {
