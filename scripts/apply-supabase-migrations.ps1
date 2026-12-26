@@ -33,10 +33,14 @@ Write-Host "Veritabanı: $($connection.Host)" -ForegroundColor Cyan
 Write-Host "Migration sayısı: $($migrations.Count)" -ForegroundColor Cyan
 
 $historySql = @"
-CREATE TABLE IF NOT EXISTS public.agarz_migration_history (
+CREATE SCHEMA IF NOT EXISTS agarz_private;
+REVOKE ALL ON SCHEMA agarz_private FROM PUBLIC, anon, authenticated;
+CREATE TABLE IF NOT EXISTS agarz_private.migration_history (
   version text PRIMARY KEY,
   applied_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE agarz_private.migration_history ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE agarz_private.migration_history FROM anon, authenticated;
 "@
 & psql $DatabaseUrl -v ON_ERROR_STOP=1 -c $historySql
 if ($LASTEXITCODE -ne 0) { throw "Migration geçmişi tablosu hazırlanamadı." }
@@ -44,7 +48,7 @@ if ($LASTEXITCODE -ne 0) { throw "Migration geçmişi tablosu hazırlanamadı." 
 foreach ($migration in $migrations) {
   $version = $migration.Name
   $escapedVersion = $version.Replace("'", "''")
-  $alreadyApplied = & psql $DatabaseUrl -v ON_ERROR_STOP=1 -tA -c "SELECT 1 FROM public.agarz_migration_history WHERE version = '$escapedVersion' LIMIT 1;"
+  $alreadyApplied = & psql $DatabaseUrl -v ON_ERROR_STOP=1 -tA -c "SELECT 1 FROM agarz_private.migration_history WHERE version = '$escapedVersion' LIMIT 1;"
   if ($LASTEXITCODE -ne 0) { throw "Migration geçmişi okunamadı: $version" }
   if ($alreadyApplied -match "1") {
     Write-Host "ATLANDI (önceden uygulanmış): $version" -ForegroundColor DarkGray
