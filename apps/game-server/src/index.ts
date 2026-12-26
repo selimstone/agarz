@@ -20,7 +20,7 @@ import {
   walletBalances,
   walletLedger,
 } from "@agarz/database/schema";
-import { and, eq, gt, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, sql } from "drizzle-orm";
 import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
 import {
   createPlayer,
@@ -68,6 +68,8 @@ type MatchParticipant = {
   score: number;
 };
 
+type RoomHighlight = { playerName: string; score: number; roomId: string };
+
 type RoomState = {
   id: string;
   world: World;
@@ -79,6 +81,8 @@ type RoomState = {
   matchCreation: Promise<void> | null;
   rotationInFlight: boolean;
   participants: Map<string, MatchParticipant>;
+  lastWinner: RoomHighlight | null;
+  roomRecord: RoomHighlight | null;
   replayFrameNumber: number;
   lastReplayFrameAt: number;
   replayCaptureInFlight: boolean;
@@ -428,6 +432,8 @@ function createRoom(id: string): RoomState {
     matchCreation: null,
     rotationInFlight: false,
     participants: new Map(),
+    lastWinner: null,
+    roomRecord: null,
     replayFrameNumber: 0,
     lastReplayFrameAt: 0,
     replayCaptureInFlight: false,
@@ -595,6 +601,7 @@ async function persistMatchAndRotate(
       }))
       .sort((a, b) => b.score - a.score);
     const now = new Date();
+    const winner = ranked[0] ?? null;
     const outcome = await db.transaction(async (tx) => {
       if (ranked.length) {
         await tx.insert(playerRecords).values(
@@ -612,7 +619,7 @@ async function persistMatchAndRotate(
         .update(matches)
         .set({
           endedAt: now,
-          winnerUserId: ranked.find((entry) => entry.userId)?.userId ?? null,
+          winnerUserId: winner?.userId ?? null,
           result: {
             status: "completed",
             playerCount: ranked.length,
@@ -648,8 +655,7 @@ async function persistMatchAndRotate(
           .limit(1);
 
         if (tournamentGame) {
-          const winnerUserId =
-            ranked.find((entry) => entry.userId)?.userId ?? null;
+          const winnerUserId = winner?.userId ?? null;
           if (
             !winnerUserId ||
             ![
@@ -737,6 +743,18 @@ async function persistMatchAndRotate(
       return { nextMatch: created ?? null, tournamentRoom: false };
     });
 
+    if (winner) {
+      const highlight = {
+        playerName: winner.playerName,
+        score: winner.score,
+        roomId: room.id,
+      };
+      room.lastWinner = highlight;
+      if (!room.roomRecord || winner.score > room.roomRecord.score) {
+        room.roomRecord = highlight;
+      }
+    }
+
     if (outcome.nextMatch) {
       room.matchId = outcome.nextMatch.id;
       room.matchStartedAt = now;
@@ -765,11 +783,52 @@ async function persistMatchAndRotate(
   }
 }
 
+async function loadRoomHighlights(room: RoomState): Promise<void> {
+  try {
+    const [latestWinner, recordHolder] = await Promise.all([
+      db
+        .select({
+          playerName: playerRecords.playerName,
+          score: playerRecords.score,
+          roomId: playerRecords.roomId,
+        })
+        .from(playerRecords)
+        .innerJoin(matches, eq(matches.id, playerRecords.matchId))
+        .where(
+          and(
+            eq(matches.roomId, room.id),
+            eq(playerRecords.rank, 1),
+            gt(matches.endedAt, new Date(0)),
+          ),
+        )
+        .orderBy(desc(matches.endedAt))
+        .limit(1),
+      db
+        .select({
+          playerName: playerRecords.playerName,
+          score: playerRecords.score,
+          roomId: playerRecords.roomId,
+        })
+        .from(playerRecords)
+        .where(eq(playerRecords.roomId, room.id))
+        .orderBy(desc(playerRecords.score), desc(playerRecords.createdAt))
+        .limit(1),
+    ]);
+    if (latestWinner[0]) room.lastWinner = latestWinner[0];
+    if (recordHolder[0]) room.roomRecord = recordHolder[0];
+  } catch (error) {
+    process.stderr.write(
+      `Room highlight lookup failed for ${room.id}: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+    );
+  }
+}
+
 function getRoom(id: string): RoomState {
   const existing = rooms.get(id);
   if (existing) return existing;
   const created = createRoom(id);
   rooms.set(id, created);
+  void loadRoomHighlights(created);
   void ensureMatchRecord(created);
   return created;
 }
@@ -1570,6 +1629,8 @@ setInterval(() => {
       tick: world.tick,
       roomId: room.id,
       world: { width: world.width, height: world.height },
+      lastWinner: room.lastWinner,
+      roomRecord: room.roomRecord,
       players: [...world.players.values()].map((current: Player) => ({
         id: current.id,
         name: current.name,
