@@ -99,6 +99,7 @@ export function movePlayer(
     const speed =
       (GAME_RULES.playerSpeedFactor * 100) /
       Math.pow(Math.max(cell.mass, 1), 0.22);
+    // Speed is in world units per second; delta is applied exactly once.
     const step = distance < 1 ? 0 : Math.min(distance, speed * dt);
     const directionX = distance < 1 ? 0 : dx / distance;
     const directionY = distance < 1 ? 0 : dy / distance;
