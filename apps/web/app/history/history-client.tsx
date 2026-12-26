@@ -76,33 +76,25 @@ export default function MatchHistoryClient() {
   const [activities, setActivities] = useState<ActivityEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const [activityOffset, setActivityOffset] = useState(0);
+  const [activityHasMore, setActivityHasMore] = useState(false);
+  const [activityLoading, setActivityLoading] = useState(false);
+  const [activityMessage, setActivityMessage] = useState("");
+  const activityLimit = 50;
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      fetch("/api/matches", { cache: "no-store" }),
-      fetch("/api/activity", { cache: "no-store" }),
-    ])
-      .then(async ([matchesResponse, activityResponse]) => {
-        const [matchesData, activityData] = await Promise.all([
-          matchesResponse.json().catch(() => null),
-          activityResponse.json().catch(() => null),
-        ]);
-        if (!matchesResponse.ok)
-          throw new Error(matchesData?.error ?? "Maç geçmişi alınamadı.");
-        if (!activityResponse.ok)
-          throw new Error(activityData?.error ?? "İşlem geçmişi alınamadı.");
-        if (active) {
-          setRows(matchesData.matches ?? []);
-          setActivities(activityData.entries ?? []);
-        }
+    fetch("/api/matches", { cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json().catch(() => null);
+        if (!response.ok)
+          throw new Error(data?.error ?? "Maç geçmişi alınamadı.");
+        if (active) setRows(data.matches ?? []);
       })
       .catch((error: unknown) => {
         if (active)
           setMessage(
-            error instanceof Error
-              ? error.message
-              : "Geçmiş kayıtları alınamadı.",
+            error instanceof Error ? error.message : "Maç geçmişi alınamadı.",
           );
       })
       .finally(() => {
@@ -112,6 +104,39 @@ export default function MatchHistoryClient() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    setActivityLoading(true);
+    setActivityMessage("");
+    fetch(
+      `/api/activity?limit=${activityLimit}&offset=${activityOffset}`,
+      { cache: "no-store" },
+    )
+      .then(async (response) => {
+        const data = await response.json().catch(() => null);
+        if (!response.ok)
+          throw new Error(data?.error ?? "İşlem geçmişi alınamadı.");
+        if (active) {
+          setActivities(data.entries ?? []);
+          setActivityHasMore(Boolean(data.hasMore));
+        }
+      })
+      .catch((error: unknown) => {
+        if (active)
+          setActivityMessage(
+            error instanceof Error
+              ? error.message
+              : "İşlem geçmişi alınamadı.",
+          );
+      })
+      .finally(() => {
+        if (active) setActivityLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activityLimit, activityOffset]);
 
   return (
     <main className="records-shell">
@@ -133,8 +158,38 @@ export default function MatchHistoryClient() {
       <section className="records-panel">
         <div className="records-panel-heading">
           <h2>Hesap işlem geçmişi</h2>
-          <span>Son 50 kayıt</span>
+          <span>
+            {activityOffset + 1}–{activityOffset + activities.length} kayıt
+          </span>
         </div>
+        <div className="history-pagination">
+          <button
+            type="button"
+            disabled={activityLoading || activityOffset === 0}
+            onClick={() =>
+              setActivityOffset((offset) =>
+                Math.max(0, offset - activityLimit),
+              )
+            }
+          >
+            Önceki
+          </button>
+          <span>
+            {activityLoading ? "Yükleniyor..." : "Sayfa " + (activityOffset / activityLimit + 1)}
+          </span>
+          <button
+            type="button"
+            disabled={activityLoading || !activityHasMore}
+            onClick={() =>
+              setActivityOffset((offset) => offset + activityLimit)
+            }
+          >
+            Sonraki
+          </button>
+        </div>
+        {activityMessage && (
+          <p className="records-empty" role="alert">{activityMessage}</p>
+        )}
         {activities.map((entry) => (
           <article className="history-row" key={entry.id}>
             <div>
@@ -169,10 +224,34 @@ export default function MatchHistoryClient() {
             ) : null}
           </article>
         ))}
-        {!loading && !message && activities.length === 0 && (
+        {!activityLoading && !activityMessage && activities.length === 0 && (
           <p className="records-empty">
             Henüz kaydedilmiş bir hesap işlemi bulunmuyor.
           </p>
+        )}
+        {activities.length > 0 && (
+          <div className="history-pagination">
+            <button
+              type="button"
+              disabled={activityLoading || activityOffset === 0}
+              onClick={() =>
+                setActivityOffset((offset) =>
+                  Math.max(0, offset - activityLimit),
+                )
+              }
+            >
+              Önceki sayfa
+            </button>
+            <button
+              type="button"
+              disabled={activityLoading || !activityHasMore}
+              onClick={() =>
+                setActivityOffset((offset) => offset + activityLimit)
+              }
+            >
+              Sonraki sayfa
+            </button>
+          </div>
         )}
       </section>
       <section className="records-panel">
