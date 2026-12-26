@@ -8,7 +8,11 @@ import {
   playerRecords,
   skins,
 } from "@agarz/database/schema";
-import { signAvatarUrl, signPrivateSkinUrl } from "@/lib/avatar-storage";
+import {
+  signAvatarUrl,
+  signClanImageUrl,
+  signPrivateSkinUrl,
+} from "@/lib/avatar-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,14 +22,26 @@ export async function GET(
   context: { params: Promise<{ clanId: string }> },
 ) {
   const { clanId } = await context.params;
-  if (!/^[0-9a-f-]{36}$/i.test(clanId))
+  const numericClanNumber = /^\\d{1,18}$/.test(clanId) ? Number(clanId) : null;
+  const isUuid = /^[0-9a-f-]{36}$/i.test(clanId);
+  if (
+    (!isUuid && numericClanNumber === null) ||
+    (numericClanNumber !== null &&
+      (!Number.isSafeInteger(numericClanNumber) || numericClanNumber < 1))
+  )
     return NextResponse.json({ error: "Klan bulunamadı." }, { status: 404 });
+  const clanSelector =
+    numericClanNumber !== null
+      ? eq(clans.clanNumber, numericClanNumber)
+      : eq(clans.id, clanId);
 
   try {
     const [clan] = await db
       .select({
         id: clans.id,
+        clanNumber: clans.clanNumber,
         name: clans.name,
+        clanImagePath: clans.imageUrl,
         tag: clans.tag,
         ownerUserId: clans.ownerUserId,
         leaderAvatarPath: playerProfiles.avatarUrl,
@@ -42,7 +58,7 @@ export async function GET(
           eq(skins.visibility, "public"),
         ),
       )
-      .where(eq(clans.id, clanId))
+      .where(clanSelector)
       .limit(1);
 
     if (!clan)
@@ -95,15 +111,18 @@ export async function GET(
       {
         clan: {
           id: clan.id,
+          clanNumber: String(clan.clanNumber),
           name: clan.name,
           tag: clan.tag,
           memberCount: members.length,
           wins: winsCount?.value ?? 0,
-          imageUrl: clan.approvedSkinUrl
-            ? await signPrivateSkinUrl(clan.approvedSkinUrl)
-            : clan.leaderIsPublic
-              ? await signAvatarUrl(clan.leaderAvatarPath)
-              : null,
+          imageUrl: clan.clanImagePath
+            ? await signClanImageUrl(clan.clanImagePath)
+            : clan.approvedSkinUrl
+              ? await signPrivateSkinUrl(clan.approvedSkinUrl)
+              : clan.leaderIsPublic
+                ? await signAvatarUrl(clan.leaderAvatarPath)
+                : null,
         },
         members: members.map((member) => ({
           publicName: member.isPublic ? member.publicName : "Gizli oyuncu",
