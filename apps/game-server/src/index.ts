@@ -764,8 +764,27 @@ async function captureReplayFrame(room: RoomState): Promise<void> {
     await db.insert(matchFrames).values({ matchId, frameNumber, state });
     if (room.matchId === matchId) room.replayFrameNumber = frameNumber;
   } catch (error) {
+    const databaseError = error as {
+      code?: string;
+      detail?: string;
+      constraint?: string;
+      cause?: unknown;
+    };
+    const cause =
+      databaseError.cause instanceof Error
+        ? databaseError.cause.message
+        : databaseError.cause;
     process.stderr.write(
-      `Replay frame write failed for ${room.id}: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+      `Replay frame write failed: ${JSON.stringify({
+        roomId: room.id,
+        matchId,
+        frameNumber,
+        message: error instanceof Error ? error.message : "unknown error",
+        code: databaseError.code,
+        detail: databaseError.detail,
+        constraint: databaseError.constraint,
+        cause,
+      })}\\n`,
     );
   } finally {
     room.replayCaptureInFlight = false;
@@ -790,6 +809,13 @@ async function ensureMatchRecord(room: RoomState): Promise<void> {
         .limit(1);
 
       if (existing) {
+        const [lastReplayFrame] = await db
+          .select({ frameNumber: matchFrames.frameNumber })
+          .from(matchFrames)
+          .where(eq(matchFrames.matchId, existing.id))
+          .orderBy(desc(matchFrames.frameNumber))
+          .limit(1);
+        room.replayFrameNumber = lastReplayFrame?.frameNumber ?? 0;
         room.matchId = existing.id;
         room.matchStartedAt = existing.startedAt;
         return;
