@@ -1004,55 +1004,66 @@ wss.on("connection", (socket, request) => {
       lastEjectAt = now;
       ejectMass(player, (food) => addFood(room!, food));
     } else if (data.type === "goldBoost") {
-      if (!player.accountId) {
+      const activePlayer = player;
+      const activeRoom = room;
+      if (!activePlayer.accountId) {
         send(socket, { type: "gold:error", message: "Gold kullanmak için giriş yapmalısın." });
         return;
       }
-      const lastBoostAt = goldBoostCooldown.get(player.id) ?? 0;
+      const lastBoostAt = goldBoostCooldown.get(activePlayer.id) ?? 0;
       if (now - lastBoostAt < 1_200) {
         send(socket, { type: "gold:error", message: "Gold güçlendirmesini çok sık kullanıyorsun." });
         return;
       }
-      goldBoostCooldown.set(player.id, now);
+      goldBoostCooldown.set(activePlayer.id, now);
       const cost = data.tier === "small" ? 10 : 100;
       const massGain = data.tier === "small" ? 50 : 250;
-      try {
-        const result = await db.transaction(async (tx) => {
-          await tx.insert(walletBalances).values({ userId: player.accountId! }).onConflictDoNothing();
-          const [wallet] = await tx.select().from(walletBalances)
-            .where(eq(walletBalances.userId, player.accountId!)).for("update").limit(1);
-          if (!wallet || wallet.gold < cost) return { error: "funds" as const, balance: wallet?.gold ?? 0 };
-          const [updated] = await tx.update(walletBalances).set({
-            gold: sql`${walletBalances.gold} - ${cost}`,
-            updatedAt: new Date(),
-          }).where(and(eq(walletBalances.userId, player.accountId!), gte(walletBalances.gold, cost)))
-            .returning({ gold: walletBalances.gold });
-          if (!updated) return { error: "funds" as const, balance: wallet.gold };
-          await tx.insert(walletLedger).values({
-            userId: player.accountId!,
-            actorUserId: player.accountId!,
-            currency: "gold",
-            entryType: "debit",
-            amount: cost,
-            balanceAfter: updated.gold,
-            reason: data.tier === "small" ? "Arena small mass boost" : "Arena large mass boost",
-            metadata: { roomId: room.id, massGain },
+      void (async () => {
+        try {
+          const result = await db.transaction(async (tx) => {
+            await tx.insert(walletBalances).values({ userId: activePlayer.accountId! }).onConflictDoNothing();
+            const [wallet] = await tx.select().from(walletBalances)
+              .where(eq(walletBalances.userId, activePlayer.accountId!)).for("update").limit(1);
+            if (!wallet || wallet.gold < cost) return { error: "funds" as const, balance: wallet?.gold ?? 0 };
+            const [updated] = await tx.update(walletBalances).set({
+              gold: sql`${walletBalances.gold} - ${cost}`,
+              updatedAt: new Date(),
+            }).where(and(eq(walletBalances.userId, activePlayer.accountId!), gte(walletBalances.gold, cost)))
+              .returning({ gold: walletBalances.gold });
+            if (!updated) return { error: "funds" as const, balance: wallet.gold };
+            await tx.insert(walletLedger).values({
+              userId: activePlayer.accountId!,
+              actorUserId: activePlayer.accountId!,
+              currency: "gold",
+              entryType: "debit",
+              amount: cost,
+              balanceAfter: updated.gold,
+              reason: data.tier === "small" ? "Arena small mass boost" : "Arena large mass boost",
+              metadata: { roomId: activeRoom.id, massGain },
+            });
+            return { error: null as null, balance: updated.gold };
           });
-          return { error: null as null, balance: updated.gold };
-        });
-        if (result.error) {
-          send(socket, { type: "gold:error", message: "Yetersiz Gold bakiyesi.", balance: result.balance });
-          return;
+          if (result.error) {
+            goldBoostCooldown.delete(activePlayer.id);
+            if (socket.readyState === WebSocket.OPEN) {
+              send(socket, { type: "gold:error", message: "Yetersiz Gold bakiyesi.", balance: result.balance });
+            }
+            return;
+          }
+          const largestCell = [...activePlayer.cells].sort((a, b) => b.mass - a.mass)[0];
+          if (largestCell) largestCell.mass += massGain;
+          rememberMatchParticipant(activeRoom, activePlayer);
+          if (socket.readyState === WebSocket.OPEN) {
+            send(socket, { type: "gold:balance", balance: result.balance, massGain });
+          }
+        } catch (error) {
+          goldBoostCooldown.delete(activePlayer.id);
+          process.stderr.write(`Gold boost failed: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+          if (socket.readyState === WebSocket.OPEN) {
+            send(socket, { type: "gold:error", message: "Gold işlemi şu anda tamamlanamadı." });
+          }
         }
-        const largestCell = [...player.cells].sort((a, b) => b.mass - a.mass)[0];
-        if (largestCell) largestCell.mass += massGain;
-        rememberMatchParticipant(room, player);
-        send(socket, { type: "gold:balance", balance: result.balance, massGain });
-      } catch (error) {
-        goldBoostCooldown.delete(player.id);
-        process.stderr.write(`Gold boost failed: ${error instanceof Error ? error.message : "unknown error"}\\n`);
-        send(socket, { type: "gold:error", message: "Gold işlemi şu anda tamamlanamadı." });
-      }
+      })();
     } else if (data.type === "chat") {
       if (!runtimeSettings.chatEnabled) {
         send(socket, { type: "chat:error", message: "Sohbet geçici olarak devre dışı." });
