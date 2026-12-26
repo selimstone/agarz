@@ -30,10 +30,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = publicPaths.map((path) => ({
     url: siteUrl(path),
     lastModified: now,
-    changeFrequency:
+    changeFrequency: (
       path === "/" || path === "/lastrecords" || path === "/bestplayers"
         ? "daily"
-        : "weekly",
+        : "weekly"
+    ) as "daily" | "weekly",
     priority: path === "/" ? 1 : path === "/bestplayers" ? 0.8 : 0.65,
   }));
 
