@@ -25,7 +25,7 @@ const requestSchema = z
       .max(24)
       .regex(/^[\p{L}\p{N}_ .-]+$/u)
       .default("Guest"),
-    room: z.enum(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]),
+    room: z.enum(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "auto"]),
     mode: z.enum(["player", "observer"]).default("player"),
     skinId: z.string().uuid().optional(),
     sessionId: z.string().uuid().optional(),
@@ -127,8 +127,8 @@ export async function POST(request: NextRequest) {
     );
   }
   const playerSessionId = sessionId ?? randomUUID();
-  let ticketRoomId: string = room;
-  let routingRoomId = room;
+  let ticketRoomId: string = room === "auto" ? "" : room;
+  let routingRoomId = ticketRoomId;
   if (tournamentGameId) {
     if (!account)
       return NextResponse.json(
@@ -198,7 +198,7 @@ export async function POST(request: NextRequest) {
         status?: string;
         ffaEnabled?: boolean;
         availableRooms?: string[];
-        roomStats?: Array<{ roomId: string; status: string; players: number }>;
+        roomStats?: Array<{ roomId: string; status: string; players: number; maxPlayers?: number }>;
       } | null;
       if (!healthResponse.ok || health?.status !== "ok") {
         return NextResponse.json(
@@ -212,7 +212,34 @@ export async function POST(request: NextRequest) {
           { status: 503 },
         );
       }
-      if (!health.availableRooms?.includes(room)) {
+      const availableRooms = health.availableRooms ?? [];
+      if (room === "auto") {
+        const roomStats = health.roomStats ?? [];
+        const candidates = availableRooms
+          .filter((candidate) => {
+            const stats = roomStats.find((entry) => entry.roomId === candidate);
+            return !stats || stats.status !== "disabled";
+          })
+          .sort((left, right) => {
+            const leftStats = roomStats.find((entry) => entry.roomId === left);
+            const rightStats = roomStats.find((entry) => entry.roomId === right);
+            const leftPlayers = leftStats?.players ?? 0;
+            const rightPlayers = rightStats?.players ?? 0;
+            const leftCapacity = leftStats?.maxPlayers ?? 100;
+            const rightCapacity = rightStats?.maxPlayers ?? 100;
+            const leftLoad = leftPlayers / Math.max(1, leftCapacity);
+            const rightLoad = rightPlayers / Math.max(1, rightCapacity);
+            return leftLoad - rightLoad || leftPlayers - rightPlayers || left.localeCompare(right);
+          });
+        if (!candidates.length) {
+          return NextResponse.json(
+            { error: "Otomatik eşleştirme için uygun FFA odası bulunamadı." },
+            { status: 503 },
+          );
+        }
+        ticketRoomId = candidates[0];
+        routingRoomId = ticketRoomId;
+      } else if (!availableRooms.includes(room)) {
         return NextResponse.json(
           { error: "Seçilen FFA odası şu anda kullanılabilir değil." },
           { status: 503 },
