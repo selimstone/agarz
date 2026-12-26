@@ -676,18 +676,22 @@ export default function HomePage() {
                   />{" "}
                   İsim Göster
                 </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={preferences.theme === "dark"}
-                    onChange={(e) =>
+                <label className="agarz-reference-field">
+                  <span>Görünüm teması</span>
+                  <select
+                    value={preferences.theme}
+                    onChange={(event) =>
                       updatePreference(
                         "theme",
-                        e.target.checked ? "dark" : "light",
+                        event.target.value as GamePreferences["theme"],
                       )
                     }
-                  />{" "}
-                  Karanlık görünüm
+                  >
+                    <option value="light">Açık</option>
+                    <option value="dark">Koyu</option>
+                    <option value="midnight">Gece mavisi</option>
+                    <option value="forest">Orman yeşili</option>
+                  </select>
                 </label>
                 <label>
                   <input
