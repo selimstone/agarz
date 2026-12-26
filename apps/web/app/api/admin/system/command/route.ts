@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 const commandSchema = z.discriminatedUnion("action", [
   z
     .object({
-      action: z.literal("end-match"),
+      action: z.enum(["start-match", "end-match"]),
       roomId: z.enum(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]),
       reason: z.string().trim().min(5).max(240).optional(),
     })
@@ -53,19 +53,23 @@ export async function POST(request: NextRequest) {
     );
 
   const command = parsed.data;
-  const pathname =
-    command.action === "end-match"
-      ? "/admin/room-action"
-      : "/admin/player-adjust";
-  const body =
-    command.action === "end-match"
-      ? {
-          roomId: command.roomId,
-          action: "end",
-          actorUserId: access.user.id,
-          reason: command.reason ?? "Admin tarafından maç sonlandırıldı.",
-        }
-      : {
+  const isRoomAction =
+    command.action === "start-match" || command.action === "end-match";
+  const pathname = isRoomAction
+    ? "/admin/room-action"
+    : "/admin/player-adjust";
+  const body = isRoomAction
+    ? {
+        roomId: command.roomId,
+        action: command.action === "start-match" ? "start" : "end",
+        actorUserId: access.user.id,
+        reason:
+          command.reason ??
+          (command.action === "start-match"
+            ? "Admin FFA maç süresini başlattı."
+            : "Admin tarafından maç sonlandırıldı."),
+      }
+    : {
           roomId: command.roomId,
           accountId: command.accountId,
           actorUserId: access.user.id,
