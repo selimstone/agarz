@@ -1,18 +1,18 @@
 # FFA — Supabase ile Yerel Oynanış Testi
 
-Bu rehber yalnızca FFA'yı kendi Windows bilgisayarında açıp test etmek içindir. Mevcut `C:\\Projeler\\agarz` klasörünü, başka geliştirme dallarını ve yerel değişikliklerini etkilememek için ayrı bir klasör kullanılır.
+Bu rehber yalnızca FFA'yı kendi Windows bilgisayarında açıp test etmek içindir. Mevcut `C:\Projeler\agarz` klasörünü, başka geliştirme dallarını ve yerel değişikliklerini etkilememek için ayrı bir klasör kullanılır.
 
 ## 1. Ayrı test kopyasını indir
 
 PowerShell:
 
 ```powershell
-New-Item -ItemType Directory -Force -Path C:\\Projeler | Out-Null
-git clone --branch feat/ffa-authoritative-rebuild --single-branch https://github.com/selimstone/agarz.git C:\\Projeler\\agarz-ffa-test
-cd C:\\Projeler\\agarz-ffa-test
+New-Item -ItemType Directory -Force -Path C:\Projeler | Out-Null
+git clone --branch feat/ffa-authoritative-rebuild --single-branch https://github.com/selimstone/agarz.git C:\Projeler\agarz-ffa-test
+cd C:\Projeler\agarz-ffa-test
 ```
 
-Repository private olduğu için GitHub kimlik doğrulaması istenebilir. Bu işlem mevcut `C:\\Projeler\\agarz` klasöründe checkout veya branch değiştirme yapmaz.
+Repository private olduğu için GitHub kimlik doğrulaması istenebilir. Bu işlem mevcut `C:\Projeler\agarz` klasöründe checkout veya branch değiştirme yapmaz.
 
 ## 2. Gerekli araçlar
 
@@ -132,7 +132,7 @@ Bu test iki misafir oyuncunun aynı odaya katılmasını, sohbet yayını, salt 
 - Supabase üzerinde migration çalıştırma. Mevcut projede `0001–0013` zaten uygulanmış durumda.
 - `scripts/apply-supabase-migrations.ps1` betiğini çalıştırma. Migration sürüm karşılaştırmasında `.sql` uzantısı uyumsuzluğu tespit edildi; betik düzeltilmeden kullanılmamalı.
 - `docker compose down -v`, veritabanı sıfırlama veya tablo silme komutu çalıştırma.
-- `C:\\Projeler\\agarz` klasöründe branch değiştirme veya dosya temizleme işlemi yapma.
+- `C:\Projeler\agarz` klasöründe branch değiştirme veya dosya temizleme işlemi yapma.
 - `.env` dosyasını paylaşma.
 
 Test sırasında hata alırsan hangi adımda olduğunu ve terminaldeki hata metnini gönder. `.env`, parola, JWT, cookie veya bağlantı dizesi içeren satırları paylaşma.
