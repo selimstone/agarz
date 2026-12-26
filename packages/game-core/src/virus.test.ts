@@ -30,4 +30,9 @@ test("a sufficiently large cell pops into fragments on virus collision", () => {
     player.cells.reduce((sum, cell) => sum + cell.mass, 0),
     500,
   );
+  assert.ok(
+    player.cells.every(
+      (cell) => Math.hypot(cell.velocity.x, cell.velocity.y) >= 400,
+    ),
+  );
 });
