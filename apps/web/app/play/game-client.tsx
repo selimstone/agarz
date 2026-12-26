@@ -516,10 +516,7 @@ export default function GameClient() {
       const previous = previousSnapshotRef.current;
       const alpha = Math.min(
         1,
-        Math.max(
-          0,
-          (now - snapshotReceivedAtRef.current) / 66.67,
-        ),
+        Math.max(0, (now - snapshotReceivedAtRef.current) / 66.67),
       );
       const interpolatedPosition = (playerId: string, cell: Cell) => {
         const oldPlayer = previous?.players.find(
@@ -570,12 +567,9 @@ export default function GameClient() {
         cameraPosition?.y ?? worldSizeRef.current.height / 2;
       const cameraLerp = 1 - Math.pow(0.84, deltaSeconds * 60);
       const zoomLerp = 1 - Math.pow(0.88, deltaSeconds * 60);
-      cameraRef.current.x +=
-        (targetCameraX - cameraRef.current.x) * cameraLerp;
-      cameraRef.current.y +=
-        (targetCameraY - cameraRef.current.y) * cameraLerp;
-      zoomRef.current +=
-        (zoomTargetRef.current - zoomRef.current) * zoomLerp;
+      cameraRef.current.x += (targetCameraX - cameraRef.current.x) * cameraLerp;
+      cameraRef.current.y += (targetCameraY - cameraRef.current.y) * cameraLerp;
+      zoomRef.current += (zoomTargetRef.current - zoomRef.current) * zoomLerp;
       const cameraX = cameraRef.current.x;
       const cameraY = cameraRef.current.y;
       const scale = (Math.min(width, height) / 1_100) * zoomRef.current;
