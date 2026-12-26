@@ -56,6 +56,10 @@ export default function HomeProfileClient({
   const [namePurchasePrice, setNamePurchasePrice] = useState(1000);
   const [buyingName, setBuyingName] = useState(false);
   const [notice, setNotice] = useState("");
+  const [passwordChanging, setPasswordChanging] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   async function refresh() {
     setLoading(true);
@@ -136,6 +140,42 @@ export default function HomeProfileClient({
       );
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function changePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (newPassword !== confirmPassword) {
+      setNotice("Yeni parola ve parola tekrarı eşleşmiyor.");
+      return;
+    }
+    if (newPassword.length < 10 || newPassword.length > 128) {
+      setNotice("Yeni parola 10–128 karakter arasında olmalı.");
+      return;
+    }
+
+    setPasswordChanging(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(data?.error ?? "Parola değiştirilemedi.");
+
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      window.location.assign("/?auth=login&passwordChanged=1");
+    } catch (error) {
+      setNotice(
+        error instanceof Error ? error.message : "Parola değiştirilemedi.",
+      );
+    } finally {
+      setPasswordChanging(false);
     }
   }
 
@@ -454,6 +494,50 @@ export default function HomeProfileClient({
                     Hesap verilerimi indir
                   </a>
                 </div>
+              )}
+              {isOwner && (
+                <form className="agarz-profile-edit agarz-account-security-form" onSubmit={changePassword}>
+                  <h2>Hesap güvenliği</h2>
+                  <p>Mevcut parolanı doğrula. Değişiklikten sonra tüm açık oturumların kapatılır.</p>
+                  <label>
+                    Mevcut parola
+                    <input
+                      type="password"
+                      autoComplete="current-password"
+                      value={currentPassword}
+                      onChange={(event) => setCurrentPassword(event.target.value)}
+                      maxLength={128}
+                      required
+                    />
+                  </label>
+                  <label>
+                    Yeni parola
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(event) => setNewPassword(event.target.value)}
+                      minLength={10}
+                      maxLength={128}
+                      required
+                    />
+                  </label>
+                  <label>
+                    Yeni parola tekrarı
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={(event) => setConfirmPassword(event.target.value)}
+                      minLength={10}
+                      maxLength={128}
+                      required
+                    />
+                  </label>
+                  <button type="submit" disabled={passwordChanging || !currentPassword || !newPassword || !confirmPassword}>
+                    {passwordChanging ? "Parola güncelleniyor..." : "Parolamı değiştir"}
+                  </button>
+                </form>
               )}
               {isOwner && editing && (
                 <form className="agarz-profile-edit" onSubmit={save}>
