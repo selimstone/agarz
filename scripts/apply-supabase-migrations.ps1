@@ -59,12 +59,35 @@ if ($LASTEXITCODE -ne 0) {
 $appliedVersions = @($appliedRows | Where-Object { $_ -and $_.Trim() } | ForEach-Object { $_.Trim() })
 
 if ($appliedVersions.Count -eq 0) {
-  $existingTables = & psql -X -v ON_ERROR_STOP=1 -d $DatabaseUrl -tA -c "SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename IN ('users','player_profiles','wallet_balances','clans','matches','site_demo_content');"
+  $existingObjectsSql = @"
+SELECT 'table:' || tablename
+FROM pg_tables
+WHERE schemaname = 'public'
+  AND tablename = ANY (ARRAY[
+    'users','player_profiles','wallet_balances','wallet_ledger','gold_payments',
+    'skins','skin_purchases','teams','team_members','clans','clan_members',
+    'matches','match_frames','player_records','tournaments','tournament_entrants',
+    'tournament_games','bans','reports','admin_roles','admin_audit_log',
+    'auth_tokens','user_sessions','app_settings','api_rate_limits','site_demo_content'
+  ])
+UNION ALL
+SELECT 'type:' || typname
+FROM pg_type
+WHERE typnamespace = 'public'::regnamespace
+  AND typname = ANY (ARRAY[
+    'user_status','wallet_currency','wallet_entry_type','skin_visibility',
+    'moderation_status','clan_role','report_status','admin_role',
+    'tournament_status','tournament_game_status'
+  ]);
+"@
+  $existingObjects = & psql -X -v ON_ERROR_STOP=1 -d $DatabaseUrl -tA -c $existingObjectsSql
   if ($LASTEXITCODE -ne 0) {
     throw "Mevcut şema kontrol edilemedi."
   }
-  if (@($existingTables | Where-Object { $_ -and $_.Trim() }).Count -gt 0) {
-    throw "Güvenlik durdurması: migration geçmişi boş fakat AGARZ tabloları zaten var. Otomatik uygulama yapılmadı; şema drift'i ayrıca incelenmeli."
+  $existingObjects = @($existingObjects | Where-Object { $_ -and $_.Trim() })
+  if ($existingObjects.Count -gt 0) {
+    $found = $existingObjects -join ", "
+    throw "Güvenlik durdurması: migration geçmişi boş fakat AGARZ nesneleri zaten var ($found). Mevcut şema ayrıca incelenmeli; kurulum başlatılmadı."
   }
 }
 
@@ -76,17 +99,24 @@ foreach ($migration in $migrations) {
   }
 
   Write-Host "Uygulanıyor: $version" -ForegroundColor Yellow
-  & psql -X -v ON_ERROR_STOP=1 --single-transaction -d $DatabaseUrl --file $migration.FullName
-  if ($LASTEXITCODE -ne 0) {
-    throw "Migration başarısız oldu: $version. Sonraki migration'lar çalıştırılmadı."
+  $escapedVersion = $version.Replace("'", "''")
+  $migrationSql = [System.IO.File]::ReadAllText($migration.FullName)
+  $recordSql = [Environment]::NewLine + "INSERT INTO agarz_private.migration_history(version) VALUES ('$escapedVersion') ON CONFLICT (version) DO NOTHING;" + [Environment]::NewLine
+  $temporaryMigration = Join-Path $env:TEMP ("agarz-" + [Guid]::NewGuid().ToString("N") + ".sql")
+
+  try {
+    [System.IO.File]::WriteAllText($temporaryMigration, $migrationSql + $recordSql, [System.Text.UTF8Encoding]::new($false))
+    & psql -X -v ON_ERROR_STOP=1 --single-transaction -d $DatabaseUrl --file $temporaryMigration
+    if ($LASTEXITCODE -ne 0) {
+      throw "Migration başarısız oldu: $version. Sonraki migration'lar çalıştırılmadı."
+    }
+  } finally {
+    if (Test-Path $temporaryMigration) {
+      Remove-Item -LiteralPath $temporaryMigration -Force
+    }
   }
 
-  $escapedVersion = $version.Replace("'", "''")
-  $recordSql = "INSERT INTO agarz_private.migration_history(version) VALUES ('$escapedVersion') ON CONFLICT (version) DO NOTHING;"
-  & psql -X -v ON_ERROR_STOP=1 -d $DatabaseUrl -c $recordSql
-  if ($LASTEXITCODE -ne 0) {
-    throw "Migration geçmişi kaydedilemedi: $version"
-  }
+  $appliedVersions += $version
 }
 
 Write-Host "AGARZ migrations tamamlandı. Son doğrulama:" -ForegroundColor Green
