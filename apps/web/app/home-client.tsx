@@ -401,10 +401,7 @@ export default function HomePage() {
               <Link href="/tr/howtoplay">Nasıl Oynanır</Link>
               <Link href="/tr/lastupdates">Son Güncellemeler</Link>
               <Link href="/tr/isimara">İsim Ara</Link>
-              <Link href="/tr/pin">Premium Ara</Link>
-              <Link href="/tr/presat_psa">Premium Alım Satımı</Link>
-              <Link href="/tr/buy_premium">Premium veya Gold Pin Satın Al</Link>
-              <Link href="/tr/rekorsat">Rekor Alım Satımı</Link>
+              <Link href="/skins">Skin Galerisi</Link>
             </nav>
 
             <section className="agarz-reference-login">
