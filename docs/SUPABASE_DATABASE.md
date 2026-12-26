@@ -28,19 +28,25 @@ profile, wallet, match, or player-record tables.
   player record, replay frame, and tournament schema.
 - The FFA server reads/writes these shared tables; it does not own duplicate
   copies of them.
-- Website-only migrations `0014_site_demo_content.sql` and
-  `0015_supabase_rls_hardening.sql` are maintained on the website branch.
-  Coordinate their integration with the website developer before applying
-  them or changing their contents.
+- `0014_site_demo_content.sql` and `0015_supabase_rls_hardening.sql` from
+  the website development branch were applied to the shared Supabase project
+  `tpjihpbygaflrpopuesd` on 2026-12-26, after migrations `0001`–`0013`.
+- Migration `0014` created the isolated `site_demo_content` feed with 39
+  synthetic rows; it did not insert records into real users, clans, matches,
+  wallets, or player records.
+- Migration `0015` enabled RLS on all 25 private AGARZ tables and revoked
+  direct `anon` / `authenticated` table grants. The demo feed remains
+  read-only for those roles.
 
 ## Supabase security boundary
 
 The game server and web API use a trusted server-side PostgreSQL connection.
-Browser clients must not receive this connection string. Public Data API access
-must be restricted with RLS and least-privilege grants. Do not enable RLS on
-application tables without confirming that every required server-side access
-path uses a privileged server role and that intended client policies are
-defined.
+Browser clients must not receive this connection string. Public Data API access is restricted with RLS and least-privilege grants.
+The verified Supabase `postgres` role has `BYPASSRLS`; the web API and game
+server must use the trusted server-side `DATABASE_URL` connection. The 25
+private application tables have no direct `anon` / `authenticated` table
+permissions. The only intentionally public table is `site_demo_content`,
+which grants read-only access under an RLS policy.
 
 ## Current integration contract
 
