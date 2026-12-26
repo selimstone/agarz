@@ -486,12 +486,21 @@ void connectRedis();
 
 async function refreshRuntimeSettings(): Promise<void> {
   try {
-    const [row] = await db
-      .select({ value: appSettings.value })
-      .from(appSettings)
-      .where(eq(appSettings.key, "game"))
-      .limit(1);
-    const value = row?.value ?? {};
+    const [gameRow, systemRow] = await Promise.all([
+      db
+        .select({ value: appSettings.value })
+        .from(appSettings)
+        .where(eq(appSettings.key, "game"))
+        .limit(1)
+        .then((rows) => rows[0]),
+      db
+        .select({ value: appSettings.value })
+        .from(appSettings)
+        .where(eq(appSettings.key, "game_system"))
+        .limit(1)
+        .then((rows) => rows[0]),
+    ]);
+    const value = gameRow?.value ?? {};
     runtimeSettings = {
       maintenanceMode:
         typeof value.maintenanceMode === "boolean"
@@ -510,6 +519,98 @@ async function refreshRuntimeSettings(): Promise<void> {
       typeof value.maxPlayersPerRoom === "number"
         ? Math.max(2, Math.min(100, Math.floor(value.maxPlayersPerRoom)))
         : 100;
+
+    const rawRooms = systemRow?.value.rooms;
+    const configured = (
+      rawRooms && typeof rawRooms === "object"
+        ? rawRooms
+        : {}
+    ) as Record<string, unknown>;
+
+    for (const roomId of configuredRooms) {
+      const raw = configured[roomId];
+      const record =
+        raw && typeof raw === "object"
+          ? (raw as Record<string, unknown>)
+          : {};
+      const defaults = defaultRoomRuntimeSettings(roomId);
+      const next: RoomRuntimeSettings = {
+        enabled:
+          typeof record.enabled === "boolean"
+            ? record.enabled
+            : defaults.enabled,
+        durationMinutes:
+          typeof record.durationMinutes === "number"
+            ? Math.max(1, Math.min(180, Math.floor(record.durationMinutes)))
+            : defaults.durationMinutes,
+        maxPlayers:
+          typeof record.maxPlayers === "number"
+            ? Math.max(2, Math.min(200, Math.floor(record.maxPlayers)))
+            : maxPlayersPerRoom,
+        startingMass:
+          typeof record.startingMass === "number"
+            ? Math.max(10, Math.min(10_000, Math.floor(record.startingMass)))
+            : defaults.startingMass,
+        foodTargetCount:
+          typeof record.foodTargetCount === "number"
+            ? Math.max(100, Math.min(10_000, Math.floor(record.foodTargetCount)))
+            : defaults.foodTargetCount,
+        virusTargetCount:
+          typeof record.virusTargetCount === "number"
+            ? Math.max(0, Math.min(500, Math.floor(record.virusTargetCount)))
+            : defaults.virusTargetCount,
+        goldBoostSmallCost:
+          typeof record.goldBoostSmallCost === "number"
+            ? Math.max(1, Math.min(100_000, Math.floor(record.goldBoostSmallCost)))
+            : defaults.goldBoostSmallCost,
+        goldBoostSmallMass:
+          typeof record.goldBoostSmallMass === "number"
+            ? Math.max(1, Math.min(100_000, Math.floor(record.goldBoostSmallMass)))
+            : defaults.goldBoostSmallMass,
+        goldBoostLargeCost:
+          typeof record.goldBoostLargeCost === "number"
+            ? Math.max(1, Math.min(1_000_000, Math.floor(record.goldBoostLargeCost)))
+            : defaults.goldBoostLargeCost,
+        goldBoostLargeMass:
+          typeof record.goldBoostLargeMass === "number"
+            ? Math.max(1, Math.min(1_000_000, Math.floor(record.goldBoostLargeMass)))
+            : defaults.goldBoostLargeMass,
+      };
+      roomRuntimeSettings.set(roomId, next);
+
+      const room = rooms.get(roomId);
+      if (room) {
+        room.settings = { ...next };
+        while (room.world.food.size < next.foodTargetCount) {
+          addFood(room, {
+            position: randomPosition(room.world),
+            mass: GAME_RULES.foodMass,
+            color: "#70c1b3",
+          });
+        }
+        while (room.world.food.size > next.foodTargetCount) {
+          const first = room.world.food.keys().next().value as
+            | string
+            | undefined;
+          if (!first) break;
+          room.world.food.delete(first);
+        }
+        const viruses = room.world.viruses;
+        if (viruses) {
+          while (viruses.size < next.virusTargetCount) {
+            addVirus(room, {
+              position: randomPosition(room.world),
+              mass: GAME_RULES.virusMass,
+            });
+          }
+          while (viruses.size > next.virusTargetCount) {
+            const first = viruses.keys().next().value as string | undefined;
+            if (!first) break;
+            viruses.delete(first);
+          }
+        }
+      }
+    }
   } catch (error) {
     process.stderr.write(
       `Runtime settings refresh failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
