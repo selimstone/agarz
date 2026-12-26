@@ -37,6 +37,7 @@ function activityLabel(action: string) {
     "wallet.gold.adjustment": "Gold bakiyesi düzeltildi",
     "admin.temporary_account.create": "Yönetici geçici hesap oluşturdu",
     "admin.temporary_account.disable": "Yönetici geçici hesabı kapattı",
+    "admin.temporary_account.disable": "Yönetici geçici hesabı kapattı",
     "admin.user.ban": "Yönetici hesap kısıtlaması uyguladı",
     "clan.create": "Klan oluşturuldu",
     "clan.join_request": "Klana katılma talebi gönderildi",
@@ -58,7 +59,7 @@ function activityLabel(action: string) {
     "account.temporary.create": "Geçici hesap oluşturuldu",
     "account.temporary.disable": "Geçici hesap devre dışı bırakıldı",
   };
-  return labels[action] ?? action.replaceAll(".", " ");
+  return labels[action] ?? action.replaceAll(".", " ").replaceAll("_", " ");
 }
 
 export default function MatchHistoryClient() {
