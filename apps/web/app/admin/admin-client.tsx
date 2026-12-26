@@ -63,6 +63,7 @@ type GameSettings = {
   maxPlayersPerRoom: number;
   matchDurationMinutes: number;
 };
+type WalletHistoryEntry = { id:string; entryType:string; amount:number; balanceAfter:number; reason:string; actorUserId:string|null; createdAt:string };
 type BanRecord = {
   id: string;
   reason: string;
@@ -95,6 +96,9 @@ export default function AdminClient() {
   const [goldAmount, setGoldAmount] = useState("100");
   const [goldReason, setGoldReason] = useState("Admin test wallet adjustment");
   const [goldSubmitting, setGoldSubmitting] = useState(false);
+  const [goldHistory, setGoldHistory] = useState<WalletHistoryEntry[]>([]);
+  const [goldBalance, setGoldBalance] = useState(0);
+  const [goldHistoryLoading, setGoldHistoryLoading] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("Yönetim erişimi kontrol ediliyor...");
@@ -676,7 +680,13 @@ export default function AdminClient() {
                               setGoldTarget(user);
                               setGoldOperation("credit");
                               setGoldAmount("100");
-                              setGoldReason("Admin test wallet adjustment");
+                              setGoldReason("Yönetici Gold düzenlemesi");
+                              setGoldHistory([]);
+                              setGoldHistoryLoading(true);
+                              void fetch("/api/admin/users/" + user.id + "/wallet", { cache: "no-store" })
+                                .then(async response => { const data = await response.json().catch(() => null); if (!response.ok) throw new Error(data?.error ?? "Gold geçmişi alınamadı."); setGoldBalance(Number(data.balance?.gold ?? 0)); setGoldHistory(data.history ?? []); })
+                                .catch(error => setStatus(error instanceof Error ? error.message : "Gold geçmişi alınamadı."))
+                                .finally(() => setGoldHistoryLoading(false));
                             }}
                           >
                             Gold düzenle
@@ -1106,7 +1116,13 @@ export default function AdminClient() {
                     ×
                   </button>
                 </div>
-                <form onSubmit={submitGoldAdjustment}>
+                <div className="admin-gold-history">
+                <strong>Mevcut bakiye: {goldBalance.toLocaleString("tr-TR")} Gold</strong>
+                <span>{goldHistoryLoading ? "Geçmiş yükleniyor..." : "Son cüzdan işlemleri"}</span>
+                {goldHistory.slice(0, 8).map(entry => <small key={entry.id}>{new Date(entry.createdAt).toLocaleString("tr-TR")} · {entry.reason} · {entry.entryType === "debit" ? "−" : "+"}{entry.amount.toLocaleString("tr-TR")} G</small>)}
+                {!goldHistoryLoading && !goldHistory.length && <small>Henüz işlem kaydı yok.</small>}
+              </div>
+              <form onSubmit={submitGoldAdjustment}>
                   <label>
                     İşlem
                     <select
