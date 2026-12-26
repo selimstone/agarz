@@ -438,10 +438,15 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                             const remaining = Math.max(
                               0,
                               row.remainingSeconds -
-                                Math.floor((countdownNow - hallSyncedAt) / 1_000),
+                                Math.floor(
+                                  (countdownNow - hallSyncedAt) / 1_000,
+                                ),
                             );
                             return (
-                              String(Math.floor(remaining / 60)).padStart(2, "0") +
+                              String(Math.floor(remaining / 60)).padStart(
+                                2,
+                                "0",
+                              ) +
                               ":" +
                               String(remaining % 60).padStart(2, "0")
                             );
