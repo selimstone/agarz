@@ -57,7 +57,7 @@ export async function GET() {
         desc(count(sql`DISTINCT ${clanMembers.userId}`)),
         desc(clans.createdAt),
       )
-      .limit(100);
+      .limit(99);
 
     const result = await Promise.all(
       rows.map(async (row, index) => ({
