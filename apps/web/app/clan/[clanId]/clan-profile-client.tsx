@@ -75,7 +75,9 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
                 <span>[{data.clan.tag}]</span>
               )}
               <div>
-                <p>KLÂN PROFİLİ · #{data.clan.clanNumber} · [{data.clan.tag}]</p>
+                <p>
+                  KLÂN PROFİLİ · #{data.clan.clanNumber} · [{data.clan.tag}]
+                </p>
                 <h1>{data.clan.name}</h1>
                 <div className="pq6-clan-stats">
                   <strong>
