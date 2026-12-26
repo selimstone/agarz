@@ -122,6 +122,35 @@ try {
   assert.ok(messageNotification?.readAt, "Opening the conversation must mark its notification as read.");
   assert.ok(messageNotification.href?.includes("with=" + sender.membershipNumber));
 
+  const preferenceUpdate = await api("/api/preferences", sender, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      preferences: { theme: "midnight", showNames: false },
+    }),
+  });
+  assert.equal(preferenceUpdate.status, 200, "A user must be able to save validated account preferences.");
+  const preferenceRead = await api("/api/preferences", sender);
+  const preferenceData = await preferenceRead.json().catch(() => null);
+  assert.equal(preferenceRead.status, 200);
+  assert.equal(preferenceData?.preferences?.theme, "midnight");
+  assert.equal(preferenceData?.preferences?.showNames, false);
+
+  const exportResponse = await api("/api/account/export", sender);
+  assert.equal(exportResponse.status, 200, "A user must be able to download their own account data.");
+  assert.match(exportResponse.headers.get("content-type") ?? "", /application\/json/i);
+  const exportData = await exportResponse.json().catch(() => null);
+  assert.equal(exportData?.format, "agarz-account-export");
+  assert.ok(
+    exportData?.privateMessages?.some((message) => message.body === text),
+    "Personal data export must include the user's private message content.",
+  );
+  assert.equal(
+    Object.hasOwn(exportData?.account ?? {}, "passwordHash"),
+    false,
+    "Personal data export must never include password hashes.",
+  );
+
   const blocked = await api("/api/messages", stranger, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
