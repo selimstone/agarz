@@ -41,7 +41,7 @@ jobs:
       - name: Format workspace files
         id: format
         run: |
-          pnpm exec prettier --write .
+          find . -type d \\( -name node_modules -o -name .git -o -name .next -o -name dist -o -name coverage \\) -prune -o -type f \\( -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.json' -o -name '*.jsonc' -o -name '*.md' -o -name '*.mdx' -o -name '*.yml' -o -name '*.yaml' -o -name '*.css' \\) -print0 | xargs -0 pnpm exec prettier --write
           if ! git diff --quiet; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
