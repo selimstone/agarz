@@ -334,7 +334,7 @@ export default function FriendsClient() {
                   <div className="social-actions">
                     <Link
                       className="ui-button ui-button--secondary"
-                      href={"/profile/" + friend.membershipNumber}
+                      href={"/home/" + friend.membershipNumber}
                     >
                       Profili gör
                     </Link>
