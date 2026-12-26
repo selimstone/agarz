@@ -32,7 +32,12 @@ export async function GET(request: NextRequest) {
       .orderBy(desc(siteUpdates.publishedAt))
       .limit(200);
     return NextResponse.json(
-      { updates },
+      {
+        updates,
+        permissions: {
+          canDelete: access.roles.includes("owner"),
+        },
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
