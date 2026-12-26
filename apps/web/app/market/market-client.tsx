@@ -46,6 +46,7 @@ export default function MarketClient() {
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [signedIn, setSignedIn] = useState(false);
+  const [canManageCatalog, setCanManageCatalog] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -63,7 +64,7 @@ export default function MarketClient() {
         setOwned([]);
         setLedger([]);
         setMessage(
-          "Market alışverişi ve skin listelemek için hesabına giriş yap.",
+          "Skin galerisi ve envanterin için hesabına giriş yap.",
         );
         return;
       }
@@ -84,6 +85,7 @@ export default function MarketClient() {
       setBonusGold(walletData.balance?.bonusGold ?? 0);
       setLedger(walletData.ledger ?? []);
       setOwned(skinsData.skins ?? []);
+      setCanManageCatalog(Boolean(skinsData.canManageCatalog));
       setEquippedSkinId(skinsData.equippedSkinId ?? null);
       setMessage("");
     } catch (error) {
@@ -197,7 +199,7 @@ export default function MarketClient() {
           incelemeye gönder.
         </p>
         <div className="market-hero-links">
-          <Link href="/wallet/topup">Gold yükle ↗</Link>
+          <span>Gold yalnızca yöneticiler tarafından eklenir</span>
           <Link href="/profile">Oyuncu profili ↗</Link>
         </div>
         {signedIn && (
@@ -242,7 +244,7 @@ export default function MarketClient() {
                   <div className="market-card-body">
                     <div>
                       <h3>{item.name}</h3>
-                      <span>Satıcı: {item.sellerName}</span>
+                      <span>Resmî AGARZ kataloğu</span>
                     </div>
                     <strong>{item.priceGold.toLocaleString("tr-TR")} G</strong>
                   </div>
@@ -251,7 +253,7 @@ export default function MarketClient() {
                     onClick={() => void purchase(item)}
                     disabled={busyId === item.id || loading}
                   >
-                    {busyId === item.id ? "Satın alınıyor..." : "Satın al"}
+                    {busyId === item.id ? "İşleniyor..." : "Gold ile edin"}
                   </button>
                 </article>
               ))}
@@ -290,7 +292,7 @@ export default function MarketClient() {
                   onChange={(event) => setImageUrl(event.target.value)}
                   placeholder="https://..."
                 />
-                <label htmlFor="skin-price">Fiyat (Gold)</label>
+                <label htmlFor="skin-price">Gold bedeli</label>
                 <input
                   id="skin-price"
                   type="number"
@@ -301,7 +303,7 @@ export default function MarketClient() {
                   onChange={(event) => setPriceGold(event.target.value)}
                 />
                 <button type="submit" disabled={saving}>
-                  {saving ? "Gönderiliyor..." : "İncelemeye gönder"}
+                  {saving ? "Kaydediliyor..." : "Kataloğa gönder"}
                 </button>
               </form>
               <div className="market-owned">
@@ -364,7 +366,7 @@ export default function MarketClient() {
         </>
       )}
       <footer className="market-footer">
-        AGARZ REPLICA · Topluluk pazarı · Resmî AgarZ ürünü değildir.
+        AGARZ · Oyun içi skin galerisi · Gerçek para ödemesi bulunmaz.
       </footer>
     </main>
   );
