@@ -4,183 +4,105 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
+const siteLinks = [
+  ["/halloffame", "Onur Tablosu"],
+  ["/bestplayers", "En İyi Oyuncular"],
+  ["/bestclans", "En İyi Klanlar"],
+  ["/lastrecords", "Son Rekorlar"],
+  ["/howtoplay", "Nasıl Oynanır"],
+  ["/lastupdates", "Son Güncellemeler"],
+  ["/isimara", "İsim Ara"],
+  ["/market", "Skin Galerisi"],
+  ["/account", "Hesabım"],
+] as const;
+
 export default function HomePage() {
   const router = useRouter();
   const [name, setName] = useState("");
-  const [room, setRoom] = useState("ffa-1");
-  const [mode, setMode] = useState<"player" | "observer">("player");
+  const [room, setRoom] = useState("ffa-3");
   const [teamCode, setTeamCode] = useState("");
+  const [skin, setSkin] = useState("");
+  const [notice, setNotice] = useState("");
 
   function launch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const params = new URLSearchParams({ room, mode });
+    const params = new URLSearchParams({ room, mode: "player" });
     if (name.trim()) params.set("name", name.trim().slice(0, 24));
     if (teamCode.trim()) params.set("team", teamCode.trim().toUpperCase());
     router.push("/play?" + params.toString());
   }
 
   return (
-    <main className="agarz-home">
-      <header className="agarz-home-header">
-        <Link href="/" className="agarz-logo">
-          <span>A</span>
-          <strong>AGARZ</strong>
-          <small>REPLICA</small>
-        </Link>
-        <nav>
-          <Link href="/leaderboard">Hall of Fame</Link>
-          <Link href="/clans">Best Clans</Link>
-          <Link href="/teams">Teams</Link>
-          <Link href="/market">Gold / Skins</Link>
-          <Link href="/tournaments">Tournaments</Link>
-          <Link href="/replays">Replay</Link>
-          <Link href="/profile">Profile</Link>
-        </nav>
-        <Link className="agarz-home-login" href="/account">
-          LOGIN / REGISTER
-        </Link>
-      </header>
+    <main className="lobby-page">
+      <div className="lobby-topline">
+        <Link href="/" className="lobby-wordmark" aria-label="AGARZ ana sayfa">AGARZ</Link>
+        <span className="lobby-live"><i /> AGARZ · ÇOK OYUNCULU TARAYICI OYUNU</span>
+        <Link href="/account" className="lobby-account">Giriş / Kayıt</Link>
+      </div>
 
-      <section className="agarz-home-hero">
-        <p className="agarz-home-kicker">REAL-TIME MULTIPLAYER CELL ARENA</p>
-        <h1>Grow. Split. Survive.</h1>
-        <p>
-          Enter the arena, team up with your friends and climb the global
-          rankings.
-        </p>
-        <form className="agarz-home-play" onSubmit={launch}>
-          <div className="agarz-home-form-head">
-            <strong>PLAY AGARZ</strong>
-            <span>SELECT YOUR ROOM</span>
-          </div>
-          <label htmlFor="home-player-name">Player name</label>
-          <input
-            id="home-player-name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            maxLength={24}
-            placeholder="Enter your nickname"
-          />
-          <label>Game room</label>
-          <div className="agarz-room-grid">
-            {["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"].map(
-              (value, index) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={room === value ? "selected" : ""}
-                  onClick={() => setRoom(value)}
-                >
-                  <strong>{index + 1}</strong>
-                  <span>{value.toUpperCase()}</span>
-                </button>
-              ),
-            )}
-          </div>
-          <label>Game mode</label>
-          <div className="agarz-home-mode">
-            <button
-              type="button"
-              className={mode === "player" ? "active" : ""}
-              onClick={() => setMode("player")}
-            >
-              PLAY
-            </button>
-            <button
-              type="button"
-              className={mode === "observer" ? "active" : ""}
-              onClick={() => setMode("observer")}
-            >
-              OBSERVER
-            </button>
-            <Link href="/replays">REPLAY</Link>
-          </div>
-          <label htmlFor="home-team-code">
-            Team code <small>(optional)</small>
-          </label>
-          <input
-            id="home-team-code"
-            value={teamCode}
-            onChange={(event) =>
-              setTeamCode(
-                event.target.value
-                  .toUpperCase()
-                  .replace(/[^A-HJ-NP-Z2-9]/g, "")
-                  .slice(0, 6),
-              )
-            }
-            placeholder="6 CHARACTER CODE"
-            maxLength={6}
-          />
-          <button className="agarz-home-play-button" type="submit">
-            {mode === "player" ? "PLAY NOW" : "WATCH ARENA"}
-          </button>
-          <p className="agarz-home-note">
-            A signed-in account is required for Teams, Gold, and player history.
-          </p>
-        </form>
-      </section>
+      <div className="lobby-layout">
+        <aside className="lobby-left">
+          <section className="lobby-stat">
+            <strong>Skor: 0</strong>
+            <strong>Mass: 0</strong>
+            <strong>Parçalar: 0/0</strong>
+            <div className="lobby-minimap"><span /></div>
+            <small>5, 5 paylaş</small>
+          </section>
+          <section className="lobby-reward"><span>Ödül</span><b>0</b></section>
+          <section className="lobby-side-links">
+            {siteLinks.slice(0, 7).map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}
+          </section>
+          <section className="lobby-login-box">
+            <div><Link href="/register">Kayıt Ol</Link><Link href="/resetpass">Şifre Değiştir</Link></div>
+            <strong>Kullanıcı Girişi</strong>
+            <Link href="/account" className="lobby-login-button">Hesabına giriş yap</Link>
+          </section>
+        </aside>
 
-      <section className="agarz-home-features">
-        <Link href="/leaderboard">
-          <small>HALL OF FAME</small>
-          <strong>Best Players</strong>
-          <span>Global rankings and records ↗</span>
-        </Link>
-        <Link href="/clans">
-          <small>COMMUNITY</small>
-          <strong>Best Clans</strong>
-          <span>Find your clan and team up ↗</span>
-        </Link>
-        <Link href="/market">
-          <small>GOLD ECONOMY</small>
-          <strong>Skin Market</strong>
-          <span>Buy, sell and equip skins ↗</span>
-        </Link>
-        <Link href="/tournaments">
-          <small>COMPETITION</small>
-          <strong>Tournaments</strong>
-          <span>Join a single-elimination event ↗</span>
-        </Link>
-      </section>
+        <section className="lobby-center">
+          <div className="lobby-room-status">FFA-3 [60:00]</div>
+          <form className="lobby-play-card" onSubmit={launch}>
+            <div className="lobby-logo">AGARZ</div>
+            <div className="lobby-field-row">
+              <input value={name} onChange={(event) => setName(event.target.value)} maxLength={24} placeholder="İsim" aria-label="Oyuncu ismi" />
+              <select value={room} onChange={(event) => setRoom(event.target.value)} aria-label="Sunucu">
+                {Array.from({ length: 12 }, (_, index) => <option key={index} value={`ffa-${index + 1}`}>FFA-{index + 1}</option>)}
+              </select>
+              <button type="button" className="lobby-short-button" onClick={() => setName("")}>F</button>
+            </div>
+            <div className="lobby-field-row">
+              <input value={skin} onChange={(event) => setSkin(event.target.value)} maxLength={48} placeholder="Skin (isteğe bağlı)" aria-label="Skin" />
+              <button type="button" className="lobby-short-button" onClick={() => setNotice("Skin seçimi hesap ve skin galerisi bağlantısı tamamlandığında etkinleşecek.")}>F</button>
+            </div>
+            <div className="lobby-field-row">
+              <input value={teamCode} onChange={(event) => setTeamCode(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "").slice(0, 6))} maxLength={6} placeholder="Takım kodu" aria-label="Takım kodu" />
+              <Link href="/market" className="lobby-gallery-button">Skin Galerisi</Link>
+            </div>
+            <button className="lobby-play-button" type="submit">Oyna</button>
+            <div className="lobby-secondary-actions">
+              <button type="button" onClick={() => router.push("/play?room=" + room + "&mode=observer")}>İzle</button>
+              <Link href="/replays">Tekrar</Link>
+            </div>
+            <div className="lobby-options">
+              {["Skin Göster","İsim Göster","Karanlık","Saydam","Skor Göster","Basit Yeşil","Makro","Etrafı Göster","Bilgileri göster","Sohbet gizle","Kenar","Klan","Hızlı","Sohbette hesap noy(u) göster","Tam Ekran","GL"].map((item, index) => <label key={item}><input type="checkbox" defaultChecked={[0,1,2,3,4,5,6,7,8,10,11,13].includes(index)} />{item}</label>)}
+            </div>
+            <div className="lobby-languages"><button type="button">🇹🇷</button><button type="button">🇬🇧</button><button type="button">🇪🇸</button><button type="button">🇩🇪</button><button type="button">🇷🇺</button></div>
+            <p className="lobby-instructions"><b>Mouse</b> ile hareket ettirin,<br/><b>Space</b> tuşuna basıp bölünün,<br/><b>W, E, R</b> tuşlarına basıp yem atın,<br/><b>A, S</b> tuşlarına basıp Gold harcayarak büyüyün,<br/><b>1, Q, 2</b> tuşlarına basarak izlemeyi değiştirin.</p>
+            <small className="lobby-legal">AGARZ · OYUN VE TOPLULUK PLATFORMU</small>
+            {notice && <p className="lobby-notice" role="status">{notice}</p>}
+          </form>
+        </section>
 
-      <section className="agarz-home-help">
-        <div>
-          <small>HOW TO PLAY</small>
-          <h2>Simple controls. Strategic moves.</h2>
-          <p>
-            Move with your mouse, split to catch opponents and eject mass to
-            interact with the arena.
-          </p>
-        </div>
-        <div className="agarz-home-controls">
-          <span>
-            <kbd>SPACE</kbd> Split cells
-          </span>
-          <span>
-            <kbd>W</kbd> Eject once
-          </span>
-          <span>
-            <kbd>E</kbd> Continuous eject
-          </span>
-          <span>
-            <kbd>R</kbd> Rapid eject
-          </span>
-          <span>
-            <kbd>A / S</kbd> Spend Gold for mass
-          </span>
-          <span>
-            <kbd>1 / Q / 2</kbd> Observer targets
-          </span>
-        </div>
-      </section>
-      <footer className="agarz-home-footer">
-        <span>© 2026 AGARZ REPLICA</span>
-        <span>
-          Independent multiplayer project · Not affiliated with AgarZ.com
-        </span>
-        <Link href="/account">Player account</Link>
-      </footer>
+        <aside className="lobby-right">
+          <div className="lobby-announcement">Discord için tıklayınız: <a href="https://discord.com" target="_blank" rel="noreferrer">AgarZ Discord</a></div>
+          <div className="lobby-announcement">Sorunlarınızı yazmak için tıklayınız: <Link href="/account">Destek</Link></div>
+          <a className="lobby-whatsapp" href="https://wa.me/" target="_blank" rel="noreferrer">◉ &nbsp; İletişim</a>
+          <div className="lobby-quick-links">{siteLinks.slice(7).map(([href,label]) => <Link key={href} href={href}>{label}</Link>)}</div>
+          <div className="lobby-server-stats"><b>Ping: --</b><b>FPS: --</b><br/>Parça boyutu: 0<br/>Parça sayısı: 0<br/>Diken: 0<br/>Oyuncu sayısı: --<br/>İzleyici sayısı: 0</div>
+        </aside>
+      </div>
+      <div className="lobby-chatbar"><span>🗑</span><input placeholder="Yazmak için enter tuşuna basın!" aria-label="Sohbet" disabled/><span>?</span><span>☻</span><b>Şikayet Et</b></div>
     </main>
   );
 }
