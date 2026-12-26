@@ -117,6 +117,7 @@ export default function NotificationsClient() {
         <nav aria-label="Hesap menüsü">
           <Link href="/">Lobi</Link>
           <Link href="/friends">Arkadaşlar</Link>
+          <Link href="/messages">Mesajlar</Link>
           <Link href="/profile">Profil</Link>
         </nav>
       </header>
