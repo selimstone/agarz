@@ -193,7 +193,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
           : data.reserved
             ? "Bu isim sistem tarafından korunuyor."
             : data.available
-              ? "Bu isim kayıtlı değil. Kaydetmek için profilinizden isim sahipliği işlemini gerçekleştirebilirsiniz."
+              ? "Bu isim kayıtlı değil. Satın almak için giriş yapıp kendi profil sayfanı kullan."
               : "Bu isim başka bir oyuncuya ait.",
       );
     } catch (error) {
