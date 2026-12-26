@@ -8,7 +8,7 @@ import {
   playerRecords,
   skins,
 } from "@agarz/database/schema";
-import { signAvatarUrl } from "@/lib/avatar-storage";
+import { signAvatarUrl, signPrivateSkinUrl } from "@/lib/avatar-storage";
 import { getRequestUser } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
@@ -131,7 +131,7 @@ export async function GET(
           clan: clan ?? null,
           bio: profile.bio,
           avatarUrl: await signAvatarUrl(profile.avatarPath),
-          skinUrl: profile.skinImageUrl,
+          skinUrl: await signPrivateSkinUrl(profile.skinImageUrl),
           isPublic: profile.isPublic,
           createdAt: profile.createdAt,
           stats: {
