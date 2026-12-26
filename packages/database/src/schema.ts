@@ -343,6 +343,44 @@ export const clanMembers = pgTable(
   ],
 );
 
+export const clanInvitations = pgTable(
+  "clan_invitations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    clanId: uuid("clan_id")
+      .notNull()
+      .references(() => clans.id, { onDelete: "cascade" }),
+    invitedUserId: uuid("invited_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    invitedByUserId: uuid("invited_by_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    status: varchar("status", { length: 16 }).notNull().default("pending"),
+    createdAt: createdAt(),
+    respondedAt: timestamp("responded_at", { withTimezone: true }),
+  },
+  (table) => [
+    check(
+      "clan_invitations_status_valid",
+      sql`${table.status} IN ('pending', 'accepted', 'rejected', 'cancelled')`,
+    ),
+    uniqueIndex("clan_invitations_pending_unique_idx")
+      .on(table.clanId, table.invitedUserId)
+      .where(sql`${table.status} = 'pending'`),
+    index("clan_invitations_user_status_idx").on(
+      table.invitedUserId,
+      table.status,
+      table.createdAt,
+    ),
+    index("clan_invitations_clan_status_idx").on(
+      table.clanId,
+      table.status,
+      table.createdAt,
+    ),
+  ],
+);
+
 export const clanJoinRequests = pgTable(
   "clan_join_requests",
   {
