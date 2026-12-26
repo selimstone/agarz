@@ -36,6 +36,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
+import { nextReplayFrameNumber, normalizeReplayFrameCursor } from "./replay-frame.js";
 import {
   createPlayer,
   ejectMass,
@@ -723,7 +724,7 @@ async function captureReplayFrame(room: RoomState): Promise<void> {
   room.replayCaptureInFlight = true;
   room.lastReplayFrameAt = now;
   const matchId = room.matchId;
-  const frameNumber = room.replayFrameNumber + 1;
+  const frameNumber = nextReplayFrameNumber(room.replayFrameNumber);
   try {
     const players = [...room.world.players.values()]
       .map((player) => ({
@@ -819,7 +820,7 @@ async function ensureMatchRecord(room: RoomState): Promise<void> {
           .where(eq(matchFrames.matchId, existing.id))
           .orderBy(desc(matchFrames.frameNumber))
           .limit(1);
-        room.replayFrameNumber = lastReplayFrame?.frameNumber ?? 0;
+        room.replayFrameNumber = normalizeReplayFrameCursor(lastReplayFrame?.frameNumber);
         room.matchId = existing.id;
         room.matchStartedAt = existing.startedAt;
         return;
