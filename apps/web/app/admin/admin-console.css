@@ -649,3 +649,48 @@
     flex-direction: column;
   }
 }
+
+.agarz-admin-root .pq6-account-page {
+  min-height: 100vh;
+  padding: 28px 16px;
+  background: var(--admin-bg);
+  color: var(--admin-text);
+}
+.agarz-admin-root .pq6-account-card {
+  border: 1px solid var(--admin-border);
+  border-radius: 18px;
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  box-shadow: 0 22px 70px #02081718;
+}
+.agarz-admin-root .pq6-account-card h1 {
+  color: var(--admin-text);
+}
+.agarz-admin-root .pq6-account-card p,
+.agarz-admin-root .pq6-account-card label {
+  color: var(--admin-muted);
+}
+.agarz-admin-root .pq6-account-card input {
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
+  background: var(--admin-surface-raised);
+  color: var(--admin-text);
+}
+.agarz-admin-root .admin-login-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 18px;
+  color: var(--admin-accent);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .18em;
+}
+.agarz-admin-root .pq6-account-card button[type="submit"] {
+  border: 1px solid var(--admin-accent);
+  border-radius: 9px;
+  background: var(--admin-accent-soft);
+  color: var(--admin-text);
+  font-weight: 750;
+}
