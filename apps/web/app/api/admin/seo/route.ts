@@ -39,17 +39,20 @@ const defaultPages = {
   },
   "/halloffame": {
     title: "FFA Sunucu Durumu | AGARZ",
-    description: "AGARZ FFA sunucularının canlı oda ve oyun durumunu görüntüle.",
+    description:
+      "AGARZ FFA sunucularının canlı oda ve oyun durumunu görüntüle.",
     indexable: true,
   },
   "/isimara": {
     title: "Oyuncu Ara | AGARZ",
-    description: "AGARZ oyuncu adlarını ve herkese açık profil bilgilerini ara.",
+    description:
+      "AGARZ oyuncu adlarını ve herkese açık profil bilgilerini ara.",
     indexable: true,
   },
   "/lastrecords": {
     title: "Son Maç Kayıtları | AGARZ",
-    description: "AGARZ arenasında tamamlanan maçların gerçek kayıtlarını görüntüle.",
+    description:
+      "AGARZ arenasında tamamlanan maçların gerçek kayıtlarını görüntüle.",
     indexable: true,
   },
   "/lastupdates": {
@@ -59,17 +62,20 @@ const defaultPages = {
   },
   "/tr/halloffame": {
     title: "FFA Sunucu Durumu | AGARZ",
-    description: "AGARZ FFA sunucularının canlı oda ve oyun durumunu görüntüle.",
+    description:
+      "AGARZ FFA sunucularının canlı oda ve oyun durumunu görüntüle.",
     indexable: true,
   },
   "/tr/isimara": {
     title: "Oyuncu Ara | AGARZ",
-    description: "AGARZ oyuncu adlarını ve herkese açık profil bilgilerini ara.",
+    description:
+      "AGARZ oyuncu adlarını ve herkese açık profil bilgilerini ara.",
     indexable: true,
   },
   "/tr/lastrecords": {
     title: "Son Maç Kayıtları | AGARZ",
-    description: "AGARZ arenasında tamamlanan maçların gerçek kayıtlarını görüntüle.",
+    description:
+      "AGARZ arenasında tamamlanan maçların gerçek kayıtlarını görüntüle.",
     indexable: true,
   },
   "/tr/lastupdates": {
@@ -79,7 +85,8 @@ const defaultPages = {
   },
   "/tr/bestplayers": {
     title: "En İyi Oyuncular | AGARZ",
-    description: "AGARZ arenasındaki gerçek oyuncu sıralaması ve galibiyet kayıtları.",
+    description:
+      "AGARZ arenasındaki gerçek oyuncu sıralaması ve galibiyet kayıtları.",
     indexable: true,
   },
   "/tr/howtoplay": {
