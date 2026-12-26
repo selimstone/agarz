@@ -7,7 +7,8 @@ export async function generateMetadata(): Promise<Metadata> {
   await connection();
   const seo = await getPageSeo("/tr/halloffame", {
     title: "FFA Sunucu Durumu | AGARZ",
-    description: "AGARZ FFA sunucularının canlı oda ve oyun durumunu görüntüle.",
+    description:
+      "AGARZ FFA sunucularının canlı oda ve oyun durumunu görüntüle.",
     indexable: true,
   });
   return {

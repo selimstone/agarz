@@ -7,7 +7,8 @@ export async function generateMetadata(): Promise<Metadata> {
   await connection();
   const seo = await getPageSeo("/isimara", {
     title: "Oyuncu Ara | AGARZ",
-    description: "AGARZ oyuncu adlarını ve herkese açık profil bilgilerini ara.",
+    description:
+      "AGARZ oyuncu adlarını ve herkese açık profil bilgilerini ara.",
     indexable: true,
   });
   return {

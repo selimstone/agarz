@@ -10,7 +10,11 @@ export async function generateMetadata(): Promise<Metadata> {
     description: "AGARZ oyun kontrolleri ve FFA arena kuralları.",
     indexable: true,
   });
-  return { title: seo.title, description: seo.description, robots: seo.indexable ? undefined : { index: false, follow: false } };
+  return {
+    title: seo.title,
+    description: seo.description,
+    robots: seo.indexable ? undefined : { index: false, follow: false },
+  };
 }
 
 export default function Page() {

@@ -41,7 +41,23 @@ const defaultPages = {
 
 const updateSchema = z
   .object({
-    path: z.enum(["/", "/bestplayers", "/howtoplay", "/skins", "/profile", "/halloffame", "/isimara", "/lastrecords", "/lastupdates", "/tr/halloffame", "/tr/isimara", "/tr/lastrecords", "/tr/lastupdates", "/tr/bestplayers", "/tr/howtoplay"]),
+    path: z.enum([
+      "/",
+      "/bestplayers",
+      "/howtoplay",
+      "/skins",
+      "/profile",
+      "/halloffame",
+      "/isimara",
+      "/lastrecords",
+      "/lastupdates",
+      "/tr/halloffame",
+      "/tr/isimara",
+      "/tr/lastrecords",
+      "/tr/lastupdates",
+      "/tr/bestplayers",
+      "/tr/howtoplay",
+    ]),
     title: z.string().trim().min(5).max(70),
     description: z.string().trim().min(20).max(180),
     indexable: z.boolean(),

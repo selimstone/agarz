@@ -7,7 +7,8 @@ export async function generateMetadata(): Promise<Metadata> {
   await connection();
   const seo = await getPageSeo("/lastrecords", {
     title: "Son Maç Kayıtları | AGARZ",
-    description: "AGARZ arenasında tamamlanan maçların gerçek kayıtlarını görüntüle.",
+    description:
+      "AGARZ arenasında tamamlanan maçların gerçek kayıtlarını görüntüle.",
     indexable: true,
   });
   return {
