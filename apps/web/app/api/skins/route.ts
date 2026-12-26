@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
 import { adminRoles, playerProfiles, skins } from "@agarz/database/schema";
@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
         createdAt: skins.createdAt,
       })
       .from(skins)
-      .where(eq(skins.ownerUserId, user.id))
+      .where(and(eq(skins.ownerUserId, user.id), eq(skins.source, "user_upload")))
       .orderBy(desc(skins.createdAt))
       .limit(50);
     const skinsWithSignedImages = await Promise.all(
@@ -108,9 +108,10 @@ export async function POST(request: NextRequest) {
         ownerUserId: user.id,
         name: parsed.data.name,
         imageUrl: parsed.data.imageUrl,
+        source: "admin_catalog",
         priceGold: parsed.data.priceGold,
         visibility: "public",
-        moderationStatus: "pending",
+        moderationStatus: "approved",
       })
       .returning({
         id: skins.id,
