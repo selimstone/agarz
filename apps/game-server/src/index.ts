@@ -128,6 +128,7 @@ function getRoomRuntimeSettings(roomId: string): RoomRuntimeSettings {
 }
 const gameServerInstanceId =
   process.env.GAME_SERVER_INSTANCE_ID ?? randomUUID();
+const gameServerRegion = process.env.GAME_SERVER_REGION ?? "local";
 const gameServerPublicUrl =
   process.env.GAME_SERVER_PUBLIC_URL ?? `ws://localhost:${port}`;
 const roomLeaseMs = 15_000;
@@ -1295,6 +1296,7 @@ async function handleInternalAdminRequest(
     writeJson(response, 200, {
       status: redisClient && !redisReady ? "degraded" : "ok",
       instanceId: gameServerInstanceId,
+      region: gameServerRegion,
       ownedRooms: [...ownedRooms.keys()],
       rooms: localRooms.map((room) => ({
         roomId: room.id,
