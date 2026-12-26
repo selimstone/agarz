@@ -88,6 +88,7 @@ export const playerProfiles = pgTable("player_profiles", {
     .primaryKey()
     .references(() => users.id, { onDelete: "cascade" }),
   publicName: varchar("public_name", { length: 24 }).notNull().unique(),
+  recordDisplayName: varchar("record_display_name", { length: 24 }).notNull().default("Oyuncu"),
   membershipNumber: bigint("membership_number", { mode: "number" })
     .notNull()
     .default(sql.raw("nextval('player_membership_number_seq')")),
