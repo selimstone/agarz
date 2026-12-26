@@ -489,19 +489,20 @@ docker compose down
 
 ## 17. Repository'deki tüm dosyalara erişim
 
-Git clone işlemi repository'nin tamamını ve git geçmişini bilgisayarına indirir. VS Code ile `C:\Projeler\agarz` klasörünü aç. `apps`, `packages`, `docs`, `docker-compose.yml` ve diğer dosyaları görebilirsin.
+Git clone işlemi repository'nin tamamını ve geçmişini indirir. VS Code ile yerel proje klasörünü aç. `apps`, `packages`, `docs`, `docker-compose.yml` ve diğer dosyaları görebilirsin.
 
-Güncel GitHub değişikliklerini almak için:
+Bu geliştirme çalışmasının güncel dalını almak için:
 
 ```powershell
-cd C:\Projeler\agarz
+cd C:\Projeler\agarz-chatgpt
+git status --short
 git fetch origin
-git switch feat/report-moderation-workflow
-git pull --ff-only origin feat/report-moderation-workflow
-pnpm install --no-frozen-lockfile --no-frozen-lockfile
+git switch chatgpt-agarz
+git pull --ff-only origin chatgpt-agarz
+git log -1 --oneline
 ```
 
-Yerel `.env` dosyan Git tarafından yok sayılır ve güncelleme sırasında gönderilmez. PR #1'in kodunu denemek için `main` yerine `feat/report-moderation-workflow` dalını kullan; `main` dalına geçme veya birleştirme yapma.
+Beklenen dal `chatgpt-agarz` olmalıdır. Yerel `.env` dosyan Git tarafından yok sayılır ve güncelleme sırasında gönderilmez. PR #6 ve `main` dalı bu geliştirme sırasında değiştirilmez veya birleştirilmez. Yerel çalışma alanında commit edilmemiş değişiklik varsa pull işleminden önce dur ve değişiklikleri güvenli şekilde incele.
 
 ## 18. Özellik uçtan uca kontrolleri
 
@@ -533,3 +534,48 @@ Hata oluşursa şunları gönder:
 - Hangi sayfada ne yaptın ve ekranda ne oldu?
 
 Ekran görüntüsünde veya metinde `.env`, parola, oyun bileti, session cookie, gizli anahtar veya veritabanı bağlantı dizesi bulunmamalı. Bu bilgileri asla paylaşma.
+
+
+## 21. Arkadaşlık ve bildirim merkezi
+
+Bu dalda arkadaşlık ve bildirim altyapısı eklendi:
+
+- `/friends`: üyelik numarasıyla istek gönderme; gelen/giden istekleri görme; kabul/ret ve arkadaş kaldırma.
+- `/notifications`: arkadaşlık ve klan davetleri dahil bildirimleri görme; tekil veya toplu okundu işaretleme.
+- Klan daveti gönderme ve kabul etme olayları bildirim oluşturur.
+
+Bu iki ekranın API'leri için `packages/database/migrations/0029_friends_and_notifications.sql` migration'ı hedef PostgreSQL veritabanına uygulanmış olmalıdır. Migration'ın uygulanıp uygulanmadığını veritabanının migration geçmişinden doğrula. Production veritabanına mevcut geçmişi kontrol etmeden tüm SQL dosyalarını topluca yeniden çalıştırma.
+
+## 22. Otomatik oda eşleştirme ve çoklu sunucu
+
+Lobby'de FFA sunucusu alanından **OTOMATİK EŞLEŞTİR** seçildiğinde bilet API'si yapılandırılmış sağlık adreslerini kontrol eder. Sağlıklı sunucuların sahip olduğu odalar arasında en düşük doluluk oranına sahip olanı seçer. Redis oda lease kaydı seçilen odayı gerçek instance'a yönlendirir.
+
+Birden fazla instance testi için:
+
+1. Her instance'a farklı `GAME_SERVER_INSTANCE_ID`, benzersiz `GAME_SERVER_ROOMS` grubu, doğru `GAME_SERVER_REGION` ve kendi WebSocket adresini tanımla.
+2. Tüm instance'ları aynı Redis'e bağla.
+3. Web uygulamasındaki `GAME_SERVER_HEALTH_URLS` değerine her instance'ın HTTP health adresini virgülle ayrılmış şekilde ekle.
+4. `GAME_SERVER_ADMIN_URLS` değerinde gerekiyorsa her instance'ın admin HTTP adresini tanımla.
+5. Admin sunucu ekranında instance, bölge, oda sahipliği ve health durumunu kontrol et.
+6. Lobby'de otomatik eşleştirme yap; oyun sunucusunun health yanıtındaki `instanceId` ve `region` değerleriyle yönlendirmeyi karşılaştır.
+
+İkinci instance ve gerçek farklı ağ/bölge olmadan bu test production çoklu bölge doğrulaması sayılmaz.
+
+## 23. WebSocket yük ve dayanıklılık testi
+
+Oyun sunucusu ve Redis çalışırken repository kökünde:
+
+```powershell
+pnpm load:test
+```
+
+Varsayılan test 20 sanal istemciyi 10 bağlantı/saniye rampasıyla FFA-1 odasına bağlar, hareket girdisi ve ping gönderir, snapshot alımını ve health durumunu kontrol eder. Sonuçta bağlantı başarısı, p95 bağlantı süresi, snapshot kapsaması, RSS, tick süresi ve güvenlik sayaçları raporlanır.
+
+Test kapsamı değişkenleri:
+
+- `LOAD_TEST_ROOM=ffa-1` — ffa-1 ile ffa-5 arasında.
+- `LOAD_TEST_CLIENTS=20` — 1–100 istemci; seçili odanın gerçek oyuncu kapasitesini aşma.
+- `LOAD_TEST_RAMP_PER_SECOND=10` — 1–50 bağlantı/saniye.
+- `LOAD_TEST_DURATION_MS=15000` — 3.000–120.000 ms.
+
+İlk testi yerel ortamda düşük varsayılan değerlerle çalıştır. Aynı gerçek oyuncuların kullandığı production odasında yük testi yapma. Script'in eklenmiş olması testin çalıştırıldığı anlamına gelmez; rapor çıktısını sakla.
