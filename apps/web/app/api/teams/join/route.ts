@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, count, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { teamMembers, teams, users } from "@agarz/database/schema";
+import { accountActivityLogs, teamMembers, teams, users } from "@agarz/database/schema";
 import {
   getRequestUser,
   isSameOriginRequest,
@@ -83,6 +83,15 @@ export async function POST(request: NextRequest) {
 
       await tx.delete(teamMembers).where(eq(teamMembers.userId, user.id));
       await tx.insert(teamMembers).values({ teamId: team.id, userId: user.id });
+      await tx.insert(accountActivityLogs).values({
+        actorUserId: user.id,
+        subjectUserId: user.id,
+        action: "team.join",
+        targetType: "team",
+        targetId: team.id,
+        source: "team_api",
+        afterState: { code: team.code, createdByUserId: team.createdByUserId },
+      });
       return {
         error: null as null,
         team,
