@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { clanMembers, clans, users } from "@agarz/database/schema";
+import {
+  accountActivityLogs,
+  clanMembers,
+  clans,
+  users,
+} from "@agarz/database/schema";
 import {
   getRequestUser,
   isSameOriginRequest,
@@ -69,6 +74,19 @@ export async function POST(request: NextRequest) {
         clanId: created.id,
         userId: user.id,
         role: "leader",
+      });
+      await tx.insert(accountActivityLogs).values({
+        actorUserId: user.id,
+        subjectUserId: user.id,
+        action: "clan.create",
+        targetType: "clan",
+        targetId: String(created.clanNumber),
+        source: "clan_management",
+        afterState: {
+          name: created.name,
+          tag: created.tag,
+          clanNumber: String(created.clanNumber),
+        },
       });
       return { error: null as null, clan: created };
     });
