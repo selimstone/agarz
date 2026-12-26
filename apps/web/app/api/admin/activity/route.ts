@@ -14,8 +14,6 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   const access = await requireAdmin(request, [
     "owner",
-    "administrator",
-    "auditor",
   ]);
   if (!access.ok) return access.response;
 
