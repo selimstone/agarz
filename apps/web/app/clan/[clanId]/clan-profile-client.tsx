@@ -46,7 +46,7 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
         if (active) {
           setData(result);
           if (String(result.clan.clanNumber) !== clanId)
-            router.replace("/clan/" + result.clan.clanNumber);
+            router.replace("/tr/clans/" + result.clan.clanNumber);
         }
       })
       .catch((reason) => {
