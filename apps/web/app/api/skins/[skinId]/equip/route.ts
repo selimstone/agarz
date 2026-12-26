@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { playerProfiles, skins } from "@agarz/database/schema";
+import {
+  accountActivityLogs,
+  playerProfiles,
+  skins,
+} from "@agarz/database/schema";
 import { getRequestUser, isSameOriginRequest } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
@@ -42,6 +46,11 @@ export async function PATCH(
         { status: 404 },
       );
 
+    const [previous] = await db
+      .select({ equippedSkinId: playerProfiles.equippedSkinId })
+      .from(playerProfiles)
+      .where(eq(playerProfiles.userId, user.id))
+      .limit(1);
     await db
       .update(playerProfiles)
       .set({
@@ -49,6 +58,16 @@ export async function PATCH(
         updatedAt: new Date(),
       })
       .where(eq(playerProfiles.userId, user.id));
+    await db.insert(accountActivityLogs).values({
+      actorUserId: user.id,
+      subjectUserId: user.id,
+      action: "skin.equip",
+      targetType: "skin",
+      targetId: skin.id,
+      source: "private_skins",
+      beforeState: { equippedSkinId: previous?.equippedSkinId ?? null },
+      afterState: { equippedSkinId: skin.id },
+    });
     return NextResponse.json({ success: true, equippedSkinId: skin.id });
   } catch (error) {
     console.error("Skin equip failed", error);
