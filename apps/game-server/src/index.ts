@@ -770,20 +770,24 @@ async function captureReplayFrame(room: RoomState): Promise<void> {
       constraint?: string;
       cause?: unknown;
     };
-    const cause =
-      databaseError.cause instanceof Error
-        ? databaseError.cause.message
-        : databaseError.cause;
+    const causeError = databaseError.cause as
+      | {
+          code?: string;
+          detail?: string;
+          constraint?: string;
+          message?: string;
+        }
+      | undefined;
     process.stderr.write(
       `Replay frame write failed: ${JSON.stringify({
         roomId: room.id,
         matchId,
         frameNumber,
         message: error instanceof Error ? error.message : "unknown error",
-        code: databaseError.code,
-        detail: databaseError.detail,
-        constraint: databaseError.constraint,
-        cause,
+        code: databaseError.code ?? causeError?.code,
+        detail: databaseError.detail ?? causeError?.detail,
+        constraint: databaseError.constraint ?? causeError?.constraint,
+        cause: causeError?.message,
       })}\n`,
     );
   } finally {
