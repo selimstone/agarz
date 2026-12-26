@@ -35,6 +35,7 @@ export type Player = {
   alive: boolean;
   deadAt?: number;
   accountId?: string;
+  membershipNumber?: number;
   clanTag?: string;
   teamId?: string;
   teamCode?: string;

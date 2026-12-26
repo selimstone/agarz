@@ -1260,11 +1260,13 @@ wss.on("connection", (socket, request) => {
         let skinUrl: string | undefined;
         let teamId: string | undefined;
         let teamCode: string | undefined;
+        let membershipNumber: number | undefined;
         if (accountId) {
           try {
             const [profile] = await db
               .select({
                 tag: clans.tag,
+                membershipNumber: playerProfiles.membershipNumber,
                 skinUrl: skins.imageUrl,
                 teamId: teams.id,
                 teamCode: teams.code,
@@ -1300,6 +1302,7 @@ wss.on("connection", (socket, request) => {
               .where(eq(playerProfiles.userId, accountId))
               .limit(1);
             clanTag = profile?.tag ?? undefined;
+            membershipNumber = profile?.membershipNumber ?? undefined;
             skinUrl = profile?.skinUrl ?? undefined;
             teamId = profile?.teamId ?? undefined;
             teamCode = profile?.teamCode ?? undefined;
@@ -1320,6 +1323,7 @@ wss.on("connection", (socket, request) => {
           teamId,
           teamCode,
         );
+        createdPlayer.membershipNumber = membershipNumber;
         room = selectedRoom;
         player = createdPlayer;
         playerId = subject;
@@ -1686,6 +1690,7 @@ setInterval(() => {
         id: current.id,
         name: current.name,
         accountId: current.accountId ?? null,
+        membershipNumber: current.membershipNumber ?? null,
         clanTag: current.clanTag ?? null,
         teamId: current.teamId ?? null,
         teamCode: current.teamCode ?? null,

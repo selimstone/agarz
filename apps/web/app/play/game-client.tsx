@@ -14,6 +14,7 @@ type Player = {
   id: string;
   name: string;
   accountId?: string | null;
+  membershipNumber?: number | null;
   clanTag?: string | null;
   teamId?: string | null;
   teamCode?: string | null;
@@ -63,6 +64,16 @@ export type GamePreferences = {
   showSkins: boolean;
   showLeaderboard: boolean;
   showChat: boolean;
+  transparent: boolean;
+  simple: boolean;
+  green: boolean;
+  macro: boolean;
+  showAround: boolean;
+  showInfo: boolean;
+  showBorder: boolean;
+  showClan: boolean;
+  fastChat: boolean;
+  showAccountNumber: boolean;
 };
 type GameClientProps = {
   initialName?: string;
@@ -149,6 +160,16 @@ export default function GameClient({
     preferences?.showLeaderboard ?? true,
   );
   const [showChat, setShowChat] = useState(preferences?.showChat ?? true);
+  const [transparent] = useState(preferences?.transparent ?? false);
+  const [simple] = useState(preferences?.simple ?? false);
+  const [green] = useState(preferences?.green ?? false);
+  const [macro] = useState(preferences?.macro ?? true);
+  const [showAround] = useState(preferences?.showAround ?? false);
+  const [showInfo] = useState(preferences?.showInfo ?? true);
+  const [showBorder] = useState(preferences?.showBorder ?? true);
+  const [showClan] = useState(preferences?.showClan ?? true);
+  const [fastChat] = useState(preferences?.fastChat ?? true);
+  const [showAccountNumber] = useState(preferences?.showAccountNumber ?? false);
   const [showSettings, setShowSettings] = useState(false);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatChannel, setChatChannel] = useState<"everyone" | "team" | "clan">(
@@ -157,6 +178,7 @@ export default function GameClient({
   const [chatText, setChatText] = useState("");
   const [chatOpen, setChatOpen] = useState(true);
   const chatMessagesRef = useRef<HTMLDivElement | null>(null);
+  const chatInputRef = useRef<HTMLInputElement | null>(null);
   const [reportTarget, setReportTarget] = useState<{
     id: string;
     accountId?: string | null;
@@ -628,7 +650,9 @@ export default function GameClient({
       const cameraY = cameraRef.current.y;
       const scale = (Math.min(width, height) / 1_100) * zoomRef.current;
       context.clearRect(0, 0, width, height);
-      context.fillStyle = theme === "light" ? "#f5f7fb" : "#080d16";
+      context.fillStyle = transparent
+        ? theme === "light" ? "rgba(245,247,251,.76)" : "rgba(8,13,22,.76)"
+        : theme === "light" ? "#f5f7fb" : "#080d16";
       context.fillRect(0, 0, width, height);
 
       context.save();
@@ -638,28 +662,27 @@ export default function GameClient({
       );
       context.scale(scale, scale);
 
-      context.strokeStyle = theme === "light" ? "#dce2ea" : "#18283d";
-      context.lineWidth = 1 / scale;
-      for (let x = 0; x <= worldSizeRef.current.width; x += 120) {
-        context.beginPath();
-        context.moveTo(x, 0);
-        context.lineTo(x, worldSizeRef.current.height);
-        context.stroke();
+      if (!simple) {
+        context.strokeStyle = theme === "light" ? "#dce2ea" : "#18283d";
+        context.lineWidth = 1 / scale;
+        for (let x = 0; x <= worldSizeRef.current.width; x += 120) {
+          context.beginPath();
+          context.moveTo(x, 0);
+          context.lineTo(x, worldSizeRef.current.height);
+          context.stroke();
+        }
+        for (let y = 0; y <= worldSizeRef.current.height; y += 120) {
+          context.beginPath();
+          context.moveTo(0, y);
+          context.lineTo(worldSizeRef.current.width, y);
+          context.stroke();
+        }
       }
-      for (let y = 0; y <= worldSizeRef.current.height; y += 120) {
-        context.beginPath();
-        context.moveTo(0, y);
-        context.lineTo(worldSizeRef.current.width, y);
-        context.stroke();
+      if (showBorder) {
+        context.strokeStyle = theme === "light" ? "#9aa6b5" : "#40536e";
+        context.lineWidth = 8 / scale;
+        context.strokeRect(0, 0, worldSizeRef.current.width, worldSizeRef.current.height);
       }
-      context.strokeStyle = theme === "light" ? "#9aa6b5" : "#40536e";
-      context.lineWidth = 8 / scale;
-      context.strokeRect(
-        0,
-        0,
-        worldSizeRef.current.width,
-        worldSizeRef.current.height,
-      );
 
       for (const food of state.food) {
         const foodRadius = Math.max(
@@ -708,9 +731,9 @@ export default function GameClient({
             (spectator ? followedPlayer?.teamId : myTeamId) === player.teamId,
           );
           const isClanmate = Boolean(
+            showClan &&
             player.clanTag &&
-            (spectator ? followedPlayer?.clanTag : myClanTag) ===
-              player.clanTag,
+            (spectator ? followedPlayer?.clanTag : myClanTag) === player.clanTag,
           );
           const relationshipColor = isSelf
             ? "#3b82f6"
@@ -718,7 +741,7 @@ export default function GameClient({
               ? "#f4c542"
               : isClanmate
                 ? "#153e75"
-                : "#dc7474";
+                : green ? "#37b978" : "#dc7474";
           const skinImage =
             showSkins && player.skinUrl
               ? getPlayerSkinImage(player.skinUrl)
@@ -738,22 +761,22 @@ export default function GameClient({
             context.fillStyle = relationshipColor;
             context.fill();
           }
-          context.lineWidth = 6;
-          context.strokeStyle = relationshipColor;
-          context.stroke();
+          if (showBorder) {
+            context.lineWidth = 6;
+            context.strokeStyle = relationshipColor;
+            context.stroke();
+          }
           context.fillStyle = theme === "light" ? "#17202b" : "#fff";
           context.textAlign = "center";
           context.font = `${Math.max(12, radius * 0.28)}px sans-serif`;
-          if (showNames)
-            context.fillText(
-              player.teamCode
-                ? `[${player.teamCode}] ${player.name}`
-                : player.clanTag
-                  ? `[${player.clanTag}] ${player.name}`
-                  : player.name,
-              position.x,
-              position.y + 4,
-            );
+          if (showNames) {
+            const clanLabel = showClan && player.clanTag ? `[${player.clanTag}] ` : "";
+            const teamLabel = player.teamCode ? `[${player.teamCode}] ` : clanLabel;
+            const accountLabel = showAccountNumber && player.membershipNumber
+              ? ` · #${player.membershipNumber}`
+              : "";
+            context.fillText(`${teamLabel}${player.name}${accountLabel}`, position.x, position.y + 4);
+          }
         }
       }
       context.restore();
@@ -761,8 +784,9 @@ export default function GameClient({
       const mapSize = Math.min(196, width * 0.36);
       const mapX = width - mapSize - 18;
       const mapY = height - mapSize - 18;
-      context.fillStyle =
-        theme === "light" ? "rgba(255,255,255,.94)" : "#07101ddd";
+      context.fillStyle = transparent
+        ? theme === "light" ? "rgba(255,255,255,.62)" : "rgba(7,16,29,.62)"
+        : theme === "light" ? "rgba(255,255,255,.94)" : "#07101ddd";
       context.fillRect(mapX, mapY, mapSize, mapSize);
       context.strokeStyle = theme === "light" ? "#8290a2" : "#7188a8";
       context.lineWidth = 1;
@@ -776,12 +800,10 @@ export default function GameClient({
           player.teamId && mapFocus.teamId && player.teamId === mapFocus.teamId,
         );
         const isClanmate = Boolean(
-          player.clanTag &&
-          mapFocus.clanTag &&
-          player.clanTag === mapFocus.clanTag,
+          showClan && player.clanTag && mapFocus.clanTag && player.clanTag === mapFocus.clanTag,
         );
-        // Normal enemies are deliberately hidden from the minimap.
-        if (!isSelf && !isTeammate && !isClanmate) continue;
+        const isEnemy = !isSelf && !isTeammate && !isClanmate;
+        if (isEnemy && !showAround) continue;
         const labelCell = [...player.cells].sort((a, b) => b.mass - a.mass)[0]!;
         for (const cell of player.cells) {
           const position = interpolatedPosition(player.id, cell);
@@ -789,7 +811,7 @@ export default function GameClient({
             mapX + (position.x / worldSizeRef.current.width) * mapSize;
           const dotY =
             mapY + (position.y / worldSizeRef.current.height) * mapSize;
-          const color = isSelf ? "#3b82f6" : isTeammate ? "#f4c542" : "#153e75";
+          const color = isSelf ? "#3b82f6" : isTeammate ? "#f4c542" : isClanmate ? "#153e75" : "#dc7474";
           context.beginPath();
           context.arc(dotX, dotY, isSelf ? 4.5 : 3.5, 0, Math.PI * 2);
           context.fillStyle = color;
@@ -804,10 +826,12 @@ export default function GameClient({
         }
       }
 
-      context.fillStyle = theme === "light" ? "#253245" : "#dce9ff";
-      context.font = "12px sans-serif";
-      context.textAlign = "left";
-      context.fillText(`TICK ${state.tick}`, 18, 24);
+      if (showInfo) {
+        context.fillStyle = theme === "light" ? "#253245" : "#dce9ff";
+        context.font = "12px sans-serif";
+        context.textAlign = "left";
+        context.fillText(`TICK ${state.tick}`, 18, 24);
+      }
       frame += 1;
       animation = requestAnimationFrame(draw);
     };
@@ -816,7 +840,7 @@ export default function GameClient({
       cancelAnimationFrame(animation);
       window.removeEventListener("resize", resize);
     };
-  }, [joined, spectator, theme, myTeamId, myClanTag]);
+  }, [joined, spectator, theme, myTeamId, myClanTag, showClan, showAround, showNames, showSkins, showBorder, showInfo, showAccountNumber, simple, transparent, green]);
 
   useEffect(() => {
     if (!joined) return;
@@ -863,17 +887,13 @@ export default function GameClient({
         setStatus(`Following ${ranked[rank]!.name}.`);
       }
     };
-    const cycleFollow = () => {
+    const followLast = () => {
       const ranked = [...snapshotRef.current.players].sort(
         (a, b) =>
           b.cells.reduce((sum, cell) => sum + cell.mass, 0) -
           a.cells.reduce((sum, cell) => sum + cell.mass, 0),
       );
-      if (!ranked.length) return;
-      const currentIndex = ranked.findIndex(
-        (player) => player.id === observedPlayerIdRef.current,
-      );
-      followRank((currentIndex + 1) % ranked.length);
+      if (ranked.length) followRank(ranked.length - 1);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (
@@ -884,8 +904,12 @@ export default function GameClient({
       if (spectator) {
         if (event.key === "1") followRank(0);
         if (event.key === "2") followRank(1);
-        if (event.key.toLowerCase() === "q") cycleFollow();
+        if (event.key.toLowerCase() === "q") followLast();
         return;
+      }
+      if (event.key === "Enter" && fastChat && showChat) {
+        event.preventDefault();
+        chatInputRef.current?.focus();
       }
       if (event.code === "Space" && !event.repeat) {
         event.preventDefault();
@@ -898,12 +922,19 @@ export default function GameClient({
           () => sendAction({ type: "eject" }),
           110,
         );
-      if (key === "r" && !rapidEjectTimer) {
-        sendAction({ type: "eject" });
-        rapidEjectTimer = window.setInterval(
-          () => sendAction({ type: "eject" }),
-          75,
-        );
+      if (key === "r" && !event.repeat) {
+        if (rapidEjectTimer) {
+          window.clearInterval(rapidEjectTimer);
+          rapidEjectTimer = 0;
+        } else if (macro) {
+          sendAction({ type: "eject" });
+          rapidEjectTimer = window.setInterval(
+            () => sendAction({ type: "eject" }),
+            75,
+          );
+        } else {
+          sendAction({ type: "eject" });
+        }
       }
       if (key === "a" && !event.repeat)
         sendAction({ type: "goldBoost", tier: "small" });
@@ -916,7 +947,14 @@ export default function GameClient({
         window.clearInterval(ejectTimer);
         ejectTimer = 0;
       }
-      if (key === "r" && rapidEjectTimer) {
+      // R is a toggle; releasing the key does not stop continuous ejection.
+    };
+    const onWindowBlur = () => {
+      if (ejectTimer) {
+        window.clearInterval(ejectTimer);
+        ejectTimer = 0;
+      }
+      if (rapidEjectTimer) {
         window.clearInterval(rapidEjectTimer);
         rapidEjectTimer = 0;
       }
@@ -941,18 +979,20 @@ export default function GameClient({
     };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onWindowBlur);
     canvasRef.current?.addEventListener("pointermove", onPointerMove);
     canvasRef.current?.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       window.clearInterval(inputTimer);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onWindowBlur);
       if (ejectTimer) window.clearInterval(ejectTimer);
       if (rapidEjectTimer) window.clearInterval(rapidEjectTimer);
       canvasRef.current?.removeEventListener("pointermove", onPointerMove);
       canvasRef.current?.removeEventListener("wheel", onWheel);
     };
-  }, [joined, spectator]);
+  }, [joined, spectator, macro, fastChat, showChat]);
 
   if (!joined && autoStart) {
     return (
@@ -1259,9 +1299,11 @@ export default function GameClient({
 
   return (
     <main
-      className={
-        theme === "light" ? "game-screen theme-light" : "game-screen theme-dark"
-      }
+      className={[
+        "game-screen",
+        theme === "light" ? "theme-light" : "theme-dark",
+        transparent ? "is-transparent" : "",
+      ].filter(Boolean).join(" ")}
     >
       {onExit && (
         <button className="game-embedded-exit" type="button" onClick={onExit}>
@@ -1274,13 +1316,13 @@ export default function GameClient({
         <strong>{goldBalance.toLocaleString("tr-TR")}</strong>
       </aside>
       {lastWinner && (
-        <aside className="agarz-last-winner" aria-label="Last match winner">
+        <aside className="agarz-last-winner" style={{ display: showInfo ? undefined : "none" }} aria-label="Son maç galibi">
           <span>LAST WINNER · {lastWinner.roomId.toUpperCase()}</span>
           <strong>{lastWinner.playerName}</strong>
           <b>{lastWinner.score.toLocaleString("tr-TR")} MASS</b>
         </aside>
       )}
-      <aside className="agarz-record-widget" aria-label="Room record">
+      <aside className="agarz-record-widget" style={{ display: showInfo ? undefined : "none" }} aria-label="Oda rekoru">
         <span>ROOM RECORD</span>
         {roomRecord ? (
           <>
@@ -1299,7 +1341,7 @@ export default function GameClient({
           <strong>{room.toUpperCase()}</strong>
           <span>{spectator ? "OBSERVER" : "LIVE ARENA"}</span>
         </div>
-        <div className="agarz-game-status">
+        <div className="agarz-game-status" style={{ display: showInfo ? undefined : "none" }}>
           <b>{playerCount}</b>
           <span>PLAYERS</span>
           <b>{score.toLocaleString("tr-TR")}</b>
@@ -1401,7 +1443,7 @@ export default function GameClient({
         ))}
       </aside>
 
-      <div className="agarz-arena-badges">
+      <div className="agarz-arena-badges" style={{ display: showInfo ? undefined : "none" }}>
         {myTeamCode && <span className="team-badge">TEAM {myTeamCode}</span>}
         {myClanTag && <span className="clan-badge">CLAN {myClanTag}</span>}
       </div>
@@ -1409,10 +1451,10 @@ export default function GameClient({
       {!spectator && !isAlive && (
         <div className="death-notice">Respawning...</div>
       )}
-      <div className="game-help agarz-game-help">
+      <div className="game-help agarz-game-help" style={{ display: showInfo ? undefined : "none" }}>
         {spectator
-          ? "Observer · press 1 / Q / 2 to change target"
-          : "Mouse: move · SPACE: split · W/E/R: eject · A/S: Gold boost"}
+          ? "İzleme · 1: Lider · 2: İkinci · Q: Son oyuncu"
+          : "Fare: hareket · SPACE: bölün · W/E/R: yem · A/S: Gold"}
       </div>
 
       <aside
@@ -1476,6 +1518,7 @@ export default function GameClient({
             {!spectator && (
               <form onSubmit={sendChat}>
                 <input
+                  ref={chatInputRef}
                   value={chatText}
                   onChange={(event) => setChatText(event.target.value)}
                   maxLength={200}
