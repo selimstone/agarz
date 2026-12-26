@@ -24,6 +24,7 @@ export default function PrivateSkinsClient({
   const [skinName, setSkinName] = useState("");
   const [skinFile, setSkinFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [accessGranted, setAccessGranted] = useState(false);
   useEffect(() => {
     let active = true;
     (async () => {
@@ -39,6 +40,7 @@ export default function PrivateSkinsClient({
           router.replace("/home/" + membershipNumber);
           return;
         }
+        if (active) setAccessGranted(true);
         const s = await fetch("/api/skins", { cache: "no-store" });
         const sd = await s.json();
         if (!s.ok) throw new Error(sd.error ?? "Skin listesi alınamadı");
@@ -148,77 +150,87 @@ export default function PrivateSkinsClient({
             yönetebilirsin.
           </span>
         </div>
-        {notice && <p className="agarz-white-state">{notice}</p>}
-        <form className="agarz-profile-edit" onSubmit={uploadSkin}>
-          <label>
-            Skin adı
-            <input
-              value={skinName}
-              onChange={(event) => setSkinName(event.target.value)}
-              minLength={2}
-              maxLength={48}
-              placeholder="Özel skininin adı"
-              required
-            />
-          </label>
-          <label>
-            Skin görseli (JPG, PNG veya WebP · en fazla 5 MB)
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(event) => setSkinFile(event.target.files?.[0] ?? null)}
-              required
-            />
-          </label>
-          <button type="submit" disabled={uploading || !skinFile}>
-            {uploading ? "Yükleniyor..." : "Özel skin yükle"}
-          </button>
-        </form>
-        {loading && (
-          <p className="agarz-white-state">Skinlerin yükleniyor...</p>
-        )}
-        <div className="agarz-public-skin-grid">
-          {skins.map((s) => (
-            <article key={s.id}>
-              <div className="agarz-public-skin-image">
-                <img src={s.imageUrl} alt={s.name} />
-              </div>
-              <strong>{s.name}</strong>
-              <small>
-                {s.moderationStatus === "approved"
-                  ? "Onaylandı"
-                  : s.moderationStatus === "pending"
-                    ? "İncelemede"
-                    : "Reddedildi"}
-              </small>
-              <button
-                disabled={busy === s.id || s.moderationStatus !== "approved"}
-                onClick={() => void equip(s)}
-              >
-                {busy === s.id
-                  ? "İşleniyor..."
-                  : equipped === s.id
-                    ? "Skin'i çıkar"
-                    : "Kuşan"}
+        {!accessGranted ? (
+          <p className="agarz-white-state" role="status">
+            {loading
+              ? "Hesap sahipliği doğrulanıyor..."
+              : notice || "Bu özel koleksiyona erişim iznin bulunmuyor."}
+          </p>
+        ) : (
+          <>
+            {notice && <p className="agarz-white-state">{notice}</p>}
+            <form className="agarz-profile-edit" onSubmit={uploadSkin}>
+              <label>
+                Skin adı
+                <input
+                  value={skinName}
+                  onChange={(event) => setSkinName(event.target.value)}
+                  minLength={2}
+                  maxLength={48}
+                  placeholder="Özel skininin adı"
+                  required
+                />
+              </label>
+              <label>
+                Skin görseli (JPG, PNG veya WebP · en fazla 5 MB)
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(event) => setSkinFile(event.target.files?.[0] ?? null)}
+                  required
+                />
+              </label>
+              <button type="submit" disabled={uploading || !skinFile}>
+                {uploading ? "Yükleniyor..." : "Özel skin yükle"}
               </button>
-              {s.visibility === "private" && (
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={busy === s.id}
-                  onClick={() => void deleteSkin(s)}
-                >
-                  Sil
-                </button>
+            </form>
+            {loading && (
+              <p className="agarz-white-state">Skinlerin yükleniyor...</p>
+            )}
+            <div className="agarz-public-skin-grid">
+              {skins.map((s) => (
+                <article key={s.id}>
+                  <div className="agarz-public-skin-image">
+                    <img src={s.imageUrl} alt={s.name} />
+                  </div>
+                  <strong>{s.name}</strong>
+                  <small>
+                    {s.moderationStatus === "approved"
+                      ? "Onaylandı"
+                      : s.moderationStatus === "pending"
+                        ? "İncelemede"
+                        : "Reddedildi"}
+                  </small>
+                  <button
+                    disabled={busy === s.id || s.moderationStatus !== "approved"}
+                    onClick={() => void equip(s)}
+                  >
+                    {busy === s.id
+                      ? "İşleniyor..."
+                      : equipped === s.id
+                        ? "Skin'i çıkar"
+                        : "Kuşan"}
+                  </button>
+                  {s.visibility === "private" && (
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={busy === s.id}
+                      onClick={() => void deleteSkin(s)}
+                    >
+                      Sil
+                    </button>
+                  )}
+                </article>
+              ))}
+              {!loading && !skins.length && (
+                <p className="agarz-white-state">
+                  Hesabına ait özel skin bulunmuyor.
+                </p>
               )}
-            </article>
-          ))}
-          {!loading && !skins.length && (
-            <p className="agarz-white-state">
-              Hesabına ait özel skin bulunmuyor.
-            </p>
-          )}
-        </div>
+            </div>
+          </>
+        )}
       </section>
       <footer className="agarz-white-footer">
         <span>© 2026 AGARZ</span>
