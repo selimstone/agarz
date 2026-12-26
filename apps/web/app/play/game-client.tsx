@@ -1018,7 +1018,7 @@ export default function GameClient({
 
       const mapSize = Math.min(150, width * 0.3);
       const mapX = 18;
-      const mapY = 18;
+      const mapY = 54;
       context.fillStyle = transparent
         ? theme === "light"
           ? "rgba(255,255,255,.62)"
@@ -1072,6 +1072,20 @@ export default function GameClient({
             allyLabels += 1;
           }
         }
+      }
+
+      if (mapFocus?.cells.length) {
+        const focusCell = mapFocus.cells[0]!;
+        const locationX = Math.floor((focusCell.x / worldSizeRef.current.width) * 100);
+        const locationY = Math.floor((focusCell.y / worldSizeRef.current.height) * 100);
+        context.fillStyle = theme === "light" ? "#253245" : "#f0f4ff";
+        context.font = "bold 10px sans-serif";
+        context.textAlign = "left";
+        context.fillText(
+          `${locationX}, ${locationY} konum`,
+          mapX,
+          mapY + mapSize + 14,
+        );
       }
 
       if (showInfo) {
