@@ -19,6 +19,8 @@ export default function AccountClient() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const requestedMode = params.get("mode");
+    if (requestedMode === "register" || requestedMode === "forgot") setMode(requestedMode);
     const verified = params.get("verified");
     if (verified === "1")
       setStatus("E-posta adresin doğrulandı. Şimdi giriş yapabilirsin.");
