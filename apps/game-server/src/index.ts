@@ -1721,6 +1721,7 @@ const server = createServer(async (request, response) => {
           ? "unavailable"
           : "not-configured",
       instanceId: gameServerInstanceId,
+      region: gameServerRegion,
       ownedRooms: [...ownedRooms.keys()],
       metrics: {
         activeWebSockets: wss.clients.size,
