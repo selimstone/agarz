@@ -33,7 +33,7 @@ function getClient(): PostgresClient {
 
   // Supabase's transaction pooler does not support prepared statements.
   // A modest per-process pool avoids consuming the project's connection budget.
-  const poolSize = Number.parseInt(process.env.DATABASE_POOL_SIZE ?? "5", 10);
+  const poolSize = Number.parseInt(process.env.DATABASE_POOL_SIZE ?? "3", 10);
   if (!Number.isInteger(poolSize) || poolSize < 1 || poolSize > 20) {
     throw new Error("DATABASE_POOL_SIZE must be an integer between 1 and 20");
   }
@@ -41,7 +41,8 @@ function getClient(): PostgresClient {
   client = postgres(databaseUrl, {
     max: poolSize,
     prepare: false,
-    connect_timeout: 10,
+    ssl: "require",
+    connect_timeout: 30,
     idle_timeout: 20,
   });
   return client;

@@ -1,10 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, isNull, or } from "drizzle-orm";
+import { and, eq, gt, isNull, lt, notExists, or } from "drizzle-orm";
 import { db } from "./connection.js";
 import {
   authTokens,
   bans,
   playerProfiles,
+  nameOwnerships,
   userSessions,
   users,
   walletBalances,
@@ -23,6 +24,9 @@ export async function createAccount(input: {
   publicName: string;
 }): Promise<PublicAccount> {
   const email = input.email.trim().toLowerCase();
+  const publicName = input.publicName.trim().normalize("NFKC");
+  const nameKey = publicName.toLowerCase();
+  if (nameKey === "guest") throw new Error("Guest is a reserved system name");
   const passwordHash = await hashPassword(input.password);
 
   return db.transaction(async (tx) => {
@@ -34,11 +38,17 @@ export async function createAccount(input: {
 
     await tx.insert(playerProfiles).values({
       userId: user.id,
-      publicName: input.publicName.trim(),
+      publicName,
+    });
+    await tx.insert(nameOwnerships).values({
+      name: publicName,
+      nameKey,
+      ownerUserId: user.id,
+      reserved: false,
     });
     await tx.insert(walletBalances).values({ userId: user.id });
 
-    return { id: user.id, email, publicName: input.publicName.trim() };
+    return { id: user.id, email, publicName };
   });
 }
 
@@ -113,6 +123,7 @@ export async function getSession(token: string): Promise<PublicAccount | null> {
       expiresAt: userSessions.expiresAt,
       status: users.status,
       emailVerifiedAt: users.emailVerifiedAt,
+      lastSeenAt: userSessions.lastSeenAt,
     })
     .from(userSessions)
     .innerJoin(users, eq(users.id, userSessions.userId))
@@ -121,35 +132,38 @@ export async function getSession(token: string): Promise<PublicAccount | null> {
       and(
         eq(userSessions.tokenHash, tokenHash),
         gt(userSessions.expiresAt, new Date()),
+        eq(users.status, "active"),
+        notExists(
+          db
+            .select({ id: bans.id })
+            .from(bans)
+            .where(
+              and(
+                eq(bans.userId, userSessions.userId),
+                isNull(bans.revokedAt),
+                or(isNull(bans.expiresAt), gt(bans.expiresAt, new Date())),
+              ),
+            ),
+        ),
       ),
     )
     .limit(1);
 
-  if (
-    !record ||
-    record.status !== "active" ||
-    !record.email ||
-    !record.emailVerifiedAt
-  )
-    return null;
+  if (!record || !record.email || !record.emailVerifiedAt) return null;
 
-  const [activeBan] = await db
-    .select({ id: bans.id })
-    .from(bans)
-    .where(
-      and(
-        eq(bans.userId, record.id),
-        isNull(bans.revokedAt),
-        or(isNull(bans.expiresAt), gt(bans.expiresAt, new Date())),
-      ),
-    )
-    .limit(1);
-  if (activeBan) return null;
-
-  await db
-    .update(userSessions)
-    .set({ lastSeenAt: new Date() })
-    .where(eq(userSessions.tokenHash, tokenHash));
+  // Update session activity at most once per five minutes.
+  const lastSeenCutoff = new Date(Date.now() - 5 * 60 * 1_000);
+  if (record.lastSeenAt < lastSeenCutoff) {
+    await db
+      .update(userSessions)
+      .set({ lastSeenAt: new Date() })
+      .where(
+        and(
+          eq(userSessions.tokenHash, tokenHash),
+          lt(userSessions.lastSeenAt, lastSeenCutoff),
+        ),
+      );
+  }
 
   return { id: record.id, email: record.email, publicName: record.publicName };
 }

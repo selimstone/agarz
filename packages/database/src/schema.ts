@@ -103,6 +103,28 @@ export const playerProfiles = pgTable("player_profiles", {
   updatedAt: updatedAt(),
 });
 
+export const nameOwnerships = pgTable(
+  "name_ownerships",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    name: varchar("name", { length: 24 }).notNull(),
+    nameKey: varchar("name_key", { length: 24 }).notNull(),
+    ownerUserId: uuid("owner_user_id").references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    reserved: boolean("reserved").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check(
+      "name_ownerships_owner_reserved_check",
+      sql\`(\${table.reserved} AND \${table.ownerUserId} IS NULL) OR (NOT \${table.reserved} AND \${table.ownerUserId} IS NOT NULL)\`,
+    ),
+    uniqueIndex("name_ownerships_name_key_uidx").on(table.nameKey),
+    index("name_ownerships_owner_idx").on(table.ownerUserId),
+  ],
+);
+
 export const walletBalances = pgTable(
   "wallet_balances",
   {
