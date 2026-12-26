@@ -667,6 +667,8 @@ export default function GameClient({
 
   useEffect(
     () => () => {
+      // Prevent the closing socket from scheduling a reconnect after unmount.
+      intentionalCloseRef.current = true;
       if (reconnectTimerRef.current !== null)
         window.clearTimeout(reconnectTimerRef.current);
       reconnectTimerRef.current = null;
