@@ -64,27 +64,23 @@ export async function createAccount(input: {
       });
     }
 
-    const [existingName, existingProfile] = await Promise.all([
-      tx
-        .select({
-          ownerUserId: nameOwnerships.ownerUserId,
-          reserved: nameOwnerships.reserved,
-        })
-        .from(nameOwnerships)
-        .where(eq(nameOwnerships.nameKey, nameKey))
-        .limit(1)
-        .then((rows) => rows[0]),
-      tx
-        .select({ userId: playerProfiles.userId })
-        .from(playerProfiles)
-        .where(eq(playerProfiles.publicName, publicName))
-        .limit(1)
-        .then((rows) => rows[0]),
-    ]);
+    const [existingName] = await tx
+      .select({
+        ownerUserId: nameOwnerships.ownerUserId,
+        reserved: nameOwnerships.reserved,
+      })
+      .from(nameOwnerships)
+      .where(eq(nameOwnerships.nameKey, nameKey))
+      .limit(1);
+    const [existingProfile] = await tx
+      .select({ userId: playerProfiles.userId })
+      .from(playerProfiles)
+      .where(eq(playerProfiles.publicName, publicName))
+      .limit(1);
     if (existingName || existingProfile) {
       throw Object.assign(
         new Error(
-          existingName.reserved
+          existingName?.reserved
             ? "Bu oyuncu adı sistem tarafından rezerve edilmiş."
             : "Bu oyuncu adı başka bir hesaba ait. Lütfen farklı bir isim seç.",
         ),
