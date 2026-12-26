@@ -103,15 +103,34 @@ function canServeRoom(roomId: string): boolean {
   return configuredRooms.has(roomId) || (/^tournament-[0-9a-f-]{36}$/i.test(roomId) && configuredRooms.size > 0);
 }
 
+async function abandonRoom(room: RoomState, reason: string): Promise<void> {
+  const matchId = room.matchId;
+  if (matchId) {
+    try {
+      await db.update(matches).set({
+        endedAt: new Date(),
+        result: {
+          status: "abandoned",
+          reason: reason.slice(0, 120),
+          playerCount: room.world.players.size,
+        },
+      }).where(eq(matches.id, matchId));
+    } catch (error) {
+      process.stderr.write(`Could not mark match ${matchId} abandoned: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+    }
+  }
+  for (const socket of room.sockets.values()) socket.close(1013, reason);
+  for (const socket of room.observers.values()) socket.close(1013, reason);
+  room.sockets.clear();
+  room.observers.clear();
+  rooms.delete(room.id);
+}
+
 async function dropOwnedRooms(reason: string): Promise<void> {
   if (losingOwnership) return;
   losingOwnership = true;
   const localRooms = [...rooms.values()];
-  for (const room of localRooms) {
-    for (const socket of room.sockets.values()) socket.close(1013, reason);
-    for (const socket of room.observers.values()) socket.close(1013, reason);
-  }
-  await Promise.all(localRooms.map((room) => persistMatchAndRotate(room, false)));
+  await Promise.all(localRooms.map((room) => abandonRoom(room, reason)));
   rooms.clear();
   ownedRooms.clear();
   losingOwnership = false;
@@ -159,10 +178,7 @@ async function renewRoomLeases(): Promise<void> {
         ownedRooms.delete(roomId);
         const room = rooms.get(roomId);
         if (room) {
-          for (const socket of room.sockets.values()) socket.close(1013, "This room moved to another game server");
-          for (const socket of room.observers.values()) socket.close(1013, "This room moved to another game server");
-          await persistMatchAndRotate(room, false);
-          rooms.delete(roomId);
+          await abandonRoom(room, "Room ownership was transferred to another game server");
         }
       }
     } catch (error) {
@@ -409,6 +425,14 @@ async function persistMatchAndRotate(room: RoomState, rotate = true): Promise<vo
   if (room.rotationInFlight) return;
   room.rotationInFlight = true;
   try {
+    if (rotate && room.id.startsWith("tournament-") && room.world.players.size < 2) {
+      // The tournament clock starts only after both registered players connect.
+      room.matchStartedAt = new Date();
+      if (room.matchId) {
+        await db.update(matches).set({ startedAt: room.matchStartedAt }).where(eq(matches.id, room.matchId));
+      }
+      return;
+    }
     await ensureMatchRecord(room);
     const matchId = room.matchId;
     if (!matchId) return;
@@ -903,6 +927,15 @@ wss.on("connection", (socket, request) => {
         playerId = subject;
         world.players.set(subject, createdPlayer);
         selectedRoom.sockets.set(subject, socket);
+        if (selectedRoom.id.startsWith("tournament-") && selectedRoom.world.players.size === 2) {
+          const startedAt = new Date();
+          selectedRoom.matchStartedAt = startedAt;
+          if (selectedRoom.matchId) {
+            void db.update(matches).set({ startedAt })
+              .where(eq(matches.id, selectedRoom.matchId))
+              .catch((error: unknown) => process.stderr.write(`Tournament timer update failed: ${error instanceof Error ? error.message : "unknown error"}\\n`));
+          }
+        }
         authenticated = true;
         clearTimeout(authTimeout);
         send(socket, {
@@ -1178,7 +1211,7 @@ async function shutdown(): Promise<void> {
     for (const socket of room.observers.values()) socket.close(1001, "Server shutting down");
   }
   if (roomLeaseTimer) clearInterval(roomLeaseTimer);
-  await Promise.all([...rooms.values()].map((room) => persistMatchAndRotate(room, false)));
+  await Promise.all([...rooms.values()].map((room) => abandonRoom(room, "Game server is shutting down")));
   await releaseRoomLeases();
   if (redisSubscriber?.isOpen) await redisSubscriber.quit().catch(() => undefined);
   if (redisClient?.isOpen) await redisClient.quit().catch(() => undefined);
