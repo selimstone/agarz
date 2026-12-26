@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { SignJWT } from "jose";
 import { consumeApiRateLimit, db, getSession } from "@agarz/database";
-import { skins, tournamentGames, tournaments } from "@agarz/database/schema";
-import { and, eq } from "drizzle-orm";
+import { nameOwnerships, skins, tournamentGames, tournaments } from "@agarz/database/schema";
+import { and, eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 import { getWebRedisClient } from "@/lib/redis";
@@ -23,6 +23,7 @@ const requestSchema = z
     room: z.enum(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]),
     mode: z.enum(["player", "observer"]).default("player"),
     skinId: z.string().uuid().optional(),
+    sessionId: z.string().uuid().optional(),
     tournamentGameId: z.string().uuid().optional(),
   })
   .strict();
@@ -88,9 +89,35 @@ export async function POST(request: NextRequest) {
     room,
     mode,
     skinId,
+    sessionId,
     tournamentGameId,
   } = parsedBody.data;
-  const name = account?.publicName ?? guestName;
+  const requestedName = (account?.publicName ?? guestName).normalize("NFKC");
+  const nameKey = requestedName.toLowerCase();
+  let name = requestedName;
+  try {
+    const [ownership] = await db
+      .select({
+        ownerUserId: nameOwnerships.ownerUserId,
+        reserved: nameOwnerships.reserved,
+      })
+      .from(nameOwnerships)
+      .where(eq(nameOwnerships.nameKey, nameKey))
+      .limit(1);
+    if (account) {
+      if (!ownership || ownership.ownerUserId !== account.id || ownership.reserved)
+        name = "Guest";
+    } else if (ownership) {
+      name = "Guest";
+    }
+  } catch (error) {
+    console.error("Game name ownership validation failed", error);
+    return NextResponse.json(
+      { error: "Oyuncu adı sahipliği doğrulanamadı." },
+      { status: 503 },
+    );
+  }
+  const playerSessionId = sessionId ?? randomUUID();
   let ticketRoomId: string = room;
   let routingRoomId = room;
   if (tournamentGameId) {
@@ -241,8 +268,11 @@ export async function POST(request: NextRequest) {
       .where(
         and(
           eq(skins.id, skinId),
-          eq(skins.ownerUserId, account.id),
           eq(skins.moderationStatus, "approved"),
+          or(
+            eq(skins.ownerUserId, account.id),
+            eq(skins.visibility, "public"),
+          ),
         ),
       )
       .limit(1);
@@ -266,14 +296,14 @@ export async function POST(request: NextRequest) {
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setIssuer("agarz-web")
     .setAudience("agarz-game")
-    .setSubject(randomUUID())
+    .setSubject(playerSessionId)
     .setJti(randomUUID())
     .setIssuedAt()
     .setExpirationTime("30s")
     .sign(new TextEncoder().encode(secret));
 
   return NextResponse.json(
-    { ticket, gameServerUrl, roomId: ticketRoomId },
+    { ticket, gameServerUrl, roomId: ticketRoomId, sessionId: playerSessionId },
     {
       headers: { "Cache-Control": "no-store, private" },
     },

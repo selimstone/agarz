@@ -11,6 +11,7 @@ function storageConfig() {
 }
 
 function authHeaders(serviceKey: string) {
+  if (serviceKey.startsWith("sb_secret_")) return { apikey: serviceKey };
   return {
     apikey: serviceKey,
     Authorization: `Bearer ${serviceKey}`,
@@ -105,4 +106,96 @@ export async function deleteAvatarObject(value: string | null | undefined) {
     body: JSON.stringify({ prefixes: [objectPath] }),
     cache: "no-store",
   }).catch(() => undefined);
+}
+
+
+const PRIVATE_SKIN_BUCKET = "private-skins";
+
+export async function signPrivateSkinUrl(value: string | null | undefined) {
+  if (!value) return null;
+  if (/^https:\/\//i.test(value)) return value;
+  const config = storageConfig();
+  if (!config) return null;
+  const objectPath = value.replace(/^\/+/, "");
+  if (!objectPath.startsWith(PRIVATE_SKIN_BUCKET + "/")) return value;
+  const path = objectPath.slice(PRIVATE_SKIN_BUCKET.length + 1);
+  if (!path || path.includes("..")) return null;
+  try {
+    const response = await fetch(
+      config.baseUrl + "/storage/v1/object/sign/" + PRIVATE_SKIN_BUCKET + "/" + encodeObjectPath(path),
+      {
+        method: "POST",
+        headers: {
+          ...authHeaders(config.serviceKey),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ expiresIn: 3_600 }),
+        cache: "no-store",
+      },
+    );
+    if (!response.ok) return null;
+    const data = (await response.json()) as { signedURL?: string };
+    if (!data.signedURL) return null;
+    return data.signedURL.startsWith("http")
+      ? data.signedURL
+      : config.baseUrl + (data.signedURL.startsWith("/") ? "" : "/") + data.signedURL;
+  } catch {
+    return null;
+  }
+}
+
+export async function uploadPrivateSkinObject(
+  userId: string,
+  objectName: string,
+  bytes: Uint8Array,
+  contentType: string,
+) {
+  const config = storageConfig();
+  if (!config) {
+    throw new Error(
+      "Özel skin yüklemek için SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY yapılandırılmalı.",
+    );
+  }
+  const path = userId + "/" + objectName;
+  const response = await fetch(
+    config.baseUrl + "/storage/v1/object/" + PRIVATE_SKIN_BUCKET + "/" + encodeObjectPath(path),
+    {
+      method: "POST",
+      headers: {
+        ...authHeaders(config.serviceKey),
+        "Content-Type": contentType,
+        "x-upsert": "false",
+        "cache-control": "3600",
+      },
+      body: Buffer.from(bytes),
+      cache: "no-store",
+    },
+  );
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(detail.slice(0, 300) || "Özel skin Storage'a yüklenemedi.");
+  }
+  return PRIVATE_SKIN_BUCKET + "/" + path;
+}
+
+export async function deletePrivateSkinObject(value: string | null | undefined) {
+  if (!value) return;
+  const config = storageConfig();
+  if (!config) return;
+  const normalized = value.replace(/^\/+/, "");
+  if (!normalized.startsWith(PRIVATE_SKIN_BUCKET + "/")) return;
+  const path = normalized.slice(PRIVATE_SKIN_BUCKET.length + 1);
+  if (!path || path.includes("..")) return;
+  await fetch(
+    config.baseUrl + "/storage/v1/object/" + PRIVATE_SKIN_BUCKET,
+    {
+      method: "DELETE",
+      headers: {
+        ...authHeaders(config.serviceKey),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ prefixes: [path] }),
+      cache: "no-store",
+    },
+  ).catch(() => undefined);
 }

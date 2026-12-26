@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, count, desc, eq, max } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { playerProfiles, playerRecords, users } from "@agarz/database/schema";
+import { nameOwnerships, playerProfiles, playerRecords, users } from "@agarz/database/schema";
 import { signAvatarUrl } from "@/lib/avatar-storage";
 import {
   getRequestUser,
@@ -125,6 +125,26 @@ export async function PATCH(request: NextRequest) {
     );
 
   try {
+    if (parsed.data.publicName !== undefined) {
+      const normalizedName = parsed.data.publicName.normalize("NFKC");
+      const [ownedName] = await db
+        .select({ id: nameOwnerships.id })
+        .from(nameOwnerships)
+        .where(
+          and(
+            eq(nameOwnerships.nameKey, normalizedName.toLowerCase()),
+            eq(nameOwnerships.ownerUserId, user.id),
+            eq(nameOwnerships.reserved, false),
+          ),
+        )
+        .limit(1);
+      if (!ownedName)
+        return NextResponse.json(
+          { error: "Bu oyuncu adını kullanmak için önce ismi satın almalısın." },
+          { status: 403 },
+        );
+    }
+
     const [updated] = await db
       .update(playerProfiles)
       .set({

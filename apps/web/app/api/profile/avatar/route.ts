@@ -52,7 +52,16 @@ export async function POST(request: NextRequest) {
       { error: "İstek kaynağına izin verilmiyor." },
       { status: 403 },
     );
-  const user = await getRequestUser(request);
+  let user: Awaited<ReturnType<typeof getRequestUser>>;
+  try {
+    user = await getRequestUser(request);
+  } catch (error) {
+    console.error("Avatar session validation could not reach the database", error);
+    return NextResponse.json(
+      { error: "Oturum doğrulaması için veritabanına ulaşılamıyor. Bağlantı yeniden kurulduğunda tekrar dene." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
   if (!user)
     return NextResponse.json(
       { error: "Profil fotoğrafı yüklemek için giriş yapmalısın." },
