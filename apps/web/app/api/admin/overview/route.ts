@@ -20,7 +20,6 @@ export async function GET(request: NextRequest) {
     "administrator",
     "moderator",
     "support",
-    "auditor",
   ]);
   if (!access.ok) return access.response;
 
