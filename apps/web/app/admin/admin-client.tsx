@@ -779,7 +779,10 @@ export default function AdminClient({
           {isOwner && <Link href="/admin/seo">SEO Yönetimi</Link>}
           {isOwner && <Link href="/admin/settings">Sistem Ayarları</Link>}
           {isOwner && <Link href="/admin/audit">İşlem Geçmişi</Link>}
-          {isOwner && <Link href="/admin/lastupdates">Son Güncellemeler</Link>}
+          {(isOwner ||
+            overview?.roles.some((role) =>
+              ["administrator", "moderator"].includes(role),
+            )) && <Link href="/admin/lastupdates">Son Güncellemeler</Link>}
           <div className="admin-sidebar-bottom">
             <span>Güvenli yönetim alanı</span>
             <small>Yetki kontrolü sunucu tarafında</small>
