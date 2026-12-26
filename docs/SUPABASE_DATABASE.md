@@ -23,7 +23,7 @@ profile, wallet, match, or player-record tables.
 - `DIRECT_URL` is preferred by Drizzle Kit for schema migration operations.
   Use the direct Supabase connection where available; otherwise use the
   Session Pooler connection.
-- The checked-in SQL migrations `0001`–`0013` and `0016`–`0030`
+- The checked-in SQL migrations `0001`–`0013` and `0016`–`0031`
   define the account, player profile, Gold wallet/ledger, skins, teams, clans,
   match, player record, replay frame, tournament, Storage, activity and FFA
   management schema. Migration sequence numbers are unique and applied in
@@ -35,6 +35,10 @@ profile, wallet, match, or player-record tables.
 - `0030_user_preferences.sql` adds per-account game and appearance preferences.
   The API merges only validated fields and does not expose direct browser table
   access. Apply this migration before enabling persistent preferences there.
+- `0031_direct_messages.sql` adds persistent friend-to-friend private messages,
+  unread indexes and a restricted server-only access boundary. The API permits
+  conversations only between accepted friends; apply this migration before
+  enabling /messages on the target database.
 - The FFA server reads/writes these shared tables; it does not own duplicate
   copies of them.
 - `0014_site_demo_content.sql` and `0015_supabase_rls_hardening.sql` from
