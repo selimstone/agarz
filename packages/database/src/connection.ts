@@ -15,7 +15,33 @@ function getClient(): PostgresClient {
     throw new Error(
       "DATABASE_URL must be configured before using @agarz/database",
     );
-  client = postgres(databaseUrl, { max: 10, prepare: false });
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(databaseUrl);
+  } catch {
+    throw new Error("DATABASE_URL must be a valid PostgreSQL connection URL");
+  }
+  if (
+    parsedUrl.protocol !== "postgres:" &&
+    parsedUrl.protocol !== "postgresql:"
+  ) {
+    throw new Error("DATABASE_URL must use the postgres:// or postgresql:// protocol");
+  }
+
+  // Supabase's transaction pooler does not support prepared statements.
+  // A modest per-process pool avoids consuming the project's connection budget.
+  const poolSize = Number.parseInt(process.env.DATABASE_POOL_SIZE ?? "5", 10);
+  if (!Number.isInteger(poolSize) || poolSize < 1 || poolSize > 20) {
+    throw new Error("DATABASE_POOL_SIZE must be an integer between 1 and 20");
+  }
+
+  client = postgres(databaseUrl, {
+    max: poolSize,
+    prepare: false,
+    connect_timeout: 10,
+    idle_timeout: 20,
+  });
   return client;
 }
 
