@@ -1,3 +1,6 @@
+import { eq } from "drizzle-orm";
+import { db } from "@agarz/database";
+import { playerProfiles } from "@agarz/database/schema";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import HomeProfileClient from "./home-profile-client";
