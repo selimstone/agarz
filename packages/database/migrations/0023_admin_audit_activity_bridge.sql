@@ -57,7 +57,18 @@ END;
 $function$;
 
 REVOKE ALL ON FUNCTION private.capture_admin_audit_log_activity()
-  FROM PUBLIC, anon, authenticated;
+  FROM PUBLIC;
+
+DO $roles$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION private.capture_admin_audit_log_activity() FROM anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION private.capture_admin_audit_log_activity() FROM authenticated';
+  END IF;
+END
+$roles$;
 
 DROP TRIGGER IF EXISTS admin_audit_log_to_account_activity
   ON public.admin_audit_log;
