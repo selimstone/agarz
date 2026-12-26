@@ -75,6 +75,16 @@ export async function POST(request: NextRequest) {
       { status: 401 },
     );
 
+  const contentLength = Number(request.headers.get("content-length") ?? "0");
+  if (
+    Number.isFinite(contentLength) &&
+    contentLength > MAX_AVATAR_BYTES + 64 * 1024
+  )
+    return NextResponse.json(
+      { error: "Görsel en fazla 5 MB olabilir." },
+      { status: 413 },
+    );
+
   let form: FormData;
   try {
     form = await request.formData();
@@ -98,7 +108,7 @@ export async function POST(request: NextRequest) {
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const contentType = imageType(bytes);
-  if (!contentType || file.type !== contentType)
+  if (!contentType || (file.type && file.type !== contentType))
     return NextResponse.json(
       {
         error:
@@ -124,6 +134,11 @@ export async function POST(request: NextRequest) {
       bytes,
       contentType,
     );
+    const signedAvatarUrl = await signAvatarUrl(objectPath);
+    if (!signedAvatarUrl)
+      throw new Error(
+        "Fotoğraf depolandı ancak güvenli görüntüleme bağlantısı oluşturulamadı. Storage anahtarlarını ve bucket ayarlarını kontrol et.",
+      );
     const [previous] = await db
       .select({ avatarUrl: playerProfiles.avatarUrl })
       .from(playerProfiles)
@@ -144,20 +159,24 @@ export async function POST(request: NextRequest) {
     profileUpdated = true;
     if (previous?.avatarUrl && previous.avatarUrl !== objectPath)
       await deleteAvatarObject(previous.avatarUrl);
-    await recordAccountActivity({
-      actorUserId: user.id,
-      subjectUserId: user.id,
-      action: "profile.avatar.update",
-      targetType: "player_profile",
-      targetId: user.id,
-      source: "home_profile",
-      beforeState: { avatarUrl: previous?.avatarUrl ?? null },
-      afterState: { avatarUrl: objectPath },
-    });
-    return NextResponse.json({
-      success: true,
-      avatarUrl: await signAvatarUrl(updated.avatarUrl),
-    });
+    try {
+      await recordAccountActivity({
+        actorUserId: user.id,
+        subjectUserId: user.id,
+        action: "profile.avatar.update",
+        targetType: "player_profile",
+        targetId: user.id,
+        source: "home_profile",
+        beforeState: { avatarUrl: previous?.avatarUrl ?? null },
+        afterState: { avatarUrl: objectPath },
+      });
+    } catch (activityError) {
+      console.error("Avatar activity logging failed after profile update", activityError);
+    }
+    return NextResponse.json(
+      { success: true, avatarUrl: signedAvatarUrl },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     if (objectPath && !profileUpdated) {
       try {
@@ -185,7 +204,16 @@ export async function DELETE(request: NextRequest) {
       { error: "İstek kaynağına izin verilmiyor." },
       { status: 403 },
     );
-  const user = await getRequestUser(request);
+  let user: Awaited<ReturnType<typeof getRequestUser>>;
+  try {
+    user = await getRequestUser(request);
+  } catch (error) {
+    console.error("Avatar removal session validation failed", error);
+    return NextResponse.json(
+      { error: "Oturum doğrulanamadı. Lütfen tekrar dene." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
   if (!user)
     return NextResponse.json(
       { error: "Profil fotoğrafını kaldırmak için giriş yapmalısın." },
@@ -203,16 +231,20 @@ export async function DELETE(request: NextRequest) {
       .where(eq(playerProfiles.userId, user.id));
     await deleteAvatarObject(previous?.avatarUrl);
     if (previous?.avatarUrl) {
-      await recordAccountActivity({
-        actorUserId: user.id,
-        subjectUserId: user.id,
-        action: "profile.avatar.remove",
-        targetType: "player_profile",
-        targetId: user.id,
-        source: "home_profile",
-        beforeState: { avatarUrl: previous.avatarUrl },
-        afterState: { avatarUrl: null },
-      });
+      try {
+        await recordAccountActivity({
+          actorUserId: user.id,
+          subjectUserId: user.id,
+          action: "profile.avatar.remove",
+          targetType: "player_profile",
+          targetId: user.id,
+          source: "home_profile",
+          beforeState: { avatarUrl: previous.avatarUrl },
+          afterState: { avatarUrl: null },
+        });
+      } catch (activityError) {
+        console.error("Avatar removal activity logging failed", activityError);
+      }
     }
     return NextResponse.json({ success: true });
   } catch (error) {
