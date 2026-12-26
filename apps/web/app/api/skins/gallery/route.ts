@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, desc, eq, or, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { playerProfiles, skins } from "@agarz/database/schema";
 import { signPrivateSkinUrl } from "@/lib/avatar-storage";
@@ -23,10 +23,6 @@ export async function GET() {
         and(
           eq(skins.visibility, "public"),
           eq(skins.moderationStatus, "approved"),
-          or(
-            eq(skins.source, "admin_catalog"),
-            eq(playerProfiles.isPublic, true),
-          ),
         ),
       )
       .orderBy(desc(skins.createdAt))
