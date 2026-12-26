@@ -35,7 +35,7 @@ export async function GET() {
           .select({
             userId: playerRecords.userId,
             score: playerRecords.score,
-            recordDisplayName: playerProfiles.recordDisplayName,
+            recordTitle: playerRecords.recordTitle,
             membershipNumber: playerProfiles.membershipNumber,
             avatarPath: playerProfiles.avatarUrl,
             isPublic: playerProfiles.isPublic,
@@ -64,7 +64,7 @@ export async function GET() {
           recordHolder: record
             ? {
                 name: record.isPublic
-                  ? (record.recordDisplayName ?? "Oyuncu")
+                  ? (record.recordTitle ?? "Rekor")
                   : "Gizli oyuncu",
                 membershipNumber: record.isPublic
                   ? record.membershipNumber
