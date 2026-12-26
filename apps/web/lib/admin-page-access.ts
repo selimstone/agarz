@@ -10,7 +10,6 @@ export async function requireAdminPageAccess(
     "administrator",
     "moderator",
     "support",
-    "auditor",
   ],
 ) {
   const cookieStore = await cookies();
