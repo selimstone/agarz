@@ -176,7 +176,9 @@ export default function PrivateSkinsClient({
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
-                  onChange={(event) => setSkinFile(event.target.files?.[0] ?? null)}
+                  onChange={(event) =>
+                    setSkinFile(event.target.files?.[0] ?? null)
+                  }
                   required
                 />
               </label>
@@ -202,7 +204,9 @@ export default function PrivateSkinsClient({
                         : "Reddedildi"}
                   </small>
                   <button
-                    disabled={busy === s.id || s.moderationStatus !== "approved"}
+                    disabled={
+                      busy === s.id || s.moderationStatus !== "approved"
+                    }
                     onClick={() => void equip(s)}
                   >
                     {busy === s.id
