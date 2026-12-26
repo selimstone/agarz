@@ -94,6 +94,15 @@ export async function PATCH(
       },
       { status: 400 },
     );
+  if (
+    parsed.data.operation === "debit" &&
+    !access.roles.some((role) => ["owner", "administrator"].includes(role))
+  ) {
+    return NextResponse.json(
+      { error: "Moderator yalnızca oyuncuya Gold ekleyebilir." },
+      { status: 403 },
+    );
+  }
 
   try {
     const result = await db.transaction(async (tx) => {
