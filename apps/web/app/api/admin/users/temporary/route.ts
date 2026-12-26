@@ -94,7 +94,8 @@ export async function POST(request: NextRequest) {
       );
     if (errorCode === "23505") {
       const constraint = String(
-        (error as { constraint?: string; constraint_name?: string })?.constraint ??
+        (error as { constraint?: string; constraint_name?: string })
+          ?.constraint ??
           (error as { constraint_name?: string })?.constraint_name ??
           "",
       );
