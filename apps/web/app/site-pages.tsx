@@ -77,6 +77,38 @@ export default function SitePage({ kind }: { kind: PageKind }) {
   const [updates, setUpdates] = useState<SiteUpdate[]>([]);
   const [updatesLoading, setUpdatesLoading] = useState(false);
   const [updatesError, setUpdatesError] = useState("");
+  const [hallRows, setHallRows] = useState<HallEntry[]>([]);
+  const [hallLoading, setHallLoading] = useState(false);
+  const [hallError, setHallError] = useState("");
+
+  useEffect(() => {
+    if (kind !== "hall") return;
+    let active = true;
+    setHallLoading(true);
+    Promise.all([
+      fetch("/api/halloffame", { cache: "no-store" }),
+      fetch("/api/game-status", { cache: "no-store" }),
+    ])
+      .then(async ([hallResponse, statusResponse]) => {
+        const hallData = await hallResponse.json().catch(() => null);
+        const statusData = await statusResponse.json().catch(() => null);
+        if (!hallResponse.ok) throw new Error(hallData?.error ?? "Onur tablosu alınamadı.");
+        const timers = new Map<string, number>(
+          (statusData?.roomStats ?? [])
+            .filter((room: { roomId?: string; remainingSeconds?: number | null }) => typeof room.roomId === "string" && typeof room.remainingSeconds === "number")
+            .map((room: { roomId: string; remainingSeconds: number }) => [room.roomId, room.remainingSeconds]),
+        );
+        if (active) setHallRows((hallData?.servers ?? []).map((row: HallEntry) => ({
+          ...row,
+          remainingSeconds: timers.get(row.roomId) ?? null,
+        })));
+      })
+      .catch((error) => {
+        if (active) setHallError(error instanceof Error ? error.message : "Onur tablosu alınamadı.");
+      })
+      .finally(() => { if (active) setHallLoading(false); });
+    return () => { active = false; };
+  }, [kind]);
 
   useEffect(() => {
     if (kind !== "updates") return;
@@ -335,8 +367,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                     "Sunucu",
                     "Son kazanan",
                     "Rekor sahibi",
-                    "Kalan süre",
-                    "Durum",
+                    "Kalan Süre",
                   ]
                 : kind === "players"
                   ? ["Sıra", "Oyuncu", "Galibiyet", "Profil"]
@@ -347,20 +378,32 @@ export default function SitePage({ kind }: { kind: PageKind }) {
             </div>
             {kind === "hall" ? (
               <div className="site-server-rows">
-                {["FFA-1", "FFA-2", "FFA-3", "FFA-4", "FFA-5"].map((server) => (
-                  <div className="site-server-row" key={server}>
-                    <strong>{server}</strong>
-                    <span>—</span>
-                    <span>—</span>
-                    <span>—</span>
-                    <small>Canlı veri bekleniyor</small>
+                {hallLoading && <p className="site-info-note">Sunucu kayıtları yükleniyor...</p>}
+                {hallError && <p className="site-info-note" role="alert">{hallError}</p>}
+                {hallRows.map((row) => (
+                  <div className="site-server-row" key={row.roomId}>
+                    <strong>{row.roomId.toUpperCase()}</strong>
+                    <span>
+                      {row.lastWinner
+                        ? row.lastWinner.membershipNumber
+                          ? <Link href={"/home/" + row.lastWinner.membershipNumber}>{row.lastWinner.playerName}</Link>
+                          : row.lastWinner.playerName
+                        : "—"}
+                    </span>
+                    <span>
+                      {row.recordHolder
+                        ? row.recordHolder.membershipNumber
+                          ? <Link href={"/home/" + row.recordHolder.membershipNumber}>{row.recordHolder.name}</Link>
+                          : row.recordHolder.name
+                        : "—"}
+                    </span>
+                    <span>
+                      {row.remainingSeconds === null
+                        ? "—"
+                        : String(Math.floor(row.remainingSeconds / 60)).padStart(2, "0") + ":" + String(row.remainingSeconds % 60).padStart(2, "0")}
+                    </span>
                   </div>
                 ))}
-                <p className="site-info-note">
-                  Sunucu adları yapılandırılmış oda listesini temsil eder. Son
-                  kazanan, rekor sahibi ve kalan süre bilgileri henüz canlı maç
-                  verisine bağlı değildir.
-                </p>
               </div>
             ) : (
               <div className="site-empty-state">
