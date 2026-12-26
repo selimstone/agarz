@@ -15,6 +15,7 @@ type RoomSettings = {
   goldBoostSmallMass: number;
   goldBoostLargeCost: number;
   goldBoostLargeMass: number;
+  winnerRewardGold: number;
 };
 type LivePlayer = {
   playerId: string;
@@ -98,6 +99,12 @@ const fields: Array<{
     key: "goldBoostLargeMass",
     label: "Büyük Gold boost kazancı",
     min: 1,
+    max: 1_000_000,
+  },
+  {
+    key: "winnerRewardGold",
+    label: "Maç birincisi Gold ödülü",
+    min: 0,
     max: 1_000_000,
   },
 ];
