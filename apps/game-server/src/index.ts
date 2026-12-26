@@ -880,9 +880,12 @@ async function persistMatchAndRotate(
       .sort((a, b) => b.score - a.score);
     const now = new Date();
     const winner = ranked[0] ?? null;
-    let paidReward: { userId: string; balance: number; amount: number } | null =
-      null;
     const outcome = await db.transaction(async (tx) => {
+      let paidReward: {
+        userId: string;
+        balance: number;
+        amount: number;
+      } | null = null;
       if (ranked.length) {
         const accountIds = [
           ...new Set(
@@ -1079,11 +1082,12 @@ async function persistMatchAndRotate(
               throw new Error("TOURNAMENT_BRACKET_INVALID");
             }
           }
-          return { nextMatch: null, tournamentRoom: true };
+          return { nextMatch: null, tournamentRoom: true, paidReward };
         }
       }
 
-      if (!rotate) return { nextMatch: null, tournamentRoom: false };
+      if (!rotate)
+        return { nextMatch: null, tournamentRoom: false, paidReward };
       const [created] = await tx
         .insert(matches)
         .values({
@@ -1092,12 +1096,12 @@ async function persistMatchAndRotate(
           result: { status: "in-progress" },
         })
         .returning({ id: matches.id });
-      return { nextMatch: created ?? null, tournamentRoom: false };
+      return { nextMatch: created ?? null, tournamentRoom: false, paidReward };
     });
 
-    if (paidReward) {
+    if (outcome.paidReward) {
       const winningPlayer = [...room.world.players.values()].find(
-        (player) => player.accountId === paidReward!.userId,
+        (player) => player.accountId === outcome.paidReward?.userId,
       );
       const winnerSocket = winningPlayer
         ? room.sockets.get(winningPlayer.id)
@@ -1105,9 +1109,9 @@ async function persistMatchAndRotate(
       if (winnerSocket) {
         send(winnerSocket, {
           type: "gold:balance",
-          balance: paidReward.balance,
+          balance: outcome.paidReward.balance,
           massGain: 0,
-          rewardAmount: paidReward.amount,
+          rewardAmount: outcome.paidReward.amount,
         });
       }
     }
