@@ -501,3 +501,8 @@
     font-size: 11px;
   }
 }
+
+.pq6-registered-names{margin:18px 0;padding:18px 20px;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
+.pq6-registered-names h2{margin:0 0 12px;color:#172033;font-size:18px}
+.pq6-registered-names>div{display:flex;flex-wrap:wrap;gap:8px}
+.pq6-registered-names span{padding:7px 10px;border:1px solid #dbe3ed;border-radius:7px;background:#f8fafc;color:#334155}
