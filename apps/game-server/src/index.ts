@@ -863,6 +863,25 @@ async function persistMatchAndRotate(
     const winner = ranked[0] ?? null;
     const outcome = await db.transaction(async (tx) => {
       if (ranked.length) {
+        const accountIds = [
+          ...new Set(
+            ranked
+              .map((entry) => entry.userId)
+              .filter((userId): userId is string => Boolean(userId)),
+          ),
+        ];
+        const recordNameRows = accountIds.length
+          ? await tx
+              .select({
+                userId: playerProfiles.userId,
+                recordDisplayName: playerProfiles.recordDisplayName,
+              })
+              .from(playerProfiles)
+              .where(inArray(playerProfiles.userId, accountIds))
+          : [];
+        const recordNameByUser = new Map(
+          recordNameRows.map((row) => [row.userId, row.recordDisplayName]),
+        );
         await tx.insert(playerRecords).values(
           ranked.map((entry, index) => ({
             matchId,
@@ -871,6 +890,9 @@ async function persistMatchAndRotate(
             roomId: entry.roomId,
             score: entry.score,
             rank: index + 1,
+            recordTitle: entry.userId
+              ? (recordNameByUser.get(entry.userId) ?? "Rekor")
+              : "Rekor",
           })),
         );
       }
