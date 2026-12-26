@@ -876,6 +876,7 @@ async function persistMatchAndRotate(
       .sort((a, b) => b.score - a.score);
     const now = new Date();
     const winner = ranked[0] ?? null;
+    let paidReward: { userId: string; balance: number; amount: number } | null = null;
     const outcome = await db.transaction(async (tx) => {
       if (ranked.length) {
         const accountIds = [
@@ -956,6 +957,11 @@ async function persistMatchAndRotate(
             },
           });
           rewardPaid = true;
+          paidReward = {
+            userId: winner.userId,
+            balance: wallet.gold,
+            amount: rewardAmount,
+          };
         }
       }
 
@@ -1087,6 +1093,23 @@ async function persistMatchAndRotate(
         .returning({ id: matches.id });
       return { nextMatch: created ?? null, tournamentRoom: false };
     });
+
+    if (paidReward) {
+      const winningPlayer = [...room.world.players.values()].find(
+        (player) => player.accountId === paidReward!.userId,
+      );
+      const winnerSocket = winningPlayer
+        ? room.sockets.get(winningPlayer.id)
+        : undefined;
+      if (winnerSocket) {
+        send(winnerSocket, {
+          type: "gold:balance",
+          balance: paidReward.balance,
+          massGain: 0,
+          rewardAmount: paidReward.amount,
+        });
+      }
+    }
 
     if (winner) {
       const highlight = {
