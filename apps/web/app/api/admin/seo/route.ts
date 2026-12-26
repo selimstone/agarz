@@ -37,6 +37,56 @@ const defaultPages = {
     description: "AGARZ oyuncu profilini ve oyun kayıtlarını yönet.",
     indexable: false,
   },
+  "/halloffame": {
+    title: "FFA Sunucu Durumu | AGARZ",
+    description: "AGARZ FFA sunucularının canlı oda ve oyun durumunu görüntüle.",
+    indexable: true,
+  },
+  "/isimara": {
+    title: "Oyuncu Ara | AGARZ",
+    description: "AGARZ oyuncu adlarını ve herkese açık profil bilgilerini ara.",
+    indexable: true,
+  },
+  "/lastrecords": {
+    title: "Son Maç Kayıtları | AGARZ",
+    description: "AGARZ arenasında tamamlanan maçların gerçek kayıtlarını görüntüle.",
+    indexable: true,
+  },
+  "/lastupdates": {
+    title: "Son Güncellemeler | AGARZ",
+    description: "AGARZ platformundaki sürüm notları ve ürün güncellemeleri.",
+    indexable: true,
+  },
+  "/tr/halloffame": {
+    title: "FFA Sunucu Durumu | AGARZ",
+    description: "AGARZ FFA sunucularının canlı oda ve oyun durumunu görüntüle.",
+    indexable: true,
+  },
+  "/tr/isimara": {
+    title: "Oyuncu Ara | AGARZ",
+    description: "AGARZ oyuncu adlarını ve herkese açık profil bilgilerini ara.",
+    indexable: true,
+  },
+  "/tr/lastrecords": {
+    title: "Son Maç Kayıtları | AGARZ",
+    description: "AGARZ arenasında tamamlanan maçların gerçek kayıtlarını görüntüle.",
+    indexable: true,
+  },
+  "/tr/lastupdates": {
+    title: "Son Güncellemeler | AGARZ",
+    description: "AGARZ platformundaki sürüm notları ve ürün güncellemeleri.",
+    indexable: true,
+  },
+  "/tr/bestplayers": {
+    title: "En İyi Oyuncular | AGARZ",
+    description: "AGARZ arenasındaki gerçek oyuncu sıralaması ve galibiyet kayıtları.",
+    indexable: true,
+  },
+  "/tr/howtoplay": {
+    title: "Nasıl Oynanır | AGARZ",
+    description: "AGARZ oyun kontrolleri ve FFA arena kuralları.",
+    indexable: true,
+  },
 };
 
 const updateSchema = z
