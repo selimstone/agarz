@@ -74,3 +74,39 @@ test("seven ejected pellets split a virus and preserve the parent virus", () => 
   assert.ok(child.velocity);
   assert.ok(Math.hypot(child.velocity.x, child.velocity.y) >= 2_500);
 });
+
+
+test("virus feeding respects the configured population cap", () => {
+  const viruses = new Map<string, Virus>();
+  for (let index = 0; index < GAME_RULES.virusMaxCount; index += 1) {
+    const id = `cap-v${index}`;
+    viruses.set(id, {
+      id,
+      position: { x: 500 + index * 100, y: 500 },
+      mass: GAME_RULES.virusMass,
+      feedCount: index === 0 ? GAME_RULES.virusFeedsToSplit - 1 : 0,
+    });
+  }
+  const pellet = {
+    id: "cap-ejected",
+    position: { x: 590, y: 500 },
+    mass: GAME_RULES.ejectMass,
+    color: "#f4d35e",
+    isEjected: true,
+    velocity: { x: 650, y: 0 },
+  };
+  const world: World = {
+    width: GAME_RULES.worldWidth,
+    height: GAME_RULES.worldHeight,
+    players: new Map(),
+    food: new Map([[pellet.id, pellet]]),
+    viruses,
+    tick: 1,
+  };
+
+  resolveVirusFeeding(world);
+
+  assert.equal(viruses.size, GAME_RULES.virusMaxCount);
+  assert.equal(viruses.get("cap-v0")!.feedCount, GAME_RULES.virusFeedsToSplit - 1);
+  assert.equal(world.food.size, 0);
+});
