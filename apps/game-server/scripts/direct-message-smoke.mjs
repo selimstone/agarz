@@ -1,0 +1,148 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { and, eq, inArray } from "drizzle-orm";
+import {
+  createAccount,
+  createSession,
+  db,
+  sql,
+} from "@agarz/database";
+import {
+  directMessages,
+  friendRequests,
+  playerProfiles,
+  userNotifications,
+  users,
+} from "@agarz/database/schema";
+
+const webBase = process.env.WEB_APP_URL ?? "http://127.0.0.1:3000";
+const password = "ci-direct-message-password-2026";
+const suffix = randomBytes(5).toString("hex");
+const createdUsers = [];
+
+async function createVerifiedAccount(label) {
+  const account = await createAccount({
+    email: "dm-" + label.toLowerCase() + "-" + suffix + "@example.test",
+    password,
+    publicName: ("Dm" + label + suffix).slice(0, 24),
+    markEmailVerified: true,
+  });
+  createdUsers.push(account.id);
+  const session = await createSession(account.id, "AGARZ CI direct-message smoke");
+  const [profile] = await db
+    .select({
+      membershipNumber: playerProfiles.membershipNumber,
+      publicName: playerProfiles.publicName,
+    })
+    .from(playerProfiles)
+    .where(eq(playerProfiles.userId, account.id))
+    .limit(1);
+  assert.ok(profile?.membershipNumber, "Created account must have a membership number.");
+  return {
+    ...account,
+    ...profile,
+    sessionToken: session.token,
+  };
+}
+
+async function api(path, account, init = {}) {
+  return fetch(new URL(path, webBase), {
+    ...init,
+    headers: {
+      ...(init.headers ?? {}),
+      ...(account ? { cookie: "agarz_session=" + account.sessionToken } : {}),
+      origin: webBase,
+    },
+  });
+}
+
+try {
+  const sender = await createVerifiedAccount("Sender");
+  const recipient = await createVerifiedAccount("Recipient");
+  const stranger = await createVerifiedAccount("Stranger");
+
+  await db.insert(friendRequests).values({
+    requesterUserId: sender.id,
+    recipientUserId: recipient.id,
+    status: "accepted",
+    respondedAt: new Date(),
+  });
+
+  const text = "Private messages are limited to accepted AGARZ friends.";
+  const sent = await api("/api/messages", sender, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      recipientMembershipNumber: recipient.membershipNumber,
+      body: text,
+    }),
+  });
+  const sentData = await sent.json().catch(() => null);
+  assert.equal(sent.status, 201, "Accepted friends should be able to send a private message.");
+  assert.equal(sentData?.message?.body, text);
+
+  const recipientRead = await api(
+    "/api/messages?with=" + encodeURIComponent(String(sender.membershipNumber)),
+    recipient,
+  );
+  const conversation = await recipientRead.json().catch(() => null);
+  assert.equal(recipientRead.status, 200);
+  assert.equal(conversation?.peer?.membershipNumber, sender.membershipNumber);
+  assert.ok(
+    conversation?.messages?.some(
+      (message) => message.body === text && message.isOwn === false,
+    ),
+    "Recipient must see the sender's private message.",
+  );
+
+  const [storedMessage] = await db
+    .select({
+      id: directMessages.id,
+      readAt: directMessages.readAt,
+    })
+    .from(directMessages)
+    .where(and(
+      eq(directMessages.senderUserId, sender.id),
+      eq(directMessages.recipientUserId, recipient.id),
+    ))
+    .limit(1);
+  assert.ok(storedMessage?.readAt, "Opening a conversation must mark the received message as read.");
+
+  const [messageNotification] = await db
+    .select({
+      readAt: userNotifications.readAt,
+      href: userNotifications.href,
+    })
+    .from(userNotifications)
+    .where(and(
+      eq(userNotifications.userId, recipient.id),
+      eq(userNotifications.kind, "event"),
+    ))
+    .limit(1);
+  assert.ok(messageNotification?.readAt, "Opening the conversation must mark its notification as read.");
+  assert.ok(messageNotification.href?.includes("with=" + sender.membershipNumber));
+
+  const blocked = await api("/api/messages", stranger, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      recipientMembershipNumber: sender.membershipNumber,
+      body: "This must not be delivered.",
+    }),
+  });
+  const blockedData = await blocked.json().catch(() => null);
+  assert.equal(blocked.status, 403, "A stranger must not be able to send a private message.");
+  assert.match(String(blockedData?.error ?? ""), /arkadaş/i);
+
+  console.log("PASS: accepted friends can send and receive durable private messages.");
+  console.log("PASS: opening a conversation marks both the message and its notification as read.");
+  console.log("PASS: a non-friend cannot send a private message.");
+} finally {
+  if (createdUsers.length) {
+    await db.delete(users).where(inArray(users.id, createdUsers)).catch((error) => {
+      console.error("Direct-message smoke test cleanup failed", error);
+      process.exitCode = 1;
+    });
+  }
+  await sql.end({ timeout: 5 }).catch(() => undefined);
+}
