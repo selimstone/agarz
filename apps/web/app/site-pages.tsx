@@ -76,7 +76,6 @@ type NameSearchResult = {
   reserved: boolean;
   ownedByMe: boolean;
   ownerMembershipNumber?: number | null;
-  priceGold: number;
 };
 
 export default function SitePage({ kind }: { kind: PageKind }) {
@@ -207,28 +206,6 @@ export default function SitePage({ kind }: { kind: PageKind }) {
     }
   }
 
-  async function purchaseName() {
-    if (!nameResult?.available) return;
-    setNameBusy(true);
-    setMessage("");
-    try {
-      const response = await fetch("/api/names", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: nameResult.name }),
-      });
-      const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.error ?? "İsim satın alınamadı.");
-      setNameResult({ ...nameResult, available: false, ownedByMe: true });
-      setMessage(nameResult.name + " artık hesabına ait. Profilinde etkin.");
-    } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "İsim satın alınamadı.",
-      );
-    } finally {
-      setNameBusy(false);
-    }
-  }
   return (
     <main className="site-page">
       <header className="site-header">
@@ -333,19 +310,13 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                     : nameResult.reserved
                       ? "Sistem tarafından ayrılmış isim."
                       : nameResult.available
-                        ? "Satın alma bedeli: " +
-                          nameResult.priceGold.toLocaleString("tr-TR") +
-                          " Gold"
+                        ? "Bu isim henüz kayıtlı değil."
                         : "İsim daha önce satın alınmış."}
                 </p>
                 {nameResult.available && (
-                  <button
-                    type="button"
-                    onClick={() => void purchaseName()}
-                    disabled={nameBusy}
-                  >
-                    {nameBusy ? "İşleniyor..." : "Gold ile satın al"}
-                  </button>
+                  <p className="site-muted">
+                    İsim satın alma işlemi yalnızca kendi profil sayfandan yapılabilir.
+                  </p>
                 )}
                 {nameResult.ownerMembershipNumber && !nameResult.reserved && (
                   <p>
@@ -363,8 +334,8 @@ export default function SitePage({ kind }: { kind: PageKind }) {
               </div>
             )}
             <p className="site-muted">
-              Satın alınan isimler hesabınla kalıcı olarak eşleştirilir ve FFA
-              sunucularında da sahiplik kontrolünden geçirilir.
+              Bu sayfa yalnızca isim sahipliğini sorgular. İsim satın alma
+              işlemi yalnızca kendi profil sayfandan yapılabilir.
             </p>
           </section>
         ) : kind === "updates" ? (
