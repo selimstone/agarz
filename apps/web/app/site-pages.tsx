@@ -254,7 +254,8 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                 )}
                 {nameResult.available && (
                   <p className="site-muted">
-                    Kaydetmek için profilinden isim sahipliği işlemini kullanabilirsin.
+                    Kaydetmek için profilinden isim sahipliği işlemini
+                    kullanabilirsin.
                   </p>
                 )}
               </div>
