@@ -94,7 +94,7 @@ export default function ProfileClient() {
   const equipped = skins.find((skin) => skin.id === profile?.equippedSkinId);
 
   return <main className="agarz-profile">
-    <header className="account-nav"><Link href="/" className="agarz-logo"><span>A</span><strong>AGARZ</strong><small>PLAYER PROFILE</small></Link><nav><Link href="/play">Arena</Link><Link href="/market">Market</Link><Link href="/clans">Clans</Link><Link href="/leaderboard">Hall of Fame</Link></nav></header>
+    <header className="account-nav"><Link href="/" className="agarz-logo"><span>A</span><strong>AGARZ</strong><small>PLAYER PROFILE</small></Link><nav><Link href="/play">Arena</Link><Link href="/market">Market</Link><Link href="/clans">Clans</Link><Link href="/teams">Teams</Link><Link href="/leaderboard">Hall of Fame</Link></nav></header>
     {message && <p className="profile-message" role="status">{message}{message.includes("giriş") && <Link href="/account">Giriş yap</Link>}</p>}
     {profile && <section className="profile-layout">
       <article className="profile-card-main">
