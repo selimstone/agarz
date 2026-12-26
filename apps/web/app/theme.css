@@ -580,3 +580,131 @@ html[data-theme] .admin-system-save p {
     flex-direction: column;
   }
 }
+
+
+/* New admin catalogue, independent record editors and clan invitations. */
+html[data-theme] .admin-catalog-skin-upload {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+  margin: 0 0 18px;
+  padding: 18px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-surface);
+  color: var(--app-text);
+}
+html[data-theme] .admin-catalog-skin-upload > div {
+  grid-column: 1 / -1;
+}
+html[data-theme] .admin-catalog-skin-upload h2 {
+  margin: 0 0 6px;
+  color: var(--app-text);
+}
+html[data-theme] .admin-catalog-skin-upload p {
+  margin: 0;
+  color: var(--app-muted);
+}
+html[data-theme] .admin-catalog-skin-upload label {
+  display: grid;
+  gap: 7px;
+  color: var(--app-muted);
+}
+html[data-theme] .admin-catalog-skin-upload button,
+html[data-theme] .agarz-clan-invite-form button,
+html[data-theme] .agarz-clan-invitations button,
+html[data-theme] .pq6-record-title-editor button {
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  background: var(--app-surface-soft);
+  color: var(--app-text);
+  cursor: pointer;
+}
+html[data-theme] .admin-catalog-skin-upload button:disabled,
+html[data-theme] .agarz-clan-invite-form button:disabled,
+html[data-theme] .agarz-clan-invitations button:disabled,
+html[data-theme] .pq6-record-title-editor button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+html[data-theme] .pq6-record-owner-row {
+  display: grid;
+  grid-template-columns: minmax(80px, .5fr) minmax(90px, .7fr) minmax(150px, 1fr) minmax(220px, 1.5fr);
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--app-border);
+  color: var(--app-text);
+}
+html[data-theme] .pq6-record-owner-row time {
+  color: var(--app-muted);
+  font-size: 12px;
+}
+html[data-theme] .pq6-record-title-editor {
+  display: flex;
+  gap: 7px;
+  min-width: 0;
+}
+html[data-theme] .pq6-record-title-editor input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  background: var(--app-input);
+  color: var(--app-text);
+}
+html[data-theme] .agarz-clan-invite-form {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  margin: 12px 0 18px;
+  padding: 14px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-surface-soft);
+}
+html[data-theme] .agarz-clan-invite-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--app-muted);
+}
+html[data-theme] .agarz-clan-invite-form input {
+  min-height: 38px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  background: var(--app-input);
+  color: var(--app-text);
+}
+html[data-theme] .agarz-clan-invitations article {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+html[data-theme] .agarz-clan-invitations article > div:first-child {
+  display: grid;
+  gap: 4px;
+}
+html[data-theme] .agarz-clan-invitations small {
+  color: var(--app-muted);
+}
+@media (max-width: 760px) {
+  html[data-theme] .admin-catalog-skin-upload {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-theme] .pq6-record-owner-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  html[data-theme] .pq6-record-title-editor {
+    grid-column: 1 / -1;
+  }
+  html[data-theme] .agarz-clan-invite-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
