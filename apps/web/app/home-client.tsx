@@ -150,7 +150,7 @@ export default function HomePage() {
                 onChange={(event) => setRoom(event.target.value)}
                 aria-label="Sunucu"
               >
-                {Array.from({ length: 12 }, (_, index) => (
+                {Array.from({ length: 5 }, (_, index) => (
                   <option key={index} value={`ffa-${index + 1}`}>
                     FFA-{index + 1}
                   </option>
