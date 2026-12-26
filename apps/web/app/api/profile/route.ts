@@ -55,6 +55,9 @@ export async function GET(request: NextRequest) {
       .select({
         userId: playerProfiles.userId,
         publicName: playerProfiles.publicName,
+        membershipNumber: playerProfiles.membershipNumber,
+        profileCode: playerProfiles.profileCode,
+        isPublic: playerProfiles.isPublic,
         bio: playerProfiles.bio,
         avatarUrl: playerProfiles.avatarUrl,
         equippedSkinId: playerProfiles.equippedSkinId,
