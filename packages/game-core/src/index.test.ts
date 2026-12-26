@@ -141,3 +141,38 @@ test("split cells receive a meaningful server-side launch impulse", () => {
     Math.hypot(player.cells[1]!.velocity.x, player.cells[1]!.velocity.y) >= 500,
   );
 });
+
+
+test("larger cells move more slowly than starter cells", () => {
+  const starter = createPlayer(
+    "speed-starter",
+    "Starter",
+    { x: 1_000, y: 1_000 },
+  );
+  const heavy = createPlayer(
+    "speed-heavy",
+    "Heavy",
+    { x: 1_000, y: 2_000 },
+  );
+  heavy.cells[0]!.mass = 1_000;
+  starter.target = { x: 9_000, y: 1_000 };
+  heavy.target = { x: 9_000, y: 2_000 };
+  const world: import("./index.js").World = {
+    width: GAME_RULES.worldWidth,
+    height: GAME_RULES.worldHeight,
+    players: new Map([
+      [starter.id, starter],
+      [heavy.id, heavy],
+    ]),
+    food: new Map(),
+    viruses: new Map(),
+    tick: 1,
+  };
+
+  movePlayer(starter, 1_000 / 30, world);
+  movePlayer(heavy, 1_000 / 30, world);
+
+  const starterTravel = starter.cells[0]!.position.x - 1_000;
+  const heavyTravel = heavy.cells[0]!.position.x - 1_000;
+  assert.ok(heavyTravel < starterTravel);
+});
