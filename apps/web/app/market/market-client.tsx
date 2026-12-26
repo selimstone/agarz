@@ -267,12 +267,12 @@ export default function MarketClient() {
           </section>
           <section className="market-lower">
             <div className="market-panel">
-              <h2>Skinini listele</h2>
+              <h2>Resmî skin kataloğu</h2>
               <p>
                 Görsel adresi HTTPS olmalı. Her ilan moderasyon incelemesine
                 alınır.
               </p>
-              <form onSubmit={submitListing}>
+              {canManageCatalog && <form onSubmit={submitListing}>
                 <label htmlFor="skin-name">Skin adı</label>
                 <input
                   id="skin-name"
@@ -305,7 +305,7 @@ export default function MarketClient() {
                 <button type="submit" disabled={saving}>
                   {saving ? "Kaydediliyor..." : "Kataloğa gönder"}
                 </button>
-              </form>
+              </form>}
               <div className="market-owned">
                 <h3>Skin envanterim</h3>
                 {owned.map((skin) => (
