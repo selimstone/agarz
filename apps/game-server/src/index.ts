@@ -593,6 +593,18 @@ async function refreshRuntimeSettings(): Promise<void> {
       const room = rooms.get(roomId);
       if (room) {
         room.settings = { ...next };
+        while (room.world.food.size > next.foodTargetCount) {
+          const foodId = room.world.food.keys().next().value;
+          if (foodId === undefined) break;
+          room.world.food.delete(foodId);
+        }
+        if (room.world.viruses) {
+          while (room.world.viruses.size > next.virusTargetCount) {
+            const virusId = room.world.viruses.keys().next().value;
+            if (virusId === undefined) break;
+            room.world.viruses.delete(virusId);
+          }
+        }
         while (room.world.food.size < next.foodTargetCount) {
           addFood(room, {
             position: randomPosition(room.world),
@@ -2458,6 +2470,23 @@ setInterval(() => {
           player.teamId,
           player.teamCode,
         );
+        if (respawned.cells[0]) {
+          respawned.cells[0].mass = room.settings.startingMass;
+          if (player.accountId && room.matchId) {
+            const [adjustments] = await db
+              .select({
+                total: sql<number>`coalesce(sum(${gameScoreAdjustments.scoreDelta}), 0)`,
+              })
+              .from(gameScoreAdjustments)
+              .where(
+                and(
+                  eq(gameScoreAdjustments.matchId, room.matchId),
+                  eq(gameScoreAdjustments.userId, player.accountId),
+                ),
+              );
+            respawned.cells[0].mass += Number(adjustments?.total ?? 0);
+          }
+        }
         player.cells = respawned.cells;
         player.target = spawn;
         player.alive = true;
@@ -2475,14 +2504,14 @@ setInterval(() => {
     resolvePlayerConsumption(world);
     resolveVirusCollisions(world);
 
-    while (world.food.size < GAME_RULES.foodTargetCount) {
+    while (world.food.size < room.settings.foodTargetCount) {
       addFood(room, {
         position: randomPosition(world),
         mass: GAME_RULES.foodMass,
         color: "#70c1b3",
       });
     }
-    while ((world.viruses?.size ?? 0) < GAME_RULES.virusTargetCount) {
+    while ((world.viruses?.size ?? 0) < room.settings.virusTargetCount) {
       addVirus(room, {
         position: randomPosition(world),
         mass: GAME_RULES.virusMass,
