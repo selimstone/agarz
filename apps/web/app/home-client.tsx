@@ -439,7 +439,7 @@ export default function HomePage() {
               <Link href="/tr/lastrecords">Son Rekorlar</Link>
               <Link href="/tr/howtoplay">Nasıl Oynanır</Link>
               <Link href="/tr/lastupdates">Son Güncellemeler</Link>
-              <Link href="/tr/isimara">İsim Ara / Satın Al</Link>
+              <Link href="/tr/isimara">İsim Ara</Link>
               <Link href="/skins">Skin Galerisi</Link>
             </nav>
 
@@ -475,7 +475,7 @@ export default function HomePage() {
                 <>
                   <div className="agarz-reference-login-links">
                     <Link href="/register">Kayıt Ol</Link>
-                    <Link href="/resetpass">Şifre Değiştir</Link>
+                    <Link href="/resetpass">Şifremi Unuttum</Link>
                   </div>
                   <h2>Kullanıcı Girişi</h2>
                   <form onSubmit={loginInline}>
@@ -502,7 +502,7 @@ export default function HomePage() {
                       type="submit"
                       disabled={authBusy}
                     >
-                      {authBusy ? "Giriş yapılıyor..." : "Giriş"}
+                      {authBusy ? "Giriş yapılıyor..." : "Giriş yap"}
                     </button>
                   </form>
                   {authNotice && (
