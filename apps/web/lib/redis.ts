@@ -1,6 +1,6 @@
-import { createClient, type RedisClientType } from "redis";
+import { createClient } from "redis";
 
-type AgarzRedisClient = RedisClientType;
+type AgarzRedisClient = ReturnType<typeof createClient>;
 const globalRedis = globalThis as typeof globalThis & {
   __agarzWebRedis?: AgarzRedisClient;
   __agarzWebRedisPromise?: Promise<AgarzRedisClient>;
