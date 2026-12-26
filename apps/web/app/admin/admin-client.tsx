@@ -34,6 +34,7 @@ type AdminUser = {
   membershipNumber: number;
   profileCode: string;
   isPublic: boolean;
+  goldBalance: number;
   createdAt: string;
   isBanned: boolean;
   isAdmin: boolean;
