@@ -49,8 +49,10 @@ export async function POST(request: NextRequest) {
   const access = await requireAdmin(request, ["owner", "administrator"]);
   if (!access.ok) return access.response;
   const parsed = createSchema.safeParse(await readJsonBody(request, 8_192));
-  if (!parsed.success || !validWindow(parsed.data?.startsAt, parsed.data?.endsAt))
-    return NextResponse.json({ error: "Duyuru alanları veya yayın tarihleri geçersiz." }, { status: 400 });
+  if (!parsed.success)
+    return NextResponse.json({ error: "Duyuru alanları geçersiz." }, { status: 400 });
+  if (!validWindow(parsed.data.startsAt, parsed.data.endsAt))
+    return NextResponse.json({ error: "Duyuru yayın tarihleri geçersiz." }, { status: 400 });
 
   try {
     const result = await db.transaction(async (tx) => {
@@ -94,8 +96,10 @@ export async function PATCH(request: NextRequest) {
   const access = await requireAdmin(request, ["owner", "administrator"]);
   if (!access.ok) return access.response;
   const parsed = updateSchema.safeParse(await readJsonBody(request, 8_192));
-  if (!parsed.success || !validWindow(parsed.data?.startsAt, parsed.data?.endsAt))
-    return NextResponse.json({ error: "Duyuru alanları veya yayın tarihleri geçersiz." }, { status: 400 });
+  if (!parsed.success)
+    return NextResponse.json({ error: "Duyuru alanları geçersiz." }, { status: 400 });
+  if (!validWindow(parsed.data.startsAt, parsed.data.endsAt))
+    return NextResponse.json({ error: "Duyuru yayın tarihleri geçersiz." }, { status: 400 });
 
   try {
     const result = await db.transaction(async (tx) => {
