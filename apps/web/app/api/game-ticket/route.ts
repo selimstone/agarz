@@ -1,17 +1,31 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { SignJWT } from "jose";
-import { consumeApiRateLimit, getSession } from "@agarz/database";
+import { consumeApiRateLimit, db, getSession } from "@agarz/database";
+import { skins, tournamentGames, tournaments } from "@agarz/database/schema";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
+import { getWebRedisClient } from "@/lib/redis";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const requestSchema = z.object({
-  name: z.string().trim().min(1).max(24).regex(/^[\p{L}\p{N}_ .-]+$/u).default("Guest"),
-  room: z.enum(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]),
-}).strict();
+const requestSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(24)
+      .regex(/^[\p{L}\p{N}_ .-]+$/u)
+      .default("Guest"),
+    room: z.enum(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]),
+    mode: z.enum(["player", "observer"]).default("player"),
+    skinId: z.string().uuid().optional(),
+    tournamentGameId: z.string().uuid().optional(),
+  })
+  .strict();
 
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) {
@@ -21,20 +35,33 @@ export async function POST(request: NextRequest) {
   const address = request.headers.get("x-real-ip") ?? "unknown";
   try {
     const allowed = await consumeApiRateLimit("ticket:" + address, 20, 60_000);
-    if (!allowed) return NextResponse.json({ error: "Too many game tickets requested" }, { status: 429 });
+    if (!allowed)
+      return NextResponse.json(
+        { error: "Too many game tickets requested" },
+        { status: 429 },
+      );
   } catch (error) {
     console.error("Game ticket rate limiter unavailable", error);
-    return NextResponse.json({ error: "Game ticket service is temporarily unavailable" }, { status: 503 });
+    return NextResponse.json(
+      { error: "Game ticket service is temporarily unavailable" },
+      { status: 503 },
+    );
   }
 
   const parsedBody = requestSchema.safeParse(await readJsonBody(request));
   if (!parsedBody.success) {
-    return NextResponse.json({ error: "Invalid ticket request" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid ticket request" },
+      { status: 400 },
+    );
   }
 
   const secret = process.env.GAME_TICKET_SECRET;
   if (!secret || new TextEncoder().encode(secret).byteLength < 32) {
-    return NextResponse.json({ error: "Game ticket service is not configured" }, { status: 503 });
+    return NextResponse.json(
+      { error: "Game ticket service is not configured" },
+      { status: 503 },
+    );
   }
 
   const sessionToken = request.cookies.get("agarz_session")?.value;
@@ -43,18 +70,196 @@ export async function POST(request: NextRequest) {
     try {
       account = await getSession(sessionToken);
     } catch {
-      return NextResponse.json({ error: "Hesap oturumu doğrulanamadı." }, { status: 503 });
+      return NextResponse.json(
+        { error: "Hesap oturumu doğrulanamadı." },
+        { status: 503 },
+      );
     }
     if (!account) {
-      return NextResponse.json({ error: "Oturumun geçersiz veya süresi dolmuş. Yeniden giriş yap." }, { status: 401 });
+      return NextResponse.json(
+        { error: "Oturumun geçersiz veya süresi dolmuş. Yeniden giriş yap." },
+        { status: 401 },
+      );
     }
   }
 
-  const { name: guestName, room } = parsedBody.data;
+  const {
+    name: guestName,
+    room,
+    mode,
+    skinId,
+    tournamentGameId,
+  } = parsedBody.data;
   const name = account?.publicName ?? guestName;
+  let ticketRoomId: string = room;
+  let routingRoomId = room;
+  if (tournamentGameId) {
+    if (!account)
+      return NextResponse.json(
+        { error: "Turnuva maçına katılmak için giriş yapmalısın." },
+        { status: 401 },
+      );
+    const [game] = await db
+      .select({
+        id: tournamentGames.id,
+        roomId: tournamentGames.roomId,
+        playerOneUserId: tournamentGames.playerOneUserId,
+        playerTwoUserId: tournamentGames.playerTwoUserId,
+        gameStatus: tournamentGames.status,
+        tournamentStatus: tournaments.status,
+      })
+      .from(tournamentGames)
+      .innerJoin(tournaments, eq(tournaments.id, tournamentGames.tournamentId))
+      .where(eq(tournamentGames.id, tournamentGameId))
+      .limit(1);
+    if (
+      !game ||
+      game.gameStatus !== "pending" ||
+      game.tournamentStatus !== "running" ||
+      !game.roomId
+    ) {
+      return NextResponse.json(
+        { error: "Turnuva maçı artık katılıma açık değil." },
+        { status: 409 },
+      );
+    }
+    if (
+      mode === "player" &&
+      ![game.playerOneUserId, game.playerTwoUserId].includes(account.id)
+    ) {
+      return NextResponse.json(
+        { error: "Bu turnuva maçının oyuncusu değilsin." },
+        { status: 403 },
+      );
+    }
+    ticketRoomId = game.roomId;
+  }
+  let gameServerUrl =
+    process.env.GAME_SERVER_PUBLIC_URL ??
+    process.env.NEXT_PUBLIC_GAME_WS_URL ??
+    "ws://localhost:4000";
+  const configuredHealthUrl = process.env.GAME_SERVER_HEALTH_URL;
+  let healthUrl = configuredHealthUrl;
+  if (!healthUrl) {
+    try {
+      const base = new URL(gameServerUrl);
+      base.protocol = base.protocol === "wss:" ? "https:" : "http:";
+      base.pathname = "/health";
+      base.search = "";
+      base.hash = "";
+      healthUrl = base.toString();
+    } catch {
+      healthUrl = undefined;
+    }
+  }
+  if (healthUrl) {
+    try {
+      const healthResponse = await fetch(healthUrl, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(3500),
+      });
+      const health = (await healthResponse.json().catch(() => null)) as {
+        status?: string;
+        ffaEnabled?: boolean;
+        availableRooms?: string[];
+        roomStats?: Array<{ roomId: string; status: string; players: number }>;
+      } | null;
+      if (!healthResponse.ok || health?.status !== "ok") {
+        return NextResponse.json(
+          { error: "FFA sunucusu şu anda çevrimdışı veya sağlıksız." },
+          { status: 503 },
+        );
+      }
+      if (health.ffaEnabled === false) {
+        return NextResponse.json(
+          { error: "FFA sunucusu yönetim tarafından geçici olarak kapatıldı." },
+          { status: 503 },
+        );
+      }
+      if (!health.availableRooms?.includes(room)) {
+        return NextResponse.json(
+          { error: "Seçilen FFA odası şu anda kullanılabilir değil." },
+          { status: 503 },
+        );
+      }
+      if (mode === "observer") {
+        const selected = health.roomStats?.find((item) => item.roomId === room);
+        if (!selected || selected.status !== "active" || selected.players < 1) {
+          return NextResponse.json(
+            { error: "Bu odada izlenecek aktif bir oyun bulunmuyor." },
+            { status: 409 },
+          );
+        }
+      }
+    } catch (error) {
+      console.error("Game server health check failed", error);
+      return NextResponse.json(
+        { error: "FFA sunucusunun durumu doğrulanamadı. Lütfen tekrar dene." },
+        { status: 503 },
+      );
+    }
+  }
+  if (process.env.REDIS_URL) {
+    try {
+      const redis = await getWebRedisClient();
+      const lease = await redis.get(`agarz:room-owner:${routingRoomId}`);
+      if (!lease) {
+        return NextResponse.json(
+          { error: "Bu oyun odası şu anda bir oyun sunucusuna atanmadı." },
+          { status: 503 },
+        );
+      }
+      const ownership = JSON.parse(lease) as { publicUrl?: unknown };
+      if (typeof ownership.publicUrl !== "string")
+        throw new Error("Invalid room ownership record");
+      const parsedUrl = new URL(ownership.publicUrl);
+      if (parsedUrl.protocol !== "ws:" && parsedUrl.protocol !== "wss:") {
+        throw new Error("Game server URL must use WebSocket protocol");
+      }
+      gameServerUrl = parsedUrl.toString();
+      if (tournamentGameId) {
+        // Tournament matches are hosted by the currently leased owner of the selected FFA room.
+        await redis.set(`agarz:room-owner:${ticketRoomId}`, lease, { EX: 15 });
+      }
+    } catch (error) {
+      console.error("Game room routing lookup failed", error);
+      return NextResponse.json(
+        { error: "Oyun odasının sunucusu bulunamıyor. Lütfen tekrar dene." },
+        { status: 503 },
+      );
+    }
+  }
+  if (skinId) {
+    if (!account)
+      return NextResponse.json(
+        { error: "Skin seçmek için giriş yapmalısın." },
+        { status: 401 },
+      );
+    const [skin] = await db
+      .select({ id: skins.id })
+      .from(skins)
+      .where(
+        and(
+          eq(skins.id, skinId),
+          eq(skins.ownerUserId, account.id),
+          eq(skins.moderationStatus, "approved"),
+        ),
+      )
+      .limit(1);
+    if (!skin)
+      return NextResponse.json(
+        {
+          error: "Yalnızca sahip olduğun ve onaylanmış skinleri seçebilirsin.",
+        },
+        { status: 404 },
+      );
+  }
   const ticket = await new SignJWT({
     name,
-    roomId: room,
+    roomId: ticketRoomId,
+    mode,
+    ...(tournamentGameId ? { tournamentGameId } : {}),
+    ...(skinId ? { skinId } : {}),
     guest: !account,
     ...(account ? { userId: account.id } : {}),
   })
@@ -67,7 +272,10 @@ export async function POST(request: NextRequest) {
     .setExpirationTime("30s")
     .sign(new TextEncoder().encode(secret));
 
-  return NextResponse.json({ ticket }, {
-    headers: { "Cache-Control": "no-store, private" },
-  });
+  return NextResponse.json(
+    { ticket, gameServerUrl, roomId: ticketRoomId },
+    {
+      headers: { "Cache-Control": "no-store, private" },
+    },
+  );
 }

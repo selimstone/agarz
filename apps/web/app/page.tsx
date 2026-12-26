@@ -1,44 +1,23 @@
-import { Activity, CircleHelp, Crown, Gamepad2, Shield, Users } from "lucide-react";
-import Link from "next/link";
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import HomePage from "./home-client";
+import { getPageSeo } from "@/lib/seo";
 
-const features = [
-  { icon: Users, label: "Gerçek Multiplayer", detail: "Aynı arenada diğer oyuncularla karşılaş." },
-  { icon: Activity, label: "Canlı Arena", detail: "Sunucu tarafından doğrulanan oyun simülasyonu." },
-  { icon: Shield, label: "Adil Oyun", detail: "Skor ve kütle kararları sunucu tarafında verilir." },
-];
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  const seo = await getPageSeo("/", {
+    title: "AGARZ | FFA Cell Arena",
+    description:
+      "AGARZ çok oyunculu hücre arenasında büyü, bölün ve hayatta kal.",
+    indexable: true,
+  });
+  return {
+    title: seo.title,
+    description: seo.description,
+    robots: seo.indexable ? undefined : { index: false, follow: false },
+  };
+}
 
-export default function HomePage() {
-  return (
-    <main className="shell">
-      <header className="topbar">
-        <a className="brand" href="/" aria-label="AGARZ REPLICA ana sayfa"><span className="brand-mark">A</span> AGARZ <span className="brand-muted">REPLICA</span></a>
-        <nav><a href="#features">Özellikler</a><a href="#how-to-play">Nasıl oynanır?</a></nav>
-        <Link className="ghost-button" href="/account">Giriş yap</Link>
-      </header>
-
-      <section className="hero">
-        <div className="eyebrow"><span className="pulse" /> MULTIPLAYER CELL ARENA</div>
-        <h1>Küçük başla.<br /><span>Büyümek için savaş.</span></h1>
-        <p className="hero-copy">Arkadaşlarınla aynı arenaya katıl, yemleri topla ve stratejik hamlelerle büyü. AGARZ REPLICA bağımsız bir multiplayer oyun projesidir.</p>
-        <div className="play-panel">
-          <div className="play-actions">
-            <Link className="primary-button" href="/play"><Gamepad2 size={18} /> Test arenasına katıl</Link>
-            <span className="status-note">Oyuncu adını sonraki ekranda seç. Yerel WebSocket sunucusu gerekir.</span>
-          </div>
-        </div>
-        <div className="hero-orbs" aria-hidden="true"><i /><i /><i /><i /><i /></div>
-      </section>
-
-      <section className="features" id="features">
-        {features.map(({ icon: Icon, label, detail }) => <article className="feature-card" key={label}><Icon size={21} /><h2>{label}</h2><p>{detail}</p></article>)}
-      </section>
-
-      <section className="how" id="how-to-play">
-        <div><div className="eyebrow">OYUN KONTROLLERİ</div><h2>Arenaya hazır ol.</h2><p>Kontroller, temel hücre tabanlı arena oyunları için planlanmıştır. Tam davranışlar oynanabilir sürümle birlikte test edilecektir.</p></div>
-        <div className="key-list"><span><kbd>Mouse</kbd> Hareket</span><span><kbd>SPACE</kbd> Bölün</span><span><kbd>W</kbd> Kütle fırlat</span><span><kbd>E</kbd> Sürekli fırlat</span></div>
-      </section>
-
-      <footer><span>© 2026 AGARZ REPLICA</span><span>Bağımsız geliştirme projesi · Resmî AgarZ ürünü değildir.</span><a href="#how-to-play"><CircleHelp size={15} /> Yardım</a><span><Crown size={15} /> Arena yakında</span></footer>
-    </main>
-  );
+export default function Page() {
+  return <HomePage />;
 }

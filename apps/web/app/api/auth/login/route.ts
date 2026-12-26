@@ -1,15 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateAccount, consumeApiRateLimit, createSession } from "@agarz/database";
+import {
+  authenticateAccount,
+  consumeApiRateLimit,
+  createSession,
+} from "@agarz/database";
 import { z } from "zod";
-import { attachSessionCookie, isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
+import {
+  attachSessionCookie,
+  isSameOriginRequest,
+  readJsonBody,
+} from "@/lib/auth-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const loginSchema = z.object({
-  email: z.string().trim().email().max(320),
-  password: z.string().min(1).max(128),
-}).strict();
+const loginSchema = z
+  .object({
+    email: z.string().trim().email().max(320),
+    password: z.string().min(1).max(128),
+  })
+  .strict();
 
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) {
@@ -19,24 +29,46 @@ export async function POST(request: NextRequest) {
   const address = request.headers.get("x-real-ip") ?? "unknown";
   try {
     const allowed = await consumeApiRateLimit("login:" + address, 10, 60000);
-    if (!allowed) return NextResponse.json({ error: "Çok fazla deneme yapıldı. Daha sonra tekrar dene." }, { status: 429 });
+    if (!allowed)
+      return NextResponse.json(
+        { error: "Çok fazla deneme yapıldı. Daha sonra tekrar dene." },
+        { status: 429 },
+      );
   } catch (error) {
     console.error("Auth rate limiter unavailable", error);
-    return NextResponse.json({ error: "Kimlik doğrulama servisi şu anda kullanılamıyor." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Kimlik doğrulama servisi şu anda kullanılamıyor." },
+      { status: 503 },
+    );
   }
 
   const payload = loginSchema.safeParse(await readJsonBody(request));
   if (!payload.success) {
-    return NextResponse.json({ error: "E-posta veya parola geçersiz." }, { status: 400 });
+    return NextResponse.json(
+      { error: "E-posta veya parola geçersiz." },
+      { status: 400 },
+    );
   }
 
   try {
-    const account = await authenticateAccount(payload.data.email, payload.data.password);
+    const account = await authenticateAccount(
+      payload.data.email,
+      payload.data.password,
+    );
     if (!account) {
-      return NextResponse.json({ error: "E-posta veya parola geçersiz." }, { status: 401 });
+      return NextResponse.json(
+        { error: "E-posta veya parola geçersiz." },
+        { status: 401 },
+      );
     }
-    const session = await createSession(account.id, request.headers.get("user-agent"));
-    const response = NextResponse.json({ user: account }, { headers: { "Cache-Control": "no-store" } });
+    const session = await createSession(
+      account.id,
+      request.headers.get("user-agent"),
+    );
+    const response = NextResponse.json(
+      { user: account },
+      { headers: { "Cache-Control": "no-store" } },
+    );
     return attachSessionCookie(response, session.token, session.expiresAt);
   } catch (error) {
     console.error("Account login failed", error);

@@ -5,6 +5,7 @@ Status is intentionally conservative. A phase is complete only when code and its
 ## Current implementation snapshot (not yet runtime-verified)
 
 Code now exists for:
+
 - Monorepo workspace with web, game-server, game-core, protocol and database packages.
 - Five configured isolated FFA rooms with a per-room authoritative simulation loop.
 - Guest WebSocket join, bounded input protocol, per-connection rate limits and room capacity.
@@ -18,6 +19,7 @@ Code now exists for:
 **Verification status:** No local build/test execution has been performed in this environment. The GitHub Actions workflow query returned no workflow runs for the latest commits. Therefore none of the above code is marked production-ready or test-passing. PostgreSQL migrations have not yet been generated/applied, and real multi-device multiplayer has not been tested.
 
 ## Phase 0 — Repository foundation
+
 - [x] Confirm repository, permissions and default branch
 - [x] Record public research findings and unknowns
 - [x] Define service boundaries and security principles
@@ -27,6 +29,7 @@ Code now exists for:
 - [ ] Add runnable web and game-server skeletons
 
 ## Phase 1 — Playable authoritative core
+
 - [ ] Shared entity model and deterministic fixed-step simulation
 - [ ] Food spawning/consumption and world bounds
 - [ ] Mouse movement and camera/zoom
@@ -36,6 +39,7 @@ Code now exists for:
 - [ ] Two-client WebSocket integration test
 
 ## Phase 2 — Game experience
+
 - [ ] Lobby, room selection and region status
 - [ ] Observer mode and leaderboard
 - [ ] Timed rounds and match results
@@ -43,6 +47,7 @@ Code now exists for:
 - [ ] Mobile controls and responsive game shell
 
 ## Phase 3 — Accounts and community
+
 - [ ] Registration/login and player profiles
 - [ ] Private names and skin upload pipeline
 - [ ] Gold ledger and configurable score exchange
@@ -51,6 +56,7 @@ Code now exists for:
 - [ ] Market/Premium only after safe payment and legal design
 
 ## Phase 4 — Admin and operations
+
 - [ ] Role-based admin access
 - [ ] User search, bans and appeal/unban flow
 - [ ] Reports, moderation queue and audit logs
@@ -59,6 +65,7 @@ Code now exists for:
 - [ ] Metrics, logs, alerts and backup/restore
 
 ## Phase 5 — Verification and release
+
 - [ ] Automated unit, integration and browser tests
 - [ ] Load and soak tests
 - [ ] Security review

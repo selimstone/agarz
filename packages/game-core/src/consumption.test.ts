@@ -7,7 +7,16 @@ test("larger cell consumes a smaller overlapping opponent cell", () => {
   hunter.cells[0]!.mass = 200;
   const victim = createPlayer("victim", "Victim", { x: 510, y: 500 });
   victim.cells[0]!.mass = 30;
-  const world: World = { width: 1_000, height: 1_000, players: new Map([[hunter.id, hunter], [victim.id, victim]]), food: new Map(), tick: 1 };
+  const world: World = {
+    width: 1_000,
+    height: 1_000,
+    players: new Map([
+      [hunter.id, hunter],
+      [victim.id, victim],
+    ]),
+    food: new Map(),
+    tick: 1,
+  };
   resolvePlayerConsumption(world);
   assert.equal(victim.alive, false);
   assert.equal(victim.cells.length, 0);

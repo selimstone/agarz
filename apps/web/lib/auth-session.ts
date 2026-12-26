@@ -6,14 +6,21 @@ export const SESSION_COOKIE = "agarz_session";
 export function isSameOriginRequest(request: NextRequest): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return true;
-  const configuredOrigins = (process.env.ALLOWED_WEB_ORIGINS ?? process.env.NEXT_PUBLIC_APP_URL ?? "")
+  const configuredOrigins = (
+    process.env.ALLOWED_WEB_ORIGINS ??
+    process.env.NEXT_PUBLIC_APP_URL ??
+    ""
+  )
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean);
-  if (configuredOrigins.length === 0) return process.env.NODE_ENV !== "production";
+  if (configuredOrigins.length === 0)
+    return process.env.NODE_ENV !== "production";
   try {
     const requestOrigin = new URL(origin).origin;
-    return configuredOrigins.some((value) => new URL(value).origin === requestOrigin);
+    return configuredOrigins.some(
+      (value) => new URL(value).origin === requestOrigin,
+    );
   } catch {
     return false;
   }
@@ -39,7 +46,10 @@ export function attachSessionCookie(
   return response;
 }
 
-export async function clearSessionCookie(request: NextRequest, response: NextResponse): Promise<NextResponse> {
+export async function clearSessionCookie(
+  request: NextRequest,
+  response: NextResponse,
+): Promise<NextResponse> {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   if (token) await revokeSession(token);
   response.cookies.set(SESSION_COOKIE, "", {
@@ -52,8 +62,15 @@ export async function clearSessionCookie(request: NextRequest, response: NextRes
   return response;
 }
 
-export async function readJsonBody(request: NextRequest, maxBytes = 4_096): Promise<unknown | null> {
-  const contentType = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
+export async function readJsonBody(
+  request: NextRequest,
+  maxBytes = 4_096,
+): Promise<unknown | null> {
+  const contentType = request.headers
+    .get("content-type")
+    ?.split(";")[0]
+    ?.trim()
+    .toLowerCase();
   if (contentType !== "application/json") return null;
 
   const advertisedLength = Number(request.headers.get("content-length") ?? "0");

@@ -1,15 +1,373 @@
-.game-entry{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 25%,#1b3557,#080d16 65%);color:#edf4ff;font-family:Arial,sans-serif}.back-link{position:fixed;top:28px;left:30px;color:#9db4d7;text-decoration:none}.entry-card{width:min(100%,430px);padding:36px;border:1px solid #2a405d;border-radius:18px;background:#0e1828;box-shadow:0 30px 100px #0008;display:flex;flex-direction:column;gap:13px}.entry-logo{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#7aa8ff,#5de0d0);color:#07111e;font-size:24px;font-weight:900}.entry-kicker{font-size:10px;letter-spacing:2px;color:#83a8dc}.entry-card h1{margin:0;font-size:34px}.entry-card p{color:#92a5c1;line-height:1.6}.entry-card label{font-size:12px;color:#aabbd3}.entry-card input{height:48px;border:1px solid #2a405d;border-radius:9px;background:#080f1b;padding:0 13px;color:white}.entry-card button,.game-hud button{border:0;border-radius:9px;padding:13px;background:linear-gradient(100deg,#78a6ff,#62d9cb);font-weight:700;color:#07111e;cursor:pointer}.connection-status{font-size:12px;color:#92a5c1}.game-screen{position:fixed;inset:0;background:#09111e;color:#edf4ff;font-family:Arial,sans-serif}.game-canvas{width:100%;height:100%;display:block;touch-action:none}.game-hud{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;background:#07101dcc;border-bottom:1px solid #ffffff18;font-size:12px}.hud-brand{font-weight:800;letter-spacing:1.5px;color:#9ec1ff;text-decoration:none}.game-hud strong{font-size:13px}.game-hud button{padding:8px 13px}.game-help{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);padding:9px 14px;border:1px solid #ffffff20;border-radius:9px;background:#07101dcc;color:#b8c9e0;font-size:12px;white-space:nowrap}@media(max-width:640px){.game-hud{padding:10px;font-size:10px}.game-hud span{display:none}.game-help{font-size:10px}}
+.game-entry {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 25%, #1b3557, #080d16 65%);
+  color: #edf4ff;
+  font-family: Arial, sans-serif;
+}
+.back-link {
+  position: fixed;
+  top: 28px;
+  left: 30px;
+  color: #9db4d7;
+  text-decoration: none;
+}
+.entry-card {
+  width: min(100%, 430px);
+  padding: 36px;
+  border: 1px solid #2a405d;
+  border-radius: 18px;
+  background: #0e1828;
+  box-shadow: 0 30px 100px #0008;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.entry-logo {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #7aa8ff, #5de0d0);
+  color: #07111e;
+  font-size: 24px;
+  font-weight: 900;
+}
+.entry-kicker {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #83a8dc;
+}
+.entry-card h1 {
+  margin: 0;
+  font-size: 34px;
+}
+.entry-card p {
+  color: #92a5c1;
+  line-height: 1.6;
+}
+.entry-card label {
+  font-size: 12px;
+  color: #aabbd3;
+}
+.entry-card input {
+  height: 48px;
+  border: 1px solid #2a405d;
+  border-radius: 9px;
+  background: #080f1b;
+  padding: 0 13px;
+  color: white;
+}
+.entry-card button,
+.game-hud button {
+  border: 0;
+  border-radius: 9px;
+  padding: 13px;
+  background: linear-gradient(100deg, #78a6ff, #62d9cb);
+  font-weight: 700;
+  color: #07111e;
+  cursor: pointer;
+}
+.connection-status {
+  font-size: 12px;
+  color: #92a5c1;
+}
+.game-screen {
+  position: fixed;
+  inset: 0;
+  background: #09111e;
+  color: #edf4ff;
+  font-family: Arial, sans-serif;
+}
+.game-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+.game-hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px;
+  background: #07101dcc;
+  border-bottom: 1px solid #ffffff18;
+  font-size: 12px;
+}
+.hud-brand {
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #9ec1ff;
+  text-decoration: none;
+}
+.game-hud strong {
+  font-size: 13px;
+}
+.game-hud button {
+  padding: 8px 13px;
+}
+.game-help {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 9px 14px;
+  border: 1px solid #ffffff20;
+  border-radius: 9px;
+  background: #07101dcc;
+  color: #b8c9e0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .game-hud {
+    padding: 10px;
+    font-size: 10px;
+  }
+  .game-hud span {
+    display: none;
+  }
+  .game-help {
+    font-size: 10px;
+  }
+}
 
-.entry-card select{height:46px;border:1px solid #2a405d;border-radius:9px;background:#080f1b;padding:0 12px;color:#edf4ff}
+.entry-card select {
+  height: 46px;
+  border: 1px solid #2a405d;
+  border-radius: 9px;
+  background: #080f1b;
+  padding: 0 12px;
+  color: #edf4ff;
+}
 
-.game-leaderboard{position:absolute;right:18px;top:72px;width:210px;padding:13px;border:1px solid #ffffff20;border-radius:11px;background:#07101dcc;color:#dce9ff;font-size:11px;pointer-events:none}
-.game-leaderboard>b{display:block;margin-bottom:10px;color:#8eabd2;letter-spacing:1.4px;font-size:9px}
-.game-leaderboard div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid #ffffff10}
-.game-leaderboard div span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.game-leaderboard strong{color:#8fd9cb}
-.death-notice{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);padding:16px 22px;border:1px solid #ffffff30;border-radius:12px;background:#07101ddd;color:#fff;font-weight:700}
-@media(max-width:640px){.game-leaderboard{top:60px;right:8px;width:150px;padding:8px;font-size:9px}.game-leaderboard div{padding:3px 0}.death-notice{top:40%}}
+.game-leaderboard {
+  position: absolute;
+  right: 18px;
+  top: 72px;
+  width: 210px;
+  padding: 13px;
+  border: 1px solid #ffffff20;
+  border-radius: 11px;
+  background: #07101dcc;
+  color: #dce9ff;
+  font-size: 11px;
+  pointer-events: none;
+}
+.game-leaderboard > b {
+  display: block;
+  margin-bottom: 10px;
+  color: #8eabd2;
+  letter-spacing: 1.4px;
+  font-size: 9px;
+}
+.game-leaderboard div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  border-top: 1px solid #ffffff10;
+}
+.game-leaderboard div span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game-leaderboard strong {
+  color: #8fd9cb;
+}
+.death-notice {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  padding: 16px 22px;
+  border: 1px solid #ffffff30;
+  border-radius: 12px;
+  background: #07101ddd;
+  color: #fff;
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .game-leaderboard {
+    top: 60px;
+    right: 8px;
+    width: 150px;
+    padding: 8px;
+    font-size: 9px;
+  }
+  .game-leaderboard div {
+    padding: 3px 0;
+  }
+  .death-notice {
+    top: 40%;
+  }
+}
 
-.mobile-controls{display:none;position:absolute;left:14px;bottom:14px;gap:8px}
-.mobile-controls button{border:1px solid #ffffff30;border-radius:10px;padding:13px 16px;background:#0a1628e8;color:#edf4ff;font-weight:700;touch-action:manipulation}
-@media(max-width:640px){.mobile-controls{display:flex}.game-help{bottom:76px;left:auto;right:12px;transform:none;max-width:58%;white-space:normal;text-align:center}}
+.mobile-controls {
+  display: none;
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  gap: 8px;
+}
+.mobile-controls button {
+  border: 1px solid #ffffff30;
+  border-radius: 10px;
+  padding: 13px 16px;
+  background: #0a1628e8;
+  color: #edf4ff;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+@media (max-width: 640px) {
+  .mobile-controls {
+    display: flex;
+  }
+  .game-help {
+    bottom: 76px;
+    left: auto;
+    right: 12px;
+    transform: none;
+    max-width: 58%;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+/* FFA-only overlays: kept in the play route stylesheet to avoid site-wide UI changes. */
+.agarz-gold-widget,
+.agarz-last-winner,
+.agarz-record-widget {
+  position: absolute;
+  z-index: 8;
+  display: grid;
+  gap: 4px;
+  min-width: 142px;
+  padding: 10px 12px;
+  border: 1px solid #cdd6e1;
+  border-radius: 7px;
+  background: #ffffffed;
+  color: #304157;
+  box-shadow: 0 6px 24px #1d2c3d19;
+  backdrop-filter: blur(7px);
+}
+.agarz-gold-widget {
+  top: 66px;
+  left: 14px;
+}
+.agarz-last-winner {
+  top: 66px;
+  right: 14px;
+  min-width: 205px;
+}
+.agarz-record-widget {
+  top: 132px;
+  left: 14px;
+}
+.agarz-gold-widget span,
+.agarz-last-winner span,
+.agarz-record-widget span {
+  color: #8492a4;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+.agarz-gold-widget strong {
+  color: #a77916;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.agarz-last-winner strong,
+.agarz-record-widget strong {
+  overflow: hidden;
+  color: #304c70;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agarz-last-winner b,
+.agarz-record-widget b {
+  color: #6582a7;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.agarz-record-widget small {
+  color: #9aa5b3;
+  font-size: 9px;
+}
+.agarz-arena-badges {
+  top: 208px;
+}
+.agarz-leaderboard {
+  top: 142px;
+}
+@media (max-width: 760px) {
+  .agarz-gold-widget {
+    top: 62px;
+    left: 8px;
+    min-width: 112px;
+    padding: 7px 9px;
+  }
+  .agarz-gold-widget strong {
+    font-size: 14px;
+  }
+  .agarz-last-winner {
+    top: 62px;
+    right: 8px;
+    min-width: 145px;
+    max-width: 46vw;
+    padding: 7px 9px;
+  }
+  .agarz-record-widget {
+    top: 118px;
+    left: 8px;
+    min-width: 112px;
+    padding: 7px 9px;
+  }
+  .agarz-arena-badges {
+    top: 192px;
+    left: 8px;
+  }
+  .agarz-leaderboard {
+    top: 128px;
+    right: 8px;
+    width: 150px;
+  }
+}
+
+/* Compact live chat: readable names and messages without taking over the arena. */
+.agarz-game-chat {
+  width: min(286px, calc(100vw - 28px));
+  overflow: hidden;
+}
+.agarz-game-chat .game-chat-messages {
+  height: 142px;
+  padding: 8px 10px;
+}
+.agarz-game-chat .game-chat-messages p {
+  font-size: 10px;
+  line-height: 1.45;
+}
+.agarz-game-chat form input {
+  min-width: 0;
+  font-size: 10px;
+}
+@media (max-width: 760px) {
+  .agarz-game-chat {
+    left: 8px;
+    bottom: 50px;
+    width: min(260px, calc(100vw - 16px));
+  }
+  .agarz-game-chat .game-chat-messages {
+    height: 118px;
+  }
+}
