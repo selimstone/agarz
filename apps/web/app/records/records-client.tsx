@@ -65,29 +65,32 @@ export default function RecordsClient() {
         </div>
         {error && <p className="agarz-white-state error">{error}</p>}
         <div className="agarz-record-list">
-          {records.map((record) => (
-            <article className="agarz-record-row" key={record.roomId}>
-              <strong className="agarz-record-room">
-                {record.roomId.toUpperCase()}
-              </strong>
+          {records.map((record) =>
+            record.membershipNumber ? (
               <Link
+                className="agarz-record-row"
+                key={record.roomId}
                 href={"/home/" + record.membershipNumber}
-                className="agarz-record-player"
+                aria-label={
+                  record.roomId.toUpperCase() +
+                  " " +
+                  record.recordTitle +
+                  " rekoru, oyuncu profiline git"
+                }
               >
-                ({record.recordTitle})
+                <strong className="agarz-record-room">
+                  {record.roomId.toUpperCase()}
+                </strong>
+                <span className="agarz-record-player">
+                  ({record.recordTitle})
+                </span>
+                <span>[home/{record.membershipNumber}]</span>
+                <strong className="agarz-record-score">
+                  Alınan skor: {record.score.toLocaleString("tr-TR")}
+                </strong>
               </Link>
-              {record.membershipNumber ? (
-                <Link href={"/home/" + record.membershipNumber}>
-                  [home/{record.membershipNumber}]
-                </Link>
-              ) : (
-                <span>[profil gizli]</span>
-              )}
-              <strong className="agarz-record-score">
-                Alınan skor: {record.score.toLocaleString("tr-TR")}
-              </strong>
-            </article>
-          ))}
+            ) : null,
+          )}
           {!loading && !error && records.length === 0 && (
             <p className="agarz-white-state">
               Henüz herkese açık bir rekor kaydı bulunmuyor.
