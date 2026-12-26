@@ -551,3 +551,22 @@
   font-weight: 750;
 }
 .admin-system-server-card__error { color: #b84444 !important; }
+
+
+.admin-system-server-card__health {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  border-radius: 999px;
+  padding: 5px 8px;
+  font-size: 9px !important;
+  font-weight: 800;
+}
+.admin-system-server-card__health--ok {
+  background: #edf8f1;
+  color: #23744a !important;
+}
+.admin-system-server-card__health--warning {
+  background: #fff4e5;
+  color: #98611b !important;
+}
