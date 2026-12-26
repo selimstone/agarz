@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, isNull, lt, notExists, or } from "drizzle-orm";
+import { and, eq, gt, isNull, lt, notExists, or, sql } from "drizzle-orm";
 import { db } from "./connection.js";
 import {
   accountActivityLogs,
@@ -42,6 +42,45 @@ export async function createAccount(input: {
       input.temporaryExpiresAt.getTime() <= Date.now()
     ) {
       throw new Error("Temporary account expiry must be in the future");
+    }
+
+    // Serialize account creation by normalized email/name before inserting
+    // any account rows. The unique index remains the final integrity guard.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${email}, 0))`,
+    );
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${nameKey}, 0))`,
+    );
+
+    const [existingEmail] = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+    if (existingEmail) {
+      throw Object.assign(new Error("Bu e-posta adresi zaten kullanılıyor."), {
+        code: "EMAIL_TAKEN",
+      });
+    }
+
+    const [existingName] = await tx
+      .select({
+        ownerUserId: nameOwnerships.ownerUserId,
+        reserved: nameOwnerships.reserved,
+      })
+      .from(nameOwnerships)
+      .where(eq(nameOwnerships.nameKey, nameKey))
+      .limit(1);
+    if (existingName) {
+      throw Object.assign(
+        new Error(
+          existingName.reserved
+            ? "Bu oyuncu adı sistem tarafından rezerve edilmiş."
+            : "Bu oyuncu adı başka bir hesaba ait. Lütfen farklı bir isim seç.",
+        ),
+        { code: "NAME_TAKEN" },
+      );
     }
 
     const [user] = await tx
