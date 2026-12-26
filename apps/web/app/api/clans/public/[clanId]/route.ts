@@ -1,0 +1,147 @@
+import { NextRequest, NextResponse } from "next/server";
+import { and, desc, eq } from "drizzle-orm";
+import { db } from "@agarz/database";
+import {
+  clanMembers,
+  clans,
+  playerProfiles,
+  playerRecords,
+  skins,
+} from "@agarz/database/schema";
+import { signAvatarUrl } from "@/lib/avatar-storage";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET(
+  _request: NextRequest,
+  context: { params: Promise<{ clanId: string }> },
+) {
+  const { clanId } = await context.params;
+  if (!/^[0-9a-f-]{36}$/i.test(clanId))
+    return NextResponse.json({ error: "Klan bulunamadı." }, { status: 404 });
+
+  try {
+    const [clan] = await db
+      .select({
+        id: clans.id,
+        name: clans.name,
+        tag: clans.tag,
+        ownerUserId: clans.ownerUserId,
+        leaderAvatarPath: playerProfiles.avatarUrl,
+        leaderIsPublic: playerProfiles.isPublic,
+        approvedSkinUrl: skins.imageUrl,
+      })
+      .from(clans)
+      .leftJoin(playerProfiles, eq(playerProfiles.userId, clans.ownerUserId))
+      .leftJoin(
+        skins,
+        and(
+          eq(skins.id, playerProfiles.equippedSkinId),
+          eq(skins.moderationStatus, "approved"),
+          eq(skins.visibility, "public"),
+        ),
+      )
+      .where(eq(clans.id, clanId))
+      .limit(1);
+
+    if (!clan)
+      return NextResponse.json({ error: "Klan bulunamadı." }, { status: 404 });
+
+    const [members, wins] = await Promise.all([
+      db
+        .select({
+          userId: playerProfiles.userId,
+          publicName: playerProfiles.publicName,
+          membershipNumber: playerProfiles.membershipNumber,
+          isPublic: playerProfiles.isPublic,
+        })
+        .from(clanMembers)
+        .innerJoin(
+          playerProfiles,
+          eq(playerProfiles.userId, clanMembers.userId),
+        )
+        .where(eq(clanMembers.clanId, clanId))
+        .orderBy(desc(clanMembers.joinedAt)),
+      db
+        .select({
+          id: playerRecords.id,
+          roomId: playerRecords.roomId,
+          score: playerRecords.score,
+          playerName: playerRecords.playerName,
+          createdAt: playerRecords.createdAt,
+          membershipNumber: playerProfiles.membershipNumber,
+          publicName: playerProfiles.publicName,
+          isPublic: playerProfiles.isPublic,
+        })
+        .from(playerRecords)
+        .innerJoin(
+          clanMembers,
+          eq(clanMembers.userId, playerRecords.userId),
+        )
+        .innerJoin(
+          playerProfiles,
+          eq(playerProfiles.userId, playerRecords.userId),
+        )
+        .where(
+          and(
+            eq(clanMembers.clanId, clanId),
+            eq(playerRecords.rank, 1),
+          ),
+        )
+        .orderBy(desc(playerRecords.createdAt))
+        .limit(30),
+    ]);
+
+    const winsCount = await db
+      .select({ id: playerRecords.id })
+      .from(playerRecords)
+      .innerJoin(
+        clanMembers,
+        eq(clanMembers.userId, playerRecords.userId),
+      )
+      .where(
+        and(
+          eq(clanMembers.clanId, clanId),
+          eq(playerRecords.rank, 1),
+        ),
+      );
+
+    return NextResponse.json(
+      {
+        clan: {
+          id: clan.id,
+          name: clan.name,
+          tag: clan.tag,
+          memberCount: members.length,
+          wins: winsCount.length,
+          imageUrl:
+            clan.approvedSkinUrl ??
+            (clan.leaderIsPublic
+              ? await signAvatarUrl(clan.leaderAvatarPath)
+              : null),
+        },
+        members: members.map((member) => ({
+          publicName: member.isPublic ? member.publicName : "Gizli oyuncu",
+          membershipNumber: member.isPublic ? member.membershipNumber : null,
+        })),
+        wins: wins.map((win) => ({
+          id: win.id,
+          roomId: win.roomId,
+          score: win.score,
+          playerName: win.playerName,
+          createdAt: win.createdAt,
+          membershipNumber: win.isPublic ? win.membershipNumber : null,
+          profileName: win.isPublic ? win.publicName : "Gizli oyuncu",
+        })),
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (error) {
+    console.error("Clan profile lookup failed", error);
+    return NextResponse.json(
+      { error: "Klan bilgileri şu anda alınamıyor." },
+      { status: 503 },
+    );
+  }
+}
