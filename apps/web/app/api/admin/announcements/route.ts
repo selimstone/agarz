@@ -1,0 +1,181 @@
+import { NextRequest, NextResponse } from "next/server";
+import { desc, eq } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "@agarz/database";
+import { adminAuditLog, gameAnnouncements } from "@agarz/database/schema";
+import { requireAdmin } from "@/lib/admin-access";
+import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const fields = {
+  title: z.string().trim().min(3).max(120),
+  message: z.string().trim().min(3).max(2_000),
+  isPublished: z.boolean(),
+  startsAt: z.string().datetime().nullable().optional(),
+  endsAt: z.string().datetime().nullable().optional(),
+};
+
+const createSchema = z.object(fields).strict();
+const updateSchema = z.object({ id: z.string().uuid(), ...fields }).strict();
+
+function validWindow(startsAt?: string | null, endsAt?: string | null) {
+  return !startsAt || !endsAt || new Date(endsAt) > new Date(startsAt);
+}
+
+export async function GET(request: NextRequest) {
+  const access = await requireAdmin(request, ["owner", "administrator"]);
+  if (!access.ok) return access.response;
+  try {
+    const announcements = await db
+      .select()
+      .from(gameAnnouncements)
+      .orderBy(desc(gameAnnouncements.updatedAt))
+      .limit(100);
+    return NextResponse.json(
+      { announcements },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (error) {
+    console.error("Admin announcement lookup failed", error);
+    return NextResponse.json({ error: "Duyurular alınamadı." }, { status: 503 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request))
+    return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
+  const access = await requireAdmin(request, ["owner", "administrator"]);
+  if (!access.ok) return access.response;
+  const parsed = createSchema.safeParse(await readJsonBody(request, 8_192));
+  if (!parsed.success || !validWindow(parsed.data?.startsAt, parsed.data?.endsAt))
+    return NextResponse.json({ error: "Duyuru alanları veya yayın tarihleri geçersiz." }, { status: 400 });
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(gameAnnouncements)
+        .values({
+          title: parsed.data.title,
+          message: parsed.data.message,
+          isPublished: parsed.data.isPublished,
+          startsAt: parsed.data.startsAt ? new Date(parsed.data.startsAt) : null,
+          endsAt: parsed.data.endsAt ? new Date(parsed.data.endsAt) : null,
+          createdByUserId: access.user.id,
+        })
+        .returning();
+      if (!created) throw new Error("ANNOUNCEMENT_INSERT_FAILED");
+      await tx.insert(adminAuditLog).values({
+        actorUserId: access.user.id,
+        action: "game.announcement.created",
+        targetType: "game_announcement",
+        targetId: created.id,
+        reason: "Oyun duyurusu oluşturuldu.",
+        afterState: {
+          title: created.title,
+          isPublished: created.isPublished,
+          startsAt: created.startsAt?.toISOString() ?? null,
+          endsAt: created.endsAt?.toISOString() ?? null,
+        },
+      });
+      return created;
+    });
+    return NextResponse.json({ success: true, announcement: result }, { status: 201 });
+  } catch (error) {
+    console.error("Admin announcement create failed", error);
+    return NextResponse.json({ error: "Duyuru oluşturulamadı." }, { status: 503 });
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  if (!isSameOriginRequest(request))
+    return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
+  const access = await requireAdmin(request, ["owner", "administrator"]);
+  if (!access.ok) return access.response;
+  const parsed = updateSchema.safeParse(await readJsonBody(request, 8_192));
+  if (!parsed.success || !validWindow(parsed.data?.startsAt, parsed.data?.endsAt))
+    return NextResponse.json({ error: "Duyuru alanları veya yayın tarihleri geçersiz." }, { status: 400 });
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [before] = await tx
+        .select()
+        .from(gameAnnouncements)
+        .where(eq(gameAnnouncements.id, parsed.data.id))
+        .for("update")
+        .limit(1);
+      if (!before) return null;
+      const [updated] = await tx
+        .update(gameAnnouncements)
+        .set({
+          title: parsed.data.title,
+          message: parsed.data.message,
+          isPublished: parsed.data.isPublished,
+          startsAt: parsed.data.startsAt ? new Date(parsed.data.startsAt) : null,
+          endsAt: parsed.data.endsAt ? new Date(parsed.data.endsAt) : null,
+          updatedAt: new Date(),
+        })
+        .where(eq(gameAnnouncements.id, parsed.data.id))
+        .returning();
+      if (!updated) return null;
+      await tx.insert(adminAuditLog).values({
+        actorUserId: access.user.id,
+        action: "game.announcement.updated",
+        targetType: "game_announcement",
+        targetId: updated.id,
+        reason: "Oyun duyurusu güncellendi.",
+        beforeState: {
+          title: before.title,
+          isPublished: before.isPublished,
+          startsAt: before.startsAt?.toISOString() ?? null,
+          endsAt: before.endsAt?.toISOString() ?? null,
+        },
+        afterState: {
+          title: updated.title,
+          isPublished: updated.isPublished,
+          startsAt: updated.startsAt?.toISOString() ?? null,
+          endsAt: updated.endsAt?.toISOString() ?? null,
+        },
+      });
+      return updated;
+    });
+    if (!result)
+      return NextResponse.json({ error: "Duyuru bulunamadı." }, { status: 404 });
+    return NextResponse.json({ success: true, announcement: result });
+  } catch (error) {
+    console.error("Admin announcement update failed", error);
+    return NextResponse.json({ error: "Duyuru kaydedilemedi." }, { status: 503 });
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  if (!isSameOriginRequest(request))
+    return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
+  const access = await requireAdmin(request, ["owner", "administrator"]);
+  if (!access.ok) return access.response;
+  const parsed = z.object({ id: z.string().uuid() }).strict().safeParse(
+    await readJsonBody(request),
+  );
+  if (!parsed.success)
+    return NextResponse.json({ error: "Duyuru kimliği geçersiz." }, { status: 400 });
+  try {
+    const [deleted] = await db
+      .delete(gameAnnouncements)
+      .where(eq(gameAnnouncements.id, parsed.data.id))
+      .returning({ id: gameAnnouncements.id });
+    if (!deleted)
+      return NextResponse.json({ error: "Duyuru bulunamadı." }, { status: 404 });
+    await db.insert(adminAuditLog).values({
+      actorUserId: access.user.id,
+      action: "game.announcement.deleted",
+      targetType: "game_announcement",
+      targetId: deleted.id,
+      reason: "Oyun duyurusu silindi.",
+    });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Admin announcement delete failed", error);
+    return NextResponse.json({ error: "Duyuru silinemedi." }, { status: 503 });
+  }
+}
