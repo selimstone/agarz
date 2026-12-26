@@ -422,6 +422,21 @@ export default function AdminSystemClient() {
                 ) : (
                   <small>Canlı performans ölçümü alınamadı.</small>
                 )}
+                {server.metrics ? (
+                  server.ok &&
+                  server.redis === "ok" &&
+                  (server.metrics.processRssMb ?? 0) <= 512 &&
+                  (server.metrics.tick?.latestProcessingMs ?? 0) <= 30 &&
+                  (server.metrics.tick?.latestLagMs ?? 0) <= 100 ? (
+                    <small className="admin-system-server-card__health admin-system-server-card__health--ok">
+                      İzleme: eşikler normal
+                    </small>
+                  ) : (
+                    <small className="admin-system-server-card__health admin-system-server-card__health--warning">
+                      Uyarı: Redis, RAM, tick süresi veya gecikme eşiğini kontrol et.
+                    </small>
+                  )
+                ) : null}
                 {server.metrics?.security ? (
                   <small>
                     Protokol ihlali: {server.metrics.security.protocolViolations ?? 0}
