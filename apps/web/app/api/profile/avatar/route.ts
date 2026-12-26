@@ -1,0 +1,122 @@
+import { randomUUID } from "node:crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { db } from "@agarz/database";
+import { playerProfiles } from "@agarz/database/schema";
+import {
+  deleteAvatarObject,
+  signAvatarUrl,
+  uploadAvatarObject,
+} from "@/lib/avatar-storage";
+import { getRequestUser, isSameOriginRequest } from "@/lib/auth-session";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+
+function imageType(bytes: Uint8Array): "image/jpeg" | "image/png" | "image/webp" | null {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)
+    return "image/jpeg";
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  )
+    return "image/png";
+  if (
+    bytes.length >= 12 &&
+    String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
+    String.fromCharCode(...bytes.slice(8, 12)) === "WEBP"
+  )
+    return "image/webp";
+  return null;
+}
+
+export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request))
+    return NextResponse.json({ error: "İstek kaynağına izin verilmiyor." }, { status: 403 });
+  const user = await getRequestUser(request);
+  if (!user)
+    return NextResponse.json({ error: "Profil fotoğrafı yüklemek için giriş yapmalısın." }, { status: 401 });
+
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return NextResponse.json({ error: "Geçerli bir görsel dosyası seç." }, { status: 400 });
+  }
+  const file = form.get("avatar");
+  if (!(file instanceof File))
+    return NextResponse.json({ error: "Profil fotoğrafı dosyası bulunamadı." }, { status: 400 });
+  if (file.size < 1 || file.size > MAX_AVATAR_BYTES)
+    return NextResponse.json({ error: "Görsel en fazla 5 MB olabilir." }, { status: 413 });
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const contentType = imageType(bytes);
+  if (!contentType || file.type !== contentType)
+    return NextResponse.json({ error: "Yalnızca doğrulanmış JPG, PNG veya WebP görselleri yüklenebilir." }, { status: 415 });
+
+  const extension = contentType === "image/jpeg" ? "jpg" : contentType === "image/png" ? "png" : "webp";
+  const objectName = `${randomUUID()}.${extension}`;
+
+  try {
+    const objectPath = await uploadAvatarObject(user.id, objectName, bytes, contentType);
+    const [previous] = await db
+      .select({ avatarUrl: playerProfiles.avatarUrl })
+      .from(playerProfiles)
+      .where(eq(playerProfiles.userId, user.id))
+      .limit(1);
+    const [updated] = await db
+      .update(playerProfiles)
+      .set({ avatarUrl: objectPath, updatedAt: new Date() })
+      .where(eq(playerProfiles.userId, user.id))
+      .returning({ avatarUrl: playerProfiles.avatarUrl });
+    if (!updated) {
+      await deleteAvatarObject(objectPath);
+      return NextResponse.json({ error: "Profil bulunamadı." }, { status: 404 });
+    }
+    if (previous?.avatarUrl && previous.avatarUrl !== objectPath)
+      await deleteAvatarObject(previous.avatarUrl);
+    return NextResponse.json({
+      success: true,
+      avatarUrl: await signAvatarUrl(updated.avatarUrl),
+    });
+  } catch (error) {
+    console.error("Profile avatar upload failed", error);
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Profil fotoğrafı yüklenemedi." },
+      { status: 503 },
+    );
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  if (!isSameOriginRequest(request))
+    return NextResponse.json({ error: "İstek kaynağına izin verilmiyor." }, { status: 403 });
+  const user = await getRequestUser(request);
+  if (!user)
+    return NextResponse.json({ error: "Profil fotoğrafını kaldırmak için giriş yapmalısın." }, { status: 401 });
+  try {
+    const [previous] = await db
+      .select({ avatarUrl: playerProfiles.avatarUrl })
+      .from(playerProfiles)
+      .where(eq(playerProfiles.userId, user.id))
+      .limit(1);
+    await db
+      .update(playerProfiles)
+      .set({ avatarUrl: null, updatedAt: new Date() })
+      .where(eq(playerProfiles.userId, user.id));
+    await deleteAvatarObject(previous?.avatarUrl);
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Profile avatar removal failed", error);
+    return NextResponse.json({ error: "Profil fotoğrafı kaldırılamadı." }, { status: 503 });
+  }
+}

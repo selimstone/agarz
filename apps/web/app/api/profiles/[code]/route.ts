@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { count, eq, max, sql } from "drizzle-orm";
+import { count, desc, eq, max, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { playerProfiles, playerRecords } from "@agarz/database/schema";
+import { signAvatarUrl } from "@/lib/avatar-storage";
 import { getRequestUser } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
@@ -13,73 +14,68 @@ export async function GET(
 ) {
   const { code } = await context.params;
   const membershipNumber = Number(code);
-  if (
-    !/^\d{1,18}$/.test(code) ||
-    !Number.isSafeInteger(membershipNumber) ||
-    membershipNumber < 1
-  )
+  if (!/^\d{1,18}$/.test(code) || !Number.isSafeInteger(membershipNumber) || membershipNumber < 1)
     return NextResponse.json({ error: "Profil bulunamadı." }, { status: 404 });
+
   try {
-    const [profile] = await db
-      .select({
-        userId: playerProfiles.userId,
-        membershipNumber: playerProfiles.membershipNumber,
-        profileCode: playerProfiles.profileCode,
-        publicName: playerProfiles.publicName,
-        bio: playerProfiles.bio,
-        avatarUrl: playerProfiles.avatarUrl,
-        isPublic: playerProfiles.isPublic,
-        createdAt: playerProfiles.createdAt,
-      })
-      .from(playerProfiles)
-      .where(eq(playerProfiles.membershipNumber, membershipNumber))
-      .limit(1);
+    const [profile] = await db.select({
+      userId: playerProfiles.userId,
+      membershipNumber: playerProfiles.membershipNumber,
+      profileCode: playerProfiles.profileCode,
+      publicName: playerProfiles.publicName,
+      bio: playerProfiles.bio,
+      avatarPath: playerProfiles.avatarUrl,
+      isPublic: playerProfiles.isPublic,
+      createdAt: playerProfiles.createdAt,
+    }).from(playerProfiles)
+      .where(eq(playerProfiles.membershipNumber, membershipNumber)).limit(1);
     if (!profile)
-      return NextResponse.json(
-        { error: "Kullanıcı bulunamadı." },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: "Kullanıcı bulunamadı." }, { status: 404 });
+
     const viewer = await getRequestUser(request);
-    if (!profile.isPublic && viewer?.id !== profile.userId) {
+    const isOwner = viewer?.id === profile.userId;
+    if (!profile.isPublic && !isOwner)
       return NextResponse.json(
         { private: true, message: "Bu kullanıcı profilini gizlemiş." },
         { headers: { "Cache-Control": "no-store" } },
       );
-    }
-    const [stats] = await db
-      .select({
-        records: count(),
-        wins: count(sql`CASE WHEN ${playerRecords.rank} = 1 THEN 1 END`),
-        bestScore: max(playerRecords.score),
-      })
-      .from(playerRecords)
-      .where(eq(playerRecords.userId, profile.userId));
-    return NextResponse.json(
-      {
-        private: false,
-        profile: {
-          membershipNumber: profile.membershipNumber,
-          profileCode: profile.profileCode,
-          publicName: profile.publicName,
-          bio: profile.bio,
-          avatarUrl: profile.avatarUrl,
-          isPublic: profile.isPublic,
-          createdAt: profile.createdAt,
-          stats: {
-            records: stats?.records ?? 0,
-            wins: stats?.wins ?? 0,
-            bestScore: stats?.bestScore ?? 0,
-          },
+
+    const [stats] = await db.select({
+      records: count(),
+      wins: count(sql`CASE WHEN ${playerRecords.rank} = 1 THEN 1 END`),
+      bestScore: max(playerRecords.score),
+    }).from(playerRecords).where(eq(playerRecords.userId, profile.userId));
+    const wins = await db.select({
+      id: playerRecords.id,
+      roomId: playerRecords.roomId,
+      score: playerRecords.score,
+      createdAt: playerRecords.createdAt,
+    }).from(playerRecords)
+      .where(and(eq(playerRecords.userId, profile.userId), eq(playerRecords.rank, 1)))
+      .orderBy(desc(playerRecords.createdAt))
+      .limit(250);
+
+    return NextResponse.json({
+      private: false,
+      isOwner,
+      profile: {
+        membershipNumber: profile.membershipNumber,
+        profileCode: profile.profileCode,
+        publicName: profile.publicName,
+        bio: profile.bio,
+        avatarUrl: await signAvatarUrl(profile.avatarPath),
+        isPublic: profile.isPublic,
+        createdAt: profile.createdAt,
+        stats: {
+          records: stats?.records ?? 0,
+          wins: stats?.wins ?? 0,
+          bestScore: stats?.bestScore ?? 0,
         },
-        isOwner: viewer?.id === profile.userId,
+        wins,
       },
-      { headers: { "Cache-Control": "no-store" } },
-    );
+    }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Public profile lookup failed", error);
-    return NextResponse.json(
-      { error: "Profil şu anda alınamıyor." },
-      { status: 503 },
-    );
+    return NextResponse.json({ error: "Profil şu anda alınamıyor." }, { status: 503 });
   }
 }

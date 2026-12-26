@@ -1,0 +1,109 @@
+const AVATAR_BUCKET = "profile-avatars";
+const SIGNED_URL_TTL_SECONDS = 600;
+
+function storageConfig() {
+  const baseUrl = process.env.SUPABASE_URL?.replace(/\/$/, "");
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!baseUrl || !serviceKey) return null;
+  return { baseUrl, serviceKey };
+}
+
+function authHeaders(serviceKey: string) {
+  return {
+    apikey: serviceKey,
+    Authorization: `Bearer ${serviceKey}`,
+  };
+}
+
+function encodeObjectPath(path: string) {
+  return path.split("/").map(encodeURIComponent).join("/");
+}
+
+export async function signAvatarUrl(value: string | null | undefined) {
+  if (!value) return null;
+  if (/^https:\/\//i.test(value)) return value;
+
+  const config = storageConfig();
+  if (!config) return null;
+  const objectPath = value.replace(/^\/+/, "");
+  if (!objectPath || objectPath.includes("..")) return null;
+
+  try {
+    const response = await fetch(
+      `${config.baseUrl}/storage/v1/object/sign/${AVATAR_BUCKET}/${encodeObjectPath(objectPath)}`,
+      {
+        method: "POST",
+        headers: {
+          ...authHeaders(config.serviceKey),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ expiresIn: SIGNED_URL_TTL_SECONDS }),
+        cache: "no-store",
+      },
+    );
+    if (!response.ok) return null;
+    const data = (await response.json()) as { signedURL?: string };
+    if (!data.signedURL) return null;
+    return data.signedURL.startsWith("http")
+      ? data.signedURL
+      : `${config.baseUrl}${data.signedURL.startsWith("/") ? "" : "/"}${data.signedURL}`;
+  } catch {
+    return null;
+  }
+}
+
+export async function uploadAvatarObject(
+  userId: string,
+  objectName: string,
+  bytes: Uint8Array,
+  contentType: string,
+) {
+  const config = storageConfig();
+  if (!config) {
+    throw new Error(
+      "Profil fotoğrafı için SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY yapılandırılmalı.",
+    );
+  }
+  const objectPath = `${userId}/${objectName}`;
+  const response = await fetch(
+    `${config.baseUrl}/storage/v1/object/${AVATAR_BUCKET}/${encodeObjectPath(objectPath)}`,
+    {
+      method: "POST",
+      headers: {
+        ...authHeaders(config.serviceKey),
+        "Content-Type": contentType,
+        "x-upsert": "false",
+        "cache-control": "3600",
+      },
+      body: Buffer.from(bytes),
+      cache: "no-store",
+    },
+  );
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(
+      detail.slice(0, 300) || "Profil fotoğrafı Storage alanına yüklenemedi.",
+    );
+  }
+  return objectPath;
+}
+
+export async function deleteAvatarObject(value: string | null | undefined) {
+  if (!value || /^https:\/\//i.test(value)) return;
+  const config = storageConfig();
+  if (!config) return;
+  const objectPath = value.replace(/^\/+/, "");
+  if (!objectPath || objectPath.includes("..")) return;
+  await fetch(
+    `${config.baseUrl}/storage/v1/object/${AVATAR_BUCKET}/${encodeObjectPath(objectPath)}`,
+    {
+      method: "DELETE",
+      headers: {
+        ...authHeaders(config.serviceKey),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ prefixes: [objectPath] }),
+      cache: "no-store",
+    },
+  ).catch(() => undefined);
+}

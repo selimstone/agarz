@@ -294,6 +294,33 @@ export const clanMembers = pgTable(
   ],
 );
 
+export const clanJoinRequests = pgTable(
+  "clan_join_requests",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    clanId: uuid("clan_id")
+      .notNull()
+      .references(() => clans.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: varchar("status", { length: 16 }).notNull().default("pending"),
+    createdAt: createdAt(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (table) => [
+    check(
+      "clan_join_requests_status_valid",
+      sql`${table.status} IN ('pending', 'accepted', 'rejected', 'cancelled')`,
+    ),
+    uniqueIndex("clan_join_requests_pending_unique_idx")
+      .on(table.clanId, table.userId)
+      .where(sql`${table.status} = 'pending'`),
+    index("clan_join_requests_user_created_idx").on(table.userId, table.createdAt),
+    index("clan_join_requests_clan_status_idx").on(table.clanId, table.status, table.createdAt),
+  ],
+);
+
 export const matches = pgTable(
   "matches",
   {
