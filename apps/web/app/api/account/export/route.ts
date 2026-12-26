@@ -319,9 +319,6 @@ export async function GET(request: NextRequest) {
           targetId: accountActivityLogs.targetId,
           outcome: accountActivityLogs.outcome,
           source: accountActivityLogs.source,
-          beforeState: accountActivityLogs.beforeState,
-          afterState: accountActivityLogs.afterState,
-          metadata: accountActivityLogs.metadata,
           createdAt: accountActivityLogs.createdAt,
         })
         .from(accountActivityLogs)
