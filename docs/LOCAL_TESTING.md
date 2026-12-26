@@ -623,6 +623,9 @@ CI, PostgreSQL ve çalışan Next.js sunucusuna bağlı olarak üç geçici doğ
 - Arkadaş olan iki hesabın özel mesaj gönderebilmesi ve alabilmesi.
 - Konuşma açılınca mesajın ve özel mesaj bildiriminin okundu işaretlenmesi.
 - Arkadaş olmayan üçüncü hesabın özel mesaj gönderememesi (403).
+- Hesap temasının ve oyun tercihlerinin veritabanına yazılıp geri okunması.
+- JSON veri dışa aktarmanın özel mesaj içeriğini içermesi; parola hash'ini dışarı vermemesi.
+- Hatalı mevcut parola denemesinin reddi; doğru parola değişikliğinde eski session iptali ve yeni parolayla tekrar giriş.
 
 Test sonunda yalnızca kendi oluşturduğu üç geçici hesabı siler. Yerel ortamda çalıştırmak için önce iki uygulama sunucusunu, PostgreSQL ve Redis'i başlat:
 
