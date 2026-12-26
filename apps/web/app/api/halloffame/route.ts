@@ -53,7 +53,9 @@ export async function GET() {
           roomId,
           lastWinner: winner
             ? {
-                playerName: winner.isPublic ? winner.playerName : "Gizli oyuncu",
+                playerName: winner.isPublic
+                  ? winner.playerName
+                  : "Gizli oyuncu",
                 membershipNumber: winner.isPublic
                   ? winner.membershipNumber
                   : null,
