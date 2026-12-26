@@ -79,25 +79,6 @@ export async function GET(request: NextRequest) {
         { status: 403 },
       );
 
-    const readAt = new Date();
-    await db
-      .update(directMessages)
-      .set({ readAt })
-      .where(and(
-        eq(directMessages.senderUserId, peer.userId),
-        eq(directMessages.recipientUserId, user.id),
-        isNull(directMessages.readAt),
-      ));
-    await db
-      .update(userNotifications)
-      .set({ readAt })
-      .where(and(
-        eq(userNotifications.userId, user.id),
-        eq(userNotifications.kind, "event"),
-        isNull(userNotifications.readAt),
-        sql`${userNotifications.data}->>'senderMembershipNumber' = ${String(peer.membershipNumber)}`,
-      ));
-
     const rows = await db
       .select({
         id: directMessages.id,
@@ -134,6 +115,90 @@ export async function GET(request: NextRequest) {
     console.error("Private conversation lookup failed", error);
     return NextResponse.json(
       { error: "Özel konuşma alınamadı." },
+      { status: 503 },
+    );
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  if (!isSameOriginRequest(request))
+    return NextResponse.json(
+      { error: "İstek kaynağına izin verilmiyor." },
+      { status: 403 },
+    );
+  const user = await getRequestUser(request);
+  if (!user)
+    return NextResponse.json(
+      { error: "Konuşmayı güncellemek için giriş yapmalısın." },
+      { status: 401 },
+    );
+
+  const rawMembership = request.nextUrl.searchParams.get("with");
+  const membershipNumber = Number(rawMembership);
+  if (
+    !rawMembership ||
+    !Number.isSafeInteger(membershipNumber) ||
+    membershipNumber < 1
+  )
+    return NextResponse.json(
+      { error: "Konuşma üyelik numarası geçersiz." },
+      { status: 400 },
+    );
+
+  try {
+    const [peer] = await db
+      .select({
+        userId: playerProfiles.userId,
+        membershipNumber: playerProfiles.membershipNumber,
+      })
+      .from(playerProfiles)
+      .where(eq(playerProfiles.membershipNumber, membershipNumber))
+      .limit(1);
+    if (!peer)
+      return NextResponse.json({ error: "Oyuncu profili bulunamadı." }, { status: 404 });
+
+    const friendship = await findAcceptedFriend(user.id, peer.userId);
+    if (!friendship)
+      return NextResponse.json(
+        { error: "Konuşma yalnızca kabul edilmiş arkadaşlar arasında kullanılabilir." },
+        { status: 403 },
+      );
+
+    const readAt = new Date();
+    const [updatedMessages, updatedNotifications] = await Promise.all([
+      db
+        .update(directMessages)
+        .set({ readAt })
+        .where(and(
+          eq(directMessages.senderUserId, peer.userId),
+          eq(directMessages.recipientUserId, user.id),
+          isNull(directMessages.readAt),
+        ))
+        .returning({ id: directMessages.id }),
+      db
+        .update(userNotifications)
+        .set({ readAt })
+        .where(and(
+          eq(userNotifications.userId, user.id),
+          eq(userNotifications.kind, "event"),
+          isNull(userNotifications.readAt),
+          sql`${userNotifications.data}->>'senderMembershipNumber' = ${String(peer.membershipNumber)}`,
+        ))
+        .returning({ id: userNotifications.id }),
+    ]);
+
+    return NextResponse.json(
+      {
+        success: true,
+        readMessages: updatedMessages.length,
+        readNotifications: updatedNotifications.length,
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (error) {
+    console.error("Private conversation read update failed", error);
+    return NextResponse.json(
+      { error: "Konuşma okunmuş olarak işaretlenemedi." },
       { status: 503 },
     );
   }
