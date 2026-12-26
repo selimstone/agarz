@@ -1332,14 +1332,16 @@ async function handleInternalAdminRequest(
       const previousPlayerCount = room.world.players.size;
       if (action === "start") {
         const startedAt = new Date();
-        room.matchStartedAt = startedAt;
-        await ensureMatchRecord(room);
+        if (!room.matchId) await ensureMatchRecord(room);
         if (!room.matchId) {
           writeJson(response, 503, {
             error: "Active match could not be created for this room.",
           });
           return true;
         }
+        // Set the in-memory clock after ensureMatchRecord: that helper restores
+        // an existing persisted start time when it finds an open match.
+        room.matchStartedAt = startedAt;
         await db
           .update(matches)
           .set({ startedAt })
