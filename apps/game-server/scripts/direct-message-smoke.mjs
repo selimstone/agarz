@@ -134,9 +134,52 @@ try {
   assert.equal(blocked.status, 403, "A stranger must not be able to send a private message.");
   assert.match(String(blockedData?.error ?? ""), /arkadaş/i);
 
+  const wrongPassword = await api("/api/auth/change-password", sender, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      currentPassword: "incorrect-current-password",
+      newPassword: "ci-direct-message-password-rotated",
+    }),
+  });
+  assert.equal(wrongPassword.status, 403, "An incorrect current password must not change the account password.");
+  const stillAuthenticated = await api("/api/profile", sender);
+  assert.equal(stillAuthenticated.status, 200, "A rejected password change must preserve the current session.");
+
+  const changedPassword = "ci-direct-message-password-rotated";
+  const passwordChange = await api("/api/auth/change-password", sender, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      currentPassword: password,
+      newPassword: changedPassword,
+    }),
+  });
+  assert.equal(passwordChange.status, 200, "The current password must allow a verified password change.");
+  const expiredSession = await api("/api/profile", sender);
+  assert.equal(expiredSession.status, 401, "Changing the password must revoke the old session.");
+
+  const login = await api("/api/auth/login", null, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: sender.email,
+      password: changedPassword,
+    }),
+  });
+  const loginData = await login.json().catch(() => null);
+  assert.equal(login.status, 200, "The new password must authenticate successfully.");
+  const setCookie = login.headers.get("set-cookie") ?? "";
+  const sessionMatch = setCookie.match(/agarz_session=([^;]+)/);
+  assert.ok(sessionMatch?.[1], "Successful login must issue a fresh session cookie.");
+  sender.sessionToken = sessionMatch[1];
+  const newSessionProfile = await api("/api/profile", sender);
+  assert.equal(newSessionProfile.status, 200, "The newly issued session must be valid.");
+
   console.log("PASS: accepted friends can send and receive durable private messages.");
   console.log("PASS: opening a conversation marks both the message and its notification as read.");
   console.log("PASS: a non-friend cannot send a private message.");
+  console.log("PASS: password change rejects a wrong current password, revokes old sessions and accepts the new password.");
 } finally {
   if (createdUsers.length) {
     await db.delete(users).where(inArray(users.id, createdUsers)).catch((error) => {
