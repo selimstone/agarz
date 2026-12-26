@@ -175,7 +175,7 @@ export default function FriendsClient() {
           <Link href="/">Lobi</Link>
           <Link href="/notifications">Bildirimler</Link>
           <Link href="/messages">Mesajlar</Link>
-          <Link href="/profile">Profil</Link>
+          <Link href="/">Lobi</Link>
         </nav>
       </header>
 
