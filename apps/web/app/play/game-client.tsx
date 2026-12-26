@@ -453,12 +453,27 @@ export default function GameClient() {
 
   function sendChat(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const message = chatText.trim();
+    let message = chatText.trim();
+    let channel = chatChannel;
+    if (message.startsWith("-t ")) {
+      channel = "team";
+      message = message.slice(3).trim();
+    } else if (message.startsWith("-c ")) {
+      channel = "clan";
+      message = message.slice(3).trim();
+    }
+    if (!message) return;
+    if (channel === "team" && !myTeamId) {
+      setStatus("Team chat requires an active team.");
+      return;
+    }
+    if (channel === "clan" && !myClanTag) {
+      setStatus("Clan chat requires a clan membership.");
+      return;
+    }
     const socket = socketRef.current;
-    if (!message || !socket || socket.readyState !== WebSocket.OPEN) return;
-    socket.send(
-      JSON.stringify({ type: "chat", channel: chatChannel, message }),
-    );
+    if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    socket.send(JSON.stringify({ type: "chat", channel, message }));
     setChatText("");
   }
 
