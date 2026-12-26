@@ -526,7 +526,14 @@ export default function GameClient({
       setTournamentGameId(queryTournamentGame);
     if (!preferences) {
       const saved = window.localStorage.getItem("agarz-game-theme");
-      if (saved === "light" || saved === "dark") setTheme(saved);
+      if (
+        saved === "light" ||
+        saved === "dark" ||
+        saved === "midnight" ||
+        saved === "forest"
+      ) {
+        setTheme(saved);
+      }
     }
     void refreshTeam();
     void refreshSkins();
@@ -535,6 +542,16 @@ export default function GameClient({
 
   useEffect(() => {
     window.localStorage.setItem("agarz-game-theme", theme);
+    document.documentElement.dataset.theme = theme;
+    void fetch("/api/preferences", {
+      method: "PATCH",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ preferences: { theme } }),
+      cache: "no-store",
+    }).catch(() => {
+      // Guest sessions and offline local play keep the selected local theme.
+    });
   }, [theme]);
 
   async function createTeam() {
