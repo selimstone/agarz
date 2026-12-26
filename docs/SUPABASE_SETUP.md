@@ -60,7 +60,7 @@ Use the actual project ref shown in the Supabase dashboard URL. Do not use the o
 .\scripts\apply-supabase-migrations.ps1 -DatabaseUrl $env:AGARZ_SUPABASE_DATABASE_URL -ProjectRef "<PROJECT_REF>"
 ```
 
-The script validates that the supplied host or pooler username matches the project ref, creates a dedicated `agarz_migration_history` ledger, applies each SQL file in its own transaction, skips versions already recorded, and stops immediately on an error.
+The script validates that the supplied host or pooler username matches the project ref, creates a dedicated `agarz_private.migration_history` ledger, applies each SQL file in its own transaction, skips versions already recorded, and stops immediately on an error.
 
 After the database connection is confirmed, set the same connection string as the private server-side `DATABASE_URL` in the AGARZ deployment environment. Keep local Docker credentials for local-only development when desired.
 
