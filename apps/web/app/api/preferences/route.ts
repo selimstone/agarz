@@ -32,7 +32,7 @@ const defaultPreferences = {
 
 const preferencePatchSchema = z
   .object({
-    theme: z.enum(["light", "dark"]).optional(),
+    theme: z.enum(["light", "dark", "midnight", "forest"]).optional(),
     showNames: z.boolean().optional(),
     showSkins: z.boolean().optional(),
     showLeaderboard: z.boolean().optional(),
