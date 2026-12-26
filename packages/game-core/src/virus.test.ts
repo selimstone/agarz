@@ -5,6 +5,7 @@ import {
   GAME_RULES,
   resolveVirusCollisions,
   resolveVirusFeeding,
+  type Virus,
   type World,
 } from "./index.js";
 
