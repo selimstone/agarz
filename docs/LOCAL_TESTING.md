@@ -593,3 +593,17 @@ Bu özellik için packages/database/migrations/0030_user_preferences.sql migrati
 Profil sayfasında **Hesap verilerimi indir** bağlantısını kullan. Oturum açmış hesabına ait profil, isimler, cüzdan hareketleri, skin işlemleri, rekorlar, takım/klan üyelikleri, turnuva kayıtları, arkadaşlık istekleri, bildirimler, tercihler ve hesap etkinliklerini JSON dosyası olarak indirir.
 
 Güvenlik için parola hash'i, oturum çerezleri/belirteçleri, doğrulama token'ları ve sunucu gizli anahtarları dışa aktarılmaz. Her koleksiyondan en fazla 500 kayıt alınır; olası kesilme dosyanın `exportNotes` alanında gösterilir. Endpoint hesap başına saatte en fazla üç istek kabul eder.
+
+
+## 26. Sürümleme ve GitHub Release
+
+`main` veya PR branch'ine her push otomatik bir production deployment başlatmaz. Sürüm yayınlamak için testleri geçen bir commit üzerinde semver etiketi oluşturup GitHub'a gönder:
+
+```powershell
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+`.github/workflows/release.yml` bu etikette lint, TypeScript, testler, PostgreSQL 16 migration doğrulaması ve workspace build adımlarını yeniden çalıştırır. Başarılı olursa GitHub Release yayınlar; manifest, örnek ortam dosyası, yerel test rehberi, migration paketi ve SHA-256 checksum dosyalarını ekler.
+
+Etiket numarasını yayınlanmış bir sürümle çakıştırma. Bu workflow deployment veya rollback yapmaz; seçilecek gerçek sunucu/host için ayrı ve açıkça yapılandırılmış yayın prosedürü gerekir.
