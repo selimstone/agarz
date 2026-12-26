@@ -193,9 +193,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                   ]
                 : kind === "players"
                   ? ["Sıra", "Oyuncu", "Galibiyet", "Profil"]
-                  : kind === "clans"
-                    ? ["Sıra", "Klan", "Galibiyet", "Üye"]
-                    : ["FFA", "Oyuncu", "Skor", "Tarih"]
+                  : ["FFA", "Oyuncu", "Skor", "Tarih"]
               ).map((x) => (
                 <span key={x}>{x}</span>
               ))}
