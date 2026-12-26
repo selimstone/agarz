@@ -57,7 +57,7 @@ export default function RecordsClient() {
       </header>
       <section className="agarz-white-content">
         <div className="agarz-white-heading">
-          <p>FFA SUNUCULARININ TARİHİ REKORLARI</p>
+          <p>FFA SUNUCULARININ GÜNCEL REKORLARI</p>
           <h1>Son Rekorlar</h1>
           <span>
             Her oyun modunun güncel rekoru ve onu elinde tutan oyuncu.
@@ -66,19 +66,27 @@ export default function RecordsClient() {
         {error && <p className="agarz-white-state error">{error}</p>}
         <div className="agarz-record-list">
           {records.map((record) => (
-            <Link
-              key={record.roomId}
-              href={"/home/" + record.membershipNumber}
-              className="agarz-record-row"
-            >
+            <article className="agarz-record-row" key={record.roomId}>
               <strong className="agarz-record-room">
                 {record.roomId.toUpperCase()}
               </strong>
-              <span className="agarz-record-player">{record.recordTitle}</span>
+              <Link
+                href={"/home/" + record.membershipNumber}
+                className="agarz-record-player"
+              >
+                ({record.recordTitle})
+              </Link>
+              {record.membershipNumber ? (
+                <Link href={"/home/" + record.membershipNumber}>
+                  [home/{record.membershipNumber}]
+                </Link>
+              ) : (
+                <span>[profil gizli]</span>
+              )}
               <strong className="agarz-record-score">
-                {record.score.toLocaleString("tr-TR")} skor
+                Alınan skor: {record.score.toLocaleString("tr-TR")}
               </strong>
-            </Link>
+            </article>
           ))}
           {!loading && !error && records.length === 0 && (
             <p className="agarz-white-state">
@@ -89,7 +97,7 @@ export default function RecordsClient() {
       </section>
       <footer className="agarz-white-footer">
         <span>© 2026 AGARZ</span>
-        <span>Her oda için en yüksek gerçek maç skoru.</span>
+        <span>Her FFA odasının en yüksek doğrulanmış oyuncu skoru.</span>
       </footer>
     </main>
   );
