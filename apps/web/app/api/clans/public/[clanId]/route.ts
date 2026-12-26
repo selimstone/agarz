@@ -22,7 +22,7 @@ export async function GET(
   context: { params: Promise<{ clanId: string }> },
 ) {
   const { clanId } = await context.params;
-  const numericClanNumber = /^\\d{1,18}$/.test(clanId) ? Number(clanId) : null;
+  const numericClanNumber = /^\d{1,18}$/.test(clanId) ? Number(clanId) : null;
   const isUuid = /^[0-9a-f-]{36}$/i.test(clanId);
   if (
     (!isUuid && numericClanNumber === null) ||
@@ -77,7 +77,7 @@ export async function GET(
           playerProfiles,
           eq(playerProfiles.userId, clanMembers.userId),
         )
-        .where(eq(clanMembers.clanId, clanId))
+        .where(eq(clanMembers.clanId, clan.id))
         .orderBy(desc(clanMembers.joinedAt)),
       db
         .select({
@@ -96,7 +96,7 @@ export async function GET(
           playerProfiles,
           eq(playerProfiles.userId, playerRecords.userId),
         )
-        .where(and(eq(clanMembers.clanId, clanId), eq(playerRecords.rank, 1)))
+        .where(and(eq(clanMembers.clanId, clan.id), eq(playerRecords.rank, 1)))
         .orderBy(desc(playerRecords.createdAt))
         .limit(30),
     ]);
@@ -105,7 +105,7 @@ export async function GET(
       .select({ value: count() })
       .from(playerRecords)
       .innerJoin(clanMembers, eq(clanMembers.userId, playerRecords.userId))
-      .where(and(eq(clanMembers.clanId, clanId), eq(playerRecords.rank, 1)));
+      .where(and(eq(clanMembers.clanId, clan.id), eq(playerRecords.rank, 1)));
 
     return NextResponse.json(
       {
