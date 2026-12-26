@@ -58,6 +58,17 @@ type SiteUpdate = {
   content: string;
   publishedAt: string;
 };
+type HallEntry = {
+  roomId: string;
+  lastWinner: { playerName: string; membershipNumber: number | null } | null;
+  recordHolder: {
+    name: string;
+    membershipNumber: number | null;
+    score: number;
+    avatarUrl: string | null;
+  } | null;
+  remainingSeconds: number | null;
+};
 
 type NameSearchResult = {
   name: string;
