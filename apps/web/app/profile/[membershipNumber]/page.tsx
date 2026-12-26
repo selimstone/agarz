@@ -1,4 +1,4 @@
-import PublicProfileClient from "../..//public-profile-client";
+import PublicProfileClient from "../../public-profile-client";
 export default async function Page({
   params,
 }: {
