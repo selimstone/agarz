@@ -63,6 +63,13 @@ export async function PATCH(
         .limit(1);
       if (!joinRequest || joinRequest.status !== "pending")
         return { error: "missing" as const };
+      const [lockedClan] = await tx
+        .select({ id: clans.id })
+        .from(clans)
+        .where(eq(clans.id, joinRequest.clanId))
+        .for("update")
+        .limit(1);
+      if (!lockedClan) return { error: "missing" as const };
       const [membership] = await tx
         .select({ role: clanMembers.role })
         .from(clanMembers)
