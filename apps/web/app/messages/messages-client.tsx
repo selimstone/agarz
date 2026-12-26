@@ -108,10 +108,17 @@ export default function MessagesClient() {
 
     setLoadingConversation(true);
     try {
-      const response = await fetch(
-        "/api/messages?with=" + encodeURIComponent(String(membership)),
-        { cache: "no-store" },
-      );
+      const conversationUrl =
+        "/api/messages?with=" + encodeURIComponent(String(membership));
+      const readResponse = await fetch(conversationUrl, {
+        method: "PATCH",
+        cache: "no-store",
+      });
+      const readResult = await readResponse.json().catch(() => null);
+      if (!readResponse.ok)
+        throw new Error(readResult?.error ?? "Konuşma okunmuş işaretlenemedi.");
+
+      const response = await fetch(conversationUrl, { cache: "no-store" });
       const result = await response.json().catch(() => null);
       if (!response.ok) throw new Error(result?.error ?? "Konuşma alınamadı.");
       setConversation({
