@@ -1,5 +1,2 @@
-import GoldTopupClient from "./topup-client";
-
-export default function GoldTopupPage() {
-  return <GoldTopupClient />;
-}
+import { redirect } from "next/navigation";
+export default function GoldTopupPage() { redirect("/market"); }
