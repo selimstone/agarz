@@ -126,23 +126,31 @@ export default function HealthClient() {
             <article>
               <div>
                 <strong>Canlı çalışma metrikleri</strong>
-                <small>WebSocket bağlantıları · process belleği · oyun döngüsü</small>
+                <small>
+                  WebSocket bağlantıları · process belleği · oyun döngüsü
+                </small>
               </div>
               <span>
                 {health.gameDetails.metrics.activeWebSockets ?? 0} bağlantı ·{" "}
                 {health.gameDetails.metrics.processRssMb ?? 0} MB RAM ·{" "}
-                {health.gameDetails.metrics.tick?.latestProcessingMs ?? 0} ms/tick
+                {health.gameDetails.metrics.tick?.latestProcessingMs ?? 0}{" "}
+                ms/tick
               </span>
             </article>
             <article>
               <div>
                 <strong>Güvenlik sayaçları</strong>
-                <small>Bu sunucu süreci başladıktan sonraki protokol olayları</small>
+                <small>
+                  Bu sunucu süreci başladıktan sonraki protokol olayları
+                </small>
               </div>
               <span>
-                {health.gameDetails.metrics.security?.protocolViolations ?? 0} ihlal ·{" "}
-                {health.gameDetails.metrics.security?.rateLimitDisconnects ?? 0} hız kesme ·{" "}
-                {health.gameDetails.metrics.security?.replayedSequences ?? 0} tekrar sıra
+                {health.gameDetails.metrics.security?.protocolViolations ?? 0}{" "}
+                ihlal ·{" "}
+                {health.gameDetails.metrics.security?.rateLimitDisconnects ?? 0}{" "}
+                hız kesme ·{" "}
+                {health.gameDetails.metrics.security?.replayedSequences ?? 0}{" "}
+                tekrar sıra
               </span>
             </article>
           </>

@@ -8,20 +8,39 @@ const secret = process.env.GAME_TICKET_SECRET ?? "";
 const socketBase = process.env.GAME_SERVER_WS_URL ?? "ws://localhost:4000";
 const roomId = process.env.LOAD_TEST_ROOM ?? "ffa-1";
 const clientCount = Number.parseInt(process.env.LOAD_TEST_CLIENTS ?? "20", 10);
-const rampPerSecond = Number.parseInt(process.env.LOAD_TEST_RAMP_PER_SECOND ?? "10", 10);
-const durationMs = Number.parseInt(process.env.LOAD_TEST_DURATION_MS ?? "15000", 10);
+const rampPerSecond = Number.parseInt(
+  process.env.LOAD_TEST_RAMP_PER_SECOND ?? "10",
+  10,
+);
+const durationMs = Number.parseInt(
+  process.env.LOAD_TEST_DURATION_MS ?? "15000",
+  10,
+);
 
 assert.ok(
   new TextEncoder().encode(secret).byteLength >= 32,
   "GAME_TICKET_SECRET must contain at least 32 bytes.",
 );
-assert.ok(/^ffa-[1-5]$/.test(roomId), "LOAD_TEST_ROOM must be ffa-1 through ffa-5.");
-assert.ok(Number.isSafeInteger(clientCount) && clientCount >= 1 && clientCount <= 200,
-  "LOAD_TEST_CLIENTS must be an integer between 1 and 200.");
-assert.ok(Number.isSafeInteger(rampPerSecond) && rampPerSecond >= 1 && rampPerSecond <= 50,
-  "LOAD_TEST_RAMP_PER_SECOND must be between 1 and 50.");
-assert.ok(Number.isSafeInteger(durationMs) && durationMs >= 3_000 && durationMs <= 120_000,
-  "LOAD_TEST_DURATION_MS must be between 3000 and 120000.");
+assert.ok(
+  /^ffa-[1-5]$/.test(roomId),
+  "LOAD_TEST_ROOM must be ffa-1 through ffa-5.",
+);
+assert.ok(
+  Number.isSafeInteger(clientCount) && clientCount >= 1 && clientCount <= 200,
+  "LOAD_TEST_CLIENTS must be an integer between 1 and 200.",
+);
+assert.ok(
+  Number.isSafeInteger(rampPerSecond) &&
+    rampPerSecond >= 1 &&
+    rampPerSecond <= 50,
+  "LOAD_TEST_RAMP_PER_SECOND must be between 1 and 50.",
+);
+assert.ok(
+  Number.isSafeInteger(durationMs) &&
+    durationMs >= 3_000 &&
+    durationMs <= 120_000,
+  "LOAD_TEST_DURATION_MS must be between 3000 and 120000.",
+);
 
 function percentile(values, p) {
   if (!values.length) return 0;
@@ -98,12 +117,14 @@ function connect(ticket, index) {
           if (socket.readyState !== WebSocket.OPEN) return;
           sequence += 1;
           const offset = index * 11;
-          socket.send(JSON.stringify({
-            type: "input",
-            sequence,
-            x: 4_000 + Math.sin(sequence / 9 + offset) * 1_200,
-            y: 4_000 + Math.cos(sequence / 11 + offset) * 1_200,
-          }));
+          socket.send(
+            JSON.stringify({
+              type: "input",
+              sequence,
+              x: 4_000 + Math.sin(sequence / 9 + offset) * 1_200,
+              y: 4_000 + Math.cos(sequence / 11 + offset) * 1_200,
+            }),
+          );
         }, 200);
         pingTimer = setInterval(() => {
           if (socket.readyState === WebSocket.OPEN) {
@@ -115,7 +136,9 @@ function connect(ticket, index) {
         snapshotsReceived += 1;
         perClientSnapshots.set(index, (perClientSnapshots.get(index) ?? 0) + 1);
       } else if (message.type === "error") {
-        failures.push("Client " + index + ": " + String(message.message ?? "server error"));
+        failures.push(
+          "Client " + index + ": " + String(message.message ?? "server error"),
+        );
       }
     });
 
@@ -128,19 +151,39 @@ function connect(ticket, index) {
     socket.once("close", (code, reason) => {
       cleanup();
       if (!welcomedThisClient) {
-        reject(new Error("Connection closed before welcome (" + code + " " + reason.toString() + ")"));
+        reject(
+          new Error(
+            "Connection closed before welcome (" +
+              code +
+              " " +
+              reason.toString() +
+              ")",
+          ),
+        );
       }
     });
   });
 }
 
 try {
-  const healthUrl = new URL("/health", socketBase.replace(/^ws:/, "http:").replace(/^wss:/, "https:"));
-  const healthResponse = await fetch(healthUrl, { signal: AbortSignal.timeout(5_000) });
+  const healthUrl = new URL(
+    "/health",
+    socketBase.replace(/^ws:/, "http:").replace(/^wss:/, "https:"),
+  );
+  const healthResponse = await fetch(healthUrl, {
+    signal: AbortSignal.timeout(5_000),
+  });
   const health = await healthResponse.json().catch(() => null);
-  assert.equal(healthResponse.ok, true, "Game server health endpoint must be healthy.");
+  assert.equal(
+    healthResponse.ok,
+    true,
+    "Game server health endpoint must be healthy.",
+  );
   assert.equal(health?.status, "ok", "Game server must report status=ok.");
-  assert.ok(health?.availableRooms?.includes(roomId), "Selected room must be configured.");
+  assert.ok(
+    health?.availableRooms?.includes(roomId),
+    "Selected room must be configured.",
+  );
 
   const rampDelay = Math.max(0, Math.floor(1_000 / rampPerSecond));
   const connectionPromises = [];
@@ -148,7 +191,9 @@ try {
     const ticket = await createGuestTicket(index);
     connectionPromises.push(
       connect(ticket, index).catch((error) => {
-        failures.push("Client " + index + " failed to connect: " + error.message);
+        failures.push(
+          "Client " + index + " failed to connect: " + error.message,
+        );
       }),
     );
     if (rampDelay > 0) await sleep(rampDelay);
@@ -157,16 +202,24 @@ try {
   await Promise.all(connectionPromises);
   await sleep(durationMs);
 
-  const snapshotCoverage = [...perClientSnapshots.values()].filter((count) => count > 0).length;
-  const currentHealthResponse = await fetch(healthUrl, { signal: AbortSignal.timeout(5_000) });
+  const snapshotCoverage = [...perClientSnapshots.values()].filter(
+    (count) => count > 0,
+  ).length;
+  const currentHealthResponse = await fetch(healthUrl, {
+    signal: AbortSignal.timeout(5_000),
+  });
   const currentHealth = await currentHealthResponse.json().catch(() => null);
 
   for (const socket of sockets) {
-    if (socket.readyState === WebSocket.OPEN) socket.close(1000, "load-test-complete");
+    if (socket.readyState === WebSocket.OPEN)
+      socket.close(1000, "load-test-complete");
   }
   await sleep(300);
   for (const socket of sockets) {
-    if (socket.readyState === WebSocket.CONNECTING || socket.readyState === WebSocket.OPEN) {
+    if (
+      socket.readyState === WebSocket.CONNECTING ||
+      socket.readyState === WebSocket.OPEN
+    ) {
       socket.terminate();
     }
   }
@@ -189,17 +242,37 @@ try {
   };
   console.log(JSON.stringify(report, null, 2));
 
-  assert.ok(successRate >= 0.95, "At least 95% of load clients must receive a welcome.");
-  assert.ok(snapshotCoverage >= Math.ceil(welcomed * 0.9), "At least 90% of connected clients must receive a snapshot.");
-  assert.equal(currentHealthResponse.ok, true, "Game server must remain healthy during the load test.");
-  assert.ok(failures.length === 0, "Load test reported socket or protocol failures.");
-  console.log("PASS: WebSocket ramp-up, sustained input, snapshots and health checks completed.");
+  assert.ok(
+    successRate >= 0.95,
+    "At least 95% of load clients must receive a welcome.",
+  );
+  assert.ok(
+    snapshotCoverage >= Math.ceil(welcomed * 0.9),
+    "At least 90% of connected clients must receive a snapshot.",
+  );
+  assert.equal(
+    currentHealthResponse.ok,
+    true,
+    "Game server must remain healthy during the load test.",
+  );
+  assert.ok(
+    failures.length === 0,
+    "Load test reported socket or protocol failures.",
+  );
+  console.log(
+    "PASS: WebSocket ramp-up, sustained input, snapshots and health checks completed.",
+  );
 } catch (error) {
   for (const socket of sockets) {
-    if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) {
+    if (
+      socket.readyState === WebSocket.OPEN ||
+      socket.readyState === WebSocket.CONNECTING
+    ) {
       socket.terminate();
     }
   }
-  console.error("FAIL: " + (error instanceof Error ? error.message : String(error)));
+  console.error(
+    "FAIL: " + (error instanceof Error ? error.message : String(error)),
+  );
   process.exitCode = 1;
 }
