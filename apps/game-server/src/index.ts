@@ -10,6 +10,7 @@ import {
   clans,
   matches,
   matchFrames,
+  nameOwnerships,
   playerProfiles,
   playerRecords,
   skins,
@@ -20,7 +21,7 @@ import {
   walletBalances,
   walletLedger,
 } from "@agarz/database/schema";
-import { and, desc, eq, gt, gte, like, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, like, or, sql } from "drizzle-orm";
 import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
 import {
   createPlayer,
@@ -94,7 +95,50 @@ let lastFfaWinner: RoomHighlight | null = null;
 let lastFfaWinnerLoad: Promise<void> | null = null;
 const ownedRooms = new Map<string, string>();
 const consumedTickets = new Map<string, number>();
+const disconnectedPlayerTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const PLAYER_RECONNECT_GRACE_MS = 30_000;
 const goldBoostCooldown = new Map<string, number>();
+
+function reconnectKey(roomId: string, playerId: string) {
+  return roomId + ":" + playerId;
+}
+
+async function signPrivateSkinImage(value: string | null | undefined): Promise<string | undefined> {
+  if (!value) return undefined;
+  const prefix = "private-skins/";
+  if (!value.startsWith(prefix)) return value;
+  const baseUrl = (process.env.SUPABASE_URL ?? "").replace(/\/$/, "");
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!baseUrl || !serviceKey) return undefined;
+  const objectPath = value.slice(prefix.length);
+  if (!objectPath || objectPath.includes("..")) return undefined;
+  const headers: Record<string, string> = {
+    apikey: serviceKey,
+    "Content-Type": "application/json",
+  };
+  if (!serviceKey.startsWith("sb_secret_"))
+    headers.Authorization = "Bearer " + serviceKey;
+  try {
+    const response = await fetch(
+      baseUrl + "/storage/v1/object/sign/private-skins/" +
+        objectPath.split("/").map(encodeURIComponent).join("/"),
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ expiresIn: 7_200 }),
+        signal: AbortSignal.timeout(5_000),
+      },
+    );
+    if (!response.ok) return undefined;
+    const result = (await response.json()) as { signedURL?: string };
+    if (!result.signedURL) return undefined;
+    return result.signedURL.startsWith("http")
+      ? result.signedURL
+      : baseUrl + (result.signedURL.startsWith("/") ? "" : "/") + result.signedURL;
+  } catch {
+    return undefined;
+  }
+}
 const redisClient = process.env.REDIS_URL
   ? createClient({ url: process.env.REDIS_URL })
   : null;
@@ -961,17 +1005,42 @@ wss.on("connection", (socket, request) => {
     if (!authenticated) socket.close(1008, "Authentication timeout");
   }, 5_000);
 
-  const removePlayer = () => {
+  const removePlayer = (code = 1006, reason = Buffer.from("transport closed")) => {
     clearTimeout(authTimeout);
-    if (room && playerId) {
-      if (isObserver) {
-        room.observers.delete(playerId);
-      } else {
-        if (player) rememberMatchParticipant(room, player);
-        room.world.players.delete(playerId);
-        room.sockets.delete(playerId);
-      }
+    if (!room || !playerId) return;
+    if (isObserver) {
+      if (room.observers.get(playerId) === socket) room.observers.delete(playerId);
+      return;
     }
+
+    // A delayed close from an old socket must not detach a resumed session.
+    if (room.sockets.get(playerId) !== socket) return;
+    room.sockets.delete(playerId);
+    const currentPlayer = room.world.players.get(playerId);
+    if (!currentPlayer) return;
+
+    const reasonText = reason.toString().trim().toLowerCase();
+    const intentionalLeave = code === 1000 && reasonText === "leave";
+    const permanentClose = intentionalLeave || code === 1008 || code === 4003;
+    const key = reconnectKey(room.id, playerId);
+    const previousTimer = disconnectedPlayerTimers.get(key);
+    if (previousTimer) clearTimeout(previousTimer);
+    disconnectedPlayerTimers.delete(key);
+
+    if (permanentClose) {
+      rememberMatchParticipant(room, currentPlayer);
+      room.world.players.delete(playerId);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      disconnectedPlayerTimers.delete(key);
+      if (room!.sockets.has(playerId)) return;
+      if (room!.world.players.get(playerId) !== currentPlayer) return;
+      rememberMatchParticipant(room!, currentPlayer);
+      room!.world.players.delete(playerId);
+    }, PLAYER_RECONNECT_GRACE_MS);
+    disconnectedPlayerTimers.set(key, timer);
   };
 
   socket.on("message", (raw) => {
@@ -1049,6 +1118,7 @@ wss.on("connection", (socket, request) => {
         if (
           typeof ticketId !== "string" ||
           typeof subject !== "string" ||
+          !/^[0-9a-f-]{36}$/i.test(subject) ||
           typeof ticketRoom !== "string" ||
           typeof playerName !== "string" ||
           playerName.length < 1 ||
@@ -1198,6 +1268,35 @@ wss.on("connection", (socket, request) => {
           typeof claims.userId === "string" ? claims.userId : undefined;
         const requestedSkinId =
           typeof claims.skinId === "string" ? claims.skinId : undefined;
+        let verifiedPlayerName = "Guest";
+        try {
+          const normalizedName = playerName.normalize("NFKC");
+          const [ownership] = await db
+            .select({
+              ownerUserId: nameOwnerships.ownerUserId,
+              reserved: nameOwnerships.reserved,
+            })
+            .from(nameOwnerships)
+            .where(eq(nameOwnerships.nameKey, normalizedName.toLowerCase()))
+            .limit(1);
+          if (accountId) {
+            verifiedPlayerName =
+              ownership?.ownerUserId === accountId && !ownership.reserved
+                ? normalizedName
+                : "Guest";
+          } else {
+            // Guests may use only unclaimed names; owned/reserved names fall back.
+            verifiedPlayerName = ownership ? "Guest" : normalizedName;
+          }
+        } catch (error) {
+          process.stderr.write(
+            "Name ownership verification failed: " +
+              (error instanceof Error ? error.message : "unknown error") +
+              "\\n",
+          );
+          socket.close(1011, "Name ownership service unavailable");
+          return;
+        }
         if (accountId) {
           let accountAllowed = false;
           try {
@@ -1253,8 +1352,40 @@ wss.on("connection", (socket, request) => {
           socket.close(1013, "Room is full");
           return;
         }
-        if (world.players.has(subject)) {
-          socket.close(1008, "Player is already connected");
+        const existingPlayer = world.players.get(subject);
+        if (existingPlayer) {
+          if ((existingPlayer.accountId ?? undefined) !== accountId) {
+            socket.close(1008, "Reconnect identity does not match");
+            return;
+          }
+          const currentSocket = selectedRoom.sockets.get(subject);
+          if (currentSocket && currentSocket.readyState === WebSocket.OPEN) {
+            socket.close(1008, "Player is already connected");
+            return;
+          }
+          const timerKey = reconnectKey(ticketRoom, subject);
+          const graceTimer = disconnectedPlayerTimers.get(timerKey);
+          if (graceTimer) clearTimeout(graceTimer);
+          disconnectedPlayerTimers.delete(timerKey);
+          room = selectedRoom;
+          player = existingPlayer;
+          playerId = subject;
+          selectedRoom.sockets.set(subject, socket);
+          authenticated = true;
+          clearTimeout(authTimeout);
+          send(socket, {
+            type: "welcome",
+            mode: "player",
+            playerId: subject,
+            roomId: ticketRoom,
+            protocolVersion: PROTOCOL_VERSION,
+            world: { width: world.width, height: world.height },
+            tickRate: 30,
+            clanTag: existingPlayer.clanTag ?? null,
+            teamId: existingPlayer.teamId ?? null,
+            teamCode: existingPlayer.teamCode ?? null,
+            resumed: true,
+          });
           return;
         }
 
@@ -1286,8 +1417,11 @@ wss.on("connection", (socket, request) => {
                     skins.id,
                     requestedSkinId ?? playerProfiles.equippedSkinId,
                   ),
-                  eq(skins.ownerUserId, accountId),
                   eq(skins.moderationStatus, "approved"),
+                  or(
+                    eq(skins.ownerUserId, accountId),
+                    eq(skins.visibility, "public"),
+                  ),
                 ),
               )
               .leftJoin(
@@ -1305,7 +1439,10 @@ wss.on("connection", (socket, request) => {
               .limit(1);
             clanTag = profile?.tag ?? undefined;
             membershipNumber = profile?.membershipNumber ?? undefined;
-            skinUrl = profile?.skinUrl ?? undefined;
+            skinUrl =
+              (await signPrivateSkinImage(profile?.skinUrl)) ??
+              profile?.skinUrl ??
+              undefined;
             teamId = profile?.teamId ?? undefined;
             teamCode = profile?.teamCode ?? undefined;
           } catch (error) {
@@ -1317,7 +1454,7 @@ wss.on("connection", (socket, request) => {
         const spawn = randomPosition(world);
         const createdPlayer = createPlayer(
           subject,
-          playerName,
+          verifiedPlayerName,
           spawn,
           accountId,
           clanTag,
@@ -1566,8 +1703,8 @@ wss.on("connection", (socket, request) => {
     }
   });
 
-  socket.on("close", removePlayer);
-  socket.on("error", removePlayer);
+  socket.on("close", (code, reason) => removePlayer(code, reason));
+  socket.on("error", () => removePlayer(1006, Buffer.from("socket error")));
 });
 const accountBanCheckInFlight = new Set<string>();
 setInterval(() => {
