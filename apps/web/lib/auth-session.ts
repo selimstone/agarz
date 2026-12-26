@@ -6,6 +6,26 @@ export const SESSION_COOKIE = "agarz_session";
 export function isSameOriginRequest(request: NextRequest): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return true;
+
+  let requestOrigin: string;
+  try {
+    requestOrigin = new URL(origin).origin;
+  } catch {
+    return false;
+  }
+
+  // A developer may keep production origins in .env while running the app
+  // locally. Permit only the exact browser origin of a loopback dev server;
+  // production requests still require the explicit origin allowlist.
+  const localHostnames = new Set(["localhost", "127.0.0.1", "::1"]);
+  if (
+    process.env.NODE_ENV !== "production" &&
+    localHostnames.has(request.nextUrl.hostname.replace(/^\[|\]$/g, "")) &&
+    requestOrigin === request.nextUrl.origin
+  ) {
+    return true;
+  }
+
   const configuredOrigins = (
     process.env.ALLOWED_WEB_ORIGINS ??
     process.env.NEXT_PUBLIC_APP_URL ??
@@ -16,14 +36,14 @@ export function isSameOriginRequest(request: NextRequest): boolean {
     .filter(Boolean);
   if (configuredOrigins.length === 0)
     return process.env.NODE_ENV !== "production";
-  try {
-    const requestOrigin = new URL(origin).origin;
-    return configuredOrigins.some(
-      (value) => new URL(value).origin === requestOrigin,
-    );
-  } catch {
-    return false;
-  }
+
+  return configuredOrigins.some((value) => {
+    try {
+      return new URL(value).origin === requestOrigin;
+    } catch {
+      return false;
+    }
+  });
 }
 
 export async function getRequestUser(request: NextRequest) {
