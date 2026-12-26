@@ -17,7 +17,7 @@ export async function GET(
   if (
     !/^[a-zA-Z0-9-]{1,32}$/.test(code) ||
     (membershipLookup &&
-      (!/^\\d{1,15}$/.test(code) ||
+      (!/^\d{1,15}$/.test(code) ||
         Number(code) < 1 ||
         !Number.isSafeInteger(Number(code))))
   )
