@@ -15,6 +15,7 @@ type Profile = {
   membershipNumber: number;
   profileCode: string;
   publicName: string;
+  recordDisplayName: string;
   clan: { name: string; tag: string } | null;
   bio: string | null;
   avatarUrl: string | null;
@@ -39,6 +40,7 @@ export default function HomeProfileClient({
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [name, setName] = useState("");
+  const [recordName, setRecordName] = useState("");
   const [bio, setBio] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -60,6 +62,7 @@ export default function HomeProfileClient({
       setProfile(data.profile);
       setIsOwner(Boolean(data.isOwner));
       setName(data.profile.publicName);
+      setRecordName(data.profile.recordDisplayName ?? data.profile.publicName);
       setBio(data.profile.bio ?? "");
       setNotice("");
       if (data.isOwner) {
@@ -89,7 +92,7 @@ export default function HomeProfileClient({
       const response = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ publicName: name, bio }),
+        body: JSON.stringify({ publicName: name, recordDisplayName: recordName, bio }),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Profil kaydedilemedi.");
@@ -293,6 +296,16 @@ export default function HomeProfileClient({
                     <input
                       value={name}
                       onChange={(e) => setName(e.target.value)}
+                      minLength={3}
+                      maxLength={24}
+                      required
+                    />
+                  </label>
+                  <label>
+                    Rekor ismi
+                    <input
+                      value={recordName}
+                      onChange={(e) => setRecordName(e.target.value)}
                       minLength={3}
                       maxLength={24}
                       required
