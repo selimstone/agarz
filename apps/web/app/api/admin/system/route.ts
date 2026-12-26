@@ -39,9 +39,33 @@ const roomMapSchema = z
   })
   .strict();
 
-const updateSchema = z.object({ rooms: roomMapSchema }).strict();
+const globalSettingsSchema = z
+  .object({
+    maintenanceMode: z.boolean(),
+    chatEnabled: z.boolean(),
+    ffaEnabled: z.boolean(),
+    maxPlayersPerRoom: z.number().int().min(2).max(100),
+    matchDurationMinutes: z.number().int().min(5).max(120),
+  })
+  .strict();
+
+const globalDefaults: z.infer<typeof globalSettingsSchema> = {
+  maintenanceMode: false,
+  chatEnabled: true,
+  ffaEnabled: true,
+  maxPlayersPerRoom: 100,
+  matchDurationMinutes: 10,
+};
+
+const updateSchema = z
+  .object({
+    rooms: roomMapSchema,
+    globalSettings: globalSettingsSchema.optional(),
+  })
+  .strict();
 
 type RoomSettings = z.infer<typeof roomSchema>;
+type GlobalSettings = z.infer<typeof globalSettingsSchema>;
 
 function defaults(roomId: string): RoomSettings {
   return {
@@ -56,6 +80,13 @@ function defaults(roomId: string): RoomSettings {
     goldBoostLargeCost: 100,
     goldBoostLargeMass: 250,
   };
+}
+
+function normalizeGlobalSettings(
+  value: Record<string, unknown> | undefined,
+): GlobalSettings {
+  const parsed = globalSettingsSchema.safeParse(value ?? {});
+  return parsed.success ? parsed.data : globalDefaults;
 }
 
 function normalizeSettings(value: Record<string, unknown> | undefined) {
@@ -80,12 +111,22 @@ export async function GET(request: NextRequest) {
   if (!access.ok) return access.response;
 
   try {
-    const [settingsRow] = await db
-      .select({ value: appSettings.value, updatedAt: appSettings.updatedAt })
-      .from(appSettings)
-      .where(eq(appSettings.key, "game_system"))
-      .limit(1);
+    const [settingsRow, globalRow] = await Promise.all([
+      db
+        .select({ value: appSettings.value, updatedAt: appSettings.updatedAt })
+        .from(appSettings)
+        .where(eq(appSettings.key, "game_system"))
+        .limit(1)
+        .then((rows) => rows[0]),
+      db
+        .select({ value: appSettings.value, updatedAt: appSettings.updatedAt })
+        .from(appSettings)
+        .where(eq(appSettings.key, "game"))
+        .limit(1)
+        .then((rows) => rows[0]),
+    ]);
     const rooms = normalizeSettings(settingsRow?.value);
+    const globalSettings = normalizeGlobalSettings(globalRow?.value);
     const urls = getGameServerAdminUrls();
     const results = await Promise.all(
       urls.map((url) =>
@@ -112,6 +153,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         rooms,
+        globalSettings,
+        globalUpdatedAt: globalRow?.updatedAt ?? null,
         servers,
         serverAdminConfigured: hasGameServerAdminToken(),
         configuredServers: urls.length,
@@ -149,24 +192,34 @@ export async function PATCH(request: NextRequest) {
 
   try {
     const saved = await db.transaction(async (tx) => {
-      const [before] = await tx
-        .select({ value: appSettings.value })
-        .from(appSettings)
-        .where(eq(appSettings.key, "game_system"))
-        .for("update")
-        .limit(1);
-      const value = { rooms: parsed.data.rooms };
-      const [after] = await tx
+      const [beforeRooms, beforeGlobal] = await Promise.all([
+        tx
+          .select({ value: appSettings.value })
+          .from(appSettings)
+          .where(eq(appSettings.key, "game_system"))
+          .for("update")
+          .limit(1)
+          .then((rows) => rows[0]),
+        tx
+          .select({ value: appSettings.value })
+          .from(appSettings)
+          .where(eq(appSettings.key, "game"))
+          .for("update")
+          .limit(1)
+          .then((rows) => rows[0]),
+      ]);
+      const roomValue = { rooms: parsed.data.rooms };
+      const [afterRooms] = await tx
         .insert(appSettings)
         .values({
           key: "game_system",
-          value,
+          value: roomValue,
           updatedByUserId: access.user.id,
         })
         .onConflictDoUpdate({
           target: appSettings.key,
           set: {
-            value,
+            value: roomValue,
             updatedByUserId: access.user.id,
             updatedAt: new Date(),
           },
@@ -176,16 +229,59 @@ export async function PATCH(request: NextRequest) {
           updatedAt: appSettings.updatedAt,
         });
 
+      let afterGlobal = beforeGlobal
+        ? {
+            value: beforeGlobal.value,
+            updatedAt: new Date(),
+          }
+        : null;
+      if (parsed.data.globalSettings) {
+        afterGlobal = (await tx
+          .insert(appSettings)
+          .values({
+            key: "game",
+            value: parsed.data.globalSettings,
+            updatedByUserId: access.user.id,
+          })
+          .onConflictDoUpdate({
+            target: appSettings.key,
+            set: {
+              value: parsed.data.globalSettings,
+              updatedByUserId: access.user.id,
+              updatedAt: new Date(),
+            },
+          })
+          .returning({
+            value: appSettings.value,
+            updatedAt: appSettings.updatedAt,
+          }))[0] ?? null;
+      }
+
       await tx.insert(adminAuditLog).values({
         actorUserId: access.user.id,
         action: "game.ffa.settings.updated",
         targetType: "game_system",
         targetId: "all-ffa-rooms",
         reason: "FFA oda ayarları admin/system üzerinden güncellendi.",
-        beforeState: before?.value ?? { rooms: normalizeSettings(undefined) },
-        afterState: value,
+        beforeState:
+          beforeRooms?.value ?? { rooms: normalizeSettings(undefined) },
+        afterState: roomValue,
       });
-      return after;
+      if (parsed.data.globalSettings) {
+        await tx.insert(adminAuditLog).values({
+          actorUserId: access.user.id,
+          action: "game.global_settings.updated",
+          targetType: "settings",
+          targetId: "game",
+          reason: "Genel oyun çalışma ayarları FFA System üzerinden güncellendi.",
+          beforeState: beforeGlobal?.value ?? globalDefaults,
+          afterState: parsed.data.globalSettings,
+        });
+      }
+      return {
+        rooms: afterRooms,
+        global: afterGlobal,
+      };
     });
 
     const urls = getGameServerAdminUrls();
@@ -202,8 +298,10 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        rooms: normalizeSettings(saved?.value),
-        updatedAt: saved?.updatedAt ?? new Date(),
+        rooms: normalizeSettings(saved.rooms?.value),
+        globalSettings: normalizeGlobalSettings(saved.global?.value),
+        updatedAt: saved.rooms?.updatedAt ?? new Date(),
+        globalUpdatedAt: saved.global?.updatedAt ?? null,
         runtimeReloaded: reloaded,
         reloadResults: reloadResults.map((result) => ({
           url: result.url,
