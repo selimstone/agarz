@@ -7,6 +7,7 @@ import {
   deletePrivateSkinObject,
   uploadPrivateSkinObject,
 } from "@/lib/avatar-storage";
+import { recordAccountActivity } from "@/lib/activity-log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -124,6 +125,15 @@ export async function POST(request: NextRequest) {
         priceGold: 0,
       })
       .returning({ id: skins.id, name: skins.name });
+    await recordAccountActivity({
+      actorUserId: user.id,
+      subjectUserId: user.id,
+      action: "skin.upload",
+      targetType: "skin",
+      targetId: created.id,
+      source: "private_skins",
+      afterState: { name, imageUrl: objectPath },
+    });
     return NextResponse.json({ success: true, skin: created }, { status: 201 });
   } catch (error) {
     if (objectPath) await deletePrivateSkinObject(objectPath);
