@@ -28,11 +28,20 @@ type Clan = {
   members: Member[];
   memberCount: number;
 };
+type ClanInvitation = {
+  id: string;
+  createdAt: string;
+  clanNumber: string;
+  clanName: string;
+  clanTag: string;
+  inviterName: string;
+};
 type ClanData = {
   clans: Clan[];
   myMembership: { clanId: string; userId: string; role: Member["role"] } | null;
   incomingRequests: JoinRequest[];
   outgoingRequests: JoinRequest[];
+  receivedInvitations: ClanInvitation[];
 };
 
 export default function ClansManagementClient({
@@ -48,6 +57,8 @@ export default function ClansManagementClient({
   const [joinTag, setJoinTag] = useState("");
   const [editClanName, setEditClanName] = useState("");
   const [editClanTag, setEditClanTag] = useState("");
+  const [inviteMembershipNumber, setInviteMembershipNumber] = useState("");
+  const [invitationBusyId, setInvitationBusyId] = useState("");
   const [imageUploading, setImageUploading] = useState(false);
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
@@ -69,11 +80,22 @@ export default function ClansManagementClient({
         router.replace("/home/" + membershipNumber);
         return;
       }
-      const response = await fetch("/api/clans", { cache: "no-store" });
-      const result = await response.json().catch(() => null);
+      const [response, invitationResponse] = await Promise.all([
+        fetch("/api/clans", { cache: "no-store" }),
+        fetch("/api/clans/invitations", { cache: "no-store" }),
+      ]);
+      const [result, invitationData] = await Promise.all([
+        response.json().catch(() => null),
+        invitationResponse.json().catch(() => null),
+      ]);
       if (!response.ok)
         throw new Error(result?.error ?? "Klan verileri alınamadı.");
-      setData(result);
+      if (!invitationResponse.ok)
+        throw new Error(invitationData?.error ?? "Klan davetleri alınamadı.");
+      setData({
+        ...result,
+        receivedInvitations: invitationData.invitations ?? [],
+      });
       setEditClanName(result.clans?.[0]?.name ?? "");
       setEditClanTag(result.clans?.[0]?.tag ?? "");
       setNotice("");
@@ -212,6 +234,65 @@ export default function ClansManagementClient({
     }
   }
 
+  async function sendClanInvite(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const membership = Number(inviteMembershipNumber);
+    if (!Number.isSafeInteger(membership) || membership < 1) {
+      setNotice("Geçerli bir üyelik numarası gir.");
+      return;
+    }
+    setBusy("invite");
+    setNotice("");
+    try {
+      const response = await fetch("/api/clans/invitations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ membershipNumber: membership }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(result?.error ?? "Klan daveti gönderilemedi.");
+      setInviteMembershipNumber("");
+      setNotice(result.message ?? "Klan daveti gönderildi.");
+      await refresh();
+    } catch (error) {
+      setNotice(
+        error instanceof Error ? error.message : "Klan daveti gönderilemedi.",
+      );
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function respondToInvitation(
+    invitationId: string,
+    decision: "accepted" | "rejected",
+  ) {
+    setInvitationBusyId(invitationId);
+    setNotice("");
+    try {
+      const response = await fetch(
+        "/api/clans/invitations/" + invitationId,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ decision }),
+        },
+      );
+      const result = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(result?.error ?? "Klan daveti yanıtlanamadı.");
+      setNotice(result.message ?? "Klan daveti yanıtlandı.");
+      await refresh();
+    } catch (error) {
+      setNotice(
+        error instanceof Error ? error.message : "Klan daveti yanıtlanamadı.",
+      );
+    } finally {
+      setInvitationBusyId("");
+    }
+  }
+
   async function memberAction(
     userId: string,
     action: "officer" | "member" | "remove",
@@ -285,7 +366,7 @@ export default function ClansManagementClient({
           AGARZ
         </Link>
         <nav>
-          <Link href={"/home/" + membershipNumber}>Profilim</Link>
+          <Link href={"/home/" + membershipNumber}>Sayfam</Link>
           <Link href={"/home/" + membershipNumber + "/skins"}>
             Özel Skinler
           </Link>
@@ -309,7 +390,47 @@ export default function ClansManagementClient({
           <p className="agarz-white-state">Klan bilgileri yükleniyor...</p>
         )}
         {!loading && !clan && (
-          <div className="agarz-clan-forms">
+          <>
+            {!!data?.receivedInvitations?.length && (
+              <section className="agarz-clan-requests agarz-clan-invitations">
+                <h2>Gelen Klan Davetleri</h2>
+                {data.receivedInvitations.map((invitation) => (
+                  <article key={invitation.id}>
+                    <div>
+                      <strong>
+                        [{invitation.clanTag}] {invitation.clanName}
+                      </strong>
+                      <small>
+                        Davet eden: {invitation.inviterName} ·{" "}
+                        {new Date(invitation.createdAt).toLocaleString("tr-TR")}
+                      </small>
+                    </div>
+                    <div>
+                      <button
+                        type="button"
+                        disabled={invitationBusyId === invitation.id}
+                        onClick={() =>
+                          void respondToInvitation(invitation.id, "accepted")
+                        }
+                      >
+                        Kabul Et
+                      </button>
+                      <button
+                        type="button"
+                        className="danger"
+                        disabled={invitationBusyId === invitation.id}
+                        onClick={() =>
+                          void respondToInvitation(invitation.id, "rejected")
+                        }
+                      >
+                        Reddet
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </section>
+            )}
+            <div className="agarz-clan-forms">
             <form onSubmit={(e) => void submit(e, "create")}>
               <h2>Yeni Klan Oluştur</h2>
               <label>
@@ -388,7 +509,8 @@ export default function ClansManagementClient({
                 ))}
               </section>
             )}
-          </div>
+            </div>
+          </>
         )}
         {clan && (
           <div className="agarz-clan-manager">
@@ -412,6 +534,28 @@ export default function ClansManagementClient({
                   Klan profilini görüntüle
                 </Link>
               </p>
+              {canManage && (
+                <form
+                  className="agarz-clan-invite-form"
+                  onSubmit={(event) => void sendClanInvite(event)}
+                >
+                  <label>
+                    Üyelik numarası ile davet et
+                    <input
+                      type="number"
+                      min={1}
+                      value={inviteMembershipNumber}
+                      onChange={(event) =>
+                        setInviteMembershipNumber(event.target.value)
+                      }
+                      required
+                    />
+                  </label>
+                  <button type="submit" disabled={busy === "invite"}>
+                    {busy === "invite" ? "Gönderiliyor..." : "Klan daveti gönder"}
+                  </button>
+                </form>
+              )}
               {isLeader && (
                 <div className="agarz-clan-edit-tools">
                   <form onSubmit={(event) => void updateClanName(event)}>
