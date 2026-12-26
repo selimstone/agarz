@@ -418,9 +418,7 @@ export default function HomePage() {
               <button type="button" onClick={() => setAuthMode("login")}>
                 Giriş
               </button>
-              <button type="button" onClick={() => setAuthMode("register")}>
-                Kayıt ol
-              </button>
+              <Link href="/register">Kayıt ol</Link>
             </>
           )}
         </div>
@@ -471,24 +469,8 @@ export default function HomePage() {
               ) : (
                 <>
                   <div className="agarz-reference-login-links">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthMode("register");
-                        setAuthNotice("");
-                      }}
-                    >
-                      Kayıt Ol
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthMode("forgot");
-                        setAuthNotice("");
-                      }}
-                    >
-                      Şifre Değiştir
-                    </button>
+                    <Link href="/register">Kayıt Ol</Link>
+                    <Link href="/resetpass">Şifre Değiştir</Link>
                   </div>
                   <h2>Kullanıcı Girişi</h2>
                   <form onSubmit={loginInline}>
