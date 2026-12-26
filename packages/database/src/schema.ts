@@ -432,6 +432,37 @@ export const playerRecords = pgTable(
   ],
 );
 
+export const gameScoreAdjustments = pgTable(
+  "game_score_adjustments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    matchId: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    roomId: varchar("room_id", { length: 32 }).notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    actorUserId: uuid("actor_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    scoreDelta: bigint("score_delta", { mode: "number" }).notNull(),
+    reason: varchar("reason", { length: 240 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check("game_score_adjustments_positive", sql`${table.scoreDelta} > 0`),
+    index("game_score_adjustments_match_user_idx").on(
+      table.matchId,
+      table.userId,
+    ),
+    index("game_score_adjustments_room_created_idx").on(
+      table.roomId,
+      table.createdAt,
+    ),
+  ],
+);
+
 export const tournaments = pgTable(
   "tournaments",
   {
