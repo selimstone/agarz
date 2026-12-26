@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, desc, eq } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@agarz/database";
 import {
   clanJoinRequests,
@@ -7,7 +8,13 @@ import {
   clans,
   playerProfiles,
 } from "@agarz/database/schema";
-import { getRequestUser } from "@/lib/auth-session";
+import {
+  getRequestUser,
+  isSameOriginRequest,
+  readJsonBody,
+} from "@/lib/auth-session";
+import { recordAccountActivity } from "@/lib/activity-log";
+import { signClanImageUrl } from "@/lib/avatar-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -65,7 +72,9 @@ export async function GET(request: NextRequest) {
     const [clan] = await db
       .select({
         id: clans.id,
+        clanNumber: clans.clanNumber,
         name: clans.name,
+        imagePath: clans.imageUrl,
         tag: clans.tag,
         ownerUserId: clans.ownerUserId,
         createdAt: clans.createdAt,
@@ -144,7 +153,14 @@ export async function GET(request: NextRequest) {
       {
         clans: [
           {
-            ...clan,
+            id: clan.id,
+            clanNumber: String(clan.clanNumber),
+            name: clan.name,
+            tag: clan.tag,
+            ownerUserId: clan.ownerUserId,
+            createdAt: clan.createdAt,
+            ownerName: clan.ownerName,
+            imageUrl: await signClanImageUrl(clan.imagePath),
             members: members.slice(0, 50),
             memberCount: members.length,
           },
@@ -159,6 +175,85 @@ export async function GET(request: NextRequest) {
     console.error("Account clan lookup failed", error);
     return NextResponse.json(
       { error: "Klan bilgisi alınamadı." },
+      { status: 503 },
+    );
+  }
+}
+
+
+const updateClanSchema = z
+  .object({
+    name: z.string().trim().min(3).max(48),
+  })
+  .strict();
+
+export async function PATCH(request: NextRequest) {
+  if (!isSameOriginRequest(request))
+    return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
+  const user = await getRequestUser(request);
+  if (!user)
+    return NextResponse.json(
+      { error: "Klanı düzenlemek için giriş yapmalısın." },
+      { status: 401 },
+    );
+
+  const parsed = updateClanSchema.safeParse(await readJsonBody(request));
+  if (!parsed.success)
+    return NextResponse.json(
+      { error: "Klan adı 3–48 karakter olmalı." },
+      { status: 400 },
+    );
+
+  try {
+    const [membership] = await db
+      .select({ clanId: clanMembers.clanId, role: clanMembers.role })
+      .from(clanMembers)
+      .where(eq(clanMembers.userId, user.id))
+      .limit(1);
+    if (!membership || membership.role !== "leader")
+      return NextResponse.json(
+        { error: "Klan adını yalnızca klan lideri değiştirebilir." },
+        { status: 403 },
+      );
+
+    const [previous] = await db
+      .select({ name: clans.name, clanNumber: clans.clanNumber })
+      .from(clans)
+      .where(eq(clans.id, membership.clanId))
+      .limit(1);
+    if (!previous)
+      return NextResponse.json({ error: "Klan bulunamadı." }, { status: 404 });
+
+    const [updated] = await db
+      .update(clans)
+      .set({ name: parsed.data.name, updatedAt: new Date() })
+      .where(eq(clans.id, membership.clanId))
+      .returning({ name: clans.name, clanNumber: clans.clanNumber });
+    if (!updated)
+      return NextResponse.json({ error: "Klan güncellenemedi." }, { status: 503 });
+
+    await recordAccountActivity({
+      actorUserId: user.id,
+      subjectUserId: user.id,
+      action: "clan.update",
+      targetType: "clan",
+      targetId: String(updated.clanNumber),
+      source: "clan_management",
+      beforeState: { name: previous.name },
+      afterState: { name: updated.name },
+    });
+
+    return NextResponse.json({
+      success: true,
+      clan: {
+        clanNumber: String(updated.clanNumber),
+        name: updated.name,
+      },
+    });
+  } catch (error) {
+    console.error("Clan update failed", error);
+    return NextResponse.json(
+      { error: "Klan adı güncellenemedi." },
       { status: 503 },
     );
   }
