@@ -403,9 +403,9 @@ export default function HomePage() {
   const serverOnline = gameStatus?.status === "online";
   const selectedRoomAvailable = Boolean(
     gameStatus &&
-      (room === "auto"
-        ? gameStatus.availableRooms.length > 0
-        : gameStatus.availableRooms.includes(room)),
+    (room === "auto"
+      ? gameStatus.availableRooms.length > 0
+      : gameStatus.availableRooms.includes(room)),
   );
   const gameDisabled =
     !serverOnline || !gameStatus?.ffaEnabled || !selectedRoomAvailable;

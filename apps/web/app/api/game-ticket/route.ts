@@ -198,7 +198,12 @@ export async function POST(request: NextRequest) {
         status?: string;
         ffaEnabled?: boolean;
         availableRooms?: string[];
-        roomStats?: Array<{ roomId: string; status: string; players: number; maxPlayers?: number }>;
+        roomStats?: Array<{
+          roomId: string;
+          status: string;
+          players: number;
+          maxPlayers?: number;
+        }>;
       } | null;
       if (!healthResponse.ok || health?.status !== "ok") {
         return NextResponse.json(
@@ -222,14 +227,20 @@ export async function POST(request: NextRequest) {
           })
           .sort((left, right) => {
             const leftStats = roomStats.find((entry) => entry.roomId === left);
-            const rightStats = roomStats.find((entry) => entry.roomId === right);
+            const rightStats = roomStats.find(
+              (entry) => entry.roomId === right,
+            );
             const leftPlayers = leftStats?.players ?? 0;
             const rightPlayers = rightStats?.players ?? 0;
             const leftCapacity = leftStats?.maxPlayers ?? 100;
             const rightCapacity = rightStats?.maxPlayers ?? 100;
             const leftLoad = leftPlayers / Math.max(1, leftCapacity);
             const rightLoad = rightPlayers / Math.max(1, rightCapacity);
-            return leftLoad - rightLoad || leftPlayers - rightPlayers || left.localeCompare(right);
+            return (
+              leftLoad - rightLoad ||
+              leftPlayers - rightPlayers ||
+              left.localeCompare(right)
+            );
           });
         if (!candidates.length) {
           return NextResponse.json(

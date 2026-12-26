@@ -16,7 +16,10 @@ export function Field({
   return (
     <label className={["ui-field", fieldClassName].filter(Boolean).join(" ")}>
       <span className="ui-field__label">{label}</span>
-      <input {...props} className={["ui-input", className].filter(Boolean).join(" ")} />
+      <input
+        {...props}
+        className={["ui-input", className].filter(Boolean).join(" ")}
+      />
       {hint ? <small className="ui-field__hint">{hint}</small> : null}
     </label>
   );
