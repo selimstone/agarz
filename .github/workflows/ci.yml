@@ -178,7 +178,20 @@ jobs:
             exit 1
           fi
 
-          pnpm --filter @agarz/game-server smoke:multiplayer
-          pnpm --filter @agarz/game-server smoke:direct-messages
-          pnpm --filter @agarz/game-server smoke:multiserver
-          pnpm --filter @agarz/game-server load:test
+          run_smoke() {
+            if ! "$@"; then
+              echo "Smoke test failed: $*"
+              echo "----- Web server log -----"
+              cat /tmp/agarz-web.log || true
+              echo "----- Game server A log -----"
+              cat /tmp/agarz-game-server-a.log || true
+              echo "----- Game server B log -----"
+              cat /tmp/agarz-game-server-b.log || true
+              return 1
+            fi
+          }
+
+          run_smoke pnpm --filter @agarz/game-server smoke:multiplayer
+          run_smoke pnpm --filter @agarz/game-server smoke:direct-messages
+          run_smoke pnpm --filter @agarz/game-server smoke:multiserver
+          run_smoke pnpm --filter @agarz/game-server load:test
