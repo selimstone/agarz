@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./pq6-overrides.css";
 import "./lobby-v2.css";
 import "./reference-lobby.css";
 import "./play/play.css";
