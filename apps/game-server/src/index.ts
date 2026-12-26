@@ -756,6 +756,22 @@ async function ensureMatchRecord(room: RoomState): Promise<void> {
   }
   room.matchCreation = (async () => {
     try {
+      const [existing] = await db
+        .select({
+          id: matches.id,
+          startedAt: matches.startedAt,
+        })
+        .from(matches)
+        .where(and(eq(matches.roomId, room.id), isNull(matches.endedAt)))
+        .orderBy(desc(matches.startedAt))
+        .limit(1);
+
+      if (existing) {
+        room.matchId = existing.id;
+        room.matchStartedAt = existing.startedAt;
+        return;
+      }
+
       const [created] = await db
         .insert(matches)
         .values({
@@ -1664,6 +1680,7 @@ wss.on("connection", (socket, request) => {
             );
           }
         }
+        await ensureMatchRecord(selectedRoom);
         const spawn = randomPosition(world);
         const createdPlayer = createPlayer(
           subject,
@@ -1676,6 +1693,26 @@ wss.on("connection", (socket, request) => {
           teamCode,
         );
         createdPlayer.membershipNumber = membershipNumber;
+        if (createdPlayer.cells[0]) {
+          createdPlayer.cells[0].mass = selectedRoom.settings.startingMass;
+        }
+        if (accountId && selectedRoom.matchId) {
+          const [adjustments] = await db
+            .select({
+              total: sql<number>`coalesce(sum(${gameScoreAdjustments.scoreDelta}), 0)`,
+            })
+            .from(gameScoreAdjustments)
+            .where(
+              and(
+                eq(gameScoreAdjustments.matchId, selectedRoom.matchId),
+                eq(gameScoreAdjustments.userId, accountId),
+              ),
+            );
+          const bonusMass = Number(adjustments?.total ?? 0);
+          if (bonusMass > 0 && createdPlayer.cells[0]) {
+            createdPlayer.cells[0].mass += bonusMass;
+          }
+        }
         room = selectedRoom;
         player = createdPlayer;
         playerId = subject;
