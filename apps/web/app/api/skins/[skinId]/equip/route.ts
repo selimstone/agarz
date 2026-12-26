@@ -82,6 +82,11 @@ export async function DELETE(request: NextRequest) {
   if (!user)
     return NextResponse.json({ error: "Giriş yapmalısın." }, { status: 401 });
   try {
+    const [previous] = await db
+      .select({ equippedSkinId: playerProfiles.equippedSkinId })
+      .from(playerProfiles)
+      .where(eq(playerProfiles.userId, user.id))
+      .limit(1);
     await db
       .update(playerProfiles)
       .set({
@@ -89,6 +94,16 @@ export async function DELETE(request: NextRequest) {
         updatedAt: new Date(),
       })
       .where(eq(playerProfiles.userId, user.id));
+    await db.insert(accountActivityLogs).values({
+      actorUserId: user.id,
+      subjectUserId: user.id,
+      action: "skin.unequip",
+      targetType: "skin",
+      targetId: previous?.equippedSkinId ?? "none",
+      source: "private_skins",
+      beforeState: { equippedSkinId: previous?.equippedSkinId ?? null },
+      afterState: { equippedSkinId: null },
+    });
     return NextResponse.json({ success: true, equippedSkinId: null });
   } catch (error) {
     console.error("Skin unequip failed", error);
