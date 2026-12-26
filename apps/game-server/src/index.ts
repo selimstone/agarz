@@ -1031,7 +1031,10 @@ wss.on("connection", (socket, request) => {
     const currentPlayer = room.world.players.get(playerId);
     if (!currentPlayer) return;
 
-    const reasonText = Buffer.from(reason).toString("utf8").trim().toLowerCase();
+    const reasonText = Buffer.from(reason)
+      .toString("utf8")
+      .trim()
+      .toLowerCase();
     const intentionalLeave = code === 1000 && reasonText === "leave";
     const permanentClose = intentionalLeave || code === 1008 || code === 4003;
     const key = reconnectKey(room.id, playerId);
