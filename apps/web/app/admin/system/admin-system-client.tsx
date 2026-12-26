@@ -46,6 +46,26 @@ type Server = {
   ok: boolean;
   status: string;
   instanceId: string | null;
+  region: string;
+  redis: string;
+  metrics: {
+    activeWebSockets?: number;
+    processRssMb?: number;
+    tick?: {
+      latestProcessingMs?: number;
+      maxProcessingMs?: number;
+      latestLagMs?: number;
+      totalTicks?: number;
+    };
+    security?: {
+      protocolViolations?: number;
+      protocolDisconnects?: number;
+      rateLimitDisconnects?: number;
+      replayedSequences?: number;
+      invalidPayloads?: number;
+      observerWriteAttempts?: number;
+    };
+  } | null;
   ownedRooms: string[];
   rooms: LiveRoom[];
   error: string | null;
@@ -373,6 +393,46 @@ export default function AdminSystemClient() {
               </strong>
               <span>Son kontrol</span>
             </div>
+          </div>
+          <div className="admin-system-server-grid">
+            {servers.map((server) => (
+              <article className="admin-system-server-card" key={server.url}>
+                <div className="admin-system-server-card__heading">
+                  <strong>{server.instanceId ?? server.url}</strong>
+                  <span className={server.ok ? "online" : "offline"}>
+                    {server.ok ? "Çevrimiçi" : "Erişilemiyor"}
+                  </span>
+                </div>
+                <small>
+                  Bölge: {server.region.toUpperCase()} · Redis: {server.redis}
+                </small>
+                <small>
+                  Sahip olunan odalar:{" "}
+                  {server.ownedRooms.length
+                    ? server.ownedRooms.map((room) => room.toUpperCase()).join(", ")
+                    : "Henüz oda yok"}
+                </small>
+                {server.metrics ? (
+                  <div className="admin-system-server-card__metrics">
+                    <span>{server.metrics.activeWebSockets ?? 0} WS</span>
+                    <span>{server.metrics.processRssMb ?? 0} MB RAM</span>
+                    <span>{server.metrics.tick?.latestProcessingMs ?? 0} ms/tick</span>
+                    <span>{server.metrics.tick?.latestLagMs ?? 0} ms gecikme</span>
+                  </div>
+                ) : (
+                  <small>Canlı performans ölçümü alınamadı.</small>
+                )}
+                {server.metrics?.security ? (
+                  <small>
+                    Protokol ihlali: {server.metrics.security.protocolViolations ?? 0}
+                    {" · "}Rate limit: {server.metrics.security.rateLimitDisconnects ?? 0}
+                  </small>
+                ) : null}
+                {server.error ? (
+                  <small className="admin-system-server-card__error">{server.error}</small>
+                ) : null}
+              </article>
+            ))}
           </div>
           {globalSettings && (
             <section className="admin-system-global-settings">
