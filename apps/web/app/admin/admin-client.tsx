@@ -166,7 +166,9 @@ export default function AdminClient({
   const [temporaryName, setTemporaryName] = useState("");
   const [temporaryHours, setTemporaryHours] = useState("24");
   const [creatingTemporary, setCreatingTemporary] = useState(false);
-  const [activityEntries, setActivityEntries] = useState<AdminActivityEntry[]>([]);
+  const [activityEntries, setActivityEntries] = useState<AdminActivityEntry[]>(
+    [],
+  );
   const [activityLoading, setActivityLoading] = useState(false);
 
   async function logoutAdmin() {
@@ -1307,9 +1309,16 @@ export default function AdminClient({
                     <div className="admin-section-title">
                       <div>
                         <h2>Tüm hesap işlem geçmişi</h2>
-                        <p>Son 200 kullanıcı ve yönetici işlemi. Kayıtlar salt okunurdur.</p>
+                        <p>
+                          Son 200 kullanıcı ve yönetici işlemi. Kayıtlar salt
+                          okunurdur.
+                        </p>
                       </div>
-                      <button type="button" onClick={() => void loadActivity()} disabled={activityLoading}>
+                      <button
+                        type="button"
+                        onClick={() => void loadActivity()}
+                        disabled={activityLoading}
+                      >
                         {activityLoading ? "Yükleniyor..." : "Yenile"}
                       </button>
                     </div>
@@ -1319,33 +1328,50 @@ export default function AdminClient({
                           <div>
                             <strong>{entry.action}</strong>
                             <span>
-                              {entry.actorName ?? entry.actorEmail ?? entry.actorUserId ?? "Silinmiş hesap"}
+                              {entry.actorName ??
+                                entry.actorEmail ??
+                                entry.actorUserId ??
+                                "Silinmiş hesap"}
                               {" → "}
                               {entry.targetType ?? "Hesap"}
                               {entry.targetId ? " · " + entry.targetId : ""}
                             </span>
                             <small>
-                              {entry.outcome === "success" ? "Başarılı" : "Başarısız"}
+                              {entry.outcome === "success"
+                                ? "Başarılı"
+                                : "Başarısız"}
                               {entry.source ? " · " + entry.source : ""}
-                              {entry.subjectUserId ? " · Hesap: " + entry.subjectUserId : ""}
+                              {entry.subjectUserId
+                                ? " · Hesap: " + entry.subjectUserId
+                                : ""}
                             </small>
                             {(entry.beforeState || entry.afterState) && (
                               <details>
                                 <summary>Önce / sonra</summary>
                                 {entry.beforeState && (
-                                  <pre>Önce: {JSON.stringify(entry.beforeState, null, 2)}</pre>
+                                  <pre>
+                                    Önce:{" "}
+                                    {JSON.stringify(entry.beforeState, null, 2)}
+                                  </pre>
                                 )}
                                 {entry.afterState && (
-                                  <pre>Sonra: {JSON.stringify(entry.afterState, null, 2)}</pre>
+                                  <pre>
+                                    Sonra:{" "}
+                                    {JSON.stringify(entry.afterState, null, 2)}
+                                  </pre>
                                 )}
                               </details>
                             )}
                           </div>
-                          <time>{new Date(entry.createdAt).toLocaleString("tr-TR")}</time>
+                          <time>
+                            {new Date(entry.createdAt).toLocaleString("tr-TR")}
+                          </time>
                         </article>
                       ))}
                       {!activityLoading && activityEntries.length === 0 && (
-                        <p className="admin-empty">Henüz hesap işlem kaydı bulunmuyor.</p>
+                        <p className="admin-empty">
+                          Henüz hesap işlem kaydı bulunmuyor.
+                        </p>
                       )}
                     </div>
                   </div>

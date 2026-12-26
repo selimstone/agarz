@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import {
-  nameOwnerships,
-  playerProfiles,
-} from "@agarz/database/schema";
+import { nameOwnerships, playerProfiles } from "@agarz/database/schema";
 import { getRequestUser } from "@/lib/auth-session";
 
 export const runtime = "nodejs";

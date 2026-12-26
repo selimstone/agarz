@@ -315,7 +315,8 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                 </p>
                 {nameResult.available && (
                   <p className="site-muted">
-                    İsim satın alma işlemi yalnızca kendi profil sayfandan yapılabilir.
+                    İsim satın alma işlemi yalnızca kendi profil sayfandan
+                    yapılabilir.
                   </p>
                 )}
                 {nameResult.ownerMembershipNumber && !nameResult.reserved && (
