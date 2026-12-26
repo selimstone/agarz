@@ -11,6 +11,16 @@ const pageLabels: Record<string, string> = {
   "/howtoplay": "Nasıl oynanır",
   "/skins": "Skin galerisi",
   "/profile": "Oyuncu profili",
+  "/halloffame": "FFA sunucu durumu",
+  "/isimara": "Oyuncu ara",
+  "/lastrecords": "Son maç kayıtları",
+  "/lastupdates": "Son güncellemeler",
+  "/tr/halloffame": "TR · FFA sunucu durumu",
+  "/tr/isimara": "TR · Oyuncu ara",
+  "/tr/lastrecords": "TR · Son maç kayıtları",
+  "/tr/lastupdates": "TR · Son güncellemeler",
+  "/tr/bestplayers": "TR · En iyi oyuncular",
+  "/tr/howtoplay": "TR · Nasıl oynanır",
 };
 
 export default function AdminSeo({ canEdit }: { canEdit: boolean }) {
