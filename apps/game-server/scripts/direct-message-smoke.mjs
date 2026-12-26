@@ -81,10 +81,12 @@ try {
   assert.equal(sent.status, 201, "Accepted friends should be able to send a private message.");
   assert.equal(sentData?.message?.body, text);
 
-  const recipientRead = await api(
-    "/api/messages?with=" + encodeURIComponent(String(sender.membershipNumber)),
-    recipient,
-  );
+  const conversationUrl =
+    "/api/messages?with=" + encodeURIComponent(String(sender.membershipNumber));
+  const markRead = await api(conversationUrl, recipient, { method: "PATCH" });
+  assert.equal(markRead.status, 200, "Opening a conversation must use the same-origin read-state endpoint.");
+
+  const recipientRead = await api(conversationUrl, recipient);
   const conversation = await recipientRead.json().catch(() => null);
   assert.equal(recipientRead.status, 200);
   assert.equal(conversation?.peer?.membershipNumber, sender.membershipNumber);
