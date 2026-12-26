@@ -631,3 +631,12 @@ pnpm --filter @agarz/game-server smoke:direct-messages
 ```
 
 Bu testin kullanacağı veritabanı yalnızca yerel test veritabanı olmalıdır; production veritabanında çalıştırma çünkü test hesapları ve ilişkileri oluşturur/siler.
+
+
+## 29. Hesap parolası değiştirme
+
+Oyuncu profilinde **Hesap güvenliği** bölümünü aç. Mevcut parolanı ve en az 10 karakterli yeni parolanı iki kez gir. Mevcut parola doğrulanmadan hiçbir değişiklik yapılmaz.
+
+Başarılı değişiklikte yeni parola scrypt ile hash'lenir; kullanıcının tüm açık oturumları ve aktif auth token'ları iptal edilir; işlem account activity log'a yazılır ve tarayıcı giriş ekranına yönlendirilir. Yeni parolanla tekrar giriş yap.
+
+CI smoke testi yanlış mevcut parola ile değişikliğin reddedildiğini, eski session'ın iptalini ve yeni parolayla başarılı girişi doğrular.
