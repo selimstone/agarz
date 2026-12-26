@@ -1167,7 +1167,7 @@ export default function GameClient() {
         </aside>
       )}
       <aside className="agarz-record-widget" aria-label="Room record">
-        <span>ALL-TIME FFA RECORD</span>
+        <span>ROOM RECORD</span>
         {roomRecord ? (
           <>
             <strong>{roomRecord.playerName}</strong>
