@@ -7,7 +7,30 @@ type Health = {
   status: string;
   checkedAt: string;
   services: { database: string; gameServer: string; redis: string };
-  gameDetails: { status?: string; rooms?: number; players?: number } | null;
+  gameDetails: {
+    status?: string;
+    rooms?: number;
+    players?: number;
+    metrics?: {
+      activeWebSockets?: number;
+      processRssMb?: number;
+      tick?: {
+        targetRate?: number;
+        totalTicks?: number;
+        latestProcessingMs?: number;
+        maxProcessingMs?: number;
+        latestLagMs?: number;
+      };
+      security?: {
+        protocolViolations?: number;
+        protocolDisconnects?: number;
+        rateLimitDisconnects?: number;
+        replayedSequences?: number;
+        invalidPayloads?: number;
+        observerWriteAttempts?: number;
+      };
+    };
+  } | null;
 };
 
 export default function HealthClient() {
@@ -97,6 +120,32 @@ export default function HealthClient() {
               {health.gameDetails.players ?? 0} oyuncu
             </span>
           </article>
+        )}
+        {health?.gameDetails?.metrics && (
+          <>
+            <article>
+              <div>
+                <strong>Canlı çalışma metrikleri</strong>
+                <small>WebSocket bağlantıları · process belleği · oyun döngüsü</small>
+              </div>
+              <span>
+                {health.gameDetails.metrics.activeWebSockets ?? 0} bağlantı ·{" "}
+                {health.gameDetails.metrics.processRssMb ?? 0} MB RAM ·{" "}
+                {health.gameDetails.metrics.tick?.latestProcessingMs ?? 0} ms/tick
+              </span>
+            </article>
+            <article>
+              <div>
+                <strong>Güvenlik sayaçları</strong>
+                <small>Bu sunucu süreci başladıktan sonraki protokol olayları</small>
+              </div>
+              <span>
+                {health.gameDetails.metrics.security?.protocolViolations ?? 0} ihlal ·{" "}
+                {health.gameDetails.metrics.security?.rateLimitDisconnects ?? 0} hız kesme ·{" "}
+                {health.gameDetails.metrics.security?.replayedSequences ?? 0} tekrar sıra
+              </span>
+            </article>
+          </>
         )}
         <div className="health-footer">
           <span>
