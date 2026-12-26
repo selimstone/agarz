@@ -13,6 +13,8 @@ export default function AccountClient() {
   const [account, setAccount] = useState<Account | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [publicName, setPublicName] = useState("");
   const [status, setStatus] = useState("Oturum kontrol ediliyor...");
   const [loading, setLoading] = useState(false);
@@ -57,6 +59,8 @@ export default function AccountClient() {
     setLoading(true);
     setStatus("");
     try {
+      if (mode === "register" && password !== confirmPassword) throw new Error("Parolalar eşleşmiyor.");
+      if (mode === "register" && !acceptedTerms) throw new Error("Kullanıcı sözleşmesini kabul etmelisin.");
       if (mode === "forgot") {
         const response = await fetch("/api/auth/forgot-password", {
           method: "POST",
@@ -91,6 +95,8 @@ export default function AccountClient() {
 
       if (mode === "register" && data?.verificationRequired) {
         setPassword("");
+        setConfirmPassword("");
+        setAcceptedTerms(false);
         setMode("login");
         setStatus(
           data.message ??
@@ -283,6 +289,18 @@ export default function AccountClient() {
                     }
                   />
                 </label>
+              )}
+              {mode === "register" && (
+                <>
+                  <label>
+                    Parola (tekrar)
+                    <input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required minLength={10} maxLength={128} autoComplete="new-password" placeholder="Parolanı tekrar gir" />
+                  </label>
+                  <label className="account-terms-check">
+                    <input type="checkbox" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} />
+                    <span><Link href="/terms" target="_blank">Kullanıcı sözleşmesini</Link> okudum ve kabul ediyorum.</span>
+                  </label>
+                </>
               )}
               <button
                 className="account-primary"
