@@ -392,7 +392,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
           <section className="site-content-card">
             <div className="site-table-head">
               {(kind === "hall"
-                ? ["Sunucu", "Son kazanan", "Rekor sahibi", "Kalan Süre"]
+                ? ["FFA", "Son Kazanan", "Rekor Sahibi", "Kalan Süre"]
                 : kind === "players"
                   ? ["Sıra", "Oyuncu", "Galibiyet", "Profil"]
                   : ["FFA", "Oyuncu", "Skor", "Tarih"]
