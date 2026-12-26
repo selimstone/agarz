@@ -14,6 +14,7 @@ export type Food = {
   position: Vec2;
   mass: number;
   color: string;
+  velocity?: Vec2;
 };
 
 export type Virus = { id: string; position: Vec2; mass: number };
@@ -50,6 +51,9 @@ export const GAME_RULES = {
   ejectMass: 15,
   minEjectMass: 35,
   playerSpeedFactor: 4.2,
+  splitImpulseSpeed: 520,
+  ejectImpulseSpeed: 650,
+  virusImpulseSpeed: 420,
   foodMass: 1,
   foodTargetCount: 1_450,
   virusMass: 100,
@@ -161,7 +165,10 @@ export function splitPlayer(player: Player): void {
         radiusFromMass(childMass),
         { width: GAME_RULES.worldWidth, height: GAME_RULES.worldHeight },
       ),
-      velocity: { x: Math.cos(angle) * 18, y: Math.sin(angle) * 18 },
+      velocity: {
+        x: Math.cos(angle) * GAME_RULES.splitImpulseSpeed,
+        y: Math.sin(angle) * GAME_RULES.splitImpulseSpeed,
+      },
       mergeAt,
     });
   }
@@ -194,6 +201,10 @@ export function ejectMass(
       ),
       mass: GAME_RULES.ejectMass,
       color: "#f4d35e",
+      velocity: {
+        x: Math.cos(angle) * GAME_RULES.ejectImpulseSpeed,
+        y: Math.sin(angle) * GAME_RULES.ejectImpulseSpeed,
+      },
     });
   }
 }
@@ -232,6 +243,29 @@ function querySpatialHash<T>(
     }
   }
   return found;
+}
+
+export function moveEjectedFood(world: World, deltaMs: number): void {
+  const dt = Math.min(Math.max(deltaMs, 0), 50) / 1_000;
+  if (dt === 0) return;
+
+  for (const food of world.food.values()) {
+    if (!food.velocity) continue;
+    food.position = clampToWorld(
+      {
+        x: food.position.x + food.velocity.x * dt,
+        y: food.position.y + food.velocity.y * dt,
+      },
+      4,
+      world,
+    );
+    const damping = Math.pow(0.04, dt);
+    food.velocity.x *= damping;
+    food.velocity.y *= damping;
+    if (Math.hypot(food.velocity.x, food.velocity.y) < 8) {
+      food.velocity = undefined;
+    }
+  }
 }
 
 export function resolveFoodConsumption(world: World): void {
@@ -393,7 +427,10 @@ export function resolveVirusCollisions(world: World): void {
               radiusFromMass(fragmentMass),
               world,
             ),
-            velocity: { x: Math.cos(angle) * 22, y: Math.sin(angle) * 22 },
+            velocity: {
+              x: Math.cos(angle) * GAME_RULES.virusImpulseSpeed,
+              y: Math.sin(angle) * GAME_RULES.virusImpulseSpeed,
+            },
             mergeAt: Date.now() + GAME_RULES.mergeDelayMs,
           });
         }
