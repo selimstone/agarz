@@ -22,6 +22,7 @@ type ClanData = {
     memberCount: number;
     wins: number;
     imageUrl: string | null;
+    isLeader: boolean;
   };
   members: Array<{ publicName: string; membershipNumber: number | null }>;
   wins: Win[];
@@ -32,6 +33,7 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
   const [data, setData] = useState<ClanData | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [imageUploading, setImageUploading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -61,6 +63,37 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
     };
   }, [clanId, router]);
 
+  async function uploadClanImage(file?: File) {
+    if (!file) return;
+    setImageUploading(true);
+    setError("");
+    try {
+      const form = new FormData();
+      form.append("image", file);
+      const response = await fetch("/api/clans/image", {
+        method: "POST",
+        body: form,
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(result?.error ?? "Klan görseli yüklenemedi.");
+      setData((previous) =>
+        previous
+          ? {
+              ...previous,
+              clan: { ...previous.clan, imageUrl: result.imageUrl },
+            }
+          : previous,
+      );
+    } catch (reason) {
+      setError(
+        reason instanceof Error ? reason.message : "Klan görseli yüklenemedi.",
+      );
+    } finally {
+      setImageUploading(false);
+    }
+  }
+
   return (
     <main className="agarz-white-page">
       <section className="agarz-white-content pq6-clan-profile">
@@ -79,6 +112,26 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
                   KLÂN PROFİLİ · #{data.clan.clanNumber} · [{data.clan.tag}]
                 </p>
                 <h1>{data.clan.name}</h1>
+                {data.clan.isLeader && (
+                  <label className="agarz-clan-public-upload">
+                    Klan görselini değiştir
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={imageUploading}
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        void uploadClanImage(file);
+                        event.target.value = "";
+                      }}
+                    />
+                    <small>
+                      {imageUploading
+                        ? "Görsel yükleniyor..."
+                        : "JPG, PNG veya WebP · en fazla 5 MB"}
+                    </small>
+                  </label>
+                )}
                 <div className="pq6-clan-stats">
                   <strong>
                     {data.clan.wins.toLocaleString("tr-TR")} galibiyet
