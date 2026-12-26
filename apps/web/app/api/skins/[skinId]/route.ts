@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { playerProfiles, skins } from "@agarz/database/schema";
+import { accountActivityLogs, playerProfiles, skins } from "@agarz/database/schema";
 import {
   getRequestUser,
   isSameOriginRequest,
@@ -41,17 +41,38 @@ export async function PATCH(
       { status: 400 },
     );
   try {
-    const [updated] = await db
-      .update(skins)
-      .set({ name: payload.data.name })
-      .where(
-        and(
-          eq(skins.id, skinId),
-          eq(skins.ownerUserId, user.id),
-          eq(skins.visibility, "private"),
-        ),
-      )
-      .returning({ id: skins.id, name: skins.name });
+    const updated = await db.transaction(async (tx) => {
+      const [previous] = await tx
+        .select({ id: skins.id, name: skins.name })
+        .from(skins)
+        .where(
+          and(
+            eq(skins.id, skinId),
+            eq(skins.ownerUserId, user.id),
+            eq(skins.visibility, "private"),
+          ),
+        )
+        .for("update")
+        .limit(1);
+      if (!previous) return null;
+      const [renamed] = await tx
+        .update(skins)
+        .set({ name: payload.data.name })
+        .where(eq(skins.id, skinId))
+        .returning({ id: skins.id, name: skins.name });
+      if (!renamed) return null;
+      await tx.insert(accountActivityLogs).values({
+        actorUserId: user.id,
+        subjectUserId: user.id,
+        action: "skin.rename",
+        targetType: "skin",
+        targetId: skinId,
+        source: "private_skins",
+        beforeState: { name: previous.name },
+        afterState: { name: renamed.name },
+      });
+      return renamed;
+    });
     if (!updated)
       return NextResponse.json(
         { error: "Özel skin bulunamadı." },
@@ -88,7 +109,7 @@ export async function DELETE(
   try {
     const result = await db.transaction(async (tx) => {
       const [skin] = await tx
-        .select({ id: skins.id, imageUrl: skins.imageUrl })
+        .select({ id: skins.id, name: skins.name, imageUrl: skins.imageUrl })
         .from(skins)
         .where(
           and(
@@ -109,6 +130,16 @@ export async function DELETE(
             eq(playerProfiles.equippedSkinId, skin.id),
           ),
         );
+      await tx.insert(accountActivityLogs).values({
+        actorUserId: user.id,
+        subjectUserId: user.id,
+        action: "skin.delete",
+        targetType: "skin",
+        targetId: skin.id,
+        source: "private_skins",
+        beforeState: { name: skin.name, imageUrl: skin.imageUrl },
+        afterState: { deleted: true },
+      });
       await tx.delete(skins).where(eq(skins.id, skin.id));
       return skin;
     });
