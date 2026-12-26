@@ -23,7 +23,8 @@ export function registerProtocolViolation(
     throw new RangeError("Invalid protocol-abuse window configuration.");
   }
 
-  const expired = now < current.startedAt || now - current.startedAt >= windowMs;
+  const expired =
+    now < current.startedAt || now - current.startedAt >= windowMs;
   const next = {
     startedAt: expired ? now : current.startedAt,
     strikes: (expired ? 0 : current.strikes) + 1,
@@ -36,9 +37,5 @@ export function registerProtocolViolation(
 }
 
 export function isForwardSequence(previous: number, incoming: number): boolean {
-  return (
-    Number.isSafeInteger(incoming) &&
-    incoming >= 0 &&
-    incoming > previous
-  );
+  return Number.isSafeInteger(incoming) && incoming >= 0 && incoming > previous;
 }
