@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { db } from "@agarz/database";
 import {
+  accountActivityLogs,
   playerProfiles,
   teamMembers,
   teams,
@@ -148,6 +149,15 @@ export async function POST(request: NextRequest) {
       await tx
         .insert(teamMembers)
         .values({ teamId: created.id, userId: user.id });
+      await tx.insert(accountActivityLogs).values({
+        actorUserId: user.id,
+        subjectUserId: user.id,
+        action: "team.create",
+        targetType: "team",
+        targetId: created.id,
+        source: "team_api",
+        afterState: { code: created.code, expiresAt: created.expiresAt.toISOString() },
+      });
       return { error: null as null, team: created };
     });
     return NextResponse.json(
