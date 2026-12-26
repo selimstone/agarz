@@ -529,7 +529,7 @@ export default function ClansManagementClient({
                 Klan lideri: {clan.ownerName} · {clan.memberCount}/50 üye
               </p>
               <p>
-                <Link href={"/clan/" + clan.clanNumber}>
+                <Link href={"/tr/clans/" + clan.clanNumber}>
                   Klan profilini görüntüle
                 </Link>
               </p>
