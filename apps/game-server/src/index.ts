@@ -13,6 +13,7 @@ import {
   gameScoreAdjustments,
   matches,
   matchFrames,
+  matchRewards,
   nameOwnerships,
   playerProfiles,
   playerRecords,
@@ -79,6 +80,7 @@ type RoomRuntimeSettings = {
   goldBoostSmallMass: number;
   goldBoostLargeCost: number;
   goldBoostLargeMass: number;
+  winnerRewardGold: number;
 };
 
 function defaultRoomRuntimeSettings(roomId: string): RoomRuntimeSettings {
@@ -93,6 +95,7 @@ function defaultRoomRuntimeSettings(roomId: string): RoomRuntimeSettings {
     goldBoostSmallMass: 50,
     goldBoostLargeCost: 100,
     goldBoostLargeMass: 250,
+    winnerRewardGold: 50_000,
   };
 }
 const configuredRooms = new Set(
@@ -130,7 +133,12 @@ type MatchParticipant = {
   score: number;
 };
 
-type RoomHighlight = { playerName: string; score: number; roomId: string };
+type RoomHighlight = {
+  playerName: string;
+  score: number;
+  roomId: string;
+  recordTitle?: string | null;
+};
 
 type RoomState = {
   id: string;
@@ -145,13 +153,14 @@ type RoomState = {
   rotationInFlight: boolean;
   participants: Map<string, MatchParticipant>;
   roomRecord: RoomHighlight | null;
+  lastRecordRefreshAt: number;
   replayFrameNumber: number;
   lastReplayFrameAt: number;
   replayCaptureInFlight: boolean;
 };
 
 const rooms = new Map<string, RoomState>();
-let lastFfaWinner: RoomHighlight | null = null;
+let lastFfaWinners: RoomHighlight[] = [];
 let lastFfaWinnerLoad: Promise<void> | null = null;
 const ownedRooms = new Map<string, string>();
 const consumedTickets = new Map<string, number>();
@@ -588,6 +597,10 @@ async function refreshRuntimeSettings(): Promise<void> {
                 Math.min(1_000_000, Math.floor(record.goldBoostLargeMass)),
               )
             : defaults.goldBoostLargeMass,
+        winnerRewardGold:
+          typeof record.winnerRewardGold === "number"
+            ? Math.max(0, Math.min(1_000_000, Math.floor(record.winnerRewardGold)))
+            : defaults.winnerRewardGold,
       };
       roomRuntimeSettings.set(roomId, next);
 
@@ -678,6 +691,7 @@ function createRoom(id: string): RoomState {
     rotationInFlight: false,
     participants: new Map(),
     roomRecord: null,
+    lastRecordRefreshAt: 0,
     replayFrameNumber: 0,
     lastReplayFrameAt: 0,
     replayCaptureInFlight: false,
@@ -897,6 +911,54 @@ async function persistMatchAndRotate(
           })),
         );
       }
+      let rewardPaid = false;
+      const rewardAmount = room.settings.winnerRewardGold;
+      if (
+        winner?.userId &&
+        /^ffa-[1-5]$/.test(room.id) &&
+        rewardAmount > 0
+      ) {
+        const [reward] = await tx
+          .insert(matchRewards)
+          .values({
+            matchId,
+            winnerUserId: winner.userId,
+            amountGold: rewardAmount,
+          })
+          .onConflictDoNothing()
+          .returning({ id: matchRewards.id });
+        if (reward) {
+          await tx
+            .insert(walletBalances)
+            .values({ userId: winner.userId })
+            .onConflictDoNothing();
+          const [wallet] = await tx
+            .update(walletBalances)
+            .set({
+              gold: sql`${walletBalances.gold} + ${rewardAmount}`,
+              updatedAt: now,
+            })
+            .where(eq(walletBalances.userId, winner.userId))
+            .returning({ gold: walletBalances.gold });
+          if (!wallet) throw new Error("FFA_WINNER_WALLET_UPDATE_FAILED");
+          await tx.insert(walletLedger).values({
+            userId: winner.userId,
+            currency: "gold",
+            entryType: "credit",
+            amount: rewardAmount,
+            balanceAfter: wallet.gold,
+            reason: "FFA maç birincisi ödülü",
+            referenceId: matchId,
+            metadata: {
+              source: "ffa_winner_reward",
+              roomId: room.id,
+              matchId,
+            },
+          });
+          rewardPaid = true;
+        }
+      }
+
       await tx
         .update(matches)
         .set({
@@ -907,6 +969,7 @@ async function persistMatchAndRotate(
             playerCount: ranked.length,
             topScore: ranked[0]?.score ?? 0,
             topPlayer: ranked[0]?.playerName ?? null,
+            winnerRewardGold: rewardPaid ? rewardAmount : 0,
           },
         })
         .where(eq(matches.id, matchId));
@@ -1031,7 +1094,14 @@ async function persistMatchAndRotate(
         score: winner.score,
         roomId: room.id,
       };
-      lastFfaWinner = highlight;
+      lastFfaWinners = [
+        highlight,
+        ...lastFfaWinners.filter(
+          (entry) =>
+            entry.playerName !== highlight.playerName ||
+            entry.roomId !== highlight.roomId,
+        ),
+      ].slice(0, 20);
       if (!room.roomRecord || winner.score > room.roomRecord.score) {
         room.roomRecord = highlight;
       }
@@ -1069,7 +1139,7 @@ async function loadLastFfaWinner(): Promise<void> {
   if (lastFfaWinnerLoad) return lastFfaWinnerLoad;
   lastFfaWinnerLoad = (async () => {
     try {
-      const [winner] = await db
+      lastFfaWinners = await db
         .select({
           playerName: playerRecords.playerName,
           score: playerRecords.score,
@@ -1085,8 +1155,7 @@ async function loadLastFfaWinner(): Promise<void> {
           ),
         )
         .orderBy(desc(matches.endedAt))
-        .limit(1);
-      if (winner) lastFfaWinner = winner;
+        .limit(20);
     } catch (error) {
       process.stderr.write(
         `Last FFA winner lookup failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
@@ -1104,12 +1173,14 @@ async function loadRoomHighlights(room: RoomState): Promise<void> {
         playerName: playerRecords.playerName,
         score: playerRecords.score,
         roomId: playerRecords.roomId,
+        recordTitle: playerRecords.recordTitle,
       })
       .from(playerRecords)
       .where(eq(playerRecords.roomId, room.id))
       .orderBy(desc(playerRecords.score), desc(playerRecords.createdAt))
       .limit(1);
     if (recordHolder) room.roomRecord = recordHolder;
+    room.lastRecordRefreshAt = Date.now();
     await loadLastFfaWinner();
   } catch (error) {
     process.stderr.write(
@@ -1254,6 +1325,7 @@ async function handleInternalAdminRequest(
         goldBoostSmallMass: room.settings.goldBoostSmallMass,
         goldBoostLargeCost: room.settings.goldBoostLargeCost,
         goldBoostLargeMass: room.settings.goldBoostLargeMass,
+        winnerRewardGold: room.settings.winnerRewardGold,
         remainingSeconds: Math.max(
           0,
           Math.ceil(
@@ -2612,6 +2684,10 @@ setInterval(() => {
     }
 
     if (world.tick % 30 === 0) void captureReplayFrame(room);
+    if (Date.now() - room.lastRecordRefreshAt >= 15_000) {
+      room.lastRecordRefreshAt = Date.now();
+      void loadRoomHighlights(room);
+    }
     if (world.tick % 2 !== 0) continue;
     const snapshot = {
       type: "snapshot",
@@ -2620,6 +2696,19 @@ setInterval(() => {
       world: { width: world.width, height: world.height },
       lastWinner: lastFfaWinner,
       roomRecord: room.roomRecord,
+      lastWinners: lastFfaWinners,
+      remainingSeconds: Math.max(
+        0,
+        Math.ceil(
+          (room.matchStartedAt.getTime() +
+            room.settings.durationMinutes * 60_000 -
+            Date.now()) /
+            1_000,
+        ),
+      ),
+      winnerRewardGold: room.settings.winnerRewardGold,
+      observerCount: room.observers.size,
+      virusCount: world.viruses?.size ?? 0,
       players: [...world.players.values()].map((current: Player) => ({
         id: current.id,
         name: current.name,
