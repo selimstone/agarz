@@ -32,7 +32,7 @@ const commandSchema = z.discriminatedUnion("action", [
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request))
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
-  const access = await requireAdmin(request, ["owner", "administrator"]);
+  const access = await requireAdmin(request, ["owner"]);
   if (!access.ok) return access.response;
 
   const parsed = commandSchema.safeParse(await readJsonBody(request, 8_192));
