@@ -55,6 +55,7 @@ export default function HomePage() {
     const params = new URLSearchParams({ room, mode: "player" });
     if (name.trim()) params.set("name", name.trim().slice(0, 24));
     if (teamCode.trim()) params.set("team", teamCode.trim().toUpperCase());
+    if (skin.trim()) params.set("skin", skin.trim().slice(0, 48));
     router.push("/play?" + params.toString());
   }
 
