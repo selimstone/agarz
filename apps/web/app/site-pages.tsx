@@ -4,13 +4,12 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 
 type PageKind =
-  "hall" | "players" | "clans" | "records" | "how" | "updates" | "names";
+  "hall" | "players" | "records" | "how" | "updates" | "names";
 
 const navigation = [
   ["/", "Ana Sayfa"],
   ["/halloffame", "Onur Tablosu"],
   ["/bestplayers", "En İyi Oyuncular"],
-  ["/bestclans", "En İyi Klanlar"],
   ["/lastrecords", "Son Rekorlar"],
   ["/howtoplay", "Nasıl Oynanır"],
   ["/lastupdates", "Son Güncellemeler"],
@@ -31,11 +30,6 @@ const copy: Record<
     title: "En İyi Oyuncular",
     subtitle: "Galibiyet sayılarına göre sıralanan oyuncular.",
     label: "OYUNCU SIRALAMASI",
-  },
-  clans: {
-    title: "En İyi Klanlar",
-    subtitle: "Toplam galibiyetleriyle öne çıkan klanlar.",
-    label: "KLAN SIRALAMASI",
   },
   records: {
     title: "Son Rekorlar",
@@ -86,7 +80,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
             </Link>
           ))}
         </nav>
-        <Link className="site-account-link" href="/account">
+        <Link className="site-account-link" href="/?auth=login">
           Hesap
         </Link>
       </header>
@@ -134,12 +128,6 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                 "İzleme modu",
                 "İzleme sırasında farklı oyuncu ve kamera görünümleri arasında geçiş yapın.",
               ],
-              ["Z / X", "Makro", "Makro kontrollerini açıp kapatın."],
-              [
-                "T",
-                "Otomatik hareket",
-                "Otomatik hareket özelliğini etkinleştirin veya durdurun.",
-              ],
             ].map(([key, title, description]) => (
               <article key={key}>
                 <kbd>{key}</kbd>
@@ -148,9 +136,8 @@ export default function SitePage({ kind }: { kind: PageKind }) {
               </article>
             ))}
             <div className="site-info-note">
-              Bu rehber, AgarZ.com'da yayımlanan temel kontrol açıklamalarını
-              temel alır. Projedeki oyun içi kontrollerin son eşlemesi oyun
-              testi sırasında doğrulanacaktır.
+              E, basılı tutulduğunda sürekli yem atar; R daha hızlı aralıklarla
+              atım yapar. A ve S Gold karşılığında kütle takviyesi kullanır.
             </div>
           </section>
         ) : kind === "names" ? (

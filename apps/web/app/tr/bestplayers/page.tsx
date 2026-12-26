@@ -1,4 +1,5 @@
-import SitePage from "../../site-pages";
+import LeaderboardClient from "../../leaderboard/leaderboard-client";
+
 export default function Page() {
-  return <SitePage kind="players" />;
+  return <LeaderboardClient />;
 }

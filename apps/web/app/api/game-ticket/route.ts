@@ -138,6 +138,67 @@ export async function POST(request: NextRequest) {
     process.env.GAME_SERVER_PUBLIC_URL ??
     process.env.NEXT_PUBLIC_GAME_WS_URL ??
     "ws://localhost:4000";
+  const configuredHealthUrl = process.env.GAME_SERVER_HEALTH_URL;
+  let healthUrl = configuredHealthUrl;
+  if (!healthUrl) {
+    try {
+      const base = new URL(gameServerUrl);
+      base.protocol = base.protocol === "wss:" ? "https:" : "http:";
+      base.pathname = "/health";
+      base.search = "";
+      base.hash = "";
+      healthUrl = base.toString();
+    } catch {
+      healthUrl = undefined;
+    }
+  }
+  if (healthUrl) {
+    try {
+      const healthResponse = await fetch(healthUrl, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(3500),
+      });
+      const health = (await healthResponse.json().catch(() => null)) as {
+        status?: string;
+        ffaEnabled?: boolean;
+        availableRooms?: string[];
+        roomStats?: Array<{ roomId: string; status: string; players: number }>;
+      } | null;
+      if (!healthResponse.ok || health?.status !== "ok") {
+        return NextResponse.json(
+          { error: "FFA sunucusu şu anda çevrimdışı veya sağlıksız." },
+          { status: 503 },
+        );
+      }
+      if (health.ffaEnabled === false) {
+        return NextResponse.json(
+          { error: "FFA sunucusu yönetim tarafından geçici olarak kapatıldı." },
+          { status: 503 },
+        );
+      }
+      if (!health.availableRooms?.includes(room)) {
+        return NextResponse.json(
+          { error: "Seçilen FFA odası şu anda kullanılabilir değil." },
+          { status: 503 },
+        );
+      }
+      if (mode === "observer") {
+        const selected = health.roomStats?.find((item) => item.roomId === room);
+        if (!selected || selected.status !== "active" || selected.players < 1) {
+          return NextResponse.json(
+            { error: "Bu odada izlenecek aktif bir oyun bulunmuyor." },
+            { status: 409 },
+          );
+        }
+      }
+    } catch (error) {
+      console.error("Game server health check failed", error);
+      return NextResponse.json(
+        { error: "FFA sunucusunun durumu doğrulanamadı. Lütfen tekrar dene." },
+        { status: 503 },
+      );
+    }
+  }
   if (process.env.REDIS_URL) {
     try {
       const redis = await getWebRedisClient();

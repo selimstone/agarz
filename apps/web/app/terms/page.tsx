@@ -6,7 +6,7 @@ export default function TermsPage() {
         <Link href="/" className="site-brand">
           AGARZ
         </Link>
-        <Link href="/register" className="site-account-link">
+        <Link href="/?auth=register" className="site-account-link">
           Kayıt ol
         </Link>
       </header>
@@ -43,7 +43,7 @@ export default function TermsPage() {
           ayarlarından seçebilir. Hesap güvenliği ve hizmetin işletilmesi için
           gerekli teknik kayıtlar işlenebilir.
         </p>
-        <Link href="/register">Kayıt ekranına dön</Link>
+        <Link href="/?auth=register">Kayıt ekranına dön</Link>
       </article>
     </main>
   );

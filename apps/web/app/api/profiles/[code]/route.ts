@@ -12,7 +12,12 @@ export async function GET(
   context: { params: Promise<{ code: string }> },
 ) {
   const { code } = await context.params;
-  if (!/^[a-zA-Z0-9-]{1,32}$/.test(code))
+  const membershipNumber = Number(code);
+  if (
+    !/^\d{1,18}$/.test(code) ||
+    !Number.isSafeInteger(membershipNumber) ||
+    membershipNumber < 1
+  )
     return NextResponse.json({ error: "Profil bulunamadı." }, { status: 404 });
   try {
     const [profile] = await db
@@ -27,7 +32,7 @@ export async function GET(
         createdAt: playerProfiles.createdAt,
       })
       .from(playerProfiles)
-      .where(eq(playerProfiles.profileCode, code))
+      .where(eq(playerProfiles.membershipNumber, membershipNumber))
       .limit(1);
     if (!profile)
       return NextResponse.json(

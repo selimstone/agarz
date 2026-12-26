@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
-export default function Page() {
-  redirect("/account?mode=register");
+
+export default function RegisterPage() {
+  redirect("/?auth=register");
 }

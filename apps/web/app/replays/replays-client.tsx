@@ -194,9 +194,9 @@ export default function ReplaysClient() {
           <span>A</span> AGARZ <small>REPLAY</small>
         </Link>
         <nav>
-          <Link href="/play">Arena</Link>
-          <Link href="/leaderboard">Sıralama</Link>
-          <Link href="/teams">Teams</Link>
+          <Link href="/">Arena</Link>
+          <Link href="/bestplayers">Sıralama</Link>
+          <Link href="/profile#clan-management">Teams</Link>
           <Link href="/history">Maçlarım</Link>
         </nav>
       </header>

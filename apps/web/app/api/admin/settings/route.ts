@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 const defaults = {
   maintenanceMode: false,
   chatEnabled: true,
+  ffaEnabled: true,
   maxPlayersPerRoom: 100,
   matchDurationMinutes: 10,
 };
@@ -20,6 +21,7 @@ const settingsSchema = z
   .object({
     maintenanceMode: z.boolean(),
     chatEnabled: z.boolean(),
+    ffaEnabled: z.boolean(),
     maxPlayersPerRoom: z.number().int().min(2).max(100),
     matchDurationMinutes: z.number().int().min(5).max(120),
   })
@@ -51,6 +53,10 @@ export async function GET(request: NextRequest) {
         typeof raw.chatEnabled === "boolean"
           ? raw.chatEnabled
           : defaults.chatEnabled,
+      ffaEnabled:
+        typeof raw.ffaEnabled === "boolean"
+          ? raw.ffaEnabled
+          : defaults.ffaEnabled,
       maxPlayersPerRoom:
         typeof raw.maxPlayersPerRoom === "number"
           ? raw.maxPlayersPerRoom

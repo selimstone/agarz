@@ -129,17 +129,17 @@ export default function ProfileClient() {
           <small>PLAYER PROFILE</small>
         </Link>
         <nav>
-          <Link href="/play">Arena</Link>
-          <Link href="/market">Market</Link>
-          <Link href="/clans">Clans</Link>
-          <Link href="/teams">Teams</Link>
-          <Link href="/leaderboard">Hall of Fame</Link>
+          <Link href="/">Arena</Link>
+          <Link href="/skins">Market</Link>
+          <Link href="/profile#clan-management">Clans</Link>
+          <Link href="/profile#clan-management">Teams</Link>
+          <Link href="/bestplayers">Hall of Fame</Link>
         </nav>
       </header>
       {message && (
         <p className="profile-message" role="status">
           {message}
-          {message.includes("giriş") && <Link href="/account">Giriş yap</Link>}
+          {message.includes("giriş") && <Link href="/?auth=login">Giriş yap</Link>}
         </p>
       )}
       {profile && (
@@ -159,7 +159,7 @@ export default function ProfileClient() {
                 <p>{profile.email}</p>\n{" "}
                 <small>
                   Üye #{profile.membershipNumber} ·{" "}
-                  <Link href={"/home/" + profile.profileCode}>
+                  <Link href={"/profile/" + profile.membershipNumber}>
                     Açık profil bağlantısı ↗
                   </Link>
                 </small>
@@ -244,8 +244,8 @@ export default function ProfileClient() {
             </div>
             <div className="profile-shortcuts">
               <span>Gold yalnızca yönetici tarafından eklenir</span>
-              <Link href="/market">Skin market</Link>
-              <Link href="/clans">Klanlar</Link>
+              <Link href="/skins">Skin galerisi</Link>
+              <a href="#clan-management">Klanım</a>
               <Link href="/history">Maç geçmişi</Link>
             </div>
           </article>
@@ -260,7 +260,7 @@ export default function ProfileClient() {
               ) : (
                 <p>Default cell appearance</p>
               )}
-              <Link href="/market">Manage skins ↗</Link>
+              <Link href="/skins">Manage skins ↗</Link>
             </section>
             <section className="profile-side-card">
               <h2>Recent matches</h2>

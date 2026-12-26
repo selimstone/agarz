@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import AdminServers from "./admin-servers";
-import AdminClans from "./admin-clans";
+import AdminSeo from "./admin-seo";
 import {
   Activity,
   Ban,
@@ -61,6 +61,7 @@ type AdminSkin = {
 type GameSettings = {
   maintenanceMode: boolean;
   chatEnabled: boolean;
+  ffaEnabled: boolean;
   maxPlayersPerRoom: number;
   matchDurationMinutes: number;
 };
@@ -536,8 +537,8 @@ export default function AdminClient() {
           {overview &&
             (overview.roles.includes("owner") ||
               overview.roles.includes("administrator")) && (
-              <a href="#clans">Klan Yönetimi</a>
-            )}
+                )}
+          <a href="#seo">SEO Ayarları</a>
           <a href="#settings">Sistem Ayarları</a>
           <Link href="/clans">Klan Yönetimi ↗</Link>
           <div className="admin-sidebar-bottom">
@@ -598,9 +599,7 @@ export default function AdminClient() {
               </div>
 
               <AdminServers />
-              {(isOwner || overview.roles.includes("administrator")) && (
-                <AdminClans />
-              )}
+              <AdminSeo canEdit={isOwner || overview.roles.includes("administrator")} />
 
               <section className="admin-section" id="users">
                 <div className="admin-section-title">
@@ -708,8 +707,7 @@ export default function AdminClient() {
                       >
                         Ban geçmişi
                       </button>
-                      {canManageWallet &&
-                        user.id !== overview.currentUser.id && (
+                      {canManageWallet && (
                           <button
                             className="gold-adjust-button"
                             type="button"
@@ -969,6 +967,25 @@ export default function AdminClient() {
                           setGameSettings({
                             ...gameSettings,
                             maintenanceMode: event.target.checked,
+                          })
+                        }
+                        disabled={!canEditSettings}
+                      />
+                    </label>
+                    <label className="admin-setting-toggle">
+                      <span>
+                        <strong>FFA sunucusu</strong>
+                        <small>
+                          Kapatıldığında sunucu çalışmaya devam eder ancak yeni oyuncu ve izleyici bağlantılarını reddeder.
+                        </small>
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={gameSettings.ffaEnabled}
+                        onChange={(event) =>
+                          setGameSettings({
+                            ...gameSettings,
+                            ffaEnabled: event.target.checked,
                           })
                         }
                         disabled={!canEditSettings}

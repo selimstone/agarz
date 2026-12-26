@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
 
 type Member = {
   clanId: string;
@@ -19,44 +18,30 @@ type Clan = {
   members: Member[];
   createdAt: string;
 };
-type TopClan = {
-  clanId: string;
-  name: string;
-  tag: string;
-  memberCount: number;
-  totalScore: number;
-  matchesPlayed: number;
-  rank: number;
-};
+
 
 export default function ClansClient() {
   const [clans, setClans] = useState<Clan[]>([]);
-  const [topClans, setTopClans] = useState<TopClan[]>([]);
   const [myMembership, setMyMembership] = useState<Member | null>(null);
   const [name, setName] = useState("");
   const [tag, setTag] = useState("");
   const [joinTag, setJoinTag] = useState("");
   const [newLeader, setNewLeader] = useState("");
   const [message, setMessage] = useState("Klanlar yükleniyor...");
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
-    setLoading(true);
     try {
       const response = await fetch("/api/clans", { cache: "no-store" });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Klanlar yüklenemedi.");
       setClans(data.clans ?? []);
-      setTopClans(data.topClans ?? []);
       setMyMembership(data.myMembership ?? null);
       setMessage("");
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Klan listesi yüklenemedi.",
       );
-    } finally {
-      setLoading(false);
     }
   }, []);
 
@@ -109,18 +94,7 @@ export default function ClansClient() {
   const canTransfer = myMembership?.role === "leader";
 
   return (
-    <main className="clan-shell">
-      <header className="clan-topbar">
-        <Link href="/" className="market-brand">
-          <span>A</span> AGARZ <small>CLANS</small>
-        </Link>
-        <nav>
-          <Link href="/play">Arena</Link>
-          <Link href="/teams">Teams</Link>
-          <Link href="/market">Skin Market</Link>
-          <Link href="/">Ana sayfa</Link>
-        </nav>
-      </header>
+    <section className="clan-shell clan-profile-section" id="clan-management">
       <section className="clan-hero">
         <p className="market-kicker">TEAM UP · GROW TOGETHER</p>
         <h1>Klanlar</h1>
@@ -133,7 +107,7 @@ export default function ClansClient() {
         <p className="clan-message" role="status">
           {message}
           {message.includes("giriş") && (
-            <Link href="/account">Giriş yap →</Link>
+            <a href="/?auth=login">Giriş yap →</a>
           )}
         </p>
       )}
@@ -278,85 +252,6 @@ export default function ClansClient() {
         </section>
       )}
 
-      <section className="clan-top-rankings">
-        <div>
-          <h2>En iyi klanlar</h2>
-          <p>
-            Üyelerin tamamlanmış maçlardaki toplam kayıtlı puanına göre
-            sıralama.
-          </p>
-        </div>
-        <div className="clan-ranking-list">
-          {topClans.map((clan) => (
-            <article key={clan.clanId}>
-              <b>#{clan.rank}</b>
-              <strong>
-                [{clan.tag}] {clan.name}
-              </strong>
-              <span>{clan.totalScore.toLocaleString("tr-TR")} puan</span>
-              <small>
-                {clan.memberCount} üye · {clan.matchesPlayed} maç
-              </small>
-            </article>
-          ))}
-          {!topClans.length && (
-            <p className="clan-empty">
-              Tamamlanmış maçlar kaydedildikçe klan sıralaması oluşacak.
-            </p>
-          )}
-        </div>
-      </section>
-      <section className="clan-directory">
-        <div className="clan-directory-head">
-          <div>
-            <h2>Topluluk klanları</h2>
-            <p>Son oluşturulan klanlar ve üyeleri.</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => void refresh()}
-            disabled={loading}
-          >
-            Yenile
-          </button>
-        </div>
-        <div className="clan-list">
-          {clans.map((clan) => (
-            <article className="clan-card" key={clan.id}>
-              <div className="clan-tag">{clan.tag}</div>
-              <div className="clan-card-main">
-                <h3>{clan.name}</h3>
-                <p>
-                  Lider: {clan.ownerName} · {clan.memberCount}/50 üye
-                </p>
-                <small>
-                  {clan.members.map((member) => member.publicName).join(" · ")}
-                </small>
-              </div>
-              {!myMembership && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setJoinTag(clan.tag);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  disabled={busy}
-                >
-                  Etiketi kullan
-                </button>
-              )}
-            </article>
-          ))}
-          {!clans.length && !loading && (
-            <p className="clan-empty">
-              Henüz klan kurulmamış. İlk klanı sen oluştur.
-            </p>
-          )}
-        </div>
-      </section>
-      <footer className="market-footer">
-        AGARZ REPLICA · Oyuncu toplulukları · Resmî AgarZ ürünü değildir.
-      </footer>
-    </main>
+    </section>
   );
 }

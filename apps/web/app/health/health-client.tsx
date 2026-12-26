@@ -53,8 +53,7 @@ export default function HealthClient() {
           <span>A</span> AGARZ <small>HEALTH</small>
         </Link>
         <nav>
-          <Link href="/admin">Yönetim</Link>
-          <Link href="/play">Arena</Link>
+          <Link href="/">Lobby</Link>
         </nav>
       </header>
       <section className="records-hero">

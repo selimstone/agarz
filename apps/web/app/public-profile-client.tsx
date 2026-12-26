@@ -52,8 +52,8 @@ export default function PublicProfileClient({ code }: { code: string }) {
         </Link>
         <nav>
           <Link href="/bestplayers">En İyi Oyuncular</Link>
-          <Link href="/bestclans">En İyi Klanlar</Link>
-          <Link href="/account">Hesap</Link>
+          <Link href="/skins">Skin galerisi</Link>
+          <Link href="/?auth=login">Giriş yap</Link>
         </nav>
         <Link className="site-account-link" href="/">
           Ana Sayfa

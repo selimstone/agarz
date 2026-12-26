@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
       console.error("Email verification failed", error);
     }
   }
-  const destination = new URL("/account", request.url);
+  const destination = new URL("/", request.url);
   destination.searchParams.set("verified", verified ? "1" : "0");
   return NextResponse.redirect(destination, 303);
 }

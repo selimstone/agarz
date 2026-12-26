@@ -49,6 +49,7 @@ let maxPlayersPerRoom = 100;
 let runtimeSettings = {
   maintenanceMode: false,
   chatEnabled: true,
+  ffaEnabled: true,
   matchDurationMinutes: 10,
 };
 const configuredRooms = new Set(
@@ -384,6 +385,8 @@ async function refreshRuntimeSettings(): Promise<void> {
           : false,
       chatEnabled:
         typeof value.chatEnabled === "boolean" ? value.chatEnabled : true,
+      ffaEnabled:
+        typeof value.ffaEnabled === "boolean" ? value.ffaEnabled : true,
       matchDurationMinutes:
         typeof value.matchDurationMinutes === "number"
           ? Math.max(5, Math.min(120, Math.floor(value.matchDurationMinutes)))
@@ -873,9 +876,27 @@ const server = createServer((request, response) => {
         startedAt: new Date(Date.now() - process.uptime() * 1000).toISOString(),
         rooms: rooms.size,
         players: playerCount,
+        ffaEnabled: runtimeSettings.ffaEnabled,
+        availableRooms: [...configuredRooms],
+        roomStats: [...new Set([...configuredRooms, ...ownedRooms.keys(), ...rooms.keys()])]
+          .sort()
+          .map((roomId) => {
+            const room = rooms.get(roomId);
+            return {
+              roomId,
+              status: !runtimeSettings.ffaEnabled
+                ? "disabled"
+                : room && (room.world.players.size > 0 || room.observers.size > 0)
+                  ? "active"
+                  : "idle",
+              players: room?.world.players.size ?? 0,
+              observers: room?.observers.size ?? 0,
+            };
+          }),
         settings: {
           maintenanceMode: runtimeSettings.maintenanceMode,
           chatEnabled: runtimeSettings.chatEnabled,
+          ffaEnabled: runtimeSettings.ffaEnabled,
           maxPlayersPerRoom,
           matchDurationMinutes: runtimeSettings.matchDurationMinutes,
         },
@@ -1183,6 +1204,11 @@ wss.on("connection", (socket, request) => {
         }
 
         if (socket.readyState !== WebSocket.OPEN) return;
+        if (!runtimeSettings.ffaEnabled) {
+          send(socket, { type: "error", message: "FFA sunucusu yönetim tarafından kapatıldı." });
+          socket.close(1013, "FFA is offline");
+          return;
+        }
         const selectedRoom = getRoom(ticketRoom);
         const world = selectedRoom.world;
         if (observerRequested) {

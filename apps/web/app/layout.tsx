@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./lobby-v2.css";
+import "./play/play.css";
+import "./admin/admin-v2.css";
 
 export const metadata: Metadata = {
   title: "AGARZ REPLICA — Cell Arena",

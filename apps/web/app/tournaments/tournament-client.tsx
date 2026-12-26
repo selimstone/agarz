@@ -237,9 +237,9 @@ export default function TournamentClient() {
           <span>A</span> AGARZ <small>TOURNAMENTS</small>
         </Link>
         <nav>
-          <Link href="/play">Arena</Link>
-          <Link href="/leaderboard">Sıralama</Link>
-          <Link href="/teams">Teams</Link>
+          <Link href="/">Arena</Link>
+          <Link href="/bestplayers">Sıralama</Link>
+          <Link href="/profile#clan-management">Teams</Link>
           <Link href="/replays">Replay</Link>
         </nav>
       </header>
@@ -411,7 +411,7 @@ export default function TournamentClient() {
                                   game.playerTwoUserId === currentUserId) && (
                                   <Link
                                     className="tournament-join-game"
-                                    href={`/play?room=ffa-1&tournamentGameId=${game.id}&mode=player`}
+                                    href={`/?room=ffa-1&tournamentGameId=${game.id}&mode=player`}
                                   >
                                     Enter your match ↗
                                   </Link>
@@ -423,7 +423,7 @@ export default function TournamentClient() {
                                 game.playerTwoUserId !== currentUserId && (
                                   <Link
                                     className="tournament-observe-game"
-                                    href={`/play?room=ffa-1&tournamentGameId=${game.id}&mode=observer`}
+                                    href={`/?room=ffa-1&tournamentGameId=${game.id}&mode=observer`}
                                   >
                                     Watch match ↗
                                   </Link>

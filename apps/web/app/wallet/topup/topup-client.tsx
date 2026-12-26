@@ -105,8 +105,7 @@ export default function GoldTopupClient() {
         </Link>
         <nav>
           <Link href="/profile">Profile</Link>
-          <Link href="/market">Skin Market</Link>
-          <Link href="/play">Arena</Link>
+          <Link href="/">Arena</Link>
         </nav>
       </header>
       <section className="topup-layout">
@@ -124,7 +123,6 @@ export default function GoldTopupClient() {
               fraud onayı sonrası cüzdanına eklenir.
             </span>
           </div>
-          <Link href="/market">Gold ile skin satın al ↗</Link>
         </div>
         <section className="topup-card">
           <h2>Gold paketini seç</h2>

@@ -57,6 +57,22 @@ type OwnedSkin = {
   imageUrl: string;
   moderationStatus: string;
 };
+export type GamePreferences = {
+  theme: GameTheme;
+  showNames: boolean;
+  showSkins: boolean;
+  showLeaderboard: boolean;
+  showChat: boolean;
+};
+type GameClientProps = {
+  initialName?: string;
+  initialRoom?: string;
+  initialMode?: "player" | "observer";
+  initialTournamentGameId?: string | null;
+  autoStart?: boolean;
+  onExit?: () => void;
+  preferences?: GamePreferences;
+};
 
 const WS_URL = process.env.NEXT_PUBLIC_GAME_WS_URL ?? "ws://localhost:4000";
 
@@ -71,9 +87,18 @@ function getPlayerSkinImage(url: string): HTMLImageElement {
   return image;
 }
 
-export default function GameClient() {
+export default function GameClient({
+  initialName = "",
+  initialRoom = "ffa-1",
+  initialMode = "player",
+  initialTournamentGameId = null,
+  autoStart = false,
+  onExit,
+  preferences,
+}: GameClientProps = {}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const socketRef = useRef<WebSocket | null>(null);
+  const connectingRef = useRef(false);
   const snapshotRef = useRef<Snapshot>({
     type: "snapshot",
     tick: 0,
@@ -91,10 +116,10 @@ export default function GameClient() {
   const zoomTargetRef = useRef(1);
   const cameraRef = useRef({ x: 5_000, y: 5_000 });
   const worldSizeRef = useRef({ width: 10_000, height: 10_000 });
-  const [name, setName] = useState("");
-  const [room, setRoom] = useState("ffa-1");
-  const [mode, setMode] = useState<"player" | "observer">("player");
-  const [tournamentGameId, setTournamentGameId] = useState<string | null>(null);
+  const [name, setName] = useState(initialName);
+  const [room, setRoom] = useState(initialRoom);
+  const [mode, setMode] = useState<"player" | "observer">(initialMode);
+  const [tournamentGameId, setTournamentGameId] = useState<string | null>(initialTournamentGameId);
   const [spectator, setSpectator] = useState(false);
   const [connected, setConnected] = useState(false);
   const [status, setStatus] = useState("Bağlantı bekleniyor");
@@ -115,7 +140,11 @@ export default function GameClient() {
   const [ownedSkins, setOwnedSkins] = useState<OwnedSkin[]>([]);
   const [skinId, setSkinId] = useState("");
   const [skinLoading, setSkinLoading] = useState(false);
-  const [theme, setTheme] = useState<GameTheme>("light");
+  const [theme, setTheme] = useState<GameTheme>(preferences?.theme ?? "light");
+  const [showNames, setShowNames] = useState(preferences?.showNames ?? true);
+  const [showSkins, setShowSkins] = useState(preferences?.showSkins ?? true);
+  const [showLeaderboard, setShowLeaderboard] = useState(preferences?.showLeaderboard ?? true);
+  const [showChat, setShowChat] = useState(preferences?.showChat ?? true);
   const [showSettings, setShowSettings] = useState(false);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatChannel, setChatChannel] = useState<"everyone" | "team" | "clan">(
@@ -141,8 +170,10 @@ export default function GameClient() {
   }, [chatMessages, chatOpen]);
 
   const connect = useCallback(async () => {
+    if (connectingRef.current) return;
     if (socketRef.current && socketRef.current.readyState <= WebSocket.OPEN)
       return;
+    connectingRef.current = true;
     setStatus("Oyun bileti alınıyor...");
     try {
       const ticketResponse = await fetch("/api/game-ticket", {
@@ -177,6 +208,7 @@ export default function GameClient() {
       const socket = new WebSocket(targetUrl.toString());
       socketRef.current = socket;
       socket.addEventListener("open", () => {
+        connectingRef.current = false;
         setConnected(true);
         setStatus("Güvenli oyun bağlantısı kuruluyor...");
         socket.send(
@@ -267,6 +299,7 @@ export default function GameClient() {
         }
       });
       socket.addEventListener("close", () => {
+        connectingRef.current = false;
         setConnected(false);
         setJoined(false);
         setStatus("Bağlantı kesildi. Yeniden bağlanmak için tekrar katıl.");
@@ -275,6 +308,7 @@ export default function GameClient() {
         setStatus("Sunucuya ulaşılamıyor. Game server çalışıyor mu?"),
       );
     } catch (error) {
+      connectingRef.current = false;
       setConnected(false);
       setStatus(
         error instanceof Error
@@ -282,7 +316,21 @@ export default function GameClient() {
           : "Oyuna bağlanırken bilinmeyen bir hata oluştu.",
       );
     }
-  }, [mode, name, room, skinId]);
+  }, [mode, name, room, skinId, tournamentGameId]);
+
+  useEffect(() => {
+    if (!preferences) return;
+    setTheme(preferences.theme);
+    setShowNames(preferences.showNames);
+    setShowSkins(preferences.showSkins);
+    setShowLeaderboard(preferences.showLeaderboard);
+    setShowChat(preferences.showChat);
+    setChatOpen(preferences.showChat);
+  }, [preferences]);
+
+  useEffect(() => {
+    if (autoStart) void connect();
+  }, [autoStart, connect]);
 
   const refreshSkins = useCallback(async () => {
     setSkinLoading(true);
@@ -336,8 +384,10 @@ export default function GameClient() {
     if (queryTeam) setTeamCodeInput(queryTeam.slice(0, 8).toUpperCase());
     if (queryTournamentGame && /^[0-9a-f-]{36}$/i.test(queryTournamentGame))
       setTournamentGameId(queryTournamentGame);
-    const saved = window.localStorage.getItem("agarz-game-theme");
-    if (saved === "light" || saved === "dark") setTheme(saved);
+    if (!preferences) {
+      const saved = window.localStorage.getItem("agarz-game-theme");
+      if (saved === "light" || saved === "dark") setTheme(saved);
+    }
     void refreshTeam();
     void refreshSkins();
     void refreshWallet();
@@ -665,7 +715,7 @@ export default function GameClient() {
               : isClanmate
                 ? "#153e75"
                 : "#dc7474";
-          const skinImage = player.skinUrl
+          const skinImage = showSkins && player.skinUrl
             ? getPlayerSkinImage(player.skinUrl)
             : null;
           if (skinImage?.complete && skinImage.naturalWidth > 0) {
@@ -689,7 +739,7 @@ export default function GameClient() {
           context.fillStyle = theme === "light" ? "#17202b" : "#fff";
           context.textAlign = "center";
           context.font = `${Math.max(12, radius * 0.28)}px sans-serif`;
-          context.fillText(
+          if (showNames) context.fillText(
             player.teamCode
               ? `[${player.teamCode}] ${player.name}`
               : player.clanTag
@@ -898,6 +948,23 @@ export default function GameClient() {
     };
   }, [joined, spectator]);
 
+  if (!joined && autoStart) {
+    return (
+      <main className="game-connect-overlay">
+        <section className="game-connect-card" role="status" aria-live="polite">
+          <span className="game-connect-pulse" />
+          <p className="entry-kicker">AGARZ · FFA</p>
+          <h2>{status}</h2>
+          <p>{room.toUpperCase()} sunucusuna güvenli bağlantı kuruluyor.</p>
+          <div className="game-connect-actions">
+            <button type="button" onClick={() => void connect()}>Tekrar bağlan</button>
+            {onExit && <button type="button" className="secondary" onClick={onExit}>Lobiye dön</button>}
+          </div>
+        </section>
+      </main>
+    );
+  }
+
   if (!joined) {
     return (
       <main className="agarz-lobby">
@@ -908,11 +975,11 @@ export default function GameClient() {
             <small>ARENA</small>
           </Link>
           <nav aria-label="Ana menü">
-            <Link href="/leaderboard">Hall of Fame</Link>
-            <Link href="/clans">Clans</Link>
-            <Link href="/market">Skin Market</Link>
+            <Link href="/bestplayers">Hall of Fame</Link>
+            <Link href="/profile#clan-management">Clans</Link>
+            <Link href="/skins">Skin Market</Link>
             <Link href="/replays">Replay</Link>
-            <Link href="/account">Account</Link>
+            <Link href="/?auth=login">Account</Link>
           </nav>
           <div className="agarz-header-actions">
             <button
@@ -921,7 +988,7 @@ export default function GameClient() {
             >
               {theme === "light" ? "Dark mode" : "White mode"}
             </button>
-            <Link href="/account">Login</Link>
+            <Link href="/?auth=login">Login</Link>
           </div>
         </header>
 
@@ -982,8 +1049,8 @@ export default function GameClient() {
                   ))}
               </select>
               <div className="agarz-lobby-inline-links">
-                <Link href="/market">Browse skins ↗</Link>
-                <Link href="/account">My profile ↗</Link>
+                <Link href="/skins">Browse skins ↗</Link>
+                <Link href="/?auth=login">My profile ↗</Link>
               </div>
               <div className="agarz-lobby-mode">
                 <button
@@ -1104,13 +1171,13 @@ export default function GameClient() {
                   <h2>MENU</h2>
                   <span>MORE</span>
                 </div>
-                <Link href="/clans">
+                <Link href="/profile#clan-management">
                   Clan directory <span>↗</span>
                 </Link>
-                <Link href="/market">
+                <Link href="/skins">
                   Gold & Skin market <span>↗</span>
                 </Link>
-                <Link href="/leaderboard">
+                <Link href="/bestplayers">
                   Best players <span>↗</span>
                 </Link>
                 <Link href="/history">
@@ -1184,6 +1251,7 @@ export default function GameClient() {
         theme === "light" ? "game-screen theme-light" : "game-screen theme-dark"
       }
     >
+      {onExit && <button className="game-embedded-exit" type="button" onClick={onExit}>← Lobiye dön</button>}
       <canvas ref={canvasRef} className="game-canvas" />
       <aside className="agarz-gold-widget" aria-label="Gold balance">
         <span>GOLD BALANCE</span>
@@ -1222,10 +1290,10 @@ export default function GameClient() {
           <span>MASS</span>
         </div>
         <nav>
-          <Link href="/clans">Clans</Link>
-          <Link href="/teams">Teams</Link>
-          <Link href="/market">Market</Link>
-          <Link href="/leaderboard">Ranking</Link>
+          <Link href="/profile#clan-management">Clans</Link>
+          <Link href="/profile#clan-management">Teams</Link>
+          <Link href="/skins">Market</Link>
+          <Link href="/bestplayers">Ranking</Link>
           <Link href="/replays">Replay</Link>
         </nav>
         <button
@@ -1268,7 +1336,7 @@ export default function GameClient() {
         </section>
       )}
 
-      <aside className="game-leaderboard agarz-leaderboard">
+      <aside className="game-leaderboard agarz-leaderboard" style={{ display: showLeaderboard ? undefined : "none" }}>
         <div className="agarz-side-heading">
           <strong>TOP PLAYERS</strong>
           <span>{room.toUpperCase()}</span>
@@ -1328,7 +1396,7 @@ export default function GameClient() {
           : "Mouse: move · SPACE: split · W/E/R: eject · A/S: Gold boost"}
       </div>
 
-      <aside className="game-chat agarz-game-chat">
+      <aside className="game-chat agarz-game-chat" style={{ display: showChat ? undefined : "none" }}>
         <header>
           <strong>CHAT</strong>
           <button type="button" onClick={() => setChatOpen((value) => !value)}>

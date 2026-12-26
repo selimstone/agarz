@@ -50,10 +50,9 @@ export default function MatchHistoryClient() {
           <span>A</span> AGARZ <small>MATCH HISTORY</small>
         </Link>
         <nav>
-          <Link href="/play">Arena</Link>
-          <Link href="/leaderboard">Leaderboard</Link>
-          <Link href="/teams">Teams</Link>
-          <Link href="/account">Hesap</Link>
+          <Link href="/">Lobby</Link>
+          <Link href="/bestplayers">En iyi oyuncular</Link>
+          <Link href="/profile">Profilim</Link>
         </nav>
       </header>
       <section className="records-hero">
@@ -77,7 +76,7 @@ export default function MatchHistoryClient() {
         {loading && <p className="records-empty">Maç geçmişi yükleniyor...</p>}
         {!loading && message && (
           <p className="records-empty">
-            {message} <Link href="/account">Giriş yap</Link>
+            {message} <Link href="/?auth=login">Giriş yap</Link>
           </p>
         )}
         {!loading && !message && !rows.length && (
