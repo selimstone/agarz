@@ -51,6 +51,13 @@ type Server = {
   error: string | null;
 };
 type RoomMap = Record<RoomId, RoomSettings>;
+type GlobalSettings = {
+  maintenanceMode: boolean;
+  chatEnabled: boolean;
+  ffaEnabled: boolean;
+  maxPlayersPerRoom: number;
+  matchDurationMinutes: number;
+};
 const roomIds: RoomId[] = ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"];
 const fields: Array<{
   key: Exclude<keyof RoomSettings, "enabled">;
@@ -104,6 +111,9 @@ function formatTime(value: number) {
 }
 export default function AdminSystemClient() {
   const [rooms, setRooms] = useState<RoomMap | null>(null);
+  const [globalSettings, setGlobalSettings] = useState<GlobalSettings | null>(
+    null,
+  );
   const [servers, setServers] = useState<Server[]>([]);
   const [canEdit, setCanEdit] = useState(false);
   const [serverAdminConfigured, setServerAdminConfigured] = useState(false);
@@ -122,6 +132,7 @@ export default function AdminSystemClient() {
       if (!response.ok)
         throw new Error(data?.error ?? "FFA sistem verileri alınamadı.");
       setRooms(data.rooms ?? null);
+      setGlobalSettings(data.globalSettings ?? null);
       setServers(data.servers ?? []);
       setCanEdit(Boolean(data.permissions?.canEdit));
       setServerAdminConfigured(Boolean(data.serverAdminConfigured));
@@ -167,15 +178,24 @@ export default function AdminSystemClient() {
     );
   }
 
+  function changeGlobal<K extends keyof GlobalSettings>(
+    key: K,
+    value: GlobalSettings[K],
+  ) {
+    setGlobalSettings((current) =>
+      current ? { ...current, [key]: value } : current,
+    );
+  }
+
   async function saveSettings() {
-    if (!rooms || !canEdit) return;
+    if (!rooms || !globalSettings || !canEdit) return;
     setSaving(true);
     setMessage("");
     try {
       const response = await fetch("/api/admin/system", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rooms }),
+        body: JSON.stringify({ rooms, globalSettings }),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok)
@@ -318,7 +338,7 @@ export default function AdminSystemClient() {
         </p>
       )}
 
-      {rooms && (
+      {rooms && globalSettings && (
         <>
           <div className="admin-system-summary">
             <div>
@@ -354,6 +374,86 @@ export default function AdminSystemClient() {
               <span>Son kontrol</span>
             </div>
           </div>
+          {globalSettings && (
+            <section className="admin-system-global-settings">
+              <div className="admin-section-title">
+                <div>
+                  <h3>Genel oyun ayarları</h3>
+                  <p>
+                    Tüm FFA odalarını etkileyen çalışma ayarları. Değişiklikler
+                    Supabase'e kaydedilir ve bağlı oyun sunucularına iletilir.
+                  </p>
+                </div>
+              </div>
+              <div className="admin-ffa-global-grid">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={globalSettings.ffaEnabled}
+                    disabled={!canEdit}
+                    onChange={(event) =>
+                      changeGlobal("ffaEnabled", event.target.checked)
+                    }
+                  />
+                  FFA genel olarak aktif
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={globalSettings.maintenanceMode}
+                    disabled={!canEdit}
+                    onChange={(event) =>
+                      changeGlobal("maintenanceMode", event.target.checked)
+                    }
+                  />
+                  Bakım modu
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={globalSettings.chatEnabled}
+                    disabled={!canEdit}
+                    onChange={(event) =>
+                      changeGlobal("chatEnabled", event.target.checked)
+                    }
+                  />
+                  Sohbet aktif
+                </label>
+                <label>
+                  Varsayılan oyuncu sınırı
+                  <input
+                    type="number"
+                    min={2}
+                    max={100}
+                    value={globalSettings.maxPlayersPerRoom}
+                    disabled={!canEdit}
+                    onChange={(event) =>
+                      changeGlobal(
+                        "maxPlayersPerRoom",
+                        Number(event.target.value),
+                      )
+                    }
+                  />
+                </label>
+                <label>
+                  Genel varsayılan maç süresi (dakika)
+                  <input
+                    type="number"
+                    min={5}
+                    max={120}
+                    value={globalSettings.matchDurationMinutes}
+                    disabled={!canEdit}
+                    onChange={(event) =>
+                      changeGlobal(
+                        "matchDurationMinutes",
+                        Number(event.target.value),
+                      )
+                    }
+                  />
+                </label>
+              </div>
+            </section>
+          )}
           <div className="admin-ffa-room-grid">
             {roomIds.map((roomId) => {
               const settings = rooms[roomId];
