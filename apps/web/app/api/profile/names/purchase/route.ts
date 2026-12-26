@@ -85,9 +85,7 @@ export async function POST(request: NextRequest) {
         .limit(1);
       if (!profile) return { error: "profile" as const };
 
-      const profileNumberHeader = request.headers.get(
-        "x-agarz-profile-number",
-      );
+      const profileNumberHeader = request.headers.get("x-agarz-profile-number");
       const referer = request.headers.get("referer");
       const ownProfilePaths = [
         `/home/${profile.membershipNumber}`,
