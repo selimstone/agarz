@@ -90,13 +90,40 @@ export async function POST(request: NextRequest) {
         .from(nameOwnerships)
         .where(eq(nameOwnerships.nameKey, nameKey))
         .limit(1);
-      if (existing)
+      if (existing?.reserved || (existing && existing.ownerUserId !== user.id))
+        return { error: "taken" as const };
+
+      if (existing?.ownerUserId === user.id) {
+        const [activated] = await tx
+          .update(playerProfiles)
+          .set({ publicName: name, updatedAt: new Date() })
+          .where(eq(playerProfiles.userId, user.id))
+          .returning({ publicName: playerProfiles.publicName });
+        const [wallet] = await tx
+          .select({ gold: walletBalances.gold })
+          .from(walletBalances)
+          .where(eq(walletBalances.userId, user.id))
+          .limit(1);
+        await tx.insert(accountActivityLogs).values({
+          actorUserId: user.id,
+          subjectUserId: user.id,
+          action: "name.activate",
+          targetType: "player_name",
+          targetId: nameKey,
+          outcome: "success",
+          source: "home_profile",
+          beforeState: { publicName: profile.publicName },
+          afterState: { publicName: activated?.publicName ?? name },
+          metadata: { alreadyOwned: true },
+        });
         return {
-          error:
-            existing.ownerUserId === user.id
-              ? ("already-owned" as const)
-              : ("taken" as const),
+          error: null as null,
+          publicName: activated?.publicName ?? name,
+          balance: wallet?.gold ?? 0,
+          priceGold: 0,
+          activated: true,
         };
+      }
 
       await tx
         .insert(walletBalances)
@@ -196,11 +223,6 @@ export async function POST(request: NextRequest) {
         { error: "Bu oyuncu adı başka bir hesaba ait." },
         { status: 409 },
       );
-    if (result.error === "already-owned")
-      return NextResponse.json(
-        { error: "Bu oyuncu adını zaten satın almışsın." },
-        { status: 409 },
-      );
     if (result.error === "insufficient")
       return NextResponse.json(
         {
@@ -221,7 +243,8 @@ export async function POST(request: NextRequest) {
         success: true,
         publicName: result.publicName,
         balance: result.balance,
-        priceGold: price,
+        priceGold: "priceGold" in result ? result.priceGold : price,
+        activated: "activated" in result ? result.activated : false,
       },
       { headers: { "Cache-Control": "no-store" } },
     );
