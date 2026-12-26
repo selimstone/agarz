@@ -60,6 +60,17 @@ export async function GET(request: NextRequest) {
     );
 
   try {
+    const allowed = await consumeApiRateLimit(
+      "messages-read:" + user.id,
+      120,
+      60_000,
+    );
+    if (!allowed)
+      return NextResponse.json(
+        { error: "Konuşmayı çok sık yeniliyorsun." },
+        { status: 429 },
+      );
+
     const [peer] = await db
       .select({
         userId: playerProfiles.userId,
@@ -146,6 +157,17 @@ export async function PATCH(request: NextRequest) {
     );
 
   try {
+    const allowed = await consumeApiRateLimit(
+      "messages-read-state:" + user.id,
+      60,
+      60_000,
+    );
+    if (!allowed)
+      return NextResponse.json(
+        { error: "Konuşma okundu durumunu çok sık güncelliyorsun." },
+        { status: 429 },
+      );
+
     const [peer] = await db
       .select({
         userId: playerProfiles.userId,
