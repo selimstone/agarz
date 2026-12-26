@@ -48,9 +48,7 @@ export async function GET(_request: NextRequest) {
           roomId: row.roomId,
           score: row.score,
           createdAt: row.createdAt,
-          playerName: visible
-            ? (row.profileName ?? row.playerName)
-            : "Gizli oyuncu",
+          playerName: visible ? row.playerName : "Gizli oyuncu",
           membershipNumber: visible ? row.membershipNumber : null,
           avatarUrl: visible ? await signAvatarUrl(row.avatarPath) : null,
           isPublic: visible,
