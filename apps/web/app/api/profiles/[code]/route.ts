@@ -113,7 +113,7 @@ export async function GET(
             .orderBy(desc(playerRecords.score), desc(playerRecords.createdAt))
             .limit(1);
           return holder?.userId === profile.userId
-            ? { roomId, score: holder.score }
+            ? { roomId, score: holder.score, createdAt: holder.createdAt }
             : null;
         }),
       ),
