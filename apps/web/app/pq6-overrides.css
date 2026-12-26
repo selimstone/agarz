@@ -417,3 +417,9 @@
     flex-direction: column;
   }
 }
+
+.pq6-record-owner-card{margin:18px 0;padding:18px 20px;border:1px solid #f3d36b;border-radius:12px;background:#fff8d9;color:#604b12}
+.pq6-record-owner-card h2{margin:0 0 10px;color:#604b12}
+.pq6-record-owner-card p,.pq6-record-owner-card small{color:#755b18}
+.pq6-record-owner-card>div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px solid #f2e4ad}
+.pq6-record-owner-card time{font-size:12px;color:#806a2d}
