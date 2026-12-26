@@ -54,6 +54,8 @@ function activityLabel(action: string) {
     "profile.avatar.update": "Profil fotoğrafı değiştirildi",
     "skin.upload": "Skin yüklendi",
     "skin.equip": "Skin değiştirildi",
+    "skin.purchase": "Skin Gold ile satın alındı",
+    "clan.leadership.transfer": "Klan liderliği devredildi",
     "auth.login": "Giriş yapıldı",
     "auth.logout": "Çıkış yapıldı",
     "account.temporary.create": "Geçici hesap oluşturuldu",
