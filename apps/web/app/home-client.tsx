@@ -275,7 +275,30 @@ export default function HomePage() {
 
   async function logout() {
     const response = await fetch("/api/auth/logout", { method: "POST" });
-   return (
+    if (response.ok) setAccount(null);
+  }
+
+  const selectedRoom = gameStatus?.roomStats.find((item) => item.roomId === room);
+  const serverOnline = gameStatus?.status === "online";
+  const selectedRoomAvailable = Boolean(gameStatus?.availableRooms.includes(room));
+  const gameDisabled = !serverOnline || !gameStatus?.ffaEnabled || !selectedRoomAvailable;
+
+  if (launch) {
+    return (
+      <GameClient
+        key={launch.room + ":" + launch.mode}
+        initialName={launch.name}
+        initialRoom={launch.room}
+        initialMode={launch.mode}
+        initialTournamentGameId={launch.tournamentGameId ?? null}
+        autoStart
+        onExit={() => setLaunch(null)}
+        preferences={preferences}
+      />
+    );
+  }
+
+  return (
     <main className="agarz-reference-shell">
       <header className="agarz-reference-header">
         <Link href="/" className="agarz-reference-brand"><span>A</span> AGARZ</Link>
@@ -429,7 +452,7 @@ export default function HomePage() {
             >
               ×
             </button>
-            <span className="agarz-eyebrow">AGARZ PLAYER ACCOUNT</span>
+            <span className="agarz-eyebrow">AGARZ OYUNCU HESABI</span>
             <h2 id="agarz-auth-title">
               {authMode === "login"
                 ? "Tekrar hoş geldin."

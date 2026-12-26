@@ -49,7 +49,7 @@ export async function GET(
       eq(playerRecords.userId, profile.userId),
       eq(playerRecords.rank, 1),
       isNotNull(matches.endedAt),
-      sql\`\${matches.result}->>'status' = 'completed'\`,
+      sql.raw("matches.result->>'status' = 'completed'"),
     );
     const [[stats], wins] = await Promise.all([
       db

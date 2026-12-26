@@ -593,21 +593,16 @@ export default function AdminClient({
           {access === "allowed" && overview && (
             <>
               {initialSection === "overview" && (
-              <div className="admin-stats" id="overview">
+                            <div className="admin-stats" id="overview">
                 <article>
-                  <Users />
-                  <span>Kayıtlı oyuncular</span>
-                  <strong>{overview.stats.users}</strong>
-                </article>
-                <article>
-                  <Ban />
+                  <Activity />
                   <span>Son 5 dakikada aktif kullanıcı</span>
                   <strong>{overview.stats.activeUsers}</strong>
                 </article>
                 <article>
-                  <Activity />
-                  <span>Açık raporlar</span>
-                  <strong>{overview.stats.openReports}</strong>
+                  <Users />
+                  <span>Kayıtlı oyuncu hesabı</span>
+                  <strong>{overview.stats.users}</strong>
                 </article>
               </div>
 

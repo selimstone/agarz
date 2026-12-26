@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET(_request: NextRequest) {
   try {
     const winsExpression = count(
-      sql\`CASE WHEN \${playerRecords.rank} = 1 THEN 1 END\`,
+      sql.raw("CASE WHEN player_records.rank = 1 THEN 1 END"),
     );
     const rows = await db
       .select({
@@ -28,7 +28,7 @@ export async function GET(_request: NextRequest) {
         and(
           isNotNull(matches.endedAt),
           eq(playerProfiles.isPublic, true),
-          sql\`\${matches.result}->>'status' = 'completed'\`,
+          sql.raw("matches.result->>'status' = 'completed'"),
         ),
       )
       .groupBy(

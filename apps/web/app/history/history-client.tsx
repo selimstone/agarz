@@ -8,6 +8,7 @@ type RoomRecord = {
   playerName: string | null;
   membershipNumber: number | null;
   avatarUrl: string | null;
+  profileHidden: boolean;
   score: number | null;
   achievedAt: string | null;
 };
@@ -81,7 +82,7 @@ export default function RecordsClient() {
                       ) : (
                         <strong>{record.playerName}</strong>
                       )}
-                      <small>{record.membershipNumber ? "Üye #" + record.membershipNumber : "Profil gizli"}</small>
+                      <small>{record.membershipNumber ? "Üye #" + record.membershipNumber : record.profileHidden ? "Profil gizli" : "Kayıtlı profil yok"}</small>
                     </div>
                   </div>
                   <strong className="room-record-score">{record.score.toLocaleString("tr-TR")}</strong>
