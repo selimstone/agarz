@@ -6,6 +6,20 @@ import * as schema from "./schema.js";
 type PostgresClient = ReturnType<typeof postgres>;
 type DrizzleDatabase = PostgresJsDatabase<typeof schema>;
 
+function isPrivateIpv4Host(hostname: string): boolean {
+  const parts = hostname.split(".");
+  if (parts.length !== 4 || parts.some((part) => !/^\d+$/.test(part))) {
+    return false;
+  }
+  const [a, b] = parts.map(Number);
+  return (
+    a === 10 ||
+    a === 192 && b === 168 ||
+    a === 172 && b >= 16 && b <= 31 ||
+    a === 169 && b === 254
+  );
+}
+
 let client: PostgresClient | null = null;
 let database: DrizzleDatabase | null = null;
 
@@ -29,6 +43,15 @@ function getClient(): PostgresClient {
   ) {
     throw new Error(
       "DATABASE_URL must use the postgres:// or postgresql:// protocol",
+    );
+  }
+
+  if (
+    isPrivateIpv4Host(parsedUrl.hostname) &&
+    parsedUrl.hostname !== "127.0.0.1"
+  ) {
+    throw new Error(
+      "DATABASE_URL points to a private LAN address. Replace the legacy 192.168.1.1:5432/local-network host with the Supabase Session Pooler connection string from Project Settings > Database.",
     );
   }
 
