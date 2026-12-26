@@ -188,7 +188,7 @@ export const playerRecords = pgTable("player_records", {
   matchId: uuid("match_id").notNull().references(() => matches.id, { onDelete: "cascade" }),
   userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
   playerName: varchar("player_name", { length: 24 }).notNull(),
-  roomId: varchar("room_id", { length: 32 }).notNull(),
+  roomId: varchar("room_id", { length: 80 }).notNull(),
   score: bigint("score", { mode: "number" }).notNull(),
   rank: integer("rank").notNull(),
   createdAt: createdAt(),
