@@ -170,7 +170,7 @@ export default function FriendsClient() {
         <nav aria-label="Hesap menüsü">
           <Link href="/">Lobi</Link>
           <Link href="/notifications">Bildirimler</Link>
-          <Link href="/home">Profil</Link>
+          <Link href="/profile">Profil</Link>
         </nav>
       </header>
 
