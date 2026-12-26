@@ -88,22 +88,25 @@ export default function SitePage({ kind }: { kind: PageKind }) {
   const [updatesLoading, setUpdatesLoading] = useState(false);
   const [updatesError, setUpdatesError] = useState("");
   const [hallRows, setHallRows] = useState<HallEntry[]>([]);
-  const [hallLoading, setHallLoading] = useState(false);
   const [hallError, setHallError] = useState("");
+  const [hallSyncedAt, setHallSyncedAt] = useState(0);
+  const [countdownNow, setCountdownNow] = useState(0);
 
   useEffect(() => {
     if (kind !== "hall") return;
     let active = true;
-    setHallLoading(true);
-    Promise.all([
-      fetch("/api/halloffame", { cache: "no-store" }),
-      fetch("/api/game-status", { cache: "no-store" }),
-    ])
-      .then(async ([hallResponse, statusResponse]) => {
+    const loadHallState = async () => {
+      try {
+        const [hallResponse, statusResponse] = await Promise.all([
+          fetch("/api/halloffame", { cache: "no-store" }),
+          fetch("/api/game-status", { cache: "no-store" }),
+        ]);
         const hallData = await hallResponse.json().catch(() => null);
         const statusData = await statusResponse.json().catch(() => null);
         if (!hallResponse.ok)
           throw new Error(hallData?.error ?? "Onur tablosu alınamadı.");
+        if (!statusResponse.ok)
+          throw new Error(statusData?.error ?? "Gerçek FFA süresi alınamadı.");
         const timers = new Map<string, number>(
           (statusData?.roomStats ?? [])
             .filter(
@@ -116,26 +119,36 @@ export default function SitePage({ kind }: { kind: PageKind }) {
               room.remainingSeconds,
             ]),
         );
-        if (active)
+        if (active) {
           setHallRows(
             (hallData?.servers ?? []).map((row: HallEntry) => ({
               ...row,
               remainingSeconds: timers.get(row.roomId) ?? null,
             })),
           );
-      })
-      .catch((error) => {
+          setHallSyncedAt(Date.now());
+          setCountdownNow(Date.now());
+          setHallError("");
+        }
+      } catch (error) {
         if (active)
           setHallError(
             error instanceof Error ? error.message : "Onur tablosu alınamadı.",
           );
-      })
-      .finally(() => {
-        if (active) setHallLoading(false);
-      });
+      }
+    };
+    void loadHallState();
+    const refreshTimer = window.setInterval(() => void loadHallState(), 5_000);
     return () => {
       active = false;
+      window.clearInterval(refreshTimer);
     };
+  }, [kind]);
+
+  useEffect(() => {
+    if (kind !== "hall") return;
+    const timer = window.setInterval(() => setCountdownNow(Date.now()), 1_000);
+    return () => window.clearInterval(timer);
   }, [kind]);
 
   useEffect(() => {
@@ -380,11 +393,6 @@ export default function SitePage({ kind }: { kind: PageKind }) {
             </div>
             {kind === "hall" ? (
               <div className="site-server-rows">
-                {hallLoading && (
-                  <p className="site-info-note">
-                    Sunucu kayıtları yükleniyor...
-                  </p>
-                )}
                 {hallError && (
                   <p className="site-info-note" role="alert">
                     {hallError}
@@ -424,13 +432,20 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                       )}
                     </span>
                     <span>
-                      {row.remainingSeconds === null
+                      {row.remainingSeconds === null || hallSyncedAt === 0
                         ? "—"
-                        : String(
-                            Math.floor(row.remainingSeconds / 60),
-                          ).padStart(2, "0") +
-                          ":" +
-                          String(row.remainingSeconds % 60).padStart(2, "0")}
+                        : (() => {
+                            const remaining = Math.max(
+                              0,
+                              row.remainingSeconds -
+                                Math.floor((countdownNow - hallSyncedAt) / 1_000),
+                            );
+                            return (
+                              String(Math.floor(remaining / 60)).padStart(2, "0") +
+                              ":" +
+                              String(remaining % 60).padStart(2, "0")
+                            );
+                          })()}
                     </span>
                   </div>
                 ))}
