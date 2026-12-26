@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -27,6 +27,16 @@ export default function HomePage() {
   const [loginPassword, setLoginPassword] = useState("");
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginNotice, setLoginNotice] = useState("");
+  const [signedInUser, setSignedInUser] = useState<{ publicName: string } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then(async (response) => (response.ok ? response.json() : null))
+      .then((data) => { if (active && data?.user) setSignedInUser(data.user); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,7 +50,9 @@ export default function HomePage() {
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Giriş yapılamadı.");
-      router.push("/play");
+      setSignedInUser(data.user);
+      setLoginPassword("");
+      setLoginNotice("Giriş başarılı. Ana sayfada kalıyorsun; oyuna Oyna butonuyla girebilirsin.");
     } catch (error) {
       setLoginNotice(
         error instanceof Error ? error.message : "Giriş yapılamadı.",
@@ -68,8 +80,8 @@ export default function HomePage() {
         <span className="lobby-live">
           <i /> AGARZ · ÇOK OYUNCULU TARAYICI OYUNU
         </span>
-        <Link href="/account" className="lobby-account">
-          Giriş / Kayıt
+        <Link href="#lobby-login" className="lobby-account">
+          {signedInUser ? signedInUser.publicName : "Giriş Yap"}
         </Link>
       </div>
 
@@ -95,11 +107,20 @@ export default function HomePage() {
               </Link>
             ))}
           </section>
-          <section className="lobby-login-box">
+          <section className="lobby-login-box" id="lobby-login">
             <div>
               <Link href="/register">Kayıt Ol</Link>
               <Link href="/resetpass">Şifre Değiştir</Link>
             </div>
+            {signedInUser ? (
+              <div className="lobby-signed-in">
+                <strong>Hoş geldin, {signedInUser.publicName}</strong>
+                <Link href="/profile">Profilim</Link>
+                <Link href="/account">Hesap ayarları</Link>
+                <Link href="/play" className="lobby-login-button">Oyuna gir</Link>
+              </div>
+            ) : (
+              <>
             <strong>Kullanıcı Girişi</strong>
             <form onSubmit={login}>
               <label>
@@ -131,6 +152,8 @@ export default function HomePage() {
               </button>
             </form>
             {loginNotice && <small role="status">{loginNotice}</small>}
+              </>
+            )}
           </section>
         </aside>
 
