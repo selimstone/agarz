@@ -22,6 +22,19 @@ The accessible official instructions confirm these AGARZ-specific behaviors:
 
 These official pages are the current written behavior reference. The video still needs direct visual review for animation, HUD placement and timing details.
 
+## AGARZ-specific GitHub search
+
+### richirm/agarz
+
+- Repository: https://github.com/richirm/agarz
+- License: MIT (Copyright 2016 richirm; retain the license notice if code is copied or substantial portions are distributed).
+- Repository description: browser-side feature additions for agarz.com.
+- Reviewed files: `src/app/agarz.main.js`, `agarz.decode.js`, `agarz.user.js`, package metadata and changelog.
+- This is a legacy browser/userscript enhancement project, not an FFA server implementation. Its package has no test suite, and its last source push is from 2016.
+- It was reviewed as historical AGARZ-specific client context only. No code was copied and it is not treated as an authoritative description of the current server.
+
+No verifiable, current AGARZ-owned FFA server repository was found in the public GitHub search results reviewed for this task. The other repositories below are generic Agar.io server implementations and are used only as architectural/gameplay references.
+
 ## Public source-code references
 
 ### h4ks-com/h4kmally-server
