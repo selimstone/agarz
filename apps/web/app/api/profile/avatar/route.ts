@@ -171,7 +171,10 @@ export async function POST(request: NextRequest) {
         afterState: { avatarUrl: objectPath },
       });
     } catch (activityError) {
-      console.error("Avatar activity logging failed after profile update", activityError);
+      console.error(
+        "Avatar activity logging failed after profile update",
+        activityError,
+      );
     }
     return NextResponse.json(
       { success: true, avatarUrl: signedAvatarUrl },

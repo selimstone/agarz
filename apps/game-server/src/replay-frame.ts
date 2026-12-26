@@ -3,7 +3,9 @@ export function normalizeReplayFrameCursor(
 ): number {
   if (value === null || value === undefined) return 0;
   if (!Number.isSafeInteger(value) || value < 0)
-    throw new RangeError("Replay frame cursor must be a non-negative safe integer.");
+    throw new RangeError(
+      "Replay frame cursor must be a non-negative safe integer.",
+    );
   return value;
 }
 

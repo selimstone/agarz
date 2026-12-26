@@ -254,7 +254,9 @@ export default function HomeProfileClient({
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Fotoğraf yüklenemedi.");
       if (typeof data?.avatarUrl !== "string" || !data.avatarUrl)
-        throw new Error("Fotoğraf kaydedildi ancak görüntüleme bağlantısı alınamadı.");
+        throw new Error(
+          "Fotoğraf kaydedildi ancak görüntüleme bağlantısı alınamadı.",
+        );
       setProfile((current) =>
         current ? { ...current, avatarUrl: data.avatarUrl } : current,
       );
