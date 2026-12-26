@@ -1,0 +1,116 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  verify-and-release:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: agarz_release_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d agarz_release_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.24.0
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Verify formatting, types and tests
+        run: |
+          pnpm lint
+          pnpm typecheck
+          pnpm test
+
+      - name: Validate migration sequence
+        run: |
+          duplicates="$(find packages/database/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sed 's/_.*//' | sort | uniq -d)"
+          if [ -n "$duplicates" ]; then
+            echo "Duplicate migration sequence numbers: $duplicates"
+            exit 1
+          fi
+
+      - name: Validate all SQL migrations on PostgreSQL 16
+        env:
+          PGPASSWORD: postgres
+        run: |
+          for migration in packages/database/migrations/*.sql; do
+            echo "Applying $migration"
+            psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d agarz_release_test -f "$migration"
+          done
+
+      - name: Build all workspaces
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/agarz_release_test
+          REDIS_URL: redis://127.0.0.1:6379
+          GAME_TICKET_SECRET: ci-only-release-test-signing-secret-over-32-bytes
+          GAME_SERVER_ADMIN_TOKEN: ci-only-release-admin-token-over-32-bytes
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+          NEXT_PUBLIC_GAME_WS_URL: ws://localhost:4000
+        run: pnpm build
+
+      - name: Prepare release manifest and migration bundle
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          mkdir -p release
+          cp .env.example release/.env.example
+          cp docs/LOCAL_TESTING.md release/LOCAL_TESTING.md
+          tar -czf "release/agarz-migrations-${RELEASE_TAG}.tar.gz" -C packages/database migrations
+          node --input-type=module <<'NODE'
+          import { writeFileSync } from "node:fs";
+          const manifest = {
+            product: "AGARZ",
+            tag: process.env.RELEASE_TAG,
+            commit: process.env.GITHUB_SHA,
+            builtAt: new Date().toISOString(),
+            node: process.version,
+            pnpm: process.env.PNPM_VERSION ?? "9.15.0",
+            verification: [
+              "format-and-lint",
+              "workspace-typecheck",
+              "unit-tests",
+              "postgresql-16-migration-validation",
+              "workspace-build"
+            ],
+            deployment: "Not performed by this workflow. Deploy using the project's selected host-specific procedure."
+          };
+          writeFileSync("release/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
+          NODE
+          sha256sum release/* > release/SHA256SUMS
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$RELEASE_TAG" release/* \
+            --title "AGARZ $RELEASE_TAG" \
+            --generate-notes
