@@ -50,7 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .limit(2_000);
 
     const profilePages: MetadataRoute.Sitemap = publicProfiles.map((profile) => ({
-      url: siteUrl("/profile/" + profile.membershipNumber),
+      url: siteUrl("/home/" + profile.membershipNumber),
       lastModified: profile.updatedAt,
       changeFrequency: "weekly",
       priority: 0.35,
