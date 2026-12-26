@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { count, desc, eq, and, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
-import { clanMembers, clans, playerRecords } from "@agarz/database/schema";
+import { clanMembers, clans, playerProfiles, playerRecords, skins } from "@agarz/database/schema";
+import { signAvatarUrl } from "@/lib/avatar-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,11 +14,22 @@ export async function GET() {
         id: clans.id,
         name: clans.name,
         tag: clans.tag,
+        avatarPath: playerProfiles.avatarUrl,
+        approvedSkinUrl: skins.imageUrl,
         members: count(sql`DISTINCT ${clanMembers.userId}`),
         wins: count(playerRecords.id),
       })
       .from(clans)
       .innerJoin(clanMembers, eq(clanMembers.clanId, clans.id))
+      .leftJoin(playerProfiles, eq(playerProfiles.userId, clans.ownerUserId))
+      .leftJoin(
+        skins,
+        and(
+          eq(skins.id, playerProfiles.equippedSkinId),
+          eq(skins.moderationStatus, "approved"),
+          eq(skins.visibility, "public"),
+        ),
+      )
       .leftJoin(
         playerRecords,
         and(
@@ -25,7 +37,7 @@ export async function GET() {
           eq(playerRecords.rank, 1),
         ),
       )
-      .groupBy(clans.id, clans.name, clans.tag)
+      .groupBy(clans.id, clans.name, clans.tag, playerProfiles.avatarUrl, skins.imageUrl)
       .orderBy(
         desc(count(playerRecords.id)),
         desc(count(sql`DISTINCT ${clanMembers.userId}`)),
@@ -33,8 +45,19 @@ export async function GET() {
       )
       .limit(100);
 
+    const result = await Promise.all(
+      rows.map(async (row, index) => ({
+        id: row.id,
+        name: row.name,
+        tag: row.tag,
+        members: row.members,
+        wins: row.wins,
+        rank: index + 1,
+        imageUrl: row.approvedSkinUrl ?? (await signAvatarUrl(row.avatarPath)),
+      })),
+    );
     return NextResponse.json(
-      { clans: rows.map((row, index) => ({ ...row, rank: index + 1 })) },
+      { clans: result },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
