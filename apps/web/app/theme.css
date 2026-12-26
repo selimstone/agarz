@@ -204,6 +204,24 @@ html[data-theme] .agarz-clan-cover {
   border: 1px solid var(--app-border);
   border-radius: 12px;
 }
+html[data-theme] .agarz-clan-public-upload {
+  display: grid;
+  gap: 7px;
+  max-width: 420px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-surface-soft);
+  color: var(--app-text);
+  font-size: 13px;
+}
+html[data-theme] .agarz-clan-public-upload input {
+  max-width: 100%;
+}
+html[data-theme] .agarz-clan-public-upload small {
+  color: var(--app-muted);
+}
 html[data-theme] .agarz-clan-edit-tools {
   display: grid;
   gap: 12px;
