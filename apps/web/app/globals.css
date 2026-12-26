@@ -4939,3 +4939,7 @@ body:has(.lobby-page) {
 .profile-privacy-toggle input {
   width: auto;
 }
+
+.account-terms-check { display:flex;align-items:flex-start;gap:9px;color:#9aa8bb;font-size:11px;line-height:1.5; }
+.account-terms-check input { width:auto;margin-top:2px;accent-color:#347fb5; }
+.account-terms-check a { color:#75a9d4;text-decoration:underline; }
