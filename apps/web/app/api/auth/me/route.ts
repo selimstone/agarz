@@ -9,7 +9,6 @@ const ADMIN_ROLE_PRIORITY = [
   "administrator",
   "moderator",
   "support",
-  "auditor",
 ] as const;
 
 export const runtime = "nodejs";
