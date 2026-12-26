@@ -139,7 +139,9 @@ export default function HomeProfileClient({
         throw new Error(result?.error ?? "Oyuncu adı satın alınamadı.");
       await refresh();
       setNotice(
-        `"${result.publicName}" oyuncu adı ${result.priceGold.toLocaleString("tr-TR")} Gold karşılığında satın alındı.`,
+        result.activated
+          ? `"${result.publicName}" daha önce hesabına alınmıştı; ücret ödemeden etkinleştirildi.`
+          : `"${result.publicName}" oyuncu adı ${result.priceGold.toLocaleString("tr-TR")} Gold karşılığında satın alındı.`,
       );
     } catch (error) {
       setNotice(
