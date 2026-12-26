@@ -142,18 +142,12 @@ test("split cells receive a meaningful server-side launch impulse", () => {
   );
 });
 
-
 test("larger cells move more slowly than starter cells", () => {
-  const starter = createPlayer(
-    "speed-starter",
-    "Starter",
-    { x: 1_000, y: 1_000 },
-  );
-  const heavy = createPlayer(
-    "speed-heavy",
-    "Heavy",
-    { x: 1_000, y: 2_000 },
-  );
+  const starter = createPlayer("speed-starter", "Starter", {
+    x: 1_000,
+    y: 1_000,
+  });
+  const heavy = createPlayer("speed-heavy", "Heavy", { x: 1_000, y: 2_000 });
   heavy.cells[0]!.mass = 1_000;
   starter.target = { x: 9_000, y: 1_000 };
   heavy.target = { x: 9_000, y: 2_000 };

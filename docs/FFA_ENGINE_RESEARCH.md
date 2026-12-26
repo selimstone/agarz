@@ -11,6 +11,7 @@ This document records the external references reviewed while rebuilding AGARZ's 
 - Official updates: https://agarz.com/en/lastupdates
 
 The accessible official instructions confirm these AGARZ-specific behaviors:
+
 - Mouse movement, Space split, W single eject, and E continuous eject.
 - Green virus/farming interactions are part of the intended gameplay.
 - A and S spend Gold for score boosts.
