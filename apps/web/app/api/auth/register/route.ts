@@ -8,6 +8,7 @@ import {
 import { z } from "zod";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 import { isAuthEmailConfigured, sendAuthEmail } from "@/lib/auth-email";
+import { recordAccountActivity } from "@/lib/activity-log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -80,6 +81,15 @@ export async function POST(request: NextRequest) {
       ...payload.data,
       publicName:
         payload.data.publicName ?? "Oyuncu" + randomBytes(4).toString("hex"),
+    });
+    await recordAccountActivity({
+      actorUserId: account.id,
+      subjectUserId: account.id,
+      action: "account.create",
+      targetType: "user",
+      targetId: account.id,
+      source: "web_register",
+      afterState: { email: account.email, publicName: account.publicName },
     });
     const token = await createAuthToken(
       account.id,
