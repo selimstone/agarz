@@ -8,7 +8,11 @@ import {
   playerRecords,
   skins,
 } from "@agarz/database/schema";
-import { signAvatarUrl, signPrivateSkinUrl } from "@/lib/avatar-storage";
+import {
+  signAvatarUrl,
+  signClanImageUrl,
+  signPrivateSkinUrl,
+} from "@/lib/avatar-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,6 +22,8 @@ export async function GET() {
     const rows = await db
       .select({
         id: clans.id,
+        clanNumber: clans.clanNumber,
+        clanImagePath: clans.imageUrl,
         name: clans.name,
         tag: clans.tag,
         avatarPath: playerProfiles.avatarUrl,
@@ -48,6 +54,8 @@ export async function GET() {
         clans.id,
         clans.name,
         clans.tag,
+        clans.clanNumber,
+        clans.imageUrl,
         playerProfiles.avatarUrl,
         playerProfiles.isPublic,
         skins.imageUrl,
@@ -62,16 +70,19 @@ export async function GET() {
     const result = await Promise.all(
       rows.map(async (row, index) => ({
         id: row.id,
+        clanNumber: String(row.clanNumber),
         name: row.name,
         tag: row.tag,
         members: row.members,
         wins: row.wins,
         rank: index + 1,
-        imageUrl: row.approvedSkinUrl
-          ? await signPrivateSkinUrl(row.approvedSkinUrl)
-          : row.leaderIsPublic
-            ? await signAvatarUrl(row.avatarPath)
-            : null,
+        imageUrl: row.clanImagePath
+          ? await signClanImageUrl(row.clanImagePath)
+          : row.approvedSkinUrl
+            ? await signPrivateSkinUrl(row.approvedSkinUrl)
+            : row.leaderIsPublic
+              ? await signAvatarUrl(row.avatarPath)
+              : null,
       })),
     );
     return NextResponse.json(
