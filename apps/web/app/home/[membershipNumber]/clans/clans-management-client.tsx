@@ -383,7 +383,9 @@ export default function ClansManagementClient({
         {clan && (
           <div className="agarz-clan-manager">
             <section className="agarz-clan-summary">
-              <span>KLAN · #{clan.clanNumber} · TAG {clan.tag}</span>
+              <span>
+                KLAN · #{clan.clanNumber} · TAG {clan.tag}
+              </span>
               {clan.imageUrl && (
                 <img
                   className="agarz-clan-cover"
@@ -396,7 +398,9 @@ export default function ClansManagementClient({
                 Klan lideri: {clan.ownerName} · {clan.memberCount}/50 üye
               </p>
               <p>
-                <Link href={"/clan/" + clan.clanNumber}>Klan profilini görüntüle</Link>
+                <Link href={"/clan/" + clan.clanNumber}>
+                  Klan profilini görüntüle
+                </Link>
               </p>
               {isLeader && (
                 <div className="agarz-clan-edit-tools">
@@ -405,7 +409,9 @@ export default function ClansManagementClient({
                       Klan adını düzenle
                       <input
                         value={editClanName}
-                        onChange={(event) => setEditClanName(event.target.value)}
+                        onChange={(event) =>
+                          setEditClanName(event.target.value)
+                        }
                         minLength={3}
                         maxLength={48}
                         required
