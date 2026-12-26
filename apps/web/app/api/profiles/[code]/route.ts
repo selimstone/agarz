@@ -107,8 +107,10 @@ export async function GET(
           ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"].map(async (roomId) => {
             const [holder] = await db
               .select({
+                id: playerRecords.id,
                 userId: playerRecords.userId,
                 score: playerRecords.score,
+                recordTitle: playerRecords.recordTitle,
                 createdAt: playerRecords.createdAt,
               })
               .from(playerRecords)
@@ -116,7 +118,13 @@ export async function GET(
               .orderBy(desc(playerRecords.score), desc(playerRecords.createdAt))
               .limit(1);
             return holder?.userId === profile.userId
-              ? { roomId, score: holder.score, createdAt: holder.createdAt }
+              ? {
+                  id: holder.id,
+                  roomId,
+                  score: holder.score,
+                  recordTitle: holder.recordTitle,
+                  createdAt: holder.createdAt,
+                }
               : null;
           }),
         ),
@@ -152,8 +160,13 @@ export async function GET(
           recordOwnerships: recordOwnerships.filter(
             (
               entry,
-            ): entry is { roomId: string; score: number; createdAt: Date } =>
-              entry !== null,
+            ): entry is {
+              id: string;
+              roomId: string;
+              score: number;
+              recordTitle: string;
+              createdAt: Date;
+            } => entry !== null,
           ),
         },
       },
