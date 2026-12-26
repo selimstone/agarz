@@ -11,7 +11,7 @@ html[data-theme="light"] {
   --app-input: #ffffff;
   --app-shadow: 0 10px 30px rgb(28 57 86 / 8%);
 }
-html[data-theme="dark"] {
+html:is([data-theme="dark"], [data-theme="midnight"], [data-theme="forest"]) {
   color-scheme: dark;
   --app-bg: #09111d;
   --app-surface: #111d2c;
@@ -22,6 +22,30 @@ html[data-theme="dark"] {
   --app-link: #8bb7ff;
   --app-input: #0b1624;
   --app-shadow: 0 14px 38px rgb(0 0 0 / 28%);
+}
+html[data-theme="midnight"] {
+  color-scheme: dark;
+  --app-bg: #070a1a;
+  --app-surface: #11162b;
+  --app-surface-soft: #171e3b;
+  --app-border: #303c6c;
+  --app-text: #edf0ff;
+  --app-muted: #abb6dc;
+  --app-link: #9caeff;
+  --app-input: #0c1126;
+  --app-shadow: 0 14px 38px rgb(0 0 0 / 34%);
+}
+html[data-theme="forest"] {
+  color-scheme: dark;
+  --app-bg: #07140f;
+  --app-surface: #10251b;
+  --app-surface-soft: #173325;
+  --app-border: #2e6044;
+  --app-text: #e8f7ee;
+  --app-muted: #a8c9b4;
+  --app-link: #8be0aa;
+  --app-input: #0b1b13;
+  --app-shadow: 0 14px 38px rgb(0 0 0 / 32%);
 }
 html[data-theme] body {
   background: var(--app-bg) !important;
@@ -366,23 +390,23 @@ html[data-theme] .admin-temporary-account-form label {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-html[data-theme="dark"] .agarz-white-page,
-html[data-theme="dark"] .site-page,
-html[data-theme="dark"] .records-shell,
-html[data-theme="dark"] .pq6-account-page {
+html:is([data-theme="dark"], [data-theme="midnight"], [data-theme="forest"]) .agarz-white-page,
+html:is([data-theme="dark"], [data-theme="midnight"], [data-theme="forest"]) .site-page,
+html:is([data-theme="dark"], [data-theme="midnight"], [data-theme="forest"]) .records-shell,
+html:is([data-theme="dark"], [data-theme="midnight"], [data-theme="forest"]) .pq6-account-page {
   background: #09111d !important;
 }
-html[data-theme="dark"] .agarz-white-page .agarz-clan-summary,
-html[data-theme="dark"] .agarz-white-page .agarz-profile-card,
-html[data-theme="dark"] .agarz-white-page .agarz-profile-stats article,
-html[data-theme="dark"] .agarz-white-page .agarz-profile-edit,
-html[data-theme="dark"] .agarz-white-page .pq6-record-owner-card,
-html[data-theme="dark"] .agarz-white-page .pq6-registered-names {
+html:is([data-theme="dark"], [data-theme="midnight"], [data-theme="forest"]) .agarz-white-page .agarz-clan-summary,
+html:is([data-theme="dark"], [data-theme="midnight"], [data-theme="forest"]) .agarz-white-page .agarz-profile-card,
+html:is([data-theme="dark"], [data-theme="midnight"], [data-theme="forest"]) .agarz-white-page .agarz-profile-stats article,
+html:is([data-theme="dark"], [data-theme="midnight"], [data-theme="forest"]) .agarz-white-page .agarz-profile-edit,
+html:is([data-theme="dark"], [data-theme="midnight"], [data-theme="forest"]) .agarz-white-page .pq6-record-owner-card,
+html:is([data-theme="dark"], [data-theme="midnight"], [data-theme="forest"]) .agarz-white-page .pq6-registered-names {
   background: #111d2c !important;
   border-color: #2a3c52 !important;
 }
-html[data-theme="dark"] .agarz-clan-emblem,
-html[data-theme="dark"] .agarz-clan-tag {
+html:is([data-theme="dark"], [data-theme="midnight"], [data-theme="forest"]) .agarz-clan-emblem,
+html:is([data-theme="dark"], [data-theme="midnight"], [data-theme="forest"]) .agarz-clan-tag {
   background: #172638;
   color: #e8f0fa;
 }
