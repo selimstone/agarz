@@ -214,9 +214,13 @@ export default function HomeProfileClient({
               <div>
                 <span>OYUNCU KLANI</span>
                 <strong>
-                  {profile.clan
-                    ? <Link href={"/clan/" + profile.clan.id}>[{profile.clan.tag}] {profile.clan.name}</Link>
-                    : "Henüz bir klana katılmamış"}
+                  {profile.clan ? (
+                    <Link href={"/clan/" + profile.clan.id}>
+                      [{profile.clan.tag}] {profile.clan.name}
+                    </Link>
+                  ) : (
+                    "Henüz bir klana katılmamış"
+                  )}
                 </strong>
               </div>
               {isOwner && (
@@ -228,14 +232,20 @@ export default function HomeProfileClient({
             {profile.recordOwnerships.length > 0 && (
               <section className="pq6-record-owner-card">
                 <h2>Rekor Sahipliği</h2>
-                <p>Rekor ismi: <strong>{profile.recordDisplayName}</strong></p>
+                <p>
+                  Rekor ismi: <strong>{profile.recordDisplayName}</strong>
+                </p>
                 {profile.recordOwnerships.map((record) => (
                   <div key={record.roomId}>
                     <strong>{record.roomId.toUpperCase()}</strong>
                     <span>{record.score.toLocaleString("tr-TR")} skor</span>
                   </div>
                 ))}
-                {isOwner && <small>Rekor ismini profil düzenleme alanından değiştirebilirsin.</small>}
+                {isOwner && (
+                  <small>
+                    Rekor ismini profil düzenleme alanından değiştirebilirsin.
+                  </small>
+                )}
               </section>
             )}
             <section className="agarz-profile-card">

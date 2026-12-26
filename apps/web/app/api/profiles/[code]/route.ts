@@ -108,7 +108,6 @@ export async function GET(
       ),
     ]);
 
-
     return NextResponse.json(
       {
         private: false,
@@ -130,7 +129,8 @@ export async function GET(
           },
           wins,
           recordOwnerships: recordOwnerships.filter(
-            (entry): entry is { roomId: string; score: number } => entry !== null,
+            (entry): entry is { roomId: string; score: number } =>
+              entry !== null,
           ),
         },
       },
