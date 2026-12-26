@@ -1360,11 +1360,11 @@ wss.on("connection", (socket, request) => {
           });
           return;
         }
-        if (world.players.size >= maxPlayersPerRoom) {
+        const existingPlayer = world.players.get(subject);
+        if (!existingPlayer && world.players.size >= maxPlayersPerRoom) {
           socket.close(1013, "Room is full");
           return;
         }
-        const existingPlayer = world.players.get(subject);
         if (existingPlayer) {
           if ((existingPlayer.accountId ?? undefined) !== accountId) {
             socket.close(1008, "Reconnect identity does not match");

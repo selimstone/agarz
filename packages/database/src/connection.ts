@@ -1,3 +1,4 @@
+import { setDefaultResultOrder } from "node:dns";
 import postgres from "postgres";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import * as schema from "./schema.js";
@@ -31,7 +32,13 @@ function getClient(): PostgresClient {
     );
   }
 
-  // Supabase's transaction pooler does not support prepared statements.
+  // The Supabase shared pooler hostname is IPv4-only. Prefer IPv4 before
+  // opening the PostgreSQL socket to avoid Node selecting an unusable AAAA route.
+  if (parsedUrl.hostname.endsWith(".pooler.supabase.com")) {
+    setDefaultResultOrder("ipv4first");
+  }
+
+  // Supabase's pooler does not support prepared statements.
   // A modest per-process pool avoids consuming the project's connection budget.
   const poolSize = Number.parseInt(process.env.DATABASE_POOL_SIZE ?? "3", 10);
   if (!Number.isInteger(poolSize) || poolSize < 1 || poolSize > 20) {
