@@ -79,6 +79,8 @@ export const users = pgTable("users", {
   passwordHash: varchar("password_hash", { length: 255 }),
   emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
   status: userStatusEnum("status").notNull().default("active"),
+  isTemporary: boolean("is_temporary").notNull().default(false),
+  temporaryExpiresAt: timestamp("temporary_expires_at", { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -289,15 +291,23 @@ export const teamMembers = pgTable(
   ],
 );
 
-export const clans = pgTable("clans", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  name: varchar("name", { length: 48 }).notNull(),
-  tag: varchar("tag", { length: 12 }).notNull().unique(),
-  ownerUserId: uuid("owner_user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "restrict" }),
-  createdAt: createdAt(),
-});
+export const clans = pgTable(
+  "clans",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    clanNumber: bigint("clan_number", { mode: "number" })
+      .notNull()
+      .default(sql.raw("nextval('clans_clan_number_seq')")),
+    name: varchar("name", { length: 48 }).notNull(),
+    tag: varchar("tag", { length: 12 }).notNull().unique(),
+    ownerUserId: uuid("owner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    imageUrl: varchar("image_url", { length: 2_048 }),
+    createdAt: createdAt(),
+  },
+  (table) => [uniqueIndex("clans_clan_number_uidx").on(table.clanNumber)],
+);
 
 export const clanMembers = pgTable(
   "clan_members",
@@ -586,6 +596,46 @@ export const adminAuditLog = pgTable(
       table.createdAt,
     ),
     index("admin_audit_target_idx").on(table.targetType, table.targetId),
+  ],
+);
+
+export const accountActivityLogs = pgTable(
+  "account_activity_log",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    actorUserId: uuid("actor_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    subjectUserId: uuid("subject_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    action: varchar("action", { length: 100 }).notNull(),
+    targetType: varchar("target_type", { length: 64 }),
+    targetId: varchar("target_id", { length: 120 }),
+    outcome: varchar("outcome", { length: 20 }).notNull().default("success"),
+    source: varchar("source", { length: 80 }),
+    beforeState: jsonb("before_state").$type<Record<string, unknown>>(),
+    afterState: jsonb("after_state").$type<Record<string, unknown>>(),
+    metadata: jsonb("metadata")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("account_activity_subject_created_idx").on(
+      table.subjectUserId,
+      table.createdAt,
+    ),
+    index("account_activity_actor_created_idx").on(
+      table.actorUserId,
+      table.createdAt,
+    ),
+    index("account_activity_target_idx").on(
+      table.targetType,
+      table.targetId,
+      table.createdAt,
+    ),
   ],
 );
 
