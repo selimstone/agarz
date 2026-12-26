@@ -156,7 +156,10 @@ export async function getSession(token: string): Promise<PublicAccount | null> {
         eq(userSessions.tokenHash, tokenHash),
         gt(userSessions.expiresAt, new Date()),
         eq(users.status, "active"),
-        or(eq(users.isTemporary, false), gt(users.temporaryExpiresAt, new Date())),
+        or(
+          eq(users.isTemporary, false),
+          gt(users.temporaryExpiresAt, new Date()),
+        ),
         notExists(
           db
             .select({ id: bans.id })
