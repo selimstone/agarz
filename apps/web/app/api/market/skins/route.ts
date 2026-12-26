@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, desc, eq, gt, inArray } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { adminRoles, skins } from "@agarz/database/schema";
 
@@ -15,7 +15,7 @@ export async function GET() {
     const listings = await db.select({
       id: skins.id, name: skins.name, imageUrl: skins.imageUrl,
       priceGold: skins.priceGold, ownerUserId: skins.ownerUserId,
-      sellerName: "AGARZ" as unknown as typeof skins.name,
+      sellerName: sql<string>`'AGARZ'`.as("sellerName"),
       createdAt: skins.createdAt,
     }).from(skins).where(and(
       inArray(skins.ownerUserId, ownerIds),
