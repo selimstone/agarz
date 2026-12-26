@@ -2694,7 +2694,7 @@ setInterval(() => {
       tick: world.tick,
       roomId: room.id,
       world: { width: world.width, height: world.height },
-      lastWinner: lastFfaWinner,
+      lastWinner: lastFfaWinners[0] ?? null,
       roomRecord: room.roomRecord,
       lastWinners: lastFfaWinners,
       remainingSeconds: Math.max(
