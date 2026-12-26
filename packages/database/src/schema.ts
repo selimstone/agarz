@@ -620,6 +620,34 @@ export const bans = pgTable(
   ],
 );
 
+export const chatMutes = pgTable(
+  "chat_mutes",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    actorUserId: uuid("actor_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    reason: varchar("reason", { length: 500 }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("chat_mutes_user_active_idx").on(
+      table.userId,
+      table.revokedAt,
+      table.expiresAt,
+    ),
+    index("chat_mutes_actor_created_idx").on(
+      table.actorUserId,
+      table.createdAt,
+    ),
+  ],
+);
+
 export const reports = pgTable(
   "reports",
   {
