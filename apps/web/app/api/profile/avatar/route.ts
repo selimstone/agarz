@@ -16,6 +16,10 @@ export async function POST(request: NextRequest) {
   if (!user) {
     return NextResponse.json({ error: "Fotoğraf yüklemek için giriş yapmalısın." }, { status: 401 });
   }
+  const contentLength = Number(request.headers.get("content-length") ?? 0);
+  if (contentLength > 5_500_000) {
+    return NextResponse.json({ error: "Profil fotoğrafı isteği 5 MB sınırını aşıyor." }, { status: 413 });
+  }
   try {
     const form = await request.formData();
     const file = form.get("avatar");

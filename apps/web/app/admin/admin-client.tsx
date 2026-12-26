@@ -561,7 +561,7 @@ export default function AdminClient({
         <section className="admin-content">
           <div className="admin-heading">
             <div>
-              <p className="admin-kicker">SYSTEM MANAGEMENT</p>
+              <p className="admin-kicker">SİSTEM YÖNETİMİ</p>
               <h1>{sectionTitle[initialSection]}</h1>
               <p>AGARZ sistemini, oyuncuları ve oyun hizmetlerini yönet.</p>
             </div>

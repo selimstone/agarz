@@ -75,7 +75,13 @@ export async function GET(request: NextRequest) {
         { status: 404 },
       );
     return NextResponse.json(
-      { profile: { ...profile, email: user.email } },
+      {
+        profile: {
+          ...profile,
+          avatarUrl: await createAvatarSignedUrl(profile.avatarUrl),
+          email: user.email,
+        },
+      },
       {
         headers: { "Cache-Control": "no-store" },
       },

@@ -352,3 +352,47 @@ Test sırasında hata görürsen sayfa adı, yaptığın işlem, beklenen sonuç
 - Yönetim yetkileri API tarafında doğrulanır.
 - Veritabanı ve Redis bağlantı noktalarını production ortamında internete doğrudan açma.
 - Production dağıtımı öncesinde ortam değişkenlerini, TLS/WebSocket adreslerini, CORS/origin izinlerini, Redis erişimini ve veritabanı yedeklerini ayrıca doğrula.
+
+
+## Güncel sayfa adresleri
+
+| Sayfa | Adres |
+| --- | --- |
+| Ana Lobby | \`/\` |
+| En İyi Oyuncular | \`/bestplayers\` |
+| Son Rekorlar (FFA-1–FFA-5) | \`/history\` |
+| En İyi Klanlar | \`/bestclans\` |
+| Nasıl Oynanır | \`/howtoplay\` |
+| Genel Skin Galerisi | \`/skins\` |
+| Oyuncu profili | \`/home/{üyelik-numarası}\` |
+| Kullanıcının özel skinleri | \`/home/{üyelik-numarası}/skins\` |
+| Kullanıcının klan yönetimi | \`/home/{üyelik-numarası}/clans\` |
+| Admin genel bakış | \`/admin#overview\` |
+| Admin sayfaları | \`/admin/servers\`, \`/admin/users\`, \`/admin/reports\`, \`/admin/skins\`, \`/admin/seo\`, \`/admin/settings\`, \`/admin/audit\` |
+
+Eski \`/profile/{numara}\` adresleri yeni \`/home/{numara}\` adresine yönlendirilir. \`/profile\` oturum açmış kullanıcının üyelik numarasını bulup kendi yeni profil adresine yönlendirir.
+
+## Ek veritabanı ve Storage kurulumu
+
+Bu güncelleme \`0014_clan_join_requests_and_profile_avatars.sql\` migration dosyasını ekler. Klan katılma talepleri tablosunu ve yeni sayısal klan etiketi kuralını oluşturur. Supabase Storage üzerinde özel \`player-avatars\` bucket'ı varsa onu 5 MB sınırı ve JPG/PNG/WebP MIME türleriyle yapılandırır.
+
+Migration, CI içindeki izole PostgreSQL 16 veritabanında doğrulanır; bu işlem bağlı Supabase projesine otomatik uygulanmaz. Yerel/production Supabase veritabanına uygulamadan önce yedek ve migration sırasını kontrol et.
+
+Profil fotoğrafı yüklemesi için sunucu ortamında aşağıdaki değişkenler gerekir:
+
+~~~dotenv
+SUPABASE_URL=https://<PROJECT_REF>.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=
+~~~
+
+Service Role anahtarını yalnızca sunucu ortamında tut; hiçbir zaman \`NEXT_PUBLIC_\` değişkeni yapma veya istemciye gönderme. Fotoğraf nesneleri özel bucket'ta tutulur ve görüntüleme kısa süreli imzalı URL ile sağlanır.
+
+## Yeni akışlar için ek manuel test
+
+- Klan oluştururken 1–3 hane dışındaki etiketler reddedilmelidir.
+- Oyuncunun klana katılma isteği, lider/yetkili onayı olmadan üyelik oluşturmamalıdır.
+- Klan yetkilisi talebi kabul veya reddedebilmeli; talebi gönderen oyuncu bekleyen talebini iptal edebilmelidir.
+- Lider üyeyi yetkili yapabilmeli veya yetkili rolünü kaldırabilmeli; lider ve yetkililer izinleri dışında rol değiştirememelidir.
+- Profil fotoğrafı yalnızca oturum açmış hesabın kendi profilinde yüklenebilmeli; 5 MB üstü veya desteklenmeyen dosya türü reddedilmelidir.
+- Özel profil gizlendiğinde başka hesapların profil API'si biyografi, fotoğraf veya galibiyet verisi döndürmemelidir.
+- FFA-1–FFA-5 kayıt ekranı 15 saniyede bir yeniden sorgulanır; her sunucunun en yüksek skoru bağımsız hesaplanır.

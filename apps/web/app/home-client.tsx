@@ -305,10 +305,12 @@ export default function HomePage() {
           <nav className="agarz-reference-menu" aria-label="Site menüsü">
             <Link href="/halloffame">Onur Tablosu</Link>
             <Link href="/bestplayers">En İyi Oyuncular</Link>
+            <Link href="/bestclans">En İyi Klanlar</Link>
             <Link href="/history">Son Rekorlar</Link>
             <Link href="/howtoplay">Nasıl Oynanır</Link>
             <Link href="/lastupdates">Son Güncellemeler</Link>
             <Link href="/skins">Skin Galerisi</Link>
+            <Link href="/isimara">İsim Ara</Link>
           </nav>
 
           <section className="agarz-reference-login">
