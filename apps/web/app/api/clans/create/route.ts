@@ -58,7 +58,12 @@ export async function POST(request: NextRequest) {
           tag: parsed.data.tag,
           ownerUserId: user.id,
         })
-        .returning({ id: clans.id, name: clans.name, tag: clans.tag });
+        .returning({
+          id: clans.id,
+          clanNumber: clans.clanNumber,
+          name: clans.name,
+          tag: clans.tag,
+        });
       if (!created) throw new Error("Clan creation returned no row");
       await tx.insert(clanMembers).values({
         clanId: created.id,
@@ -73,7 +78,12 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     return NextResponse.json(
-      { success: true, clan: result.clan },
+      {
+        success: true,
+        clan: result.clan
+          ? { ...result.clan, clanNumber: String(result.clan.clanNumber) }
+          : null,
+      },
       { status: 201 },
     );
   } catch (error) {
