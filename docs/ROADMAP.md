@@ -19,7 +19,7 @@ Durum anahtarı:
 | 6 | FFA Oyun Motoru ve Fizik Optimizasyonu | Kod mevcut | Server-authoritative simulation, spatial hash ve oyun mekaniği testleri var; deterministik tekrar ve uzun süreli performans testi gerekli. |
 | 7 | Gerçek Zamanlı Multiplayer Altyapısının Güçlendirilmesi | Kod mevcut | Ticket tabanlı WebSocket, reconnect, Redis koordinasyonu ve smoke test var; farklı fiziksel cihazlarda uçtan uca test gerekli. |
 | 8 | Akıllı Eşleştirme ve Oda Yönetimi | Geliştirildi | Otomatik seçim tüm sağlıklı sunuculardaki oda doluluklarını karşılaştırıyor; yoğunluk/yarış koşulu testi gerekli. |
-| 9 | Çoklu Oyun Sunucusu ve Bölge Sistemi | Geliştirildi | Redis room lease, instance/region kimliği, fleet health ve lease tabanlı bilet yönlendirme var; ikinci gerçek instance ve farklı region testi gerekli. |
+| 9 | Çoklu Oyun Sunucusu ve Bölge Sistemi | Geliştirildi | Redis room lease, instance/region kimliği, fleet health ve lease tabanlı bilet yönlendirme var; CI iki ayrı instance/region ile bu yönlendirmeyi doğruluyor, gerçek farklı ağ/bölge testi ayrıca gerekli. |
 | 10 | Maç Geçmişi ve Replay Sistemi | Kod mevcut | Match, replay frame, listeleme ve oynatma API/UI var; restart ve uzun maç replay testi gerekli. |
 | 11 | Oyuncu İstatistikleri ve Gelişmiş Sıralamalar | Kod mevcut | Profil istatistikleri, rekorlar ve sıralamalar var; veri tutarlılığı ve yoğun sorgu testi gerekli. |
 | 12 | Klan Sistemi ve Sosyal Topluluk Özellikleri | Kod mevcut | Klan oluşturma, üyelik, profil, medya ve davet akışları var; gerçek hesaplarla kabul/ret/izin testleri gerekli. |
@@ -43,10 +43,10 @@ Durum anahtarı:
 | 30 | WebSocket ve Redis Altyapısının Güçlendirilmesi | Kod mevcut | Ticket replay protection, Redis room lease, pub/sub ve reconnect var; Redis kesinti/failover testi gerekli. |
 | 31 | API Güvenliği ve İstek Sınırlandırma Sistemi | Kod mevcut | Zod schema, origin kontrolü, body/size limitleri ve API rate limitleri var; per-route abuse test matrisi gerekli. |
 | 32 | Otomatik Test ve Hata Tespit Altyapısı | Kod mevcut | Workspace lint/typecheck/test/build ve PostgreSQL migration CI var; browser E2E testleri genişletilmeli. |
-| 33 | Yük ve Dayanıklılık Testleri | Geliştirildi | Ayarlanabilir WebSocket ramp-up/soak test script'i eklendi; yerel gerçek sunucuda henüz çalıştırılmadı ve sonuç üretilmedi. |
+| 33 | Yük ve Dayanıklılık Testleri | Geliştirildi | Ayarlanabilir WebSocket yük testi CI'da 20 sanal istemciyle çalıştırılıyor; bu CI yükü production kapasite testi yerine geçmez. |
 | 34 | Sistem İzleme ve Operasyonel Durum Merkezi | Geliştirildi | Admin server listesi, fleet health, region, RSS/tick/security metrikleri eklendi; alarm, yedek/geri yükleme ve geçmiş metrik depolama eksik. |
 | 35 | SEO ve Platform Tanıtım Sayfalarının Geliştirilmesi | Kod mevcut | Metadata/SEO helper, sayfa açıklamaları ve tanıtım sayfaları var; Search Console ve gerçek index durumu ayrıca doğrulanmalı. |
-| 36 | Gelişmiş CI/CD ve Sürüm Yönetimi | Kısmi | GitHub Actions lint/typecheck/test/migration/build pipeline var; otomatik deployment, release ve rollback hedef platforma göre tamamlanmalı. |
+| 36 | Gelişmiş CI/CD ve Sürüm Yönetimi | Geliştirildi | PR CI; lint/typecheck/test/migration/build ve canlı WS/load smoke testlerini çalıştırıyor. v* etiketleri için doğrulamalı GitHub Release + migration bundle var; gerçek host deployment/rollback host seçimine bağlı. |
 | 37 | Teknik Dokümantasyon ve Geliştirici Deneyimi | Geliştirildi | README, mimari, yerel test ve Supabase migration belgeleri var; bu PR'daki arkadaş/bildirim ve load test adımları ekleniyor. |
 | 38 | AGARZ Tasarım Sistemi ve Bileşen Kütüphanesi | Geliştirildi | Ortak Button/Card/Badge/Field primitive'leri ve stil tokenları eklendi; mevcut tüm ekranların ortak bileşenlere taşınması kısmi. |
 
