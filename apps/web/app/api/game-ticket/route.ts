@@ -218,15 +218,8 @@ export async function POST(request: NextRequest) {
           { status: 503 },
         );
       }
-      if (mode === "observer") {
-        const selected = health.roomStats?.find((item) => item.roomId === room);
-        if (!selected || selected.status !== "active" || selected.players < 1) {
-          return NextResponse.json(
-            { error: "Bu odada izlenecek aktif bir oyun bulunmuyor." },
-            { status: 409 },
-          );
-        }
-      }
+      // Observing an available FFA room does not require connected players.
+      // The game server creates the room world when the observer connects.
     } catch (error) {
       console.error("Game server health check failed", error);
       return NextResponse.json(
