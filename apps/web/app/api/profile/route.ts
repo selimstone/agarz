@@ -22,6 +22,7 @@ const updateSchema = z
       .regex(/^[\p{L}\p{N}_-]+$/u)
       .optional(),
     bio: z.string().trim().max(500).optional(),
+    isPublic: z.boolean().optional(),
     avatarUrl: z
       .union([
         z.literal(""),
@@ -111,6 +112,7 @@ export async function PATCH(request: NextRequest) {
         ...(parsed.data.bio !== undefined
           ? { bio: parsed.data.bio || null }
           : {}),
+        ...(parsed.data.isPublic !== undefined ? { isPublic: parsed.data.isPublic } : {}),
         ...(parsed.data.avatarUrl !== undefined
           ? { avatarUrl: parsed.data.avatarUrl || null }
           : {}),
@@ -121,6 +123,7 @@ export async function PATCH(request: NextRequest) {
         publicName: playerProfiles.publicName,
         bio: playerProfiles.bio,
         avatarUrl: playerProfiles.avatarUrl,
+        isPublic: playerProfiles.isPublic,
         updatedAt: playerProfiles.updatedAt,
       });
     if (!updated)
