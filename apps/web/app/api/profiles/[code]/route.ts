@@ -149,7 +149,7 @@ export async function GET(
           wins,
           registeredNames: ownedNames.map((entry) => entry.name),
           recordOwnerships: recordOwnerships.filter(
-            (entry): entry is { roomId: string; score: number } =>
+            (entry): entry is { roomId: string; score: number; createdAt: Date } =>
               entry !== null,
           ),
         },
