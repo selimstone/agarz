@@ -590,7 +590,7 @@ Bu özellik için packages/database/migrations/0030_user_preferences.sql migrati
 
 ## 25. Kişisel veri dışa aktarma
 
-Profil sayfasında **Hesap verilerimi indir** bağlantısını kullan. Oturum açmış hesabına ait profil, isimler, cüzdan hareketleri, skin işlemleri, rekorlar, takım/klan üyelikleri, turnuva kayıtları, arkadaşlık istekleri, bildirimler, tercihler ve hesap etkinliklerini JSON dosyası olarak indirir.
+Profil sayfasında **Hesap verilerimi indir** bağlantısını kullan. Oturum açmış hesabına ait profil, isimler, cüzdan hareketleri, skinler/alışverişler, rekorlar, takım/klan üyelikleri, arkadaşlık istekleri, özel mesajlar, bildirimler, tercihler ve hesap etkinliklerini JSON dosyası olarak indirir. Turnuva katılım geçmişi ve ham oyun sohbet kayıtları mevcut sürümde dışa aktarma kapsamına dahil değildir.
 
 Güvenlik için parola hash'i, oturum çerezleri/belirteçleri, doğrulama token'ları ve sunucu gizli anahtarları dışa aktarılmaz. Her koleksiyondan en fazla 500 kayıt alınır; olası kesilme dosyanın `exportNotes` alanında gösterilir. Endpoint hesap başına saatte en fazla üç istek kabul eder.
 
