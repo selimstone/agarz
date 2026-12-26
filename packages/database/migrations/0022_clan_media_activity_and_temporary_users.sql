@@ -76,12 +76,34 @@ CREATE INDEX IF NOT EXISTS account_activity_target_idx
   ON public.account_activity_log (target_type, target_id, created_at DESC);
 
 ALTER TABLE public.account_activity_log ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public.account_activity_log FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.account_activity_log FROM PUBLIC;
+
+DO $roles$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL ON TABLE public.account_activity_log FROM anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'REVOKE ALL ON TABLE public.account_activity_log FROM authenticated';
+  END IF;
+END
+$roles$;
 
 -- Preserve audit evidence even from privileged application code that only
 -- needs INSERT/SELECT. No user or admin API should edit or remove these rows.
 CREATE SCHEMA IF NOT EXISTS private;
-REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON SCHEMA private FROM PUBLIC;
+
+DO $roles$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL ON SCHEMA private FROM anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'REVOKE ALL ON SCHEMA private FROM authenticated';
+  END IF;
+END
+$roles$;
 
 CREATE OR REPLACE FUNCTION private.prevent_account_activity_log_mutation()
 RETURNS trigger
@@ -93,7 +115,18 @@ END;
 $function$;
 
 REVOKE ALL ON FUNCTION private.prevent_account_activity_log_mutation()
-  FROM PUBLIC, anon, authenticated;
+  FROM PUBLIC;
+
+DO $roles$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION private.prevent_account_activity_log_mutation() FROM anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION private.prevent_account_activity_log_mutation() FROM authenticated';
+  END IF;
+END
+$roles$;
 
 DROP TRIGGER IF EXISTS account_activity_log_append_only
   ON public.account_activity_log;
