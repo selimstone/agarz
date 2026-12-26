@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { getRequestUser } from "@/lib/auth-session";
 
 export type AdminRole =
-  "owner" | "administrator" | "moderator" | "support" | "auditor";
+  "owner" | "administrator" | "moderator" | "support";
 
 export async function requireAdmin(
   request: NextRequest,
