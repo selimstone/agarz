@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
       }).from(playerRecords)
         .where(and(eq(playerRecords.userId, user.id), eq(playerRecords.rank, 1)))
         .orderBy(desc(playerRecords.createdAt))
-        .limit(250),
+      ,
     ]);
 
     return NextResponse.json({

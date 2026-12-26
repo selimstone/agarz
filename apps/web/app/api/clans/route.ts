@@ -22,13 +22,27 @@ export async function GET(request: NextRequest) {
       .innerJoin(playerProfiles, eq(playerProfiles.userId, clanMembers.userId))
       .where(eq(clanMembers.userId, user.id)).limit(1);
 
-    if (!membership)
+    if (!membership) {
+      const outgoingRequests = await db.select({
+        id: clanJoinRequests.id,
+        status: clanJoinRequests.status,
+        createdAt: clanJoinRequests.createdAt,
+        clanName: clans.name,
+        tag: clans.tag,
+      }).from(clanJoinRequests)
+        .innerJoin(clans, eq(clans.id, clanJoinRequests.clanId))
+        .where(and(
+          eq(clanJoinRequests.userId, user.id),
+          eq(clanJoinRequests.status, "pending"),
+        ))
+        .orderBy(desc(clanJoinRequests.createdAt));
       return NextResponse.json({
         clans: [],
         myMembership: null,
         incomingRequests: [],
-        outgoingRequests: [],
+        outgoingRequests,
       }, { headers: { "Cache-Control": "no-store" } });
+    }
 
     const [clan] = await db.select({
       id: clans.id,

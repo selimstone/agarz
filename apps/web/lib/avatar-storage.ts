@@ -95,7 +95,7 @@ export async function deleteAvatarObject(value: string | null | undefined) {
   const objectPath = value.replace(/^\/+/, "");
   if (!objectPath || objectPath.includes("..")) return;
   await fetch(
-    `${config.baseUrl}/storage/v1/object/${AVATAR_BUCKET}/${encodeObjectPath(objectPath)}`,
+    `${config.baseUrl}/storage/v1/object/${AVATAR_BUCKET}`,
     {
       method: "DELETE",
       headers: {

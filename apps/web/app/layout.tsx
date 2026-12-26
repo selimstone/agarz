@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./lobby-v2.css";
+import "./reference-lobby.css";
 import "./play/play.css";
 import "./admin/admin-v2.css";
 
