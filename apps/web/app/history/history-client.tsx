@@ -35,7 +35,7 @@ export default function MatchHistoryClient() {
     return () => { active = false; };
   }, []);
 
-  return <main className="records-shell"><header className="records-topbar"><Link href="/" className="market-brand"><span>A</span> AGARZ <small>MATCH HISTORY</small></Link><nav><Link href="/play">Arena</Link><Link href="/leaderboard">Leaderboard</Link><Link href="/account">Hesap</Link></nav></header>
+  return <main className="records-shell"><header className="records-topbar"><Link href="/" className="market-brand"><span>A</span> AGARZ <small>MATCH HISTORY</small></Link><nav><Link href="/play">Arena</Link><Link href="/leaderboard">Leaderboard</Link><Link href="/teams">Teams</Link><Link href="/account">Hesap</Link></nav></header>
     <section className="records-hero"><p className="market-kicker">YOUR PERFORMANCE</p><h1>Maç geçmişi</h1><p>Hesabınla tamamladığın son maçlar ve sıralamalar.</p></section>
     <section className="records-panel">
       {rows.map((match) => <article className="history-row" key={match.recordId}><div><strong>{match.roomId.toUpperCase()}</strong><small>{new Date(match.matchStartedAt).toLocaleString("tr-TR")}</small></div><b>#{match.rank}</b><span>{match.score.toLocaleString("tr-TR")} skor</span></article>)}
