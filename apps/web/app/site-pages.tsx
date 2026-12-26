@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 
 type PageKind = "hall" | "players" | "records" | "how" | "updates" | "names";
@@ -52,6 +52,8 @@ const copy: Record<
   },
 };
 
+type SiteUpdate = { id: string; title: string; content: string; publishedAt: string };
+
 type NameSearchResult = {
   name: string;
   available: boolean;
@@ -67,6 +69,26 @@ export default function SitePage({ kind }: { kind: PageKind }) {
   const [message, setMessage] = useState("");
   const [nameResult, setNameResult] = useState<NameSearchResult | null>(null);
   const [nameBusy, setNameBusy] = useState(false);
+  const [updates, setUpdates] = useState<SiteUpdate[]>([]);
+  const [updatesLoading, setUpdatesLoading] = useState(false);
+  const [updatesError, setUpdatesError] = useState("");
+
+  useEffect(() => {
+    if (kind !== "updates") return;
+    let active = true;
+    setUpdatesLoading(true);
+    fetch("/api/updates", { cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(data?.error ?? "Güncellemeler alınamadı.");
+        if (active) setUpdates(data.updates ?? []);
+      })
+      .catch((error) => {
+        if (active) setUpdatesError(error instanceof Error ? error.message : "Güncellemeler alınamadı.");
+      })
+      .finally(() => { if (active) setUpdatesLoading(false); });
+    return () => { active = false; };
+  }, [kind]);
 
   async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -267,17 +289,19 @@ export default function SitePage({ kind }: { kind: PageKind }) {
           </section>
         ) : kind === "updates" ? (
           <section className="site-content-card">
-            <article className="site-update">
-              <time>İçerik alanı</time>
-              <h2>Güncelleme geçmişi</h2>
-              <p>
-                Güncelleme başlıkları, tarihleri, yeni özellikler ve hata
-                düzeltmeleri bu alanda kronolojik olarak listelenecek.
-              </p>
-            </article>
-            <div className="site-info-note">
-              Güncelleme kayıtları için henüz projeye aktarılmış bir içerik
-              kaynağı yok. Bu nedenle örnek tarih veya sürüm uydurulmadı.
+            {updatesLoading && <p className="site-info-note">Güncellemeler yükleniyor...</p>}
+            {updatesError && <p className="site-info-note" role="alert">{updatesError}</p>}
+            {!updatesLoading && !updatesError && updates.length === 0 && (
+              <p className="site-info-note">Henüz yayınlanmış güncelleme bulunmuyor.</p>
+            )}
+            <div className="pq6-update-list">
+              {updates.map((update) => (
+                <article className="site-update" key={update.id}>
+                  <time>{new Date(update.publishedAt).toLocaleDateString("tr-TR")}</time>
+                  <h2>{update.title}</h2>
+                  <p>{update.content}</p>
+                </article>
+              ))}
             </div>
           </section>
         ) : (
