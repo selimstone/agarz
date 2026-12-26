@@ -1654,9 +1654,15 @@ const server = createServer(async (request, response) => {
       rooms: rooms.size,
       players: playerCount,
       ffaEnabled: runtimeSettings.ffaEnabled,
-      availableRooms: [...configuredRooms],
+      availableRooms: redisClient
+        ? [...ownedRooms.keys()].sort()
+        : [...configuredRooms],
       roomStats: [
-        ...new Set([...configuredRooms, ...ownedRooms.keys(), ...rooms.keys()]),
+        ...new Set([
+          ...(redisClient ? [] : configuredRooms),
+          ...ownedRooms.keys(),
+          ...rooms.keys(),
+        ]),
       ]
         .sort()
         .map((roomId) => {
