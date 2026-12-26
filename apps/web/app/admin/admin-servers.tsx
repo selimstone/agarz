@@ -69,7 +69,7 @@ export default function AdminServers() {
             Sunucunun gerçek /health durumu, oda dolulukları ve FFA bağlantı
             kontrolü. Bilgiler 15 saniyede bir yenilenir.
           </p>
-          <a href="#settings" className="admin-action-link">
+          <a href="/admin/settings" className="admin-action-link">
             FFA erişimini aç / kapat →
           </a>
         </div>

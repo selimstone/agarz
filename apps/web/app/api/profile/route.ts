@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
 import { playerProfiles, users } from "@agarz/database/schema";
+import { createAvatarSignedUrl } from "@/lib/supabase-storage";
 import {
   getRequestUser,
   isSameOriginRequest,
@@ -28,11 +29,10 @@ const updateSchema = z
         z.literal(""),
         z
           .string()
-          .url()
-          .max(2_048)
+          .max(160)
           .refine(
-            (value) => value.startsWith("https://"),
-            "Avatar HTTPS olmalı.",
+            (value) => /^[-0-9a-f]{36}\/avatar\.(jpg|png|webp)$/.test(value),
+            "Profil fotoğrafı kendi Storage dosyan olmalı.",
           ),
       ])
       .optional(),

@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 
 type Overview = {
-  stats: { users: number; activeBans: number; openReports: number };
+  stats: { users: number; activeUsers: number; activeBans: number; openReports: number };
   roles: string[];
   currentUser: { id: string; email: string; publicName: string };
   audit: Array<{
@@ -84,7 +84,23 @@ type BanRecord = {
   actorName: string;
 };
 
-export default function AdminClient() {
+type AdminSection = "overview" | "servers" | "users" | "reports" | "skins" | "seo" | "settings" | "audit";
+
+export default function AdminClient({
+  initialSection = "overview",
+}: {
+  initialSection?: AdminSection;
+}) {
+  const sectionTitle: Record<AdminSection, string> = {
+    overview: "Genel Bakış",
+    servers: "FFA Sunucuları",
+    users: "Kullanıcı Yönetimi",
+    reports: "Oyuncu Raporları",
+    skins: "Skin Yönetimi",
+    seo: "SEO Yönetimi",
+    settings: "Sistem Ayarları",
+    audit: "Yönetici İşlem Geçmişi",
+  };
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [reports, setReports] = useState<AdminReport[]>([]);
@@ -529,13 +545,14 @@ export default function AdminClient() {
       <div className="admin-layout">
         <aside className="admin-sidebar">
           <span className="admin-sidebar-label">YÖNETİM</span>
-          <a href="#overview">Genel Bakış</a>
-          <a href="#servers">FFA Server Yönetimi</a>
-          <a href="#users">Üye / Gold / Ban</a>
-          <a href="#reports">Moderasyon ve Raporlar</a>
-          <a href="#skins">Skin Yönetimi</a>
-          <a href="#seo">SEO Ayarları</a>
-          <a href="#settings">Sistem Ayarları</a>
+          <Link href="/admin#overview">Genel Bakış</Link>
+          <Link href="/admin/servers">FFA Sunucuları</Link>
+          <Link href="/admin/users">Kullanıcılar</Link>
+          <Link href="/admin/reports">Raporlar</Link>
+          <Link href="/admin/skins">Skinler</Link>
+          <Link href="/admin/seo">SEO</Link>
+          <Link href="/admin/settings">Ayarlar</Link>
+          <Link href="/admin/audit">İşlem Geçmişi</Link>
           <div className="admin-sidebar-bottom">
             <span>Güvenli yönetim alanı</span>
             <small>Yetki kontrolü sunucu tarafında</small>
@@ -545,8 +562,8 @@ export default function AdminClient() {
           <div className="admin-heading">
             <div>
               <p className="admin-kicker">SYSTEM MANAGEMENT</p>
-              <h1>Yönetim paneli</h1>
-              <p>Oyuncu güvenliği, hesaplar ve moderasyon kayıtları.</p>
+              <h1>{sectionTitle[initialSection]}</h1>
+              <p>AGARZ sistemini, oyuncuları ve oyun hizmetlerini yönet.</p>
             </div>
             <ShieldCheck size={34} />
           </div>
@@ -575,6 +592,7 @@ export default function AdminClient() {
 
           {access === "allowed" && overview && (
             <>
+              {initialSection === "overview" && (
               <div className="admin-stats" id="overview">
                 <article>
                   <Users />
@@ -583,8 +601,8 @@ export default function AdminClient() {
                 </article>
                 <article>
                   <Ban />
-                  <span>Aktif yasaklar</span>
-                  <strong>{overview.stats.activeBans}</strong>
+                  <span>Son 5 dakikada aktif kullanıcı</span>
+                  <strong>{overview.stats.activeUsers}</strong>
                 </article>
                 <article>
                   <Activity />
@@ -593,11 +611,15 @@ export default function AdminClient() {
                 </article>
               </div>
 
-              <AdminServers />
-              <AdminSeo
-                canEdit={isOwner || overview.roles.includes("administrator")}
-              />
+              )}
+              {(initialSection === "overview" || initialSection === "servers") && <AdminServers />}
+              {initialSection === "seo" && (
+                <AdminSeo
+                  canEdit={isOwner || overview.roles.includes("administrator")}
+                />
+              )}
 
+              {initialSection === "users" && (
               <section className="admin-section" id="users">
                 <div className="admin-section-title">
                   <div>
@@ -774,7 +796,9 @@ export default function AdminClient() {
                   )}
                 </div>
               </section>
+              )}
 
+              {initialSection === "reports" && (
               <section className="admin-section" id="reports">
                 <div className="admin-section-title">
                   <div>
@@ -874,7 +898,9 @@ export default function AdminClient() {
                   </p>
                 )}
               </section>
+              )}
 
+              {initialSection === "skins" && (
               <section className="admin-section" id="skins">
                 <div className="admin-section-title">
                   <div>
@@ -931,7 +957,9 @@ export default function AdminClient() {
                   </p>
                 )}
               </section>
+              )}
 
+              {initialSection === "settings" && (
               <section className="admin-section" id="settings">
                 <div className="admin-section-title">
                   <div>
@@ -1051,7 +1079,9 @@ export default function AdminClient() {
                   </form>
                 )}
               </section>
+              )}
 
+              {initialSection === "audit" && (
               <section className="admin-section">
                 <div className="admin-section-title">
                   <div>
@@ -1082,6 +1112,7 @@ export default function AdminClient() {
                   )}
                 </div>
               </section>
+              )}
             </>
           )}
           {banHistoryTarget && (

@@ -2,5 +2,5 @@ import "./admin.css";
 import AdminClient from "./admin-client";
 
 export default function AdminPage() {
-  return <AdminClient />;
+  return <AdminClient initialSection="overview" />;
 }

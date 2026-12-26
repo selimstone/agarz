@@ -3,97 +3,45 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
 import { clanMembers, clans, users } from "@agarz/database/schema";
-import {
-  getRequestUser,
-  isSameOriginRequest,
-  readJsonBody,
-} from "@/lib/auth-session";
+import { getRequestUser, isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const schema = z
-  .object({
-    name: z.string().trim().min(3).max(48),
-    tag: z
-      .string()
-      .trim()
-      .min(2)
-      .max(6)
-      .regex(/^[A-Za-z0-9]+$/)
-      .transform((value) => value.toUpperCase()),
-  })
-  .strict();
+const schema = z.object({
+  name: z.string().trim().min(3).max(48),
+  tag: z.string().trim().regex(/^[0-9]{1,3}$/),
+}).strict();
 
 export async function POST(request: NextRequest) {
-  if (!isSameOriginRequest(request))
-    return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "İstek kaynağına izin verilmiyor." }, { status: 403 });
   const user = await getRequestUser(request);
-  if (!user)
-    return NextResponse.json(
-      { error: "Klan oluşturmak için giriş yapmalısın." },
-      { status: 401 },
-    );
+  if (!user) return NextResponse.json({ error: "Klan oluşturmak için giriş yapmalısın." }, { status: 401 });
   const parsed = schema.safeParse(await readJsonBody(request));
-  if (!parsed.success)
-    return NextResponse.json(
-      { error: "Klan adı ve 2-6 karakterli harf/rakam etiketi gerekli." },
-      { status: 400 },
-    );
+  if (!parsed.success) return NextResponse.json({ error: "Klan adı ve 1-3 haneli sayısal etiket gerekli." }, { status: 400 });
 
   try {
     const result = await db.transaction(async (tx) => {
-      await tx
-        .select({ id: users.id })
-        .from(users)
-        .where(eq(users.id, user.id))
-        .for("update");
-      const [existing] = await tx
-        .select({ clanId: clanMembers.clanId })
-        .from(clanMembers)
-        .where(eq(clanMembers.userId, user.id))
-        .limit(1);
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, user.id)).for("update");
+      const [existing] = await tx.select({ clanId: clanMembers.clanId }).from(clanMembers).where(eq(clanMembers.userId, user.id)).limit(1);
       if (existing) return { error: "membership" as const };
-
-      const [created] = await tx
-        .insert(clans)
-        .values({
-          name: parsed.data.name,
-          tag: parsed.data.tag,
-          ownerUserId: user.id,
-        })
-        .returning({ id: clans.id, name: clans.name, tag: clans.tag });
+      const [created] = await tx.insert(clans).values({
+        name: parsed.data.name,
+        tag: parsed.data.tag,
+        ownerUserId: user.id,
+      }).returning({ id: clans.id, name: clans.name, tag: clans.tag });
       if (!created) throw new Error("Clan creation returned no row");
-
-      await tx
-        .insert(clanMembers)
-        .values({ clanId: created.id, userId: user.id, role: "leader" });
+      await tx.insert(clanMembers).values({ clanId: created.id, userId: user.id, role: "leader" });
       return { error: null as null, clan: created };
     });
-    if (result.error === "membership")
-      return NextResponse.json(
-        { error: "Zaten bir klanın üyesisin. Önce mevcut klanından ayrıl." },
-        { status: 409 },
-      );
-    return NextResponse.json(
-      { success: true, clan: result.clan },
-      { status: 201 },
-    );
+    if (result.error === "membership") return NextResponse.json({ error: "Zaten bir klanın üyesisin." }, { status: 409 });
+    return NextResponse.json({ success: true, clan: result.clan }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    if (
-      message.includes("clans_tag_unique") ||
-      message.includes("duplicate key")
-    ) {
-      return NextResponse.json(
-        { error: "Bu klan etiketi zaten kullanılıyor." },
-        { status: 409 },
-      );
+    if (message.includes("clans_tag_unique") || message.includes("duplicate key")) {
+      return NextResponse.json({ error: "Bu klan etiketi zaten kullanılıyor." }, { status: 409 });
     }
     console.error("Clan creation failed", error);
-    return NextResponse.json(
-      { error: "Klan oluşturulamadı." },
-      { status: 503 },
-    );
+    return NextResponse.json({ error: "Klan oluşturulamadı." }, { status: 503 });
   }
 }

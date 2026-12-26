@@ -7,132 +7,88 @@ type Skin = {
   id: string;
   name: string;
   imageUrl: string;
-  visibility: string;
-  moderationStatus: string;
+  priceGold: number;
   createdAt: string;
 };
 
 export default function SkinsClient() {
   const [skins, setSkins] = useState<Skin[]>([]);
   const [equippedSkinId, setEquippedSkinId] = useState<string | null>(null);
+  const [authenticated, setAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
+  const [message, setMessage] = useState("");
 
   const refresh = useCallback(async () => {
     try {
-      const response = await fetch("/api/skins", { cache: "no-store" });
-      const data = await response.json().catch(() => null);
-      if (response.status === 401) {
-        setNotice("Skin galerini görüntülemek için giriş yapmalısın.");
-        return;
-      }
-      if (!response.ok)
-        throw new Error(data?.error ?? "Skin galerisi alınamadı.");
+      const [catalog, account] = await Promise.all([
+        fetch("/api/skins", { cache: "no-store" }),
+        fetch("/api/auth/me", { cache: "no-store" }),
+      ]);
+      const data = await catalog.json().catch(() => null);
+      const accountData = await account.json().catch(() => null);
+      if (!catalog.ok) throw new Error(data?.error ?? "Skin kataloğu alınamadı.");
       setSkins(data.skins ?? []);
       setEquippedSkinId(data.equippedSkinId ?? null);
-      setNotice("");
+      setAuthenticated(Boolean(accountData?.user));
+      setMessage("");
     } catch (error) {
-      setNotice(
-        error instanceof Error ? error.message : "Skin galerisi alınamadı.",
-      );
+      setMessage(error instanceof Error ? error.message : "Skin galerisi alınamadı.");
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  useEffect(() => { void refresh(); }, [refresh]);
 
   async function equip(skin: Skin) {
+    if (!authenticated) {
+      window.location.assign("/?auth=login");
+      return;
+    }
     setBusy(skin.id);
     try {
-      const isEquipped = equippedSkinId === skin.id;
+      const active = equippedSkinId === skin.id;
       const response = await fetch("/api/skins/" + skin.id + "/equip", {
-        method: isEquipped ? "DELETE" : "PATCH",
+        method: active ? "DELETE" : "PATCH",
       });
       const data = await response.json().catch(() => null);
-      if (!response.ok)
-        throw new Error(data?.error ?? "Skin durumu değiştirilemedi.");
+      if (!response.ok) throw new Error(data?.error ?? "Skin durumu değiştirilemedi.");
       setEquippedSkinId(data.equippedSkinId ?? null);
-      setNotice(isEquipped ? "Skin çıkarıldı." : skin.name + " kuşanıldı.");
+      setMessage(active ? "Skin çıkarıldı." : skin.name + " kuşanıldı.");
     } catch (error) {
-      setNotice(
-        error instanceof Error ? error.message : "Skin durumu değiştirilemedi.",
-      );
+      setMessage(error instanceof Error ? error.message : "Skin durumu değiştirilemedi.");
     } finally {
       setBusy(null);
     }
   }
 
   return (
-    <main className="agarz-gallery-shell">
-      <header className="agarz-gallery-header">
-        <Link href="/" className="agarz-brand-v2">
-          <span className="agarz-brand-mark">A</span>
-          <span>AGARZ</span>
-          <small>SKIN GALLERY</small>
-        </Link>
-        <nav>
-          <Link href="/">Lobby</Link>
-          <Link href="/profile">Profilim</Link>
-          <Link href="/bestplayers">En iyi oyuncular</Link>
-        </nav>
+    <main className="white-data-page">
+      <header className="white-data-header skin-gallery-header">
+        <Link href="/" className="white-data-brand">Ana sayfa</Link>
       </header>
-      <section className="agarz-gallery-hero">
-        <span className="agarz-eyebrow">PLAYER COLLECTION</span>
-        <h1>Skin galerisi</h1>
-        <p>
-          Hesabına ait skinleri görüntüle ve arenada kullanacağın görünümü seç.
-        </p>
+      <section className="white-data-heading">
+        <span>GENEL KOLEKSİYON</span>
+        <h1>Skin Galerisi</h1>
+        <p>Herkese açık ve onaylanmış skinleri görüntüle. Bir skin kullanmak için giriş yap.</p>
       </section>
-      {notice && (
-        <p className="agarz-gallery-notice" role="status">
-          {notice}{" "}
-          {notice.includes("giriş") && (
-            <Link href="/?auth=login">Giriş yap →</Link>
-          )}
-        </p>
-      )}
-      <section className="agarz-skin-grid">
+      {message && <p className="white-data-state">{message}</p>}
+      {loading && <p className="white-data-state">Genel skinler yükleniyor...</p>}
+      {!loading && !skins.length && <p className="white-data-state">Genel galeride henüz yayınlanmış skin yok.</p>}
+      <section className="public-skin-grid">
         {skins.map((skin) => (
-          <article className="agarz-skin-card" key={skin.id}>
-            <div className="agarz-skin-image">
-              <img src={skin.imageUrl} alt={skin.name} loading="lazy" />
-            </div>
-            <div className="agarz-skin-info">
-              <strong>{skin.name}</strong>
-              <small>
-                {skin.moderationStatus === "approved"
-                  ? "Onaylandı"
-                  : skin.moderationStatus === "pending"
-                    ? "İncelemede"
-                    : "Özel"}
-              </small>
-            </div>
-            <button
-              type="button"
-              disabled={
-                busy === skin.id || skin.moderationStatus !== "approved"
-              }
-              onClick={() => void equip(skin)}
-            >
-              {busy === skin.id
-                ? "İşleniyor..."
-                : equippedSkinId === skin.id
-                  ? "Skin'i çıkar"
-                  : "Kuşan"}
+          <article className="public-skin-card" key={skin.id}>
+            <div className="public-skin-image"><img src={skin.imageUrl} alt={skin.name} loading="lazy" /></div>
+            <h2>{skin.name}</h2>
+            <p>{skin.priceGold > 0 ? skin.priceGold.toLocaleString("tr-TR") + " Gold" : "Genel kullanım"}</p>
+            <button type="button" disabled={busy === skin.id} onClick={() => void equip(skin)}>
+              {busy === skin.id ? "İşleniyor..." : equippedSkinId === skin.id ? "Kuşanıldı" : authenticated ? "Kuşan" : "Giriş yap"}
             </button>
           </article>
         ))}
-        {!loading && skins.length === 0 && (
-          <div className="agarz-gallery-empty">
-            Henüz hesabına ait bir skin bulunmuyor.
-          </div>
-        )}
       </section>
-      {loading && <p className="agarz-gallery-notice">Galerin yükleniyor...</p>}
+      <footer className="white-data-footer">AGARZ · Genel skin kataloğu</footer>
     </main>
   );
 }

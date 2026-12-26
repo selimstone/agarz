@@ -6,6 +6,7 @@ import {
   adminRoles,
   bans,
   reports,
+  userSessions,
   users,
 } from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
@@ -25,9 +26,13 @@ export async function GET(request: NextRequest) {
 
   try {
     const now = new Date();
-    const [[userCount], [banCount], [reportCount], roleRows, auditRows] =
+    const activeSince = new Date(now.getTime() - 5 * 60_000);
+    const [[userCount], [activeUserCount], [banCount], [reportCount], roleRows, auditRows] =
       await Promise.all([
         db.select({ value: count() }).from(users),
+        db.select({ value: count() }).from(userSessions).where(
+          and(gt(userSessions.expiresAt, now), gt(userSessions.lastSeenAt, activeSince)),
+        ),
         db
           .select({ value: count() })
           .from(bans)
@@ -63,6 +68,7 @@ export async function GET(request: NextRequest) {
       {
         stats: {
           users: userCount?.value ?? 0,
+          activeUsers: activeUserCount?.value ?? 0,
           activeBans: banCount?.value ?? 0,
           openReports: reportCount?.value ?? 0,
         },

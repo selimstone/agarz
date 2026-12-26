@@ -1,50 +1,64 @@
 import { NextRequest, NextResponse } from "next/server";
-import { count, desc, isNotNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, isNotNull, max, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
-import { playerRecords } from "@agarz/database/schema";
+import { matches, playerProfiles, playerRecords } from "@agarz/database/schema";
+import { createAvatarSignedUrl } from "@/lib/supabase-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(_request: NextRequest) {
   try {
+    const winsExpression = count(
+      sql\`CASE WHEN \${playerRecords.rank} = 1 THEN 1 END\`,
+    );
     const rows = await db
       .select({
-        userId: playerRecords.userId,
-        playerName: sql<string>`MAX(${playerRecords.playerName})`,
-        totalScore: sql<string>`COALESCE(SUM(${playerRecords.score}), 0)::text`,
-        bestScore: sql<string>`COALESCE(MAX(${playerRecords.score}), 0)::text`,
-        matchesPlayed: count(playerRecords.id),
-        firstRecordAt: sql<Date>`MIN(${playerRecords.createdAt})`,
+        userId: playerProfiles.userId,
+        membershipNumber: playerProfiles.membershipNumber,
+        playerName: playerProfiles.publicName,
+        avatarPath: playerProfiles.avatarUrl,
+        wins: winsExpression,
+        bestScore: max(playerRecords.score),
       })
       .from(playerRecords)
-      .where(isNotNull(playerRecords.userId))
-      .groupBy(playerRecords.userId)
+      .innerJoin(matches, eq(matches.id, playerRecords.matchId))
+      .innerJoin(playerProfiles, eq(playerProfiles.userId, playerRecords.userId))
+      .where(
+        and(
+          isNotNull(matches.endedAt),
+          eq(playerProfiles.isPublic, true),
+          sql\`\${matches.result}->>'status' = 'completed'\`,
+        ),
+      )
+      .groupBy(
+        playerProfiles.userId,
+        playerProfiles.membershipNumber,
+        playerProfiles.publicName,
+        playerProfiles.avatarUrl,
+      )
+      .having(gt(winsExpression, 0))
       .orderBy(
-        desc(sql`SUM(${playerRecords.score})`),
-        desc(sql`MAX(${playerRecords.score})`),
+        desc(winsExpression),
+        desc(max(playerRecords.score)),
+        playerProfiles.membershipNumber,
       )
       .limit(100);
 
-    return NextResponse.json(
-      {
-        leaderboard: rows.map((row, index) => ({
-          rank: index + 1,
-          userId: row.userId,
-          playerName: row.playerName,
-          totalScore: Number(row.totalScore),
-          bestScore: Number(row.bestScore),
-          matchesPlayed: row.matchesPlayed,
-          firstRecordAt: row.firstRecordAt,
-        })),
-      },
-      { headers: { "Cache-Control": "no-store" } },
+    const leaderboard = await Promise.all(
+      rows.map(async (row, index) => ({
+        rank: index + 1,
+        userId: row.userId,
+        membershipNumber: row.membershipNumber,
+        playerName: row.playerName,
+        avatarUrl: await createAvatarSignedUrl(row.avatarPath),
+        wins: row.wins,
+        bestScore: Number(row.bestScore ?? 0),
+      })),
     );
+    return NextResponse.json({ leaderboard }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    console.error("Global leaderboard lookup failed", error);
-    return NextResponse.json(
-      { error: "Küresel skor tablosu şu anda alınamıyor." },
-      { status: 503 },
-    );
+    console.error("Wins leaderboard lookup failed", error);
+    return NextResponse.json({ error: "Galibiyet sıralaması şu anda alınamıyor." }, { status: 503 });
   }
 }

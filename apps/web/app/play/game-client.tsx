@@ -863,18 +863,6 @@ export default function GameClient({
         setStatus(`Following ${ranked[rank]!.name}.`);
       }
     };
-    const cycleFollow = () => {
-      const ranked = [...snapshotRef.current.players].sort(
-        (a, b) =>
-          b.cells.reduce((sum, cell) => sum + cell.mass, 0) -
-          a.cells.reduce((sum, cell) => sum + cell.mass, 0),
-      );
-      if (!ranked.length) return;
-      const currentIndex = ranked.findIndex(
-        (player) => player.id === observedPlayerIdRef.current,
-      );
-      followRank((currentIndex + 1) % ranked.length);
-    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (
         event.target instanceof HTMLElement &&
@@ -884,7 +872,14 @@ export default function GameClient({
       if (spectator) {
         if (event.key === "1") followRank(0);
         if (event.key === "2") followRank(1);
-        if (event.key.toLowerCase() === "q") cycleFollow();
+        if (event.key.toLowerCase() === "q") {
+          const ranked = [...snapshotRef.current.players].sort(
+            (a, b) =>
+              b.cells.reduce((sum, cell) => sum + cell.mass, 0) -
+              a.cells.reduce((sum, cell) => sum + cell.mass, 0),
+          );
+          if (ranked.length) followRank(ranked.length - 1);
+        }
         return;
       }
       if (event.code === "Space" && !event.repeat) {
@@ -898,12 +893,19 @@ export default function GameClient({
           () => sendAction({ type: "eject" }),
           110,
         );
-      if (key === "r" && !rapidEjectTimer) {
-        sendAction({ type: "eject" });
-        rapidEjectTimer = window.setInterval(
-          () => sendAction({ type: "eject" }),
-          75,
-        );
+      if (key === "r" && !event.repeat) {
+        if (rapidEjectTimer) {
+          window.clearInterval(rapidEjectTimer);
+          rapidEjectTimer = 0;
+          setStatus("Sürekli hızlı yem kapatıldı.");
+        } else {
+          sendAction({ type: "eject" });
+          rapidEjectTimer = window.setInterval(
+            () => sendAction({ type: "eject" }),
+            75,
+          );
+          setStatus("Sürekli hızlı yem açıldı. Kapatmak için R'ye tekrar bas.");
+        }
       }
       if (key === "a" && !event.repeat)
         sendAction({ type: "goldBoost", tier: "small" });
@@ -915,10 +917,6 @@ export default function GameClient({
       if (key === "e" && ejectTimer) {
         window.clearInterval(ejectTimer);
         ejectTimer = 0;
-      }
-      if (key === "r" && rapidEjectTimer) {
-        window.clearInterval(rapidEjectTimer);
-        rapidEjectTimer = 0;
       }
     };
     const onPointerMove = (event: PointerEvent) => {

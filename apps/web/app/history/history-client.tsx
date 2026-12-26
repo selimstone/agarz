@@ -3,89 +3,98 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
-type Match = {
-  recordId: string;
-  matchId: string;
+type RoomRecord = {
   roomId: string;
-  score: number;
-  rank: number;
-  playerName: string;
-  matchStartedAt: string;
-  matchEndedAt: string | null;
-  createdAt: string;
+  playerName: string | null;
+  membershipNumber: number | null;
+  avatarUrl: string | null;
+  score: number | null;
+  achievedAt: string | null;
 };
 
-export default function MatchHistoryClient() {
-  const [rows, setRows] = useState<Match[]>([]);
+export default function RecordsClient() {
+  const [records, setRecords] = useState<RoomRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
-    fetch("/api/matches", { cache: "no-store" })
-      .then(async (response) => {
+    const refresh = async () => {
+      try {
+        const response = await fetch("/api/records", { cache: "no-store" });
         const data = await response.json().catch(() => null);
-        if (!response.ok)
-          throw new Error(data?.error ?? "Maç geçmişi alınamadı.");
-        if (active) setRows(data.matches ?? []);
-      })
-      .catch((error: unknown) => {
-        if (active)
-          setMessage(
-            error instanceof Error ? error.message : "Maç geçmişi alınamadı.",
-          );
-      })
-      .finally(() => {
+        if (!response.ok) throw new Error(data?.error ?? "Rekorlar alınamadı.");
+        if (active) {
+          setRecords(data.records ?? []);
+          setError("");
+        }
+      } catch (reason) {
+        if (active) setError(reason instanceof Error ? reason.message : "Rekorlar alınamadı.");
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 15_000);
     return () => {
       active = false;
+      window.clearInterval(timer);
     };
   }, []);
 
   return (
-    <main className="records-shell">
-      <header className="records-topbar">
-        <Link href="/" className="market-brand">
-          <span>A</span> AGARZ <small>MATCH HISTORY</small>
-        </Link>
+    <main className="white-data-page">
+      <header className="white-data-header">
+        <Link href="/" className="white-data-brand">AGARZ</Link>
         <nav>
-          <Link href="/">Lobby</Link>
-          <Link href="/bestplayers">En iyi oyuncular</Link>
-          <Link href="/profile">Profilim</Link>
+          <Link href="/bestplayers">En İyi Oyuncular</Link>
+          <Link href="/bestclans">En İyi Klanlar</Link>
+          <Link href="/howtoplay">Nasıl Oynanır</Link>
+          <Link href="/skins">Skin Galerisi</Link>
         </nav>
       </header>
-      <section className="records-hero">
-        <p className="market-kicker">YOUR PERFORMANCE</p>
-        <h1>Maç geçmişi</h1>
-        <p>Hesabınla tamamladığın son maçlar ve sıralamalar.</p>
+      <section className="white-data-heading">
+        <span>FFA SUNUCU REKORLARI</span>
+        <h1>Son Rekorlar</h1>
+        <p>Her sunucunun tamamlanmış maçlarda elde edilen en yüksek oyuncu skoru.</p>
       </section>
-      <section className="records-panel">
-        {rows.map((match) => (
-          <article className="history-row" key={match.recordId}>
-            <div>
-              <strong>{match.roomId.toUpperCase()}</strong>
-              <small>
-                {new Date(match.matchStartedAt).toLocaleString("tr-TR")}
-              </small>
-            </div>
-            <b>#{match.rank}</b>
-            <span>{match.score.toLocaleString("tr-TR")} skor</span>
-          </article>
-        ))}
-        {loading && <p className="records-empty">Maç geçmişi yükleniyor...</p>}
-        {!loading && message && (
-          <p className="records-empty">
-            {message} <Link href="/?auth=login">Giriş yap</Link>
-          </p>
-        )}
-        {!loading && !message && !rows.length && (
-          <p className="records-empty">Henüz tamamlanmış maçın bulunmuyor.</p>
-        )}
-      </section>
-      <footer className="market-footer">
-        AGARZ REPLICA · Kişisel maç geçmişi
-      </footer>
+      {loading && <p className="white-data-state">Rekorlar yükleniyor...</p>}
+      {!loading && error && <p className="white-data-state error">{error}</p>}
+      {!loading && !error && (
+        <section className="room-record-grid">
+          {records.map((record) => (
+            <article className="room-record-card" key={record.roomId}>
+              <span className="room-record-label">{record.roomId.toUpperCase()}</span>
+              {record.score === null ? (
+                <p className="room-record-empty">Bu sunucuda henüz rekor kaydı yok.</p>
+              ) : (
+                <>
+                  <div className="room-record-player">
+                    {record.avatarUrl ? (
+                      <img src={record.avatarUrl} alt={record.playerName + " profil fotoğrafı"} />
+                    ) : (
+                      <span>{record.playerName?.slice(0, 1).toLocaleUpperCase("tr-TR")}</span>
+                    )}
+                    <div>
+                      {record.membershipNumber ? (
+                        <Link href={"/home/" + record.membershipNumber}>{record.playerName}</Link>
+                      ) : (
+                        <strong>{record.playerName}</strong>
+                      )}
+                      <small>{record.membershipNumber ? "Üye #" + record.membershipNumber : "Profil gizli"}</small>
+                    </div>
+                  </div>
+                  <strong className="room-record-score">{record.score.toLocaleString("tr-TR")}</strong>
+                  <small className="room-record-date">
+                    {record.achievedAt ? new Date(record.achievedAt).toLocaleDateString("tr-TR") : ""}
+                  </small>
+                </>
+              )}
+            </article>
+          ))}
+        </section>
+      )}
+      <footer className="white-data-footer">AGARZ · Rekorlar 15 saniyede bir güncellenir.</footer>
     </main>
   );
 }
