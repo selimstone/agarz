@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
           eq(accountActivityLogs.actorUserId, user.id),
         ),
       )
-      .orderBy(desc(accountActivityLogs.createdAt))
+       .orderBy(desc(accountActivityLogs.createdAt), desc(accountActivityLogs.id))
       .limit(limit + 1)
       .offset(offset);
 
