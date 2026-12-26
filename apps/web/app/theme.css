@@ -1,0 +1,351 @@
+/* Global light/dark theme layer. Imported after page styles so every route follows one choice. */
+html[data-theme="light"] {
+  color-scheme: light;
+  --app-bg: #eef5fc;
+  --app-surface: #ffffff;
+  --app-surface-soft: #f5f9fe;
+  --app-border: #d5e0ec;
+  --app-text: #18283b;
+  --app-muted: #607186;
+  --app-link: #1769c2;
+  --app-input: #ffffff;
+  --app-shadow: 0 10px 30px rgb(28 57 86 / 8%);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --app-bg: #09111d;
+  --app-surface: #111d2c;
+  --app-surface-soft: #172638;
+  --app-border: #2a3c52;
+  --app-text: #e8f0fa;
+  --app-muted: #a2b2c5;
+  --app-link: #8bb7ff;
+  --app-input: #0b1624;
+  --app-shadow: 0 14px 38px rgb(0 0 0 / 28%);
+}
+html[data-theme] body {
+  background: var(--app-bg) !important;
+  color: var(--app-text) !important;
+}
+html[data-theme] a {
+  color: var(--app-link);
+}
+html[data-theme] input,
+html[data-theme] textarea,
+html[data-theme] select {
+  color: var(--app-text);
+  background: var(--app-input);
+  border-color: var(--app-border);
+}
+html[data-theme] button {
+  color: inherit;
+}
+html[data-theme] .agarz-white-page,
+html[data-theme] .site-page,
+html[data-theme] .pq6-account-page,
+html[data-theme] .records-shell,
+html[data-theme] .market-shell {
+  min-height: 100svh;
+  background: var(--app-bg) !important;
+  color: var(--app-text) !important;
+}
+html[data-theme] .agarz-white-page .agarz-white-content,
+html[data-theme] .site-page .site-page-inner {
+  color: var(--app-text);
+}
+html[data-theme] .agarz-white-page h1,
+html[data-theme] .agarz-white-page h2,
+html[data-theme] .agarz-white-page h3,
+html[data-theme] .site-page h1,
+html[data-theme] .site-page h2,
+html[data-theme] .site-page h3 {
+  color: var(--app-text) !important;
+}
+html[data-theme] .agarz-white-page p,
+html[data-theme] .agarz-white-page span,
+html[data-theme] .agarz-white-page small,
+html[data-theme] .site-page p,
+html[data-theme] .site-page span,
+html[data-theme] .site-page small,
+html[data-theme] .agarz-white-state {
+  color: var(--app-muted) !important;
+}
+html[data-theme] .agarz-white-page a,
+html[data-theme] .site-page a {
+  color: var(--app-link) !important;
+}
+html[data-theme] .agarz-white-page input,
+html[data-theme] .agarz-white-page textarea,
+html[data-theme] .agarz-white-page select,
+html[data-theme] .site-page input,
+html[data-theme] .site-page textarea,
+html[data-theme] .site-page select,
+html[data-theme] .pq6-account-card input {
+  background: var(--app-input) !important;
+  color: var(--app-text) !important;
+  border-color: var(--app-border) !important;
+}
+html[data-theme] .agarz-profile-card,
+html[data-theme] .agarz-profile-stats article,
+html[data-theme] .agarz-profile-owner-tools,
+html[data-theme] .agarz-profile-edit,
+html[data-theme] .agarz-profile-wins article,
+html[data-theme] .pq6-record-owner-card,
+html[data-theme] .pq6-registered-names,
+html[data-theme] .pq6-clan-profile,
+html[data-theme] .pq6-clan-section,
+html[data-theme] .pq6-clan-hero,
+html[data-theme] .agarz-clan-summary,
+html[data-theme] .agarz-clan-requests,
+html[data-theme] .agarz-clan-members,
+html[data-theme] .agarz-clan-forms > form,
+html[data-theme] .agarz-white-content > section,
+html[data-theme] .agarz-white-content > article {
+  background: var(--app-surface) !important;
+  color: var(--app-text) !important;
+  border-color: var(--app-border) !important;
+  box-shadow: var(--app-shadow);
+}
+html[data-theme] .agarz-profile-clan-top,
+html[data-theme] .agarz-profile-hero,
+html[data-theme] .agarz-clan-manager,
+html[data-theme] .agarz-clan-edit-tools,
+html[data-theme] .pq6-clan-members,
+html[data-theme] .agarz-record-list,
+html[data-theme] .agarz-winners-podium,
+html[data-theme] .agarz-wins-list {
+  color: var(--app-text);
+}
+html[data-theme] .agarz-winners-podium .agarz-podium-card,
+html[data-theme] .agarz-wins-row,
+html[data-theme] .agarz-record-row,
+html[data-theme] .agarz-clan-members article,
+html[data-theme] .agarz-clan-requests article,
+html[data-theme] .agarz-clan-manager article {
+  background: var(--app-surface) !important;
+  color: var(--app-text) !important;
+  border-color: var(--app-border) !important;
+}
+html[data-theme] .agarz-reference-lobby {
+  min-height: 100svh;
+  background: var(--app-bg) !important;
+  color: var(--app-text) !important;
+}
+html[data-theme] .agarz-reference-menu,
+html[data-theme] .agarz-reference-login,
+html[data-theme] .agarz-reference-play-card {
+  background: var(--app-surface) !important;
+  color: var(--app-text) !important;
+  border-color: var(--app-border) !important;
+  box-shadow: var(--app-shadow);
+}
+html[data-theme] .agarz-reference-menu a,
+html[data-theme] .agarz-reference-login-links a,
+html[data-theme] .agarz-reference-login-links button {
+  color: var(--app-link) !important;
+}
+html[data-theme] .agarz-reference-login h2,
+html[data-theme] .agarz-reference-login label,
+html[data-theme] .agarz-reference-play-card label,
+html[data-theme] .agarz-reference-field {
+  color: var(--app-muted) !important;
+}
+html[data-theme] .agarz-reference-logo {
+  color: var(--app-text) !important;
+  text-shadow: none !important;
+}
+html[data-theme] .agarz-reference-tagline,
+html[data-theme] .agarz-reference-skin-row {
+  color: var(--app-muted) !important;
+  border-color: var(--app-border);
+}
+html[data-theme] .agarz-reference-field input,
+html[data-theme] .agarz-reference-field select,
+html[data-theme] .agarz-reference-login input {
+  color: var(--app-text) !important;
+  background: var(--app-input) !important;
+  border-color: var(--app-border) !important;
+}
+html[data-theme] .agarz-reference-settings,
+html[data-theme] .agarz-reference-guide,
+html[data-theme] .agarz-reference-options,
+html[data-theme] .agarz-reference-settings-title {
+  border-color: var(--app-border) !important;
+  color: var(--app-text) !important;
+}
+html[data-theme] .agarz-reference-options label {
+  color: var(--app-muted) !important;
+}
+html[data-theme] .agarz-auth-backdrop,
+html[data-theme] .ban-modal-backdrop {
+  background: rgb(2 8 16 / 72%) !important;
+}
+html[data-theme] .agarz-auth-card,
+html[data-theme] .ban-modal,
+html[data-theme] .gold-modal,
+html[data-theme] .pq6-account-card {
+  background: var(--app-surface) !important;
+  color: var(--app-text) !important;
+  border-color: var(--app-border) !important;
+}
+html[data-theme] .agarz-auth-card h2,
+html[data-theme] .agarz-auth-card p,
+html[data-theme] .agarz-auth-card label,
+html[data-theme] .pq6-account-card h1,
+html[data-theme] .pq6-account-card p,
+html[data-theme] .pq6-account-card label {
+  color: var(--app-text) !important;
+}
+html[data-theme] .agarz-clan-cover {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  object-fit: cover;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+}
+html[data-theme] .agarz-clan-edit-tools {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-surface-soft);
+}
+html[data-theme] .agarz-clan-edit-tools form,
+html[data-theme] .agarz-clan-edit-tools label {
+  display: grid;
+  gap: 8px;
+}
+html[data-theme] .agarz-clan-edit-tools input[type="file"] {
+  max-width: 100%;
+}
+html[data-theme] .records-topbar,
+html[data-theme] .records-panel,
+html[data-theme] .records-hero,
+html[data-theme] .records-panel-heading,
+html[data-theme] .history-row,
+html[data-theme] .market-footer {
+  background: var(--app-surface) !important;
+  color: var(--app-text) !important;
+  border-color: var(--app-border) !important;
+}
+html[data-theme] .records-topbar a,
+html[data-theme] .records-panel a {
+  color: var(--app-link) !important;
+}
+html[data-theme] .records-panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+html[data-theme] .records-panel-heading h2 {
+  margin: 0;
+}
+html[data-theme] .history-row details {
+  width: 100%;
+  color: var(--app-muted);
+}
+html[data-theme] .history-row pre {
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--app-muted);
+}
+html[data-theme] .admin-shell,
+html[data-theme] .admin-content,
+html[data-theme] .admin-sidebar,
+html[data-theme] .admin-section,
+html[data-theme] .admin-stats article,
+html[data-theme] .admin-user,
+html[data-theme] .admin-audit-list article,
+html[data-theme] .admin-card,
+html[data-theme] .admin-panel,
+html[data-theme] .admin-table-wrap {
+  background: var(--app-bg) !important;
+  color: var(--app-text) !important;
+  border-color: var(--app-border) !important;
+}
+html[data-theme] .admin-sidebar,
+html[data-theme] .admin-section,
+html[data-theme] .admin-stats article,
+html[data-theme] .admin-user,
+html[data-theme] .admin-audit-list article,
+html[data-theme] .admin-card,
+html[data-theme] .admin-panel,
+html[data-theme] .admin-table-wrap {
+  background: var(--app-surface) !important;
+}
+html[data-theme] .admin-shell h1,
+html[data-theme] .admin-shell h2,
+html[data-theme] .admin-shell h3,
+html[data-theme] .admin-shell strong,
+html[data-theme] .admin-shell label,
+html[data-theme] .admin-shell p,
+html[data-theme] .admin-shell span,
+html[data-theme] .admin-shell small {
+  color: var(--app-text);
+}
+html[data-theme] .admin-shell input,
+html[data-theme] .admin-shell textarea,
+html[data-theme] .admin-shell select {
+  background: var(--app-input) !important;
+  color: var(--app-text) !important;
+  border-color: var(--app-border) !important;
+}
+html[data-theme] .admin-temporary-account-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+  padding: 18px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-surface);
+  color: var(--app-text);
+}
+html[data-theme] .admin-temporary-account-form > div,
+html[data-theme] .admin-temporary-account-form > button {
+  grid-column: 1 / -1;
+}
+html[data-theme] .admin-temporary-account-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--app-muted);
+}
+@media (max-width: 720px) {
+  html[data-theme] .admin-temporary-account-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+html[data-theme="dark"] .agarz-white-page,
+html[data-theme="dark"] .site-page,
+html[data-theme="dark"] .records-shell,
+html[data-theme="dark"] .pq6-account-page {
+  background: #09111d !important;
+}
+html[data-theme="dark"] .agarz-white-page .agarz-clan-summary,
+html[data-theme="dark"] .agarz-white-page .agarz-profile-card,
+html[data-theme="dark"] .agarz-white-page .agarz-profile-stats article,
+html[data-theme="dark"] .agarz-white-page .agarz-profile-edit,
+html[data-theme="dark"] .agarz-white-page .pq6-record-owner-card,
+html[data-theme="dark"] .agarz-white-page .pq6-registered-names {
+  background: #111d2c !important;
+  border-color: #2a3c52 !important;
+}
+html[data-theme="dark"] .agarz-clan-emblem,
+html[data-theme="dark"] .agarz-clan-tag {
+  background: #172638;
+  color: #e8f0fa;
+}
+@media (max-width: 720px) {
+  html[data-theme] .agarz-reference-left {
+    gap: 14px !important;
+  }
+  html[data-theme] .agarz-reference-login {
+    display: block !important;
+  }
+}
