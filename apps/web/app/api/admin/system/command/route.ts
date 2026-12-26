@@ -55,9 +55,7 @@ export async function POST(request: NextRequest) {
   const command = parsed.data;
   const isRoomAction =
     command.action === "start-match" || command.action === "end-match";
-  const pathname = isRoomAction
-    ? "/admin/room-action"
-    : "/admin/player-adjust";
+  const pathname = isRoomAction ? "/admin/room-action" : "/admin/player-adjust";
   const body =
     command.action === "start-match" || command.action === "end-match"
       ? {
