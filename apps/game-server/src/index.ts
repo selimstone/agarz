@@ -55,6 +55,7 @@ type RoomState = {
   observers: Map<string, WebSocket>;
   matchId: string | null;
   matchStartedAt: Date;
+  tournamentStarted: boolean;
   matchCreation: Promise<void> | null;
   rotationInFlight: boolean;
   participants: Map<string, MatchParticipant>;
@@ -313,6 +314,7 @@ function createRoom(id: string): RoomState {
     observers: new Map(),
     matchId: null,
     matchStartedAt: new Date(),
+    tournamentStarted: false,
     matchCreation: null,
     rotationInFlight: false,
     participants: new Map(),
@@ -425,7 +427,7 @@ async function persistMatchAndRotate(room: RoomState, rotate = true): Promise<vo
   if (room.rotationInFlight) return;
   room.rotationInFlight = true;
   try {
-    if (rotate && room.id.startsWith("tournament-") && room.world.players.size < 2) {
+    if (rotate && room.id.startsWith("tournament-") && !room.tournamentStarted) {
       // The tournament clock starts only after both registered players connect.
       room.matchStartedAt = new Date();
       if (room.matchId) {
@@ -927,7 +929,8 @@ wss.on("connection", (socket, request) => {
         playerId = subject;
         world.players.set(subject, createdPlayer);
         selectedRoom.sockets.set(subject, socket);
-        if (selectedRoom.id.startsWith("tournament-") && selectedRoom.world.players.size === 2) {
+        if (selectedRoom.id.startsWith("tournament-") && selectedRoom.world.players.size === 2 && !selectedRoom.tournamentStarted) {
+          selectedRoom.tournamentStarted = true;
           const startedAt = new Date();
           selectedRoom.matchStartedAt = startedAt;
           if (selectedRoom.matchId) {
