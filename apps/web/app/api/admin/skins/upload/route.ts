@@ -1,10 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@agarz/database";
-import {
-  adminAuditLog,
-  skins,
-} from "@agarz/database/schema";
+import { adminAuditLog, skins } from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
 import {
   deletePrivateSkinObject,
