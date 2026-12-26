@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "tsx --test src/index.test.ts",
     "lint": "prettier --check .",
-    "load:test": "node scripts/load-test.mjs"
+    "load:test": "node scripts/load-test.mjs",
+    "smoke:multiserver": "node scripts/multiserver-smoke.mjs"
   },
   "dependencies": {
     "@agarz/game-core": "workspace:*",
