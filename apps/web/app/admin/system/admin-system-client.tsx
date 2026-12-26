@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useAdminTheme } from "../admin-theme-provider";
 
 type RoomId = "ffa-1" | "ffa-2" | "ffa-3" | "ffa-4" | "ffa-5";
 type RoomSettings = {
@@ -110,6 +111,7 @@ function formatTime(value: number) {
   );
 }
 export default function AdminSystemClient() {
+  const { theme, toggleTheme } = useAdminTheme();
   const [rooms, setRooms] = useState<RoomMap | null>(null);
   const [globalSettings, setGlobalSettings] = useState<GlobalSettings | null>(
     null,
@@ -307,7 +309,18 @@ export default function AdminSystemClient() {
     <section className="admin-section admin-system-page">
       <div className="admin-section-title">
         <div>
-          <h2>FFA Server / System Yönetimi</h2>
+          <div>
+            <h2>FFA Server / System Yönetimi</h2>
+            <p>Oda süreleri, oyuncu sınırları ve FFA ödül ayarları.</p>
+          </div>
+          <button
+            type="button"
+            className="admin-theme-toggle"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
+          >
+            {theme === "dark" ? "☀ Açık tema" : "◐ Koyu tema"}
+          </button>
           <p>
             Oda ayarları Supabase'de saklanır. Canlı oyuncu ve kontrol verileri
             doğrudan oda sahibi FFA sunucusundan okunur.
