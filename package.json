@@ -14,7 +14,8 @@
     "lint": "pnpm -r lint",
     "format": "prettier --write .",
     "admin:bootstrap": "dotenv -e .env -- pnpm --filter @agarz/database admin:bootstrap",
-    "admin:reset-password": "dotenv -e .env -- pnpm --filter @agarz/database admin:reset-password"
+    "admin:reset-password": "dotenv -e .env -- pnpm --filter @agarz/database admin:reset-password",
+    "load:test": "dotenv -e .env -- pnpm --filter @agarz/game-server load:test"
   },
   "devDependencies": {
     "dotenv-cli": "^8.0.0",
