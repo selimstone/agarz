@@ -1,7 +1,7 @@
 import { and, count, desc, eq, isNull } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { db } from "@agarz/database";
+import { consumeApiRateLimit, db } from "@agarz/database";
 import { userNotifications } from "@agarz/database/schema";
 import {
   getRequestUser,
@@ -100,6 +100,17 @@ export async function PATCH(request: NextRequest) {
     );
 
   try {
+    const allowed = await consumeApiRateLimit(
+      "notifications-write:" + user.id,
+      60,
+      60_000,
+    );
+    if (!allowed)
+      return NextResponse.json(
+        { error: "Bildirimleri çok sık güncelliyorsun." },
+        { status: 429 },
+      );
+
     const updated = await db
       .update(userNotifications)
       .set({ readAt: new Date() })
