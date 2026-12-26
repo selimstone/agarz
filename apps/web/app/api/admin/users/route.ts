@@ -18,8 +18,6 @@ export async function GET(request: NextRequest) {
     "owner",
     "administrator",
     "moderator",
-    "support",
-    "auditor",
   ]);
   if (!access.ok) return access.response;
 
@@ -86,7 +84,7 @@ export async function GET(request: NextRequest) {
         permissions: {
           canModerate,
           canManageWallet: access.roles.some((role) =>
-            ["owner", "administrator"].includes(role),
+            ["owner", "administrator", "moderator"].includes(role),
           ),
         },
         users: rows.map((row) => ({
