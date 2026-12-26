@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import { db } from "@agarz/database";
 import {
   clanMembers,
@@ -85,8 +85,8 @@ export async function GET(
         .limit(30),
     ]);
 
-    const winsCount = await db
-      .select({ id: playerRecords.id })
+    const [winsCount] = await db
+      .select({ value: count() })
       .from(playerRecords)
       .innerJoin(clanMembers, eq(clanMembers.userId, playerRecords.userId))
       .where(and(eq(clanMembers.clanId, clanId), eq(playerRecords.rank, 1)));
@@ -98,7 +98,7 @@ export async function GET(
           name: clan.name,
           tag: clan.tag,
           memberCount: members.length,
-          wins: winsCount.length,
+          wins: winsCount?.value ?? 0,
           imageUrl:
             clan.approvedSkinUrl ??
             (clan.leaderIsPublic
