@@ -148,6 +148,17 @@ export async function GET() {
       roomStats: [...roomMap.values()].sort((a, b) =>
         a.roomId.localeCompare(b.roomId),
       ),
+      servers: healthy.map((item, index) => ({
+        instanceId:
+          typeof item.instanceId === "string" ? item.instanceId : "server-" + (index + 1),
+        region: typeof item.region === "string" ? item.region : "unknown",
+        rooms: typeof item.rooms === "number" ? item.rooms : 0,
+        players: typeof item.players === "number" ? item.players : 0,
+        redis: typeof item.redis === "string" ? item.redis : "unknown",
+      })),
+      regions: [...new Set(
+        healthy.map((item) => typeof item.region === "string" ? item.region : "unknown"),
+      )].sort(),
       checkedAt,
     },
     { headers: { "Cache-Control": "no-store" } },
