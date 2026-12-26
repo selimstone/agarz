@@ -1754,7 +1754,9 @@ export default function AdminClient({
                       }
                     >
                       <option value="credit">Gold ekle</option>
-                      <option value="debit">Gold düş</option>
+                      {(isOwner || overview?.roles.includes("administrator")) && (
+                        <option value="debit">Gold düş</option>
+                      )}
                     </select>
                   </label>
                   <label>
