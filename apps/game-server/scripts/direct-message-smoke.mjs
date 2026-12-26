@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import {
   createAccount,
+  closeDatabase,
   createSession,
   db,
 } from "@agarz/database";
@@ -226,5 +227,8 @@ try {
       process.exitCode = 1;
     });
   }
-  await db.$client.end({ timeout: 5 }).catch(() => undefined);
+  await closeDatabase().catch((error) => {
+    console.error("Database connection cleanup failed", error);
+    process.exitCode = 1;
+  });
 }
