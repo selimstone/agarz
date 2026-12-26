@@ -20,7 +20,7 @@ import {
   walletBalances,
   walletLedger,
 } from "@agarz/database/schema";
-import { and, desc, eq, gt, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, like, sql } from "drizzle-orm";
 import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
 import {
   createPlayer,
@@ -83,13 +83,14 @@ type RoomState = {
   rotationInFlight: boolean;
   participants: Map<string, MatchParticipant>;
   lastWinner: RoomHighlight | null;
-  roomRecord: RoomHighlight | null;
   replayFrameNumber: number;
   lastReplayFrameAt: number;
   replayCaptureInFlight: boolean;
 };
 
 const rooms = new Map<string, RoomState>();
+let allTimeFfaRecord: RoomHighlight | null = null;
+let allTimeFfaRecordLoad: Promise<void> | null = null;
 const ownedRooms = new Map<string, string>();
 const consumedTickets = new Map<string, number>();
 const goldBoostCooldown = new Map<string, number>();
@@ -434,7 +435,6 @@ function createRoom(id: string): RoomState {
     rotationInFlight: false,
     participants: new Map(),
     lastWinner: null,
-    roomRecord: null,
     replayFrameNumber: 0,
     lastReplayFrameAt: 0,
     replayCaptureInFlight: false,
@@ -751,8 +751,8 @@ async function persistMatchAndRotate(
         roomId: room.id,
       };
       room.lastWinner = highlight;
-      if (!room.roomRecord || winner.score > room.roomRecord.score) {
-        room.roomRecord = highlight;
+      if (!allTimeFfaRecord || winner.score > allTimeFfaRecord.score) {
+        allTimeFfaRecord = highlight;
       }
     }
 
@@ -784,39 +784,52 @@ async function persistMatchAndRotate(
   }
 }
 
+async function loadAllTimeFfaRecord(): Promise<void> {
+  if (allTimeFfaRecordLoad) return allTimeFfaRecordLoad;
+  allTimeFfaRecordLoad = (async () => {
+    try {
+      const [record] = await db
+        .select({
+          playerName: playerRecords.playerName,
+          score: playerRecords.score,
+          roomId: playerRecords.roomId,
+        })
+        .from(playerRecords)
+        .where(like(playerRecords.roomId, "ffa-%"))
+        .orderBy(desc(playerRecords.score), desc(playerRecords.createdAt))
+        .limit(1);
+      if (record) allTimeFfaRecord = record;
+    } catch (error) {
+      process.stderr.write(
+        `All-time FFA record lookup failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+      );
+      allTimeFfaRecordLoad = null;
+    }
+  })();
+  return allTimeFfaRecordLoad;
+}
+
 async function loadRoomHighlights(room: RoomState): Promise<void> {
   try {
-    const [latestWinner, recordHolder] = await Promise.all([
-      db
-        .select({
-          playerName: playerRecords.playerName,
-          score: playerRecords.score,
-          roomId: playerRecords.roomId,
-        })
-        .from(playerRecords)
-        .innerJoin(matches, eq(matches.id, playerRecords.matchId))
-        .where(
-          and(
-            eq(matches.roomId, room.id),
-            eq(playerRecords.rank, 1),
-            gt(matches.endedAt, new Date(0)),
-          ),
-        )
-        .orderBy(desc(matches.endedAt))
-        .limit(1),
-      db
-        .select({
-          playerName: playerRecords.playerName,
-          score: playerRecords.score,
-          roomId: playerRecords.roomId,
-        })
-        .from(playerRecords)
-        .where(eq(playerRecords.roomId, room.id))
-        .orderBy(desc(playerRecords.score), desc(playerRecords.createdAt))
-        .limit(1),
-    ]);
-    if (latestWinner[0]) room.lastWinner = latestWinner[0];
-    if (recordHolder[0]) room.roomRecord = recordHolder[0];
+    const [latestWinner] = await db
+      .select({
+        playerName: playerRecords.playerName,
+        score: playerRecords.score,
+        roomId: playerRecords.roomId,
+      })
+      .from(playerRecords)
+      .innerJoin(matches, eq(matches.id, playerRecords.matchId))
+      .where(
+        and(
+          eq(matches.roomId, room.id),
+          eq(playerRecords.rank, 1),
+          gt(matches.endedAt, new Date(0)),
+        ),
+      )
+      .orderBy(desc(matches.endedAt))
+      .limit(1);
+    if (latestWinner) room.lastWinner = latestWinner;
+    await loadAllTimeFfaRecord();
   } catch (error) {
     process.stderr.write(
       `Room highlight lookup failed for ${room.id}: ${error instanceof Error ? error.message : "unknown error"}\\n`,
@@ -1632,7 +1645,7 @@ setInterval(() => {
       roomId: room.id,
       world: { width: world.width, height: world.height },
       lastWinner: room.lastWinner,
-      roomRecord: room.roomRecord,
+      roomRecord: allTimeFfaRecord,
       players: [...world.players.values()].map((current: Player) => ({
         id: current.id,
         name: current.name,
