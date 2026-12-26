@@ -1,0 +1,161 @@
+/* AGARZ PQ#6 white, compact page system */
+.agarz-white-page,
+.site-page {
+  min-height: 100svh;
+  background: #fff !important;
+  color: #182230 !important;
+}
+.agarz-white-header,
+.agarz-white-footer,
+.site-header,
+.site-footer,
+.agarz-reference-header,
+.agarz-reference-footer {
+  display: none !important;
+}
+.agarz-white-content,
+.site-page-inner {
+  width: min(1080px, 100%);
+  margin-inline: auto;
+  padding: clamp(20px, 4vw, 44px) clamp(16px, 3vw, 28px);
+}
+.agarz-white-heading h1,
+.site-page-heading h1 {
+  color: #111827;
+  letter-spacing: -0.035em;
+}
+.agarz-white-page a,
+.site-page a {
+  color: #1769c2;
+}
+.agarz-white-page a:hover,
+.site-page a:hover {
+  color: #0d4f9b;
+  text-decoration: underline;
+}
+.agarz-white-page p,
+.agarz-white-page span,
+.agarz-white-page small,
+.site-page p,
+.site-page span,
+.site-page small {
+  color: #465365;
+}
+.agarz-white-page input,
+.agarz-white-page textarea,
+.agarz-white-page select,
+.site-page input,
+.site-page textarea,
+.site-page select {
+  color: #172033 !important;
+  background: #fff !important;
+  border: 1px solid #cbd5e1 !important;
+}
+.site-breadcrumb,
+.site-page-links {
+  display: none !important;
+}
+.agarz-reference-lobby {
+  height: 100svh;
+  min-height: 0;
+  overflow: hidden;
+  background: #fff !important;
+  color: #172033 !important;
+}
+.agarz-reference-stage {
+  min-height: 0;
+  height: 100%;
+  padding: 14px 18px;
+  overflow: hidden;
+}
+.agarz-reference-grid {
+  width: min(1040px, 100%);
+  grid-template-columns: minmax(190px, 250px) minmax(0, 500px);
+  gap: 16px;
+  align-items: center;
+}
+.agarz-reference-left {
+  gap: 14px;
+}
+.agarz-reference-login,
+.agarz-reference-selected-room,
+.agarz-reference-play-card > .agarz-reference-field:first-of-type {
+  display: none !important;
+}
+.agarz-reference-menu,
+.agarz-reference-play-card {
+  box-shadow: 0 8px 28px rgb(15 23 42 / 8%);
+  border-color: #e2e8f0;
+}
+.agarz-reference-play-card {
+  padding: 18px;
+  gap: 8px;
+}
+.agarz-reference-logo {
+  color: #111827;
+  text-shadow: none;
+}
+.agarz-reference-field {
+  color: #334155;
+}
+.agarz-reference-field input,
+.agarz-reference-field select {
+  color: #172033;
+  background: #fff;
+}
+.agarz-reference-play-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.agarz-reference-play-actions button {
+  width: 100%;
+  min-height: 44px;
+}
+.agarz-reference-guide {
+  border-top: 1px solid #e5e7eb;
+  padding-top: 10px;
+}
+.agarz-short-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 14px;
+}
+.agarz-short-info p {
+  margin: 3px 0;
+  font-size: 13px;
+}
+.agarz-short-info kbd {
+  display: inline-block;
+  min-width: 64px;
+  margin-right: 5px;
+  padding: 2px 5px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #f8fafc;
+  color: #1e293b;
+  text-align: center;
+  font: 600 11px ui-monospace, monospace;
+}
+@media (max-width: 720px) {
+  .agarz-reference-lobby {
+    height: auto;
+    min-height: 100svh;
+    overflow: auto;
+  }
+  .agarz-reference-stage {
+    height: auto;
+    overflow: visible;
+    padding: 12px;
+  }
+  .agarz-reference-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .agarz-reference-menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .agarz-short-info {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
