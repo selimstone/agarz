@@ -239,7 +239,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
       <footer className="site-footer">
         <span>© 2026 AGARZ</span>
         <span>Oyun ve topluluk platformu</span>
-        <Link href="/account">Giriş / Kayıt</Link>
+        <Link href="/?auth=login">Giriş / Kayıt</Link>
       </footer>
     </main>
   );

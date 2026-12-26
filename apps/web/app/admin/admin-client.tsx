@@ -562,7 +562,7 @@ export default function AdminClient() {
             </div>
           )}
           {access === "login" && (
-            <Link className="admin-action-link" href="/account">
+            <Link className="admin-action-link" href="/?auth=login">
               Hesaba giriş yap →
             </Link>
           )}
