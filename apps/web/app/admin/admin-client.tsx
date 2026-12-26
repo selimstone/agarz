@@ -15,6 +15,13 @@ import {
   Users,
 } from "lucide-react";
 
+const ADMIN_ROLE_LABELS: Record<string, string> = {
+  owner: "Owner",
+  administrator: "Admin",
+  moderator: "Moderator",
+  support: "Support",
+};
+
 type Overview = {
   stats: {
     users: number;
@@ -766,15 +773,7 @@ export default function AdminClient({
             <span>
               {overview.currentUser.publicName} ·{" "}
               {overview.roles
-                .map(
-                  (role) =>
-                    ({
-                      owner: "Owner",
-                      administrator: "Admin",
-                      moderator: "Moderator",
-                      support: "Support",
-                    })[role] ?? role,
-                )
+.map((role) => ADMIN_ROLE_LABELS[role] ?? role)
                 .join(", ")}
             </span>
           )}
@@ -1035,12 +1034,7 @@ export default function AdminClient({
                         {user.isBanned && <b>YASAKLI</b>}
                         {user.roles.map((role) => (
                           <small key={role}>
-                            {{
-                              owner: "Owner",
-                              administrator: "Admin",
-                              moderator: "Moderator",
-                              support: "Support",
-                            }[role] ?? role}
+{ADMIN_ROLE_LABELS[role] ?? role}
                           </small>
                         ))}
                       </div>
