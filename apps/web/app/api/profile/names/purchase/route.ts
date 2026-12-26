@@ -85,28 +85,13 @@ export async function POST(request: NextRequest) {
         .limit(1);
       if (!profile) return { error: "profile" as const };
 
+      // The browser sends the target profile number from the visible
+      // /home/{id} page. The authenticated session is independently checked
+      // against the database-owned membership number above; do not rely on
+      // Referer, which reverse proxies and privacy settings may omit or rewrite.
       const profileNumberHeader = request.headers.get("x-agarz-profile-number");
-      const referer = request.headers.get("referer");
-      const ownProfilePaths = [
-        `/home/${profile.membershipNumber}`,
-        `/home/${profile.membershipNumber}/`,
-        `/tr/home/${profile.membershipNumber}`,
-        `/tr/home/${profile.membershipNumber}/`,
-      ];
-      let refererIsAllowed = true;
-      if (referer) {
-        try {
-          const refererUrl = new URL(referer);
-          refererIsAllowed =
-            refererUrl.origin === request.nextUrl.origin &&
-            ownProfilePaths.includes(refererUrl.pathname);
-        } catch {
-          refererIsAllowed = false;
-        }
-      }
       const profilePageRequest =
-        profileNumberHeader === String(profile.membershipNumber) &&
-        refererIsAllowed;
+        profileNumberHeader === String(profile.membershipNumber);
       if (!profilePageRequest) return { error: "profile-page" as const };
 
       const [existing] = await tx
