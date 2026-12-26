@@ -2,7 +2,7 @@
 
 AGARZ; özgün kod ve marka varlıklarıyla geliştirilen, gerçek zamanlı ve sunucu-otoriteli hücre tabanlı çok oyunculu bir web oyunudur. Proje; Lobby, FFA oyun sunucusu, oyuncu hesapları, profiller, Skin Galerisi, sıralama ve rol tabanlı yönetim panelini tek bir uygulamada birleştirir.
 
-> **Proje durumu:** Geliştirme paketi bu PR ile main dalına alınmaya hazırdır. GitHub Actions CI kontrolleri mevcut kod commit'inde başarılıdır. Yerel tarayıcı, iki oyunculu gerçek oyun akışı, e-posta teslimatı ve production yük testleri ayrıca doğrulanmalıdır. CI başarısı bu manuel testlerin yerine geçmez.
+> **Proje durumu:** GitHub Actions CI kontrolleri başarılıdır. Yerel tarayıcı, iki oyunculu gerçek oyun akışı, e-posta teslimatı ve production yük testleri ayrıca doğrulanmalıdır. CI başarısı bu manuel testlerin yerine geçmez.
 
 ## İçindekiler
 
