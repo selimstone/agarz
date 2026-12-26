@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   consumeApiRateLimit,
@@ -21,7 +22,8 @@ const registerSchema = z
       .min(3)
       .max(24)
       .regex(/^[\p{L}\p{N}_-]+$/u)
-      .refine((value) => value.normalize("NFKC").toLowerCase() !== "guest"),
+      .refine((value) => value.normalize("NFKC").toLowerCase() !== "guest")
+      .optional(),
   })
   .strict();
 
@@ -74,7 +76,11 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const account = await createAccount(payload.data);
+    const account = await createAccount({
+      ...payload.data,
+      publicName:
+        payload.data.publicName ?? "Oyuncu" + randomBytes(4).toString("hex"),
+    });
     const token = await createAuthToken(
       account.id,
       "email_verification",
