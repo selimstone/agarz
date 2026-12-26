@@ -82,9 +82,15 @@ export default function BestClansClient() {
                 >
                   <span className="agarz-podium-rank">{clan.rank}. sıra</span>
                   <span className={"agarz-clan-emblem rank-" + clan.rank}>
-                    {clan.imageUrl ? <img src={clan.imageUrl} alt="" /> : "[" + clan.tag + "]"}
+                    {clan.imageUrl ? (
+                      <img src={clan.imageUrl} alt="" />
+                    ) : (
+                      "[" + clan.tag + "]"
+                    )}
                   </span>
-                  <strong><Link href={"/clan/" + clan.id}>{clan.name}</Link></strong>
+                  <strong>
+                    <Link href={"/clan/" + clan.id}>{clan.name}</Link>
+                  </strong>
                   <small>{clan.members.toLocaleString("tr-TR")} üye</small>
                   <b>{clan.wins.toLocaleString("tr-TR")} galibiyet</b>
                 </article>
@@ -96,7 +102,9 @@ export default function BestClansClient() {
                   <b className="agarz-wins-rank">{clan.rank}</b>
                   <span className="agarz-clan-tag">[{clan.tag}]</span>
                   <span className="agarz-wins-player">
-                    <strong><Link href={"/clan/" + clan.id}>{clan.name}</Link></strong>
+                    <strong>
+                      <Link href={"/clan/" + clan.id}>{clan.name}</Link>
+                    </strong>
                     <small>{clan.members.toLocaleString("tr-TR")} üye</small>
                   </span>
                   <b className="agarz-wins-total">

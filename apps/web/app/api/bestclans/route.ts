@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { count, desc, eq, and, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
-import { clanMembers, clans, playerProfiles, playerRecords, skins } from "@agarz/database/schema";
+import {
+  clanMembers,
+  clans,
+  playerProfiles,
+  playerRecords,
+  skins,
+} from "@agarz/database/schema";
 import { signAvatarUrl } from "@/lib/avatar-storage";
 
 export const runtime = "nodejs";
@@ -37,7 +43,13 @@ export async function GET() {
           eq(playerRecords.rank, 1),
         ),
       )
-      .groupBy(clans.id, clans.name, clans.tag, playerProfiles.avatarUrl, skins.imageUrl)
+      .groupBy(
+        clans.id,
+        clans.name,
+        clans.tag,
+        playerProfiles.avatarUrl,
+        skins.imageUrl,
+      )
       .orderBy(
         desc(count(playerRecords.id)),
         desc(count(sql`DISTINCT ${clanMembers.userId}`)),

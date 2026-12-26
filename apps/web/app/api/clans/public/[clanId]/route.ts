@@ -75,20 +75,12 @@ export async function GET(
           isPublic: playerProfiles.isPublic,
         })
         .from(playerRecords)
-        .innerJoin(
-          clanMembers,
-          eq(clanMembers.userId, playerRecords.userId),
-        )
+        .innerJoin(clanMembers, eq(clanMembers.userId, playerRecords.userId))
         .innerJoin(
           playerProfiles,
           eq(playerProfiles.userId, playerRecords.userId),
         )
-        .where(
-          and(
-            eq(clanMembers.clanId, clanId),
-            eq(playerRecords.rank, 1),
-          ),
-        )
+        .where(and(eq(clanMembers.clanId, clanId), eq(playerRecords.rank, 1)))
         .orderBy(desc(playerRecords.createdAt))
         .limit(30),
     ]);
@@ -96,16 +88,8 @@ export async function GET(
     const winsCount = await db
       .select({ id: playerRecords.id })
       .from(playerRecords)
-      .innerJoin(
-        clanMembers,
-        eq(clanMembers.userId, playerRecords.userId),
-      )
-      .where(
-        and(
-          eq(clanMembers.clanId, clanId),
-          eq(playerRecords.rank, 1),
-        ),
-      );
+      .innerJoin(clanMembers, eq(clanMembers.userId, playerRecords.userId))
+      .where(and(eq(clanMembers.clanId, clanId), eq(playerRecords.rank, 1)));
 
     return NextResponse.json(
       {
