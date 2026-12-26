@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { playerProfiles, playerRecords } from "@agarz/database/schema";
 import { signAvatarUrl } from "@/lib/avatar-storage";
@@ -25,7 +25,7 @@ export async function GET() {
             playerProfiles,
             eq(playerProfiles.userId, playerRecords.userId),
           )
-          .where(eq(playerRecords.roomId, roomId))
+          .where(and(eq(playerRecords.roomId, roomId), eq(playerRecords.rank, 1)))
           .orderBy(desc(playerRecords.createdAt))
           .limit(1);
 
