@@ -1,0 +1,651 @@
+.agarz-admin-root {
+  --admin-bg: #080f1b;
+  --admin-surface: #0d1727;
+  --admin-surface-raised: #132238;
+  --admin-surface-soft: #101d30;
+  --admin-border: #24364d;
+  --admin-text: #edf3fc;
+  --admin-muted: #91a3bc;
+  --admin-accent: #91aaff;
+  --admin-accent-strong: #6e91f5;
+  --admin-accent-soft: #1a2b4a;
+  --admin-good: #63d5b1;
+  --admin-danger: #f19b9b;
+  min-height: 100vh;
+  background: var(--admin-bg);
+  color: var(--admin-text);
+  color-scheme: dark;
+  font-family: Inter, "DM Sans", Arial, sans-serif;
+}
+.agarz-admin-root[data-admin-theme="light"] {
+  --admin-bg: #f2f5fa;
+  --admin-surface: #ffffff;
+  --admin-surface-raised: #f9fbfe;
+  --admin-surface-soft: #edf2f8;
+  --admin-border: #dce4ef;
+  --admin-text: #1a293d;
+  --admin-muted: #66778e;
+  --admin-accent: #365fd2;
+  --admin-accent-strong: #264db9;
+  --admin-accent-soft: #e8efff;
+  --admin-good: #147c60;
+  --admin-danger: #b3424f;
+  color-scheme: light;
+}
+.agarz-admin-root *,
+.agarz-admin-root *::before,
+.agarz-admin-root *::after {
+  box-sizing: border-box;
+}
+.agarz-admin-root .admin-shell {
+  min-height: 100vh;
+  background: transparent;
+  color: var(--admin-text);
+}
+.agarz-admin-root .admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 72px;
+  padding: 0 clamp(16px, 3vw, 42px);
+  border: 0;
+  border-bottom: 1px solid var(--admin-border);
+  background: color-mix(in srgb, var(--admin-surface) 92%, transparent);
+  backdrop-filter: blur(18px);
+}
+.agarz-admin-root .admin-brand {
+  gap: 12px;
+  color: var(--admin-text);
+  font-size: 14px;
+  letter-spacing: .16em;
+}
+.agarz-admin-root .admin-brand span {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, var(--admin-accent), #69d7c3);
+  color: #07111e;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--admin-accent) 24%, transparent);
+}
+.agarz-admin-root .admin-brand small {
+  color: var(--admin-muted);
+  font-size: 9px;
+  letter-spacing: .2em;
+}
+.agarz-admin-root .admin-top-actions {
+  gap: 9px;
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+.agarz-admin-root .admin-top-actions button,
+.agarz-admin-root .admin-top-actions a {
+  min-height: 36px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-surface-raised);
+  color: var(--admin-text);
+  padding: 8px 12px;
+  font-size: 11px;
+  font-weight: 650;
+  transition: border-color .15s ease, background .15s ease, transform .15s ease;
+}
+.agarz-admin-root .admin-top-actions button:hover,
+.agarz-admin-root .admin-top-actions a:hover {
+  border-color: var(--admin-accent);
+  background: var(--admin-accent-soft);
+  transform: translateY(-1px);
+}
+.agarz-admin-root .admin-layout {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+  width: min(100%, 1640px);
+  margin: 0 auto;
+  padding: 24px clamp(14px, 2.5vw, 36px) 60px;
+}
+.agarz-admin-root .admin-sidebar {
+  position: sticky;
+  top: 94px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: calc(100vh - 118px);
+  height: calc(100vh - 118px);
+  padding: 14px;
+  overflow-y: auto;
+  border: 1px solid var(--admin-border);
+  border-radius: 17px;
+  background: var(--admin-surface);
+  box-shadow: 0 16px 42px #02081712;
+}
+.agarz-admin-root .admin-sidebar-label {
+  padding: 10px 10px 12px;
+  color: var(--admin-muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .18em;
+}
+.agarz-admin-root .admin-sidebar > a {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--admin-muted);
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: .15s ease;
+}
+.agarz-admin-root .admin-sidebar > a:hover,
+.agarz-admin-root .admin-sidebar > a:focus-visible {
+  border-color: var(--admin-border);
+  background: var(--admin-surface-soft);
+  color: var(--admin-text);
+  outline: none;
+}
+.agarz-admin-root .admin-sidebar-bottom {
+  display: grid;
+  gap: 5px;
+  margin-top: auto;
+  padding: 13px 10px 7px;
+  border-top: 1px solid var(--admin-border);
+}
+.agarz-admin-root .admin-sidebar-bottom span {
+  color: var(--admin-text);
+  font-size: 10px;
+  font-weight: 700;
+}
+.agarz-admin-root .admin-sidebar-bottom small {
+  color: var(--admin-muted);
+  font-size: 9px;
+}
+.agarz-admin-root .admin-content {
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 50px;
+}
+.agarz-admin-root .admin-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  margin: 0 0 22px;
+  padding: clamp(22px, 3vw, 34px);
+  border: 1px solid var(--admin-border);
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 90% 0%, color-mix(in srgb, var(--admin-accent) 18%, transparent), transparent 40%),
+    var(--admin-surface);
+  box-shadow: 0 16px 48px #02081712;
+}
+.agarz-admin-root .admin-heading h1 {
+  margin: 0;
+  color: var(--admin-text);
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 760;
+  letter-spacing: -.045em;
+}
+.agarz-admin-root .admin-heading p:last-child {
+  margin: 9px 0 0;
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+.agarz-admin-root .admin-kicker {
+  margin: 0 0 8px;
+  color: var(--admin-accent);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .2em;
+}
+.agarz-admin-root .admin-heading > svg {
+  flex: 0 0 auto;
+  color: var(--admin-accent);
+}
+.agarz-admin-root .admin-message {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--admin-border);
+  border-radius: 11px;
+  background: var(--admin-surface-raised);
+  color: var(--admin-text);
+  font-size: 12px;
+}
+.agarz-admin-root .admin-message.denied {
+  border-color: color-mix(in srgb, var(--admin-danger) 45%, var(--admin-border));
+  background: color-mix(in srgb, var(--admin-danger) 10%, var(--admin-surface));
+  color: var(--admin-danger);
+}
+.agarz-admin-root .admin-muted,
+.agarz-admin-root .admin-section-title p {
+  color: var(--admin-muted);
+}
+.agarz-admin-root .admin-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+.agarz-admin-root .admin-stats article,
+.agarz-admin-root .admin-section,
+.agarz-admin-root .admin-server-card {
+  min-width: 0;
+  border: 1px solid var(--admin-border);
+  border-radius: 15px;
+  background: var(--admin-surface);
+  box-shadow: 0 12px 34px #0208170c;
+}
+.agarz-admin-root .admin-stats article {
+  min-height: 108px;
+  padding: 18px;
+}
+.agarz-admin-root .admin-stats svg {
+  color: var(--admin-accent);
+}
+.agarz-admin-root .admin-stats span {
+  color: var(--admin-muted);
+  font-size: 11px;
+}
+.agarz-admin-root .admin-stats strong {
+  color: var(--admin-text);
+  font-size: 23px;
+  font-weight: 750;
+}
+.agarz-admin-root .admin-section {
+  margin-top: 16px;
+  padding: clamp(16px, 2vw, 24px);
+}
+.agarz-admin-root .admin-section-title {
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.agarz-admin-root .admin-section-title h2 {
+  color: var(--admin-text);
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -.02em;
+}
+.agarz-admin-root .admin-section-title p {
+  font-size: 11px;
+  line-height: 1.5;
+}
+.agarz-admin-root .admin-section-title svg {
+  color: var(--admin-accent);
+}
+.agarz-admin-root .admin-section input,
+.agarz-admin-root .admin-section select,
+.agarz-admin-root .admin-section textarea,
+.agarz-admin-root .admin-search,
+.agarz-admin-root .admin-settings-form input,
+.agarz-admin-root .admin-settings-form select,
+.agarz-admin-root .admin-settings-form textarea,
+.agarz-admin-root .admin-seo-form input,
+.agarz-admin-root .admin-seo-form select,
+.agarz-admin-root .admin-seo-form textarea {
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
+  background: var(--admin-surface-raised);
+  color: var(--admin-text);
+}
+.agarz-admin-root .admin-search {
+  min-height: 46px;
+}
+.agarz-admin-root input::placeholder,
+.agarz-admin-root textarea::placeholder {
+  color: var(--admin-muted);
+}
+.agarz-admin-root .admin-section button,
+.agarz-admin-root .admin-section .admin-action-link,
+.agarz-admin-root .admin-action-link {
+  border-radius: 9px;
+}
+.agarz-admin-root .admin-section button:not(.ban-button):not(.unban-button):not(.gold-adjust-button),
+.agarz-admin-root .admin-search button,
+.agarz-admin-root .admin-seo-form button {
+  border: 1px solid var(--admin-border);
+  background: var(--admin-accent-soft);
+  color: var(--admin-text);
+  font-size: 11px;
+  font-weight: 700;
+}
+.agarz-admin-root .admin-section button:hover,
+.agarz-admin-root .admin-search button:hover,
+.agarz-admin-root .admin-seo-form button:hover {
+  border-color: var(--admin-accent);
+  filter: brightness(1.04);
+}
+.agarz-admin-root .admin-user,
+.agarz-admin-root .admin-report,
+.agarz-admin-root .admin-audit-list article {
+  border-color: var(--admin-border);
+}
+.agarz-admin-root .admin-user {
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 11px;
+}
+.agarz-admin-root .admin-user-info strong,
+.agarz-admin-root .admin-report strong,
+.agarz-admin-root .admin-audit-list strong {
+  color: var(--admin-text);
+}
+.agarz-admin-root .admin-user-info span,
+.agarz-admin-root .admin-user-info small,
+.agarz-admin-root .admin-user-state,
+.agarz-admin-root .admin-audit-list span,
+.agarz-admin-root .admin-audit-list small,
+.agarz-admin-root .admin-audit-list time {
+  color: var(--admin-muted);
+}
+.agarz-admin-root .admin-user-avatar {
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
+}
+.agarz-admin-root .admin-report {
+  margin-top: 8px;
+  border: 1px solid var(--admin-border);
+  border-radius: 11px;
+  background: var(--admin-surface-raised);
+}
+.agarz-admin-root .admin-report-actions,
+.agarz-admin-root .admin-skin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.agarz-admin-root .admin-audit-list article {
+  border-bottom: 1px solid var(--admin-border);
+}
+.agarz-admin-root .admin-empty {
+  color: var(--admin-muted);
+}
+.agarz-admin-root .admin-role-controls select,
+.agarz-admin-root .admin-role-controls button {
+  border-color: var(--admin-border);
+  background: var(--admin-surface-raised);
+  color: var(--admin-text);
+}
+.agarz-admin-root .admin-server-state.online {
+  background: color-mix(in srgb, var(--admin-good) 16%, var(--admin-surface));
+  color: var(--admin-good);
+}
+.agarz-admin-root .admin-server-state.offline {
+  background: color-mix(in srgb, var(--admin-danger) 16%, var(--admin-surface));
+  color: var(--admin-danger);
+}
+.agarz-admin-root .admin-server-state.degraded {
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
+}
+.agarz-admin-root .admin-settings-form,
+.agarz-admin-root .admin-seo-form {
+  color: var(--admin-text);
+}
+.agarz-admin-root .ban-modal-backdrop {
+  background: #020817a8;
+  backdrop-filter: blur(10px);
+}
+.agarz-admin-root .ban-modal {
+  border: 1px solid var(--admin-border);
+  border-radius: 17px;
+  background: var(--admin-surface);
+  color: var(--admin-text);
+}
+.agarz-admin-root .ban-modal-heading h2 {
+  color: var(--admin-text);
+}
+.agarz-admin-root .ban-modal-heading > button,
+.agarz-admin-root .ban-modal input,
+.agarz-admin-root .ban-modal select,
+.agarz-admin-root .ban-modal textarea {
+  border-color: var(--admin-border);
+  background: var(--admin-surface-raised);
+  color: var(--admin-text);
+}
+.agarz-admin-root .admin-gold-history {
+  border-color: var(--admin-border);
+  background: var(--admin-surface-soft);
+  color: var(--admin-text);
+}
+.agarz-admin-root .admin-gold-history small,
+.agarz-admin-root .admin-gold-history span {
+  color: var(--admin-muted);
+}
+.agarz-admin-root .admin-system-page,
+.agarz-admin-root .admin-system-page .admin-section {
+  background: var(--admin-surface);
+  color: var(--admin-text);
+}
+.agarz-admin-root .pq6-admin-updates {
+  min-height: 100vh;
+  padding: clamp(18px, 4vw, 48px);
+  background: var(--admin-bg);
+  color: var(--admin-text);
+}
+.agarz-admin-root .pq6-admin-updates-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1100px;
+  margin: 0 auto 22px;
+  padding: 20px 24px;
+  border: 1px solid var(--admin-border);
+  border-radius: 16px;
+  background: var(--admin-surface);
+}
+.agarz-admin-root .pq6-admin-updates-top p {
+  margin: 0 0 7px;
+  color: var(--admin-accent);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .18em;
+}
+.agarz-admin-root .pq6-admin-updates-top h1 {
+  margin: 0;
+  color: var(--admin-text);
+  font-size: 28px;
+}
+.agarz-admin-root .pq6-admin-updates a {
+  color: var(--admin-accent);
+  text-decoration: none;
+}
+.agarz-admin-root .pq6-admin-updates-form,
+.agarz-admin-root .pq6-admin-updates-list {
+  display: grid;
+  gap: 14px;
+  max-width: 1100px;
+  margin: 0 auto 16px;
+  padding: 22px;
+  border: 1px solid var(--admin-border);
+  border-radius: 15px;
+  background: var(--admin-surface);
+}
+.agarz-admin-root .pq6-admin-updates h2,
+.agarz-admin-root .pq6-admin-updates strong {
+  color: var(--admin-text);
+}
+.agarz-admin-root .pq6-admin-updates label {
+  display: grid;
+  gap: 8px;
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+.agarz-admin-root .pq6-admin-updates input,
+.agarz-admin-root .pq6-admin-updates textarea {
+  width: 100%;
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
+  background: var(--admin-surface-raised);
+  color: var(--admin-text);
+  padding: 11px 12px;
+}
+.agarz-admin-root .pq6-admin-updates button {
+  min-height: 37px;
+  margin-right: 7px;
+  padding: 8px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
+  background: var(--admin-accent-soft);
+  color: var(--admin-text);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.agarz-admin-root .pq6-admin-updates-list article {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--admin-border);
+}
+.agarz-admin-root .pq6-admin-updates-list article > div:first-child {
+  min-width: 0;
+}
+.agarz-admin-root .pq6-admin-updates-list p,
+.agarz-admin-root .pq6-admin-updates-list time {
+  color: var(--admin-muted);
+  font-size: 11px;
+}
+.agarz-admin-root .admin-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-surface-raised);
+  color: var(--admin-text);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.agarz-admin-root .admin-theme-toggle:hover {
+  border-color: var(--admin-accent);
+  background: var(--admin-accent-soft);
+}
+.agarz-admin-root .admin-announcement-list {
+  display: grid;
+  gap: 10px;
+}
+.agarz-admin-root .admin-announcement-card {
+  padding: 15px;
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+  background: var(--admin-surface-raised);
+}
+.agarz-admin-root .admin-announcement-card p {
+  color: var(--admin-muted);
+  white-space: pre-wrap;
+}
+.agarz-admin-root .admin-announcement-card header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.agarz-admin-root .admin-announce-form {
+  display: grid;
+  gap: 12px;
+}
+.agarz-admin-root .admin-announce-form label {
+  display: grid;
+  gap: 7px;
+  color: var(--admin-muted);
+  font-size: 11px;
+}
+.agarz-admin-root .admin-announce-form input,
+.agarz-admin-root .admin-announce-form textarea {
+  width: 100%;
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
+  padding: 10px 12px;
+  background: var(--admin-surface-raised);
+  color: var(--admin-text);
+}
+.agarz-admin-root .admin-announcement-banner {
+  position: absolute;
+  z-index: 9;
+  top: 84px;
+  left: 50%;
+  width: min(760px, calc(100vw - 24px));
+  transform: translateX(-50%);
+  padding: 9px 14px;
+  border: 1px solid #237c4d;
+  border-radius: 10px;
+  background: rgba(4, 26, 17, .78);
+  color: #4dff7c;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.45;
+  pointer-events: none;
+}
+@media (max-width: 960px) {
+  .agarz-admin-root .admin-layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 14px;
+  }
+  .agarz-admin-root .admin-sidebar {
+    position: static;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    padding: 10px;
+  }
+  .agarz-admin-root .admin-sidebar-label,
+  .agarz-admin-root .admin-sidebar-bottom {
+    display: none;
+  }
+  .agarz-admin-root .admin-sidebar > a {
+    min-height: 36px;
+    padding: 8px 10px;
+  }
+  .agarz-admin-root .admin-content {
+    padding-bottom: 36px;
+  }
+}
+@media (max-width: 680px) {
+  .agarz-admin-root .admin-topbar {
+    height: auto;
+    min-height: 66px;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+  .agarz-admin-root .admin-top-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .agarz-admin-root .admin-top-actions > span {
+    display: none;
+  }
+  .agarz-admin-root .admin-stats {
+    grid-template-columns: 1fr;
+  }
+  .agarz-admin-root .admin-user {
+    flex-wrap: wrap;
+  }
+  .agarz-admin-root .admin-user-state {
+    margin-left: auto;
+  }
+  .agarz-admin-root .pq6-admin-updates-top {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .agarz-admin-root .pq6-admin-updates-list article {
+    flex-direction: column;
+  }
+}
