@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAccount, db } from "@agarz/database";
 import { accountActivityLogs, adminAuditLog } from "@agarz/database/schema";
-import {
-  isSameOriginRequest,
-  readJsonBody,
-} from "@/lib/auth-session";
+import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 import { requireAdmin } from "@/lib/admin-access";
 
 export const runtime = "nodejs";
@@ -22,7 +19,11 @@ const schema = z
       .max(24)
       .regex(/^[\p{L}\p{N}_-]+$/u)
       .refine((value) => value.normalize("NFKC").toLowerCase() !== "guest"),
-    expiresInHours: z.number().int().min(1).max(24 * 90),
+    expiresInHours: z
+      .number()
+      .int()
+      .min(1)
+      .max(24 * 90),
   })
   .strict();
 

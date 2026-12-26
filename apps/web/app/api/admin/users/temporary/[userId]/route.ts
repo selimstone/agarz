@@ -7,9 +7,7 @@ import {
   userSessions,
   users,
 } from "@agarz/database/schema";
-import {
-  isSameOriginRequest,
-} from "@/lib/auth-session";
+import { isSameOriginRequest } from "@/lib/auth-session";
 import { requireAdmin } from "@/lib/admin-access";
 
 export const runtime = "nodejs";
@@ -26,7 +24,10 @@ export async function PATCH(
 
   const { userId } = await context.params;
   if (!/^[0-9a-f-]{36}$/i.test(userId))
-    return NextResponse.json({ error: "Kullanıcı bulunamadı." }, { status: 404 });
+    return NextResponse.json(
+      { error: "Kullanıcı bulunamadı." },
+      { status: 404 },
+    );
 
   try {
     const result = await db.transaction(async (tx) => {
@@ -43,8 +44,7 @@ export async function PATCH(
         .for("update")
         .limit(1);
       if (!target) return { error: "not-found" as const };
-      if (!target.isTemporary)
-        return { error: "not-temporary" as const };
+      if (!target.isTemporary) return { error: "not-temporary" as const };
       if (target.status === "suspended")
         return { error: "already-disabled" as const };
 
@@ -82,7 +82,10 @@ export async function PATCH(
     });
 
     if (result.error === "not-found")
-      return NextResponse.json({ error: "Kullanıcı bulunamadı." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Kullanıcı bulunamadı." },
+        { status: 404 },
+      );
     if (result.error === "not-temporary")
       return NextResponse.json(
         { error: "Bu hesap geçici hesap olarak işaretlenmemiş." },

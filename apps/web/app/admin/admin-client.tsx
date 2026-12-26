@@ -198,16 +198,16 @@ export default function AdminClient({
   async function disableTemporaryAccount(user: AdminUser) {
     if (
       !window.confirm(
-        user.publicName + " adlı geçici hesabı devre dışı bırakmak istiyor musun?",
+        user.publicName +
+          " adlı geçici hesabı devre dışı bırakmak istiyor musun?",
       )
     )
       return;
     setStatus("Geçici hesap devre dışı bırakılıyor...");
     try {
-      const response = await fetch(
-        "/api/admin/users/temporary/" + user.id,
-        { method: "PATCH" },
-      );
+      const response = await fetch("/api/admin/users/temporary/" + user.id, {
+        method: "PATCH",
+      });
       const data = await response.json().catch(() => null);
       if (!response.ok)
         throw new Error(data?.error ?? "Hesap devre dışı bırakılamadı.");
@@ -748,13 +748,18 @@ export default function AdminClient({
                   >
                     <div>
                       <h3>Geçici hesap oluştur</h3>
-                      <p>Hesap belirtilen süre sonunda otomatik olarak giriş yapamaz.</p>
+                      <p>
+                        Hesap belirtilen süre sonunda otomatik olarak giriş
+                        yapamaz.
+                      </p>
                     </div>
                     <label>
                       Oyuncu adı
                       <input
                         value={temporaryName}
-                        onChange={(event) => setTemporaryName(event.target.value)}
+                        onChange={(event) =>
+                          setTemporaryName(event.target.value)
+                        }
                         minLength={3}
                         maxLength={24}
                         required
@@ -765,7 +770,9 @@ export default function AdminClient({
                       <input
                         type="email"
                         value={temporaryEmail}
-                        onChange={(event) => setTemporaryEmail(event.target.value)}
+                        onChange={(event) =>
+                          setTemporaryEmail(event.target.value)
+                        }
                         required
                       />
                     </label>
@@ -774,7 +781,9 @@ export default function AdminClient({
                       <input
                         type="password"
                         value={temporaryPassword}
-                        onChange={(event) => setTemporaryPassword(event.target.value)}
+                        onChange={(event) =>
+                          setTemporaryPassword(event.target.value)
+                        }
                         minLength={10}
                         maxLength={128}
                         required
@@ -787,12 +796,16 @@ export default function AdminClient({
                         min={1}
                         max={2160}
                         value={temporaryHours}
-                        onChange={(event) => setTemporaryHours(event.target.value)}
+                        onChange={(event) =>
+                          setTemporaryHours(event.target.value)
+                        }
                         required
                       />
                     </label>
                     <button type="submit" disabled={creatingTemporary}>
-                      {creatingTemporary ? "Oluşturuluyor..." : "Geçici hesap oluştur"}
+                      {creatingTemporary
+                        ? "Oluşturuluyor..."
+                        : "Geçici hesap oluştur"}
                     </button>
                   </form>
                 )}
@@ -812,7 +825,9 @@ export default function AdminClient({
                           <small>
                             Geçici · Son:{" "}
                             {user.temporaryExpiresAt
-                              ? new Date(user.temporaryExpiresAt).toLocaleString("tr-TR")
+                              ? new Date(
+                                  user.temporaryExpiresAt,
+                                ).toLocaleString("tr-TR")
                               : "Süre tanımsız"}
                           </small>
                         )}
@@ -886,8 +901,10 @@ export default function AdminClient({
                       >
                         Ban geçmişi
                       </button>
-                      {user.isTemporary && user.status === "active" &&
-                        (isOwner || overview.roles.includes("administrator")) && (
+                      {user.isTemporary &&
+                        user.status === "active" &&
+                        (isOwner ||
+                          overview.roles.includes("administrator")) && (
                           <button
                             className="ban-button"
                             type="button"
