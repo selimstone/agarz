@@ -21,8 +21,6 @@ const updateSchema = z
 export async function GET(request: NextRequest) {
   const access = await requireAdmin(request, [
     "owner",
-    "administrator",
-    "moderator",
   ]);
   if (!access.ok) return access.response;
   try {
@@ -135,7 +133,7 @@ export async function PATCH(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   if (!isSameOriginRequest(request))
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
-  const access = await requireAdmin(request, ["owner", "administrator"]);
+  const access = await requireAdmin(request, ["owner"]);
   if (!access.ok) return access.response;
   const parsed = z
     .object({ id: z.string().uuid() })
