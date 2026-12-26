@@ -96,7 +96,11 @@ export async function PATCH(
       }
 
       const [clan] = await tx
-        .select({ clanNumber: clans.clanNumber, name: clans.name, tag: clans.tag })
+        .select({
+          clanNumber: clans.clanNumber,
+          name: clans.name,
+          tag: clans.tag,
+        })
         .from(clans)
         .where(eq(clans.id, joinRequest.clanId))
         .limit(1);
@@ -205,7 +209,11 @@ export async function DELETE(
       targetType: "clan",
       targetId: String(clan?.clanNumber ?? pending.clanId),
       source: "clan_management",
-      afterState: { requestId, status: "cancelled", clanName: clan?.name ?? null },
+      afterState: {
+        requestId,
+        status: "cancelled",
+        clanName: clan?.name ?? null,
+      },
     });
     return true;
   });
