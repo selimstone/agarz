@@ -95,6 +95,7 @@ export async function GET(
         db
           .select({
             id: clans.id,
+            clanNumber: clans.clanNumber,
             name: clans.name,
             tag: clans.tag,
           })
