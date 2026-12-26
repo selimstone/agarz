@@ -142,25 +142,31 @@ export default function SitePage({ kind }: { kind: PageKind }) {
   useEffect(() => {
     if (kind !== "updates") return;
     let active = true;
-    setUpdatesLoading(true);
-    fetch("/api/updates", { cache: "no-store" })
-      .then(async (response) => {
+    const loadUpdates = async () => {
+      try {
+        const response = await fetch("/api/updates", { cache: "no-store" });
         const data = await response.json().catch(() => null);
         if (!response.ok)
           throw new Error(data?.error ?? "Güncellemeler alınamadı.");
-        if (active) setUpdates(data.updates ?? []);
-      })
-      .catch((error) => {
+        if (active) {
+          setUpdates(data.updates ?? []);
+          setUpdatesError("");
+        }
+      } catch (error) {
         if (active)
           setUpdatesError(
             error instanceof Error ? error.message : "Güncellemeler alınamadı.",
           );
-      })
-      .finally(() => {
+      } finally {
         if (active) setUpdatesLoading(false);
-      });
+      }
+    };
+    setUpdatesLoading(true);
+    void loadUpdates();
+    const refreshTimer = window.setInterval(() => void loadUpdates(), 30_000);
     return () => {
       active = false;
+      window.clearInterval(refreshTimer);
     };
   }, [kind]);
 
