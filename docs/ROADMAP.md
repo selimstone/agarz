@@ -35,11 +35,11 @@ Durum anahtarı:
 | 22 | Kapsamlı Yönetim Paneli Yenilemesi | Kod mevcut | Admin dashboard, kullanıcı, rapor, skin, sistem, FFA ve sunucu yönetimi var; görsel kabul testi ve rol bazlı uçtan uca test gerekli. |
 | 23 | Rol ve Yetki Yönetiminin Geliştirilmesi | Kod mevcut | Owner, administrator, moderator, support, auditor erişimleri mevcut; tüm API'lerde negatif izin testi sürdürülmeli. |
 | 24 | Yönetici İşlem Geçmişi ve Güvenlik Denetimi | Kod mevcut | Admin audit ve account activity log var; saklama/retention ve dışa aktarma politikası ayrıca belirlenmeli. |
-| 25 | Kullanıcı Gizlilik ve Tercih Ayarları | Kısmi | Profil herkese açık/gizli ve oyun tercihleri mevcut; tercihler kalıcı hesap bazlı ve cihazlar arası senkronize değil. |
-| 26 | Çoklu Tema ve Görünüm Sistemi | Kısmi | Açık/koyu görünüm ve oyun seçenekleri mevcut; tema kapsamı, kontrast ve tüm sayfalarda tutarlılık tamamlanmalı. |
+| 25 | Kullanıcı Gizlilik ve Tercih Ayarları | Geliştirildi | Profil gizliliği ve hesap bazlı kalıcı oyun tercihleri eklendi; kullanıcıya özel veri dışa aktarma/silme akışı ayrıca tamamlanmalı. |
+| 26 | Çoklu Tema ve Görünüm Sistemi | Geliştirildi | Açık/koyu tema tüm hostlarda kullanılabilir ve kullanıcı hesabında saklanır; kalan sayfalarda kontrast/tutarlılık kabul testi gerekli. |
 | 27 | Mobil ve Tablet Deneyiminin İyileştirilmesi | Kod mevcut | Responsive stiller ve dokunmatik oyun kontrolleri var; fiziksel iOS/Android/tablet matrisiyle test edilmeli. |
 | 28 | Performans ve Bellek Optimizasyonu | Geliştirildi | Spatial hash ve RSS/tick/lag/WebSocket metrikleri var; gerçek load/soak sonuçları alınmalı. |
-| 29 | Veritabanı ve Veri Tutarlılığı İyileştirmeleri | Geliştirildi | Migration envanteri, RLS sınırları, unique index'ler ve arkadaş/bildirim migration'ı eklendi; 0029 hedef veritabanına henüz uygulanmadı. |
+| 29 | Veritabanı ve Veri Tutarlılığı İyileştirmeleri | Geliştirildi | Migration envanteri, RLS sınırları, unique index'ler ve sosyal/tercih tabloları eklendi; 0029–0030 hedef veritabanına henüz uygulanmadı. |
 | 30 | WebSocket ve Redis Altyapısının Güçlendirilmesi | Kod mevcut | Ticket replay protection, Redis room lease, pub/sub ve reconnect var; Redis kesinti/failover testi gerekli. |
 | 31 | API Güvenliği ve İstek Sınırlandırma Sistemi | Kod mevcut | Zod schema, origin kontrolü, body/size limitleri ve API rate limitleri var; per-route abuse test matrisi gerekli. |
 | 32 | Otomatik Test ve Hata Tespit Altyapısı | Kod mevcut | Workspace lint/typecheck/test/build ve PostgreSQL migration CI var; browser E2E testleri genişletilmeli. |
@@ -66,4 +66,4 @@ Durum anahtarı:
 
 GitHub Actions'ın doğruladığı alanlar: format/lint, workspace TypeScript, birim testleri, migration sıra kontrolü, PostgreSQL 16'ya tüm SQL dosyalarının sırayla uygulanması ve workspace build. Bu sonuçlar; canlı Supabase migration uygulaması, gerçek Storage, ayrı bölgelerde iki fiziksel oyun sunucusu, tarayıcı/mobil E2E, load/soak ve production deployment testlerinin yerine geçmez.
 
-Arkadaşlık ve bildirim API'leri için 0029_friends_and_notifications.sql migration'ı uygulamanın hedef PostgreSQL veritabanında uygulanmalıdır. Production veritabanına otomatik migration çalıştırılmaz.
+Arkadaşlık/bildirim API'leri için 0029_friends_and_notifications.sql, hesap tercihleri için 0030_user_preferences.sql migration'ları hedef PostgreSQL veritabanında uygulanmalıdır. Production veritabanına otomatik migration çalıştırılmaz.
