@@ -1,0 +1,385 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+type RoomId = "ffa-1" | "ffa-2" | "ffa-3" | "ffa-4" | "ffa-5";
+type RoomSettings = {
+  enabled: boolean;
+  durationMinutes: number;
+  maxPlayers: number;
+  startingMass: number;
+  foodTargetCount: number;
+  virusTargetCount: number;
+  goldBoostSmallCost: number;
+  goldBoostSmallMass: number;
+  goldBoostLargeCost: number;
+  goldBoostLargeMass: number;
+};
+type LivePlayer = {
+  playerId: string;
+  accountId: string | null;
+  membershipNumber: number | null;
+  name: string;
+  score: number;
+  cells: number;
+  alive: boolean;
+  gold: number | null;
+};
+type LiveRoom = {
+  roomId: RoomId;
+  enabled: boolean;
+  durationMinutes: number;
+  maxPlayers: number;
+  startingMass: number;
+  foodTargetCount: number;
+  virusTargetCount: number;
+  goldBoostSmallCost: number;
+  goldBoostSmallMass: number;
+  goldBoostLargeCost: number;
+  goldBoostLargeMass: number;
+  remainingSeconds: number;
+  matchId: string | null;
+  players: LivePlayer[];
+};
+type Server = {
+  url: string;
+  ok: boolean;
+  status: string;
+  instanceId: string | null;
+  ownedRooms: string[];
+  rooms: LiveRoom[];
+  error: string | null;
+};
+type RoomMap = Record<RoomId, RoomSettings>;
+const roomIds: RoomId[] = ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"];
+const fields: Array<{
+  key: Exclude<keyof RoomSettings, "enabled">;
+  label: string;
+  min: number;
+  max: number;
+}> = [
+  { key: "durationMinutes", label: "Oyun süresi (dakika)", min: 1, max: 180 },
+  { key: "maxPlayers", label: "Maksimum oyuncu", min: 2, max: 200 },
+  { key: "startingMass", label: "Başlangıç skoru/kütlesi", min: 10, max: 10_000 },
+  { key: "foodTargetCount", label: "Food hedefi", min: 100, max: 10_000 },
+  { key: "virusTargetCount", label: "Virus hedefi", min: 0, max: 500 },
+  { key: "goldBoostSmallCost", label: "Küçük Gold boost maliyeti", min: 1, max: 100_000 },
+  { key: "goldBoostSmallMass", label: "Küçük Gold boost kazancı", min: 1, max: 100_000 },
+  { key: "goldBoostLargeCost", label: "Büyük Gold boost maliyeti", min: 1, max: 1_000_000 },
+  { key: "goldBoostLargeMass", label: "Büyük Gold boost kazancı", min: 1, max: 1_000_000 },
+];
+function formatTime(value: number) {
+  const seconds = Math.max(0, value);
+  const minutes = Math.floor(seconds / 60);
+  return String(minutes).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
+}
+export default function AdminSystemClient() {
+  const [rooms, setRooms] = useState<RoomMap | null>(null);
+  const [servers, setServers] = useState<Server[]>([]);
+  const [canEdit, setCanEdit] = useState(false);
+  const [serverAdminConfigured, setServerAdminConfigured] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [lastChecked, setLastChecked] = useState("");
+  const [busyCommand, setBusyCommand] = useState("");
+  const [tick, setTick] = useState(0);
+
+  const refresh = useCallback(async () => {
+    try {
+      const response = await fetch("/api/admin/system", { cache: "no-store" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(data?.error ?? "FFA sistem verileri alınamadı.");
+      setRooms(data.rooms ?? null);
+      setServers(data.servers ?? []);
+      setCanEdit(Boolean(data.permissions?.canEdit));
+      setServerAdminConfigured(Boolean(data.serverAdminConfigured));
+      setLastChecked(data.checkedAt ?? "");
+      setMessage("");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "FFA sistem verileri alınamadı.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+    const refreshTimer = window.setInterval(() => void refresh(), 10_000);
+    const clockTimer = window.setInterval(() => setTick((value) => value + 1), 1_000);
+    return () => {
+      window.clearInterval(refreshTimer);
+      window.clearInterval(clockTimer);
+    };
+  }, [refresh]);
+
+  function changeRoom<K extends keyof RoomSettings>(
+    roomId: RoomId,
+    key: K,
+    value: RoomSettings[K],
+  ) {
+    setRooms((current) =>
+      current
+        ? {
+            ...current,
+            [roomId]: { ...current[roomId], [key]: value },
+          }
+        : current,
+    );
+  }
+
+  async function saveSettings() {
+    if (!rooms || !canEdit) return;
+    setSaving(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/system", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rooms }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(data?.error ?? "FFA ayarları kaydedilemedi.");
+      setRooms(data.rooms ?? rooms);
+      setMessage(data.message ?? "FFA ayarları kaydedildi.");
+      await refresh();
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "FFA ayarları kaydedilemedi.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function sendCommand(
+    action: "end-match" | "score-add" | "gold-add",
+    roomId: RoomId,
+    player?: LivePlayer,
+  ) {
+    if (action !== "end-match" && (!player?.accountId || !player.alive)) {
+      setMessage("İşlem için o odada canlı ve hesaba bağlı bir oyuncu seç.");
+      return;
+    }
+    let amount: number | undefined;
+    if (action !== "end-match") {
+      const raw = window.prompt(
+        action === "score-add"
+          ? player!.name + " için eklenecek skor miktarı:"
+          : player!.name + " için eklenecek Gold miktarı:",
+        action === "score-add" ? "100" : "100",
+      );
+      if (raw === null) return;
+      amount = Number(raw);
+      if (!Number.isSafeInteger(amount) || amount < 1) {
+        setMessage("Pozitif tam sayı gir.");
+        return;
+      }
+    } else if (
+      !window.confirm(roomId.toUpperCase() + " maçını bitirip sonuçları kaydetmek istiyor musun?")
+    ) {
+      return;
+    }
+    const reason = window.prompt(
+      "İşlem gerekçesi (en az 5 karakter):",
+      action === "end-match" ? "Admin tarafından maç sonlandırıldı." : "Admin FFA oyuncu düzeltmesi",
+    );
+    if (!reason || reason.trim().length < 5) {
+      setMessage("İşlem gerekçesi en az 5 karakter olmalı.");
+      return;
+    }
+    const key = roomId + ":" + (player?.accountId ?? action);
+    setBusyCommand(key);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/system/command", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          roomId,
+          ...(player?.accountId ? { accountId: player.accountId } : {}),
+          ...(amount !== undefined ? { amount } : {}),
+          reason: reason.trim(),
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(data?.error ?? "FFA komutu uygulanamadı.");
+      setMessage(
+        action === "end-match"
+          ? roomId.toUpperCase() + " maçı sonlandırıldı ve sonuçları kaydedildi."
+          : player!.name + " için değişiklik canlı oyuna ve veritabanına uygulandı.",
+      );
+      await refresh();
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "FFA komutu uygulanamadı.",
+      );
+    } finally {
+      setBusyCommand("");
+    }
+  }
+
+  function findLiveRoom(roomId: RoomId) {
+    for (const server of servers) {
+      const room = server.rooms.find((entry) => entry.roomId === roomId);
+      if (room) return { server, room };
+    }
+    return null;
+  }
+
+  return (
+    <section className="admin-section admin-system-page">
+      <div className="admin-section-title">
+        <div>
+          <h2>FFA Server / System Yönetimi</h2>
+          <p>
+            Oda ayarları Supabase'de saklanır. Canlı oyuncu ve kontrol verileri
+            doğrudan oda sahibi FFA sunucusundan okunur.
+          </p>
+        </div>
+        <button type="button" onClick={() => { setLoading(true); void refresh(); }} disabled={loading}>
+          {loading ? "Yenileniyor..." : "Durumu yenile"}
+        </button>
+      </div>
+
+      {!serverAdminConfigured && (
+        <p className="admin-message denied">
+          GAME_SERVER_ADMIN_TOKEN yapılandırılmamış. Ayarlar veritabanına kaydedilebilir
+          ancak canlı oyuncu/komut bağlantısı için aynı en az 32 karakterli token
+          web ve oyun sunucusu ortamına eklenmelidir.
+        </p>
+      )}
+      {message && <p className="admin-message" role="status">{message}</p>}
+
+      {rooms && (
+        <>
+          <div className="admin-system-summary">
+            <div><strong>{servers.filter((server) => server.ok).length}</strong><span>Bağlı sunucu örneği</span></div>
+            <div><strong>{servers.reduce((total, server) => total + server.rooms.reduce((sum, room) => sum + room.players.length, 0), 0)}</strong><span>Canlı oyuncu</span></div>
+            <div><strong>{serverAdminConfigured ? "Yetkili" : "Salt kayıt"}</strong><span>Kontrol bağlantısı</span></div>
+            <div><strong>{lastChecked ? new Date(lastChecked).toLocaleTimeString("tr-TR") : "—"}</strong><span>Son kontrol</span></div>
+          </div>
+          <div className="admin-ffa-room-grid">
+            {roomIds.map((roomId) => {
+              const settings = rooms[roomId];
+              const live = findLiveRoom(roomId);
+              const liveRoom = live?.room;
+              const shownRemaining =
+                liveRoom && typeof liveRoom.remainingSeconds === "number"
+                  ? Math.max(0, liveRoom.remainingSeconds - tick % 1)
+                  : null;
+              return (
+                <article className="admin-ffa-room-card" key={roomId}>
+                  <header>
+                    <div>
+                      <h3>{roomId.toUpperCase()}</h3>
+                      <small>{live?.server.instanceId ?? "Sunucu bağlantısı bekleniyor"}</small>
+                    </div>
+                    <span className={liveRoom?.enabled ? "admin-server-state online" : "admin-server-state offline"}>
+                      {liveRoom ? (liveRoom.enabled ? "Açık" : "Kapalı") : "Çevrimdışı"}
+                    </span>
+                  </header>
+                  <div className="admin-ffa-live-stats">
+                    <div><strong>{liveRoom ? formatTime(liveRoom.remainingSeconds) : "—"}</strong><span>Kalan süre</span></div>
+                    <div><strong>{liveRoom?.players.length ?? "—"}/{settings.maxPlayers}</strong><span>Oyuncu</span></div>
+                    <div><strong>{liveRoom?.matchId ? liveRoom.matchId.slice(0, 8) : "—"}</strong><span>Maç ID</span></div>
+                  </div>
+                  <label className="admin-ffa-toggle">
+                    <input
+                      type="checkbox"
+                      checked={settings.enabled}
+                      disabled={!canEdit}
+                      onChange={(event) => changeRoom(roomId, "enabled", event.target.checked)}
+                    />
+                    Oda bağlantılara açık
+                  </label>
+                  <div className="admin-ffa-settings-grid">
+                    {fields.map((field) => (
+                      <label key={field.key}>
+                        {field.label}
+                        <input
+                          type="number"
+                          min={field.min}
+                          max={field.max}
+                          value={settings[field.key]}
+                          disabled={!canEdit}
+                          onChange={(event) =>
+                            changeRoom(roomId, field.key, Number(event.target.value))
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
+                  <div className="admin-ffa-actions">
+                    <button
+                      type="button"
+                      disabled={!canEdit || !liveRoom || busyCommand === roomId + ":end-match"}
+                      onClick={() => void sendCommand("end-match", roomId)}
+                    >
+                      Maçı bitir
+                    </button>
+                  </div>
+                  <div className="admin-ffa-player-list">
+                    <h4>Canlı oyuncular ({liveRoom?.players.length ?? 0})</h4>
+                    {!liveRoom?.players.length ? (
+                      <p className="admin-empty">Bu oda örneğinde canlı oyuncu yok.</p>
+                    ) : liveRoom.players.map((player) => (
+                      <article key={player.playerId}>
+                        <div>
+                          <strong>{player.name}</strong>
+                          <small>
+                            {player.membershipNumber ? "Üye #" + player.membershipNumber : "Misafir"}
+                            {" · "}
+                            {player.score.toLocaleString("tr-TR")} skor
+                            {" · "}
+                            {player.gold === null ? "Gold —" : player.gold.toLocaleString("tr-TR") + " Gold"}
+                          </small>
+                        </div>
+                        {player.accountId && player.alive && (
+                          <div className="admin-ffa-player-actions">
+                            <button
+                              type="button"
+                              disabled={!canEdit || !serverAdminConfigured || busyCommand === roomId + ":" + player.accountId}
+                              onClick={() => void sendCommand("score-add", roomId, player)}
+                            >
+                              Skor ekle
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!canEdit || !serverAdminConfigured || busyCommand === roomId + ":" + player.accountId}
+                              onClick={() => void sendCommand("gold-add", roomId, player)}
+                            >
+                              Gold ekle
+                            </button>
+                          </div>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          {canEdit && (
+            <div className="admin-system-save">
+              <p>
+                Kaydetme sonrası ayarlar Supabase'e yazılır, bağlı oyun sunucuları
+                reload komutuyla güncellenir; ayrıca sunucu 10 saniyede bir DB
+                ayarlarını yeniler.
+              </p>
+              <button type="button" onClick={() => void saveSettings()} disabled={saving}>
+                {saving ? "Kaydediliyor..." : "Bütün FFA ayarlarını kaydet"}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
