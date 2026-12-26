@@ -9,6 +9,7 @@ import {
   uploadAvatarObject,
 } from "@/lib/avatar-storage";
 import { getRequestUser, isSameOriginRequest } from "@/lib/auth-session";
+import { recordAccountActivity } from "@/lib/activity-log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -140,6 +141,16 @@ export async function POST(request: NextRequest) {
     }
     if (previous?.avatarUrl && previous.avatarUrl !== objectPath)
       await deleteAvatarObject(previous.avatarUrl);
+    await recordAccountActivity({
+      actorUserId: user.id,
+      subjectUserId: user.id,
+      action: "profile.avatar.update",
+      targetType: "player_profile",
+      targetId: user.id,
+      source: "home_profile",
+      beforeState: { avatarUrl: previous?.avatarUrl ?? null },
+      afterState: { avatarUrl: objectPath },
+    });
     return NextResponse.json({
       success: true,
       avatarUrl: await signAvatarUrl(updated.avatarUrl),
