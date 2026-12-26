@@ -124,7 +124,7 @@ export default function HomePage() {
       const requestedMode =
         params.get("mode") === "observer" ? "observer" : "player";
       if (/^ffa-[1-5]$/.test(requestedRoom)) setRoom(requestedRoom);
-      const tournamentLaunch = {
+      const tournamentLaunch: Launch = {
         room: /^ffa-[1-5]$/.test(requestedRoom) ? requestedRoom : "ffa-1",
         mode: requestedMode,
         name: "",

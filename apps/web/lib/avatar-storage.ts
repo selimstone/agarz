@@ -10,7 +10,7 @@ function storageConfig() {
   return { baseUrl, serviceKey };
 }
 
-function authHeaders(serviceKey: string) {
+function authHeaders(serviceKey: string): Record<string, string> {
   if (serviceKey.startsWith("sb_secret_")) return { apikey: serviceKey };
   return {
     apikey: serviceKey,
