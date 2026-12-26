@@ -161,6 +161,7 @@ type RoomState = {
 
 const rooms = new Map<string, RoomState>();
 let lastFfaWinners: RoomHighlight[] = [];
+let lastFfaWinnersLoadedAt = 0;
 let lastFfaWinnerLoad: Promise<void> | null = null;
 const ownedRooms = new Map<string, string>();
 const consumedTickets = new Map<string, number>();
@@ -1160,6 +1161,7 @@ async function persistMatchAndRotate(
 
 async function loadLastFfaWinner(): Promise<void> {
   if (lastFfaWinnerLoad) return lastFfaWinnerLoad;
+  if (Date.now() - lastFfaWinnersLoadedAt < 15_000) return;
   lastFfaWinnerLoad = (async () => {
     try {
       lastFfaWinners = await db
@@ -1179,10 +1181,13 @@ async function loadLastFfaWinner(): Promise<void> {
         )
         .orderBy(desc(matches.endedAt))
         .limit(20);
+      lastFfaWinnersLoadedAt = Date.now();
     } catch (error) {
       process.stderr.write(
         `Last FFA winner lookup failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
       );
+      lastFfaWinnersLoadedAt = 0;
+    } finally {
       lastFfaWinnerLoad = null;
     }
   })();
