@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@agarz/database";
-import { teamMembers } from "@agarz/database/schema";
+import { accountActivityLogs, teamMembers } from "@agarz/database/schema";
 import { getRequestUser, isSameOriginRequest } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
@@ -18,6 +18,16 @@ export async function POST(request: NextRequest) {
       .delete(teamMembers)
       .where(eq(teamMembers.userId, user.id))
       .returning({ teamId: teamMembers.teamId });
+    if (deleted) {
+      await db.insert(accountActivityLogs).values({
+        actorUserId: user.id,
+        subjectUserId: user.id,
+        action: "team.leave",
+        targetType: "team",
+        targetId: deleted.teamId,
+        source: "team_api",
+      });
+    }
     return NextResponse.json({ success: true, leftTeam: Boolean(deleted) });
   } catch (error) {
     console.error("Team leave failed", error);
