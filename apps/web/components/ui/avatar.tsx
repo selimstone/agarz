@@ -1,4 +1,4 @@
-import type { HTMLAttributes } from "react";
+import { useState, type HTMLAttributes } from "react";
 
 export type AvatarSize = "sm" | "md" | "lg";
 
@@ -17,6 +17,8 @@ export function Avatar({
   className = "",
   ...props
 }: AvatarProps) {
+  const [imageFailed, setImageFailed] = useState(false);
+
   return (
     <span
       {...props}
@@ -26,15 +28,12 @@ export function Avatar({
       role="img"
       aria-label={alt}
     >
-      {src ? (
-        // The wrapper retains a readable fallback when the remote image fails.
+      {src && !imageFailed ? (
         <img
           src={src}
           alt=""
           loading="lazy"
-          onError={(event) => {
-            event.currentTarget.hidden = true;
-          }}
+          onError={() => setImageFailed(true)}
         />
       ) : (
         fallback.trim().slice(0, 2).toLocaleUpperCase("tr-TR")
