@@ -17,7 +17,7 @@ export default function robots(): MetadataRoute.Robots {
           "/skins",
           "/tournaments",
           "/terms",
-          "/profile/",
+          "/home/",
         ],
         disallow: [
           "/admin",
@@ -28,7 +28,6 @@ export default function robots(): MetadataRoute.Robots {
           "/friends",
           "/messages",
           "/notifications",
-          "/home/",
           "/health",
           "/wallet/",
         ],
