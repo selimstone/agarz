@@ -1099,9 +1099,10 @@ async function persistMatchAndRotate(
       return { nextMatch: created ?? null, tournamentRoom: false, paidReward };
     });
 
-    if (outcome.paidReward) {
+    const paidReward = outcome.paidReward;
+    if (paidReward) {
       const winningPlayer = [...room.world.players.values()].find(
-        (player) => player.accountId === outcome.paidReward?.userId,
+        (player) => player.accountId === paidReward.userId,
       );
       const winnerSocket = winningPlayer
         ? room.sockets.get(winningPlayer.id)
@@ -1109,9 +1110,9 @@ async function persistMatchAndRotate(
       if (winnerSocket) {
         send(winnerSocket, {
           type: "gold:balance",
-          balance: outcome.paidReward.balance,
+          balance: paidReward.balance,
           massGain: 0,
-          rewardAmount: outcome.paidReward.amount,
+          rewardAmount: paidReward.amount,
         });
       }
     }
