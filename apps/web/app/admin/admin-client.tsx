@@ -813,7 +813,7 @@ export default function AdminClient({
             )) && <Link href="/admin/reports">Raporlar</Link>}
           {(isOwner ||
             overview?.roles.some((role) =>
-              ["administrator", "moderator", "support"].includes(role),
+              ["administrator", "moderator"].includes(role),
             )) && <Link href="/admin/skins">Skinler</Link>}
           {isOwner && <Link href="/admin/seo">SEO Yönetimi</Link>}
           {isOwner && <Link href="/admin/settings">Sistem Ayarları</Link>}
