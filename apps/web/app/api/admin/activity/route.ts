@@ -21,7 +21,11 @@ export async function GET(request: NextRequest) {
 
   const limit = Math.min(
     200,
-    Math.max(1, Number.parseInt(request.nextUrl.searchParams.get("limit") ?? "100", 10) || 100),
+    Math.max(
+      1,
+      Number.parseInt(request.nextUrl.searchParams.get("limit") ?? "100", 10) ||
+        100,
+    ),
   );
 
   try {
@@ -44,7 +48,10 @@ export async function GET(request: NextRequest) {
       })
       .from(accountActivityLogs)
       .leftJoin(users, eq(users.id, accountActivityLogs.actorUserId))
-      .leftJoin(playerProfiles, eq(playerProfiles.userId, accountActivityLogs.actorUserId))
+      .leftJoin(
+        playerProfiles,
+        eq(playerProfiles.userId, accountActivityLogs.actorUserId),
+      )
       .orderBy(desc(accountActivityLogs.createdAt))
       .limit(limit);
 

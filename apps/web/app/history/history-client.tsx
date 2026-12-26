@@ -73,7 +73,9 @@ export default function MatchHistoryClient() {
       .catch((error: unknown) => {
         if (active)
           setMessage(
-            error instanceof Error ? error.message : "Geçmiş kayıtları alınamadı.",
+            error instanceof Error
+              ? error.message
+              : "Geçmiş kayıtları alınamadı.",
           );
       })
       .finally(() => {
@@ -110,15 +112,15 @@ export default function MatchHistoryClient() {
           <article className="history-row" key={entry.id}>
             <div>
               <strong>{activityLabel(entry.action)}</strong>
-              <small>
-                {new Date(entry.createdAt).toLocaleString("tr-TR")}
-              </small>
+              <small>{new Date(entry.createdAt).toLocaleString("tr-TR")}</small>
             </div>
             <span>
               {entry.targetType ? entry.targetType : "Hesap"}
               {entry.targetId ? " · " + entry.targetId : ""}
             </span>
-            <span>{entry.outcome === "success" ? "Başarılı" : "Başarısız"}</span>
+            <span>
+              {entry.outcome === "success" ? "Başarılı" : "Başarısız"}
+            </span>
             {entry.beforeState || entry.afterState ? (
               <details>
                 <summary>Değişiklik ayrıntısı</summary>
@@ -133,7 +135,9 @@ export default function MatchHistoryClient() {
           </article>
         ))}
         {!loading && !message && activities.length === 0 && (
-          <p className="records-empty">Henüz kaydedilmiş bir hesap işlemi bulunmuyor.</p>
+          <p className="records-empty">
+            Henüz kaydedilmiş bir hesap işlemi bulunmuyor.
+          </p>
         )}
       </section>
       <section className="records-panel">
