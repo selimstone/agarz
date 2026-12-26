@@ -129,7 +129,7 @@ Bu test iki misafir oyuncunun aynı odaya katılmasını, sohbet yayını, salt 
 
 ## 7. Bu test sırasında yapılmaması gerekenler
 
-- Supabase üzerinde migration çalıştırma. Mevcut projede `0001–0013` zaten uygulanmış durumda.
+- Supabase üzerinde migration çalıştırma. Mevcut projede `0001–0015` migration'ları uygulanmış durumda. `0014` yalnızca izole sentetik site içeriği ekledi; `0015` özel AGARZ tablolarını RLS ile koruyor.
 - `scripts/apply-supabase-migrations.ps1` betiğini çalıştırma. Migration sürüm karşılaştırmasında `.sql` uzantısı uyumsuzluğu tespit edildi; betik düzeltilmeden kullanılmamalı.
 - `docker compose down -v`, veritabanı sıfırlama veya tablo silme komutu çalıştırma.
 - `C:\Projeler\agarz` klasöründe branch değiştirme veya dosya temizleme işlemi yapma.
