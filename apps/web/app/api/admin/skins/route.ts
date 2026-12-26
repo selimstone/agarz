@@ -13,7 +13,6 @@ export async function GET(request: NextRequest) {
     "owner",
     "administrator",
     "moderator",
-    "support",
   ]);
   if (!access.ok) return access.response;
   try {
@@ -51,7 +50,7 @@ export async function GET(request: NextRequest) {
         skins: skinsWithSignedImages,
         permissions: {
           canModerate: access.roles.some((role) =>
-            ["owner", "administrator", "moderator", "support"].includes(role),
+            ["owner", "administrator", "moderator"].includes(role),
           ),
           canUploadCatalog: access.roles.some((role) =>
             ["owner", "administrator"].includes(role),
