@@ -784,7 +784,7 @@ async function captureReplayFrame(room: RoomState): Promise<void> {
         detail: databaseError.detail,
         constraint: databaseError.constraint,
         cause,
-      })}\\n`,
+      })}\n`,
     );
   } finally {
     room.replayCaptureInFlight = false;
