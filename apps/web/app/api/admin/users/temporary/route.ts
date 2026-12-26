@@ -70,9 +70,35 @@ export async function POST(request: NextRequest) {
       { status: 201, headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    if ((error as { code?: string }).code === "23505")
+    const errorCode = (error as { code?: string })?.code;
+    if (errorCode === "NAME_TAKEN")
       return NextResponse.json(
-        { error: "Bu e-posta veya oyuncu adı zaten kullanılıyor." },
+        {
+          error:
+            error instanceof Error
+              ? error.message
+              : "Bu oyuncu adı kullanılıyor. Lütfen farklı bir isim seç.",
+          field: "publicName",
+          code: "NAME_TAKEN",
+        },
+        { status: 409 },
+      );
+    if (errorCode === "EMAIL_TAKEN")
+      return NextResponse.json(
+        {
+          error: "Bu e-posta adresi zaten bir hesaba kayıtlı.",
+          field: "email",
+          code: "EMAIL_TAKEN",
+        },
+        { status: 409 },
+      );
+    if (errorCode === "23505")
+      return NextResponse.json(
+        {
+          error:
+            "E-posta veya oyuncu adı işlem sırasında başka bir hesap tarafından kullanıldı. Farklı bir değer deneyin.",
+          code: "UNIQUE_CONFLICT",
+        },
         { status: 409 },
       );
     console.error("Temporary account creation failed", error);
