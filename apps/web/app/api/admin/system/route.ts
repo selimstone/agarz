@@ -26,6 +26,7 @@ const roomSchema = z
     goldBoostSmallMass: z.number().int().min(1).max(100_000),
     goldBoostLargeCost: z.number().int().min(1).max(1_000_000),
     goldBoostLargeMass: z.number().int().min(1).max(1_000_000),
+    winnerRewardGold: z.number().int().min(0).max(1_000_000),
   })
   .strict();
 
@@ -79,6 +80,7 @@ function defaults(roomId: string): RoomSettings {
     goldBoostSmallMass: 50,
     goldBoostLargeCost: 100,
     goldBoostLargeMass: 250,
+    winnerRewardGold: 50_000,
   };
 }
 
@@ -96,7 +98,11 @@ function normalizeSettings(value: Record<string, unknown> | undefined) {
   return Object.fromEntries(
     (["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"] as const).map((roomId) => {
       const candidate = source[roomId];
-      const parsed = roomSchema.safeParse(candidate);
+      const mergedCandidate =
+        candidate && typeof candidate === "object"
+          ? { ...defaults(roomId), ...(candidate as Record<string, unknown>) }
+          : defaults(roomId);
+      const parsed = roomSchema.safeParse(mergedCandidate);
       return [roomId, parsed.success ? parsed.data : defaults(roomId)];
     }),
   ) as z.infer<typeof roomMapSchema>;
