@@ -4,6 +4,7 @@ import { db } from "@agarz/database";
 import {
   clans,
   clanMembers,
+  nameOwnerships,
   playerProfiles,
   playerRecords,
   skins,
@@ -65,7 +66,7 @@ export async function GET(
         { headers: { "Cache-Control": "no-store" } },
       );
 
-    const [[stats], wins, [clan], recordOwnerships] = await Promise.all([
+    const [[stats], wins, [clan], recordOwnerships, ownedNames] = await Promise.all([
       db
         .select({
           records: count(),
@@ -117,6 +118,11 @@ export async function GET(
             : null;
         }),
       ),
+      db
+        .select({ name: nameOwnerships.name })
+        .from(nameOwnerships)
+        .where(eq(nameOwnerships.ownerUserId, profile.userId))
+        .orderBy(desc(nameOwnerships.createdAt)),
     ]);
 
     return NextResponse.json(
@@ -140,6 +146,7 @@ export async function GET(
             bestScore: stats?.bestScore ?? 0,
           },
           wins,
+          registeredNames: ownedNames.map((entry) => entry.name),
           recordOwnerships: recordOwnerships.filter(
             (entry): entry is { roomId: string; score: number } =>
               entry !== null,
