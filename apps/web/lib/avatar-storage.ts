@@ -1,5 +1,5 @@
 const AVATAR_BUCKET = "profile-avatars";
-const SIGNED_URL_TTL_SECONDS = 600;
+const SIGNED_URL_TTL_SECONDS = 3_600;
 
 function isLegacyServiceRoleKey(value: string) {
   const payload = value.split(".")[1];
