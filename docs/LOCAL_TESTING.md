@@ -121,10 +121,10 @@ Dosyayı kaydet ve kapat.
 Aynı PowerShell penceresinde, `C:\Projeler\agarz` klasöründeyken:
 
 ```powershell
-pnpm install
+pnpm install --no-frozen-lockfile
 ```
 
-Bu işlem gerekli JavaScript paketlerini indirir. Repository kökündeki `pnpm-lock.yaml` dosyası sürümlenmiştir. `pnpm install` lockfile ile eşleşen bağımlılıkları kurmalıdır; beklenmeyen lockfile değişikliği görürsen dosyayı incelemeden commit etme.
+Bu işlem gerekli JavaScript paketlerini indirir. CI ile aynı kurulum biçimini kullan: `pnpm install --no-frozen-lockfile`. Bu repository'de lockfile bulunmadığından pnpm paket sürümlerini `package.json` aralıklarından çözer.
 
 ### Servisleri başlatmadan önce kod kontrolü
 
@@ -185,7 +185,7 @@ Komut tamamlandığında SQL işleminin `COMMIT` ile bittiğini görmelisin. Bu 
 - `0011_tournament_game_rooms.sql`, her turnuva maçına özel oda ve maç referansını ekler.
 - `0012_expand_match_room_ids.sql`, kalıcı maç tablolarındaki oda kimliği alanlarını turnuva odaları için 80 karaktere genişletir.
 
-İlk kurulumda 0001 tamamlandıktan sonra 0002–0012 migration dosyalarını artan sırayla çalıştır. Mevcut veritabanında 0001'i yeniden çalıştırma; yalnızca henüz uygulanmamış sonraki migration dosyalarını sırayla uygula:
+İlk kurulumda 0001 tamamlandıktan sonra 0002–0012 migration dosyalarını artan sırayla çalıştır. Mevcut veritabanında 0001'i yeniden çalıştırma. 0002–0012 migration'ları tekrarlanabilir olacak şekilde hazırlanmıştır; mevcut yerel veritabanında bu komutlarla güvenle yeniden uygulanabilir:
 
 ```powershell
 Get-Content -Raw .\packages\database\migrations\0002_reconcile_admin_roles_timestamp.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
@@ -193,7 +193,12 @@ Get-Content -Raw .\packages\database\migrations\0003_skin_marketplace.sql | dock
 Get-Content -Raw .\packages\database\migrations\0004_app_settings.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 Get-Content -Raw .\packages\database\migrations\0005_match_replays.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 Get-Content -Raw .\packages\database\migrations\0006_tournaments.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0007_player_equipped_skin.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+Get-Content -Raw .\packages\database\migrations\0007_player_equipped_skin.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+Get-Content -Raw .\packages\database\migrations\0008_teams.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+Get-Content -Raw .\packages\database\migrations\0009_email_verification_and_password_reset.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+Get-Content -Raw .\packages\database\migrations\0010_gold_payments.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+Get-Content -Raw .\packages\database\migrations\0011_tournament_game_rooms.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+Get-Content -Raw .\packages\database\migrations\0012_expand_match_room_ids.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
 Tabloları kontrol etmek için:
@@ -477,11 +482,13 @@ Güncel GitHub değişikliklerini almak için:
 
 ```powershell
 cd C:\Projeler\agarz
-git pull origin main
-pnpm install
+git fetch origin
+git switch feat/report-moderation-workflow
+git pull --ff-only origin feat/report-moderation-workflow
+pnpm install --no-frozen-lockfile --no-frozen-lockfile
 ```
 
-Yerel `.env` dosyan Git tarafından yok sayılır ve güncelleme sırasında gönderilmez.
+Yerel `.env` dosyan Git tarafından yok sayılır ve güncelleme sırasında gönderilmez. PR #1'in kodunu denemek için `main` yerine `feat/report-moderation-workflow` dalını kullan; `main` dalına geçme veya birleştirme yapma.
 
 ## 18. Özellik uçtan uca kontrolleri
 
