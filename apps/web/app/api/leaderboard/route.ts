@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
-import { playerProfiles, playerRecords } from "@agarz/database/schema";
-import { signAvatarUrl } from "@/lib/avatar-storage";
+import { playerProfiles, playerRecords, skins } from "@agarz/database/schema";
+import { signAvatarUrl, signPrivateSkinUrl } from "@/lib/avatar-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,12 +15,21 @@ export async function GET(_request: NextRequest) {
         playerName: sql<string>`(SELECT latest.player_name FROM player_records AS latest WHERE latest.user_id = ${playerRecords.userId} ORDER BY latest.created_at DESC, latest.id DESC LIMIT 1)`,
         membershipNumber: playerProfiles.membershipNumber,
         avatarPath: playerProfiles.avatarUrl,
+        approvedSkinUrl: skins.imageUrl,
         wins: count(playerRecords.id),
       })
       .from(playerRecords)
       .innerJoin(
         playerProfiles,
         eq(playerProfiles.userId, playerRecords.userId),
+      )
+      .leftJoin(
+        skins,
+        and(
+          eq(skins.id, playerProfiles.equippedSkinId),
+          eq(skins.moderationStatus, "approved"),
+          eq(skins.visibility, "public"),
+        ),
       )
       .where(
         and(
@@ -33,12 +42,13 @@ export async function GET(_request: NextRequest) {
         playerRecords.userId,
         playerProfiles.membershipNumber,
         playerProfiles.avatarUrl,
+        skins.imageUrl,
       )
       .orderBy(
         desc(count(playerRecords.id)),
         desc(playerProfiles.membershipNumber),
       )
-      .limit(100);
+      .limit(99);
 
     const leaderboard = await Promise.all(
       rows.map(async (row, index) => ({
@@ -46,7 +56,9 @@ export async function GET(_request: NextRequest) {
         userId: row.userId,
         membershipNumber: row.membershipNumber,
         playerName: row.playerName || "Oyuncu",
-        avatarUrl: await signAvatarUrl(row.avatarPath),
+        avatarUrl: row.approvedSkinUrl
+          ? await signPrivateSkinUrl(row.approvedSkinUrl)
+          : await signAvatarUrl(row.avatarPath),
         wins: row.wins,
       })),
     );
