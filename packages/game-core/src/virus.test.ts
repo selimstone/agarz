@@ -83,7 +83,10 @@ test("virus feeding respects the configured population cap", () => {
     const id = `cap-v${index}`;
     viruses.set(id, {
       id,
-      position: { x: 500 + index * 100, y: 500 },
+      position: {
+        x: 500 + (index % 20) * 450,
+        y: 500 + Math.floor(index / 20) * 450,
+      },
       mass: GAME_RULES.virusMass,
       feedCount: index === 0 ? GAME_RULES.virusFeedsToSplit - 1 : 0,
     });
