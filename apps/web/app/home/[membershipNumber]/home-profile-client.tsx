@@ -86,7 +86,7 @@ export default function HomeProfileClient({
         ),
       );
       setBio(data.profile.bio ?? "");
-      setBuyName(data.profile.publicName);
+      setBuyName("");
       setNotice("");
       if (data.isOwner) {
         const [walletResponse, priceResponse] = await Promise.all([
@@ -146,7 +146,10 @@ export default function HomeProfileClient({
     try {
       const response = await fetch("/api/profile/names/purchase", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-agarz-profile-number": String(profile?.membershipNumber ?? ""),
+        },
         body: JSON.stringify({ name: buyName }),
       });
       const result = await response.json().catch(() => null);
