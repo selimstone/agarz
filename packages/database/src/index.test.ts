@@ -9,6 +9,5 @@ test("database schema contains only supported admin roles and wallet currencies"
     "moderator",
     "support",
   ]);
-  assert.ok(!adminRoleEnum.enumValues.includes("auditor" as never));
   assert.deepEqual(walletCurrencyEnum.enumValues, ["gold", "bonus_gold"]);
 });
