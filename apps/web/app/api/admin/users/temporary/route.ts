@@ -7,6 +7,29 @@ import { requireAdmin } from "@/lib/admin-access";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function databaseErrorDetails(error: unknown) {
+  const parts: string[] = [];
+  let current: unknown = error;
+  const seen = new Set<unknown>();
+  for (let depth = 0; depth < 5 && current && !seen.has(current); depth += 1) {
+    if (typeof current !== "object") break;
+    seen.add(current);
+    const value = current as Record<string, unknown>;
+    for (const key of [
+      "code",
+      "constraint",
+      "constraint_name",
+      "detail",
+      "message",
+    ]) {
+      const entry = value[key];
+      if (typeof entry === "string" && entry.length) parts.push(entry);
+    }
+    current = value.cause;
+  }
+  return parts.join(" ").toLowerCase();
+}
+
 const schema = z
   .object({
     email: z.string().trim().email().max(320),
@@ -70,59 +93,47 @@ export async function POST(request: NextRequest) {
       { status: 201, headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    const errorCode = (error as { code?: string })?.code;
-    if (errorCode === "NAME_TAKEN")
+    const details = databaseErrorDetails(error);
+    const errorCode =
+      details.includes("name_taken") || details.includes("name taken")
+        ? "NAME_TAKEN"
+        : details.includes("email_taken") || details.includes("email taken")
+          ? "EMAIL_TAKEN"
+          : details.includes("23505")
+            ? "23505"
+            : "";
+
+    if (
+      errorCode === "NAME_TAKEN" ||
+      (errorCode === "23505" &&
+        (details.includes("name_ownerships_name_key_uidx") ||
+          details.includes("name_key") ||
+          details.includes("public_name")))
+    ) {
       return NextResponse.json(
         {
           error:
-            error instanceof Error
-              ? error.message
-              : "Bu oyuncu adı kullanılıyor. Lütfen farklı bir isim seç.",
+            "Bu oyuncu adı başka bir hesaba ait. Farklı bir isim seçip tekrar dene.",
           field: "publicName",
           code: "NAME_TAKEN",
         },
         { status: 409 },
       );
-    if (errorCode === "EMAIL_TAKEN")
+    }
+    if (
+      errorCode === "EMAIL_TAKEN" ||
+      (errorCode === "23505" && details.includes("email"))
+    ) {
       return NextResponse.json(
         {
-          error: "Bu e-posta adresi zaten bir hesaba kayıtlı.",
+          error: "Bu e-posta adresi başka bir hesaba kayıtlı.",
           field: "email",
           code: "EMAIL_TAKEN",
         },
         { status: 409 },
       );
+    }
     if (errorCode === "23505") {
-      const constraint = String(
-        (error as { constraint?: string; constraint_name?: string })
-          ?.constraint ??
-          (error as { constraint_name?: string })?.constraint_name ??
-          "",
-      );
-      if (
-        constraint === "name_ownerships_name_key_uidx" ||
-        constraint.includes("public_name")
-      ) {
-        return NextResponse.json(
-          {
-            error:
-              "Bu oyuncu adı başka bir hesaba ait. Farklı bir isim seçip tekrar dene.",
-            field: "publicName",
-            code: "NAME_TAKEN",
-          },
-          { status: 409 },
-        );
-      }
-      if (constraint.includes("email")) {
-        return NextResponse.json(
-          {
-            error: "Bu e-posta adresi başka bir hesaba ait.",
-            field: "email",
-            code: "EMAIL_TAKEN",
-          },
-          { status: 409 },
-        );
-      }
       return NextResponse.json(
         {
           error:
