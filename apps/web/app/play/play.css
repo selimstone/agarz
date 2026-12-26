@@ -656,3 +656,110 @@
     font-size: 9px;
   }
 }
+
+/* Full-height reference-style Last Winner rail */
+.agarz-leaderboard {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
+  width: min(20vw, 360px);
+  min-width: 220px;
+  max-height: none;
+  overflow: hidden auto;
+  padding: 15px 14px 150px;
+  border: 1px solid #3e3e3e;
+  border-radius: 10px;
+  background: rgba(10, 10, 10, 0.96);
+  color: #f4f4f4;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.agarz-leaderboard::before {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: -20px;
+  width: 18px;
+  background: #ff0016;
+  content: "";
+  pointer-events: none;
+}
+.agarz-leaderboard .agarz-side-heading {
+  margin: 0 0 8px;
+  padding: 2px 0 9px;
+  border-bottom: 1px solid #242424;
+}
+.agarz-leaderboard .agarz-side-heading strong {
+  color: #fff32c;
+  font-size: 14px;
+  font-weight: 900;
+}
+.agarz-ffa-stats {
+  right: 22px;
+  bottom: 20px;
+  width: min(calc(20vw - 30px), 330px);
+  justify-items: end;
+}
+.agarz-arena-badges {
+  top: 300px;
+  left: 8px;
+}
+.game-screen .agarz-game-topbar {
+  background: rgba(8, 13, 22, 0.72);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+  color: #f0f4fb;
+}
+.game-screen .agarz-game-logo,
+.game-screen .agarz-game-room strong,
+.game-screen .agarz-game-status b {
+  color: #f0f4fb;
+}
+.game-screen .agarz-game-room {
+  border-left-color: rgba(255, 255, 255, 0.14);
+}
+.game-screen .agarz-game-room span,
+.game-screen .agarz-game-status span {
+  color: #9aa7ba;
+}
+.game-screen .agarz-game-topbar nav a {
+  color: #c0cad8;
+}
+.game-screen .agarz-game-topbar > button {
+  border-color: #3b4a60;
+  background: #111b2a;
+  color: #dce6f3;
+}
+@media (max-width: 760px) {
+  .agarz-leaderboard {
+    top: 8px;
+    right: 7px;
+    bottom: 8px;
+    width: 142px;
+    min-width: 142px;
+    max-height: none;
+    padding: 7px 7px 128px;
+  }
+  .agarz-leaderboard::before {
+    left: -8px;
+    width: 7px;
+  }
+  .agarz-leaderboard .agarz-side-heading {
+    margin-bottom: 6px;
+    padding-bottom: 6px;
+  }
+  .agarz-leaderboard .agarz-side-heading strong {
+    font-size: 10px;
+  }
+  .agarz-ffa-stats {
+    right: 14px;
+    bottom: 12px;
+    width: 118px;
+    font-size: 8px;
+  }
+  .agarz-arena-badges {
+    top: 252px;
+    left: 7px;
+  }
+}
