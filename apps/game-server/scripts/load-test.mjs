@@ -26,8 +26,8 @@ assert.ok(
   "LOAD_TEST_ROOM must be ffa-1 through ffa-5.",
 );
 assert.ok(
-  Number.isSafeInteger(clientCount) && clientCount >= 1 && clientCount <= 200,
-  "LOAD_TEST_CLIENTS must be an integer between 1 and 200.",
+  Number.isSafeInteger(clientCount) && clientCount >= 1 && clientCount <= 100,
+  "LOAD_TEST_CLIENTS must be an integer between 1 and 100.",
 );
 assert.ok(
   Number.isSafeInteger(rampPerSecond) &&
@@ -88,8 +88,15 @@ function connect(ticket, index) {
     let sequence = 0;
     let inputTimer;
     let pingTimer;
+    const welcomeTimer = setTimeout(() => {
+      if (!welcomedThisClient) {
+        socket.terminate();
+        reject(new Error("Client " + index + " timed out before receiving welcome."));
+      }
+    }, 10_000);
 
     const cleanup = () => {
+      clearTimeout(welcomeTimer);
       clearInterval(inputTimer);
       clearInterval(pingTimer);
     };
@@ -110,6 +117,7 @@ function connect(ticket, index) {
 
       if (message.type === "welcome" && !welcomedThisClient) {
         welcomedThisClient = true;
+        clearTimeout(welcomeTimer);
         welcomed += 1;
         connectionTimes.push(performance.now() - startedAt);
         perClientSnapshots.set(index, 0);
