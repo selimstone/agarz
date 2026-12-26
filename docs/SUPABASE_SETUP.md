@@ -35,6 +35,17 @@ The AGARZ database migration set is in `packages/database/migrations` and is app
 
 No migration drops `selected_repositories`, deletes users, or modifies any existing RepoLens records.
 
+## Applying the new migrations to local Docker PostgreSQL
+
+For the local database only, after Docker PostgreSQL is running:
+
+```powershell
+cd C:\Projeler\agarz
+.\scripts\apply-local-site-migrations.ps1
+```
+
+This helper refuses non-local hosts and databases other than `agarz`. It checks whether migration 0013 is already present before applying it, seeds the isolated demo rows through 0014, applies the idempotent RLS hardening in 0015, and prints the first four membership numbers. It does not run migrations 0001–0012 again.
+
 ## Applying to the verified Supabase project (PowerShell)
 
 Install PostgreSQL command-line tools so `psql` is available. Then set the connection string in a PowerShell variable without sending it in chat:
