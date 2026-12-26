@@ -39,6 +39,8 @@ type AdminUser = {
   id: string;
   email: string | null;
   status: string;
+  isTemporary: boolean;
+  temporaryExpiresAt: string | null;
   publicName: string;
   membershipNumber: number;
   profileCode: string;
@@ -142,6 +144,11 @@ export default function AdminClient({
   );
   const [banHistory, setBanHistory] = useState<BanRecord[]>([]);
   const [banHistoryLoading, setBanHistoryLoading] = useState(false);
+  const [temporaryEmail, setTemporaryEmail] = useState("");
+  const [temporaryPassword, setTemporaryPassword] = useState("");
+  const [temporaryName, setTemporaryName] = useState("");
+  const [temporaryHours, setTemporaryHours] = useState("24");
+  const [creatingTemporary, setCreatingTemporary] = useState(false);
 
   async function logoutAdmin() {
     const response = await fetch("/api/auth/logout", { method: "POST" });
@@ -150,6 +157,69 @@ export default function AdminClient({
       return;
     }
     window.location.replace("/admin/giris");
+  }
+
+  async function createTemporaryAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCreatingTemporary(true);
+    setStatus("Geçici hesap oluşturuluyor...");
+    try {
+      const response = await fetch("/api/admin/users/temporary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: temporaryEmail,
+          password: temporaryPassword,
+          publicName: temporaryName,
+          expiresInHours: Number(temporaryHours),
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(data?.error ?? "Geçici hesap oluşturulamadı.");
+      setTemporaryEmail("");
+      setTemporaryPassword("");
+      setTemporaryName("");
+      setTemporaryHours("24");
+      setStatus(
+        "Geçici hesap oluşturuldu. Son kullanma: " +
+          new Date(data.user.temporaryExpiresAt).toLocaleString("tr-TR"),
+      );
+      await searchUsers("");
+    } catch (error) {
+      setStatus(
+        error instanceof Error ? error.message : "Geçici hesap oluşturulamadı.",
+      );
+    } finally {
+      setCreatingTemporary(false);
+    }
+  }
+
+  async function disableTemporaryAccount(user: AdminUser) {
+    if (
+      !window.confirm(
+        user.publicName + " adlı geçici hesabı devre dışı bırakmak istiyor musun?",
+      )
+    )
+      return;
+    setStatus("Geçici hesap devre dışı bırakılıyor...");
+    try {
+      const response = await fetch(
+        "/api/admin/users/temporary/" + user.id,
+        { method: "PATCH" },
+      );
+      const data = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(data?.error ?? "Hesap devre dışı bırakılamadı.");
+      setStatus("Geçici hesap devre dışı bırakıldı.");
+      await searchUsers();
+    } catch (error) {
+      setStatus(
+        error instanceof Error
+          ? error.message
+          : "Hesap devre dışı bırakılamadı.",
+      );
+    }
   }
 
   const loadOverview = useCallback(async () => {
@@ -671,6 +741,61 @@ export default function AdminClient({
                     {searching ? "Aranıyor..." : "Ara"}
                   </button>
                 </form>
+                {(isOwner || overview.roles.includes("administrator")) && (
+                  <form
+                    className="admin-temporary-account-form"
+                    onSubmit={(event) => void createTemporaryAccount(event)}
+                  >
+                    <div>
+                      <h3>Geçici hesap oluştur</h3>
+                      <p>Hesap belirtilen süre sonunda otomatik olarak giriş yapamaz.</p>
+                    </div>
+                    <label>
+                      Oyuncu adı
+                      <input
+                        value={temporaryName}
+                        onChange={(event) => setTemporaryName(event.target.value)}
+                        minLength={3}
+                        maxLength={24}
+                        required
+                      />
+                    </label>
+                    <label>
+                      E-posta
+                      <input
+                        type="email"
+                        value={temporaryEmail}
+                        onChange={(event) => setTemporaryEmail(event.target.value)}
+                        required
+                      />
+                    </label>
+                    <label>
+                      İlk parola
+                      <input
+                        type="password"
+                        value={temporaryPassword}
+                        onChange={(event) => setTemporaryPassword(event.target.value)}
+                        minLength={10}
+                        maxLength={128}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Geçerlilik (saat)
+                      <input
+                        type="number"
+                        min={1}
+                        max={2160}
+                        value={temporaryHours}
+                        onChange={(event) => setTemporaryHours(event.target.value)}
+                        required
+                      />
+                    </label>
+                    <button type="submit" disabled={creatingTemporary}>
+                      {creatingTemporary ? "Oluşturuluyor..." : "Geçici hesap oluştur"}
+                    </button>
+                  </form>
+                )}
                 <div className="admin-user-list">
                   {users.map((user) => (
                     <article className="admin-user" key={user.id}>
@@ -683,6 +808,14 @@ export default function AdminClient({
                         <small>
                           {new Date(user.createdAt).toLocaleDateString("tr-TR")}
                         </small>
+                        {user.isTemporary && (
+                          <small>
+                            Geçici · Son:{" "}
+                            {user.temporaryExpiresAt
+                              ? new Date(user.temporaryExpiresAt).toLocaleString("tr-TR")
+                              : "Süre tanımsız"}
+                          </small>
+                        )}
                       </div>
                       <div className="admin-user-state">
                         <span>{user.status}</span>
@@ -753,6 +886,16 @@ export default function AdminClient({
                       >
                         Ban geçmişi
                       </button>
+                      {user.isTemporary && user.status === "active" &&
+                        (isOwner || overview.roles.includes("administrator")) && (
+                          <button
+                            className="ban-button"
+                            type="button"
+                            onClick={() => void disableTemporaryAccount(user)}
+                          >
+                            Geçici hesabı kapat
+                          </button>
+                        )}
                       {canManageWallet && (
                         <button
                           className="gold-adjust-button"
