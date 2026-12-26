@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@agarz/database";
-import { clanMembers, users } from "@agarz/database/schema";
+import {
+  accountActivityLogs,
+  clanMembers,
+  clans,
+  users,
+} from "@agarz/database/schema";
 import { getRequestUser, isSameOriginRequest } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
@@ -30,7 +35,21 @@ export async function POST(request: NextRequest) {
       .limit(1);
     if (!membership) return { error: "none" as const };
     if (membership.role === "leader") return { error: "leader" as const };
+    const [clan] = await tx
+      .select({ id: clans.id, clanNumber: clans.clanNumber, name: clans.name })
+      .from(clans)
+      .where(eq(clans.id, membership.clanId))
+      .limit(1);
     await tx.delete(clanMembers).where(eq(clanMembers.userId, user.id));
+    await tx.insert(accountActivityLogs).values({
+      actorUserId: user.id,
+      subjectUserId: user.id,
+      action: "clan.leave",
+      targetType: "clan",
+      targetId: String(clan?.clanNumber ?? membership.clanId),
+      source: "clan_management",
+      beforeState: { clanName: clan?.name ?? null },
+    });
     return { error: null as null };
   });
 

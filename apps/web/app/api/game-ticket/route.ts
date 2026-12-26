@@ -2,8 +2,13 @@ import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { SignJWT } from "jose";
 import { consumeApiRateLimit, db, getSession } from "@agarz/database";
-import { skins, tournamentGames, tournaments } from "@agarz/database/schema";
-import { and, eq } from "drizzle-orm";
+import {
+  nameOwnerships,
+  skins,
+  tournamentGames,
+  tournaments,
+} from "@agarz/database/schema";
+import { and, eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 import { getWebRedisClient } from "@/lib/redis";
@@ -23,6 +28,7 @@ const requestSchema = z
     room: z.enum(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]),
     mode: z.enum(["player", "observer"]).default("player"),
     skinId: z.string().uuid().optional(),
+    sessionId: z.string().uuid().optional(),
     tournamentGameId: z.string().uuid().optional(),
   })
   .strict();
@@ -88,9 +94,39 @@ export async function POST(request: NextRequest) {
     room,
     mode,
     skinId,
+    sessionId,
     tournamentGameId,
   } = parsedBody.data;
-  const name = account?.publicName ?? guestName;
+  const requestedName = (account?.publicName ?? guestName).normalize("NFKC");
+  const nameKey = requestedName.toLowerCase();
+  let name = requestedName;
+  try {
+    const [ownership] = await db
+      .select({
+        ownerUserId: nameOwnerships.ownerUserId,
+        reserved: nameOwnerships.reserved,
+      })
+      .from(nameOwnerships)
+      .where(eq(nameOwnerships.nameKey, nameKey))
+      .limit(1);
+    if (account) {
+      if (
+        !ownership ||
+        ownership.ownerUserId !== account.id ||
+        ownership.reserved
+      )
+        name = "Guest";
+    } else if (ownership) {
+      name = "Guest";
+    }
+  } catch (error) {
+    console.error("Game name ownership validation failed", error);
+    return NextResponse.json(
+      { error: "Oyuncu adı sahipliği doğrulanamadı." },
+      { status: 503 },
+    );
+  }
+  const playerSessionId = sessionId ?? randomUUID();
   let ticketRoomId: string = room;
   let routingRoomId = room;
   if (tournamentGameId) {
@@ -182,15 +218,8 @@ export async function POST(request: NextRequest) {
           { status: 503 },
         );
       }
-      if (mode === "observer") {
-        const selected = health.roomStats?.find((item) => item.roomId === room);
-        if (!selected || selected.status !== "active" || selected.players < 1) {
-          return NextResponse.json(
-            { error: "Bu odada izlenecek aktif bir oyun bulunmuyor." },
-            { status: 409 },
-          );
-        }
-      }
+      // Observing an available FFA room does not require connected players.
+      // The game server creates the room world when the observer connects.
     } catch (error) {
       console.error("Game server health check failed", error);
       return NextResponse.json(
@@ -230,19 +259,17 @@ export async function POST(request: NextRequest) {
     }
   }
   if (skinId) {
-    if (!account)
-      return NextResponse.json(
-        { error: "Skin seçmek için giriş yapmalısın." },
-        { status: 401 },
-      );
+    const skinAccess = account
+      ? or(eq(skins.ownerUserId, account.id), eq(skins.visibility, "public"))
+      : eq(skins.visibility, "public");
     const [skin] = await db
       .select({ id: skins.id })
       .from(skins)
       .where(
         and(
           eq(skins.id, skinId),
-          eq(skins.ownerUserId, account.id),
           eq(skins.moderationStatus, "approved"),
+          skinAccess,
         ),
       )
       .limit(1);
@@ -266,14 +293,14 @@ export async function POST(request: NextRequest) {
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setIssuer("agarz-web")
     .setAudience("agarz-game")
-    .setSubject(randomUUID())
+    .setSubject(playerSessionId)
     .setJti(randomUUID())
     .setIssuedAt()
     .setExpirationTime("30s")
     .sign(new TextEncoder().encode(secret));
 
   return NextResponse.json(
-    { ticket, gameServerUrl, roomId: ticketRoomId },
+    { ticket, gameServerUrl, roomId: ticketRoomId, sessionId: playerSessionId },
     {
       headers: { "Cache-Control": "no-store, private" },
     },

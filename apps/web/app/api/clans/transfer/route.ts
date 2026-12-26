@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { clanMembers, clans, users } from "@agarz/database/schema";
+import {
+  accountActivityLogs,
+  clanMembers,
+  clans,
+  users,
+} from "@agarz/database/schema";
 import {
   getRequestUser,
   isSameOriginRequest,
@@ -57,6 +62,12 @@ export async function POST(request: NextRequest) {
       .limit(1);
     if (!candidate) return { error: "candidate" as const };
 
+    const [clan] = await tx
+      .select({ clanNumber: clans.clanNumber, name: clans.name })
+      .from(clans)
+      .where(eq(clans.id, membership.clanId))
+      .limit(1);
+
     await tx
       .update(clans)
       .set({ ownerUserId: candidate.userId })
@@ -79,6 +90,17 @@ export async function POST(request: NextRequest) {
           eq(clanMembers.userId, candidate.userId),
         ),
       );
+    await tx.insert(accountActivityLogs).values({
+      actorUserId: user.id,
+      subjectUserId: candidate.userId,
+      action: "clan.leadership.transfer",
+      targetType: "clan",
+      targetId: String(clan?.clanNumber ?? membership.clanId),
+      source: "clan_management",
+      beforeState: { leaderUserId: user.id },
+      afterState: { leaderUserId: candidate.userId },
+      metadata: { clanName: clan?.name ?? null },
+    });
     return { error: null as null };
   });
 

@@ -5,6 +5,7 @@ import {
   createSession,
 } from "@agarz/database";
 import { z } from "zod";
+import { recordAccountActivity } from "@/lib/activity-log";
 import {
   attachSessionCookie,
   isSameOriginRequest,
@@ -65,6 +66,16 @@ export async function POST(request: NextRequest) {
       account.id,
       request.headers.get("user-agent"),
     );
+    await recordAccountActivity({
+      actorUserId: account.id,
+      subjectUserId: account.id,
+      action: "auth.login",
+      targetType: "session",
+      source: "web_login",
+      metadata: {
+        userAgent: request.headers.get("user-agent")?.slice(0, 300) ?? null,
+      },
+    });
     const response = NextResponse.json(
       { user: account },
       { headers: { "Cache-Control": "no-store" } },

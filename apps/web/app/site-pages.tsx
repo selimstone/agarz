@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 
 type PageKind = "hall" | "players" | "records" | "how" | "updates" | "names";
@@ -52,20 +52,173 @@ const copy: Record<
   },
 };
 
+type SiteUpdate = {
+  id: string;
+  title: string;
+  content: string;
+  publishedAt: string;
+};
+type HallEntry = {
+  roomId: string;
+  lastWinner: { playerName: string; membershipNumber: number | null } | null;
+  recordHolder: {
+    name: string;
+    membershipNumber: number | null;
+    score: number;
+    avatarUrl: string | null;
+  } | null;
+  remainingSeconds: number | null;
+};
+
+type NameSearchResult = {
+  name: string;
+  available: boolean;
+  reserved: boolean;
+  ownedByMe: boolean;
+  ownerMembershipNumber?: number | null;
+};
+
 export default function SitePage({ kind }: { kind: PageKind }) {
   const page = copy[kind];
   const [term, setTerm] = useState("");
   const [message, setMessage] = useState("");
-  function search(event: FormEvent<HTMLFormElement>) {
+  const [nameResult, setNameResult] = useState<NameSearchResult | null>(null);
+  const [nameBusy, setNameBusy] = useState(false);
+  const [updates, setUpdates] = useState<SiteUpdate[]>([]);
+  const [updatesLoading, setUpdatesLoading] = useState(false);
+  const [updatesError, setUpdatesError] = useState("");
+  const [hallRows, setHallRows] = useState<HallEntry[]>([]);
+  const [hallError, setHallError] = useState("");
+  const [hallSyncedAt, setHallSyncedAt] = useState(0);
+  const [countdownNow, setCountdownNow] = useState(0);
+
+  useEffect(() => {
+    if (kind !== "hall") return;
+    let active = true;
+    const loadHallState = async () => {
+      try {
+        const [hallResponse, statusResponse] = await Promise.all([
+          fetch("/api/halloffame", { cache: "no-store" }),
+          fetch("/api/game-status", { cache: "no-store" }),
+        ]);
+        const hallData = await hallResponse.json().catch(() => null);
+        const statusData = await statusResponse.json().catch(() => null);
+        if (!hallResponse.ok)
+          throw new Error(hallData?.error ?? "Onur tablosu alınamadı.");
+        if (!statusResponse.ok)
+          throw new Error(statusData?.error ?? "Gerçek FFA süresi alınamadı.");
+        const timers = new Map<string, number>(
+          (statusData?.roomStats ?? [])
+            .filter(
+              (room: { roomId?: string; remainingSeconds?: number | null }) =>
+                typeof room.roomId === "string" &&
+                typeof room.remainingSeconds === "number",
+            )
+            .map((room: { roomId: string; remainingSeconds: number }) => [
+              room.roomId,
+              room.remainingSeconds,
+            ]),
+        );
+        if (active) {
+          setHallRows(
+            (hallData?.servers ?? []).map((row: HallEntry) => ({
+              ...row,
+              remainingSeconds: timers.get(row.roomId) ?? null,
+            })),
+          );
+          setHallSyncedAt(Date.now());
+          setCountdownNow(Date.now());
+          setHallError("");
+        }
+      } catch (error) {
+        if (active)
+          setHallError(
+            error instanceof Error ? error.message : "Onur tablosu alınamadı.",
+          );
+      }
+    };
+    void loadHallState();
+    const refreshTimer = window.setInterval(() => void loadHallState(), 5_000);
+    return () => {
+      active = false;
+      window.clearInterval(refreshTimer);
+    };
+  }, [kind]);
+
+  useEffect(() => {
+    if (kind !== "hall") return;
+    const timer = window.setInterval(() => setCountdownNow(Date.now()), 1_000);
+    return () => window.clearInterval(timer);
+  }, [kind]);
+
+  useEffect(() => {
+    if (kind !== "updates") return;
+    let active = true;
+    const loadUpdates = async () => {
+      try {
+        const response = await fetch("/api/updates", { cache: "no-store" });
+        const data = await response.json().catch(() => null);
+        if (!response.ok)
+          throw new Error(data?.error ?? "Güncellemeler alınamadı.");
+        if (active) {
+          setUpdates(data.updates ?? []);
+          setUpdatesError("");
+        }
+      } catch (error) {
+        if (active)
+          setUpdatesError(
+            error instanceof Error ? error.message : "Güncellemeler alınamadı.",
+          );
+      } finally {
+        if (active) setUpdatesLoading(false);
+      }
+    };
+    setUpdatesLoading(true);
+    void loadUpdates();
+    const refreshTimer = window.setInterval(() => void loadUpdates(), 30_000);
+    return () => {
+      active = false;
+      window.clearInterval(refreshTimer);
+    };
+  }, [kind]);
+
+  async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (term.trim().length < 3) {
+    const requestedName = term.trim().normalize("NFKC");
+    if (requestedName.length < 3) {
       setMessage("Arama için en az 3 karakter gir.");
+      setNameResult(null);
       return;
     }
-    setMessage(
-      "Arama arayüzü hazır. Hesap adı sahipliği ve satış bilgileri, hesap verisi API bağlantısı tamamlandığında gösterilecek.",
-    );
+    setNameBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch(
+        "/api/names?q=" + encodeURIComponent(requestedName),
+        { cache: "no-store" },
+      );
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "İsim sorgulanamadı.");
+      setNameResult(data as NameSearchResult);
+      setMessage(
+        data.ownedByMe
+          ? "Bu isim zaten hesabına ait."
+          : data.reserved
+            ? "Bu isim sistem tarafından korunuyor."
+            : data.available
+              ? "Bu isim kayıtlı değil. Satın almak için giriş yapıp kendi profil sayfanı kullan."
+              : "Bu isim başka bir oyuncuya ait.",
+      );
+    } catch (error) {
+      setNameResult(null);
+      setMessage(
+        error instanceof Error ? error.message : "İsim sorgulanamadı.",
+      );
+    } finally {
+      setNameBusy(false);
+    }
   }
+
   return (
     <main className="site-page">
       <header className="site-header">
@@ -151,7 +304,9 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                   maxLength={24}
                   placeholder="Kontrol etmek istediğin ismi yaz"
                 />
-                <button type="submit">İsim Ara</button>
+                <button type="submit" disabled={nameBusy}>
+                  {nameBusy ? "Sorgulanıyor..." : "İsim Ara"}
+                </button>
               </div>
             </form>
             {message && (
@@ -159,38 +314,76 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                 {message}
               </p>
             )}
+            {nameResult && (
+              <div className="site-info-note">
+                <strong>{nameResult.name}</strong>
+                <p>
+                  {nameResult.ownedByMe
+                    ? "Bu isim hesabına kayıtlı."
+                    : nameResult.reserved
+                      ? "Sistem tarafından ayrılmış isim."
+                      : nameResult.available
+                        ? "Bu isim henüz kayıtlı değil."
+                        : "İsim daha önce satın alınmış."}
+                </p>
+                {nameResult.available && (
+                  <p className="site-muted">
+                    İsim satın alma işlemi yalnızca kendi profil sayfandan
+                    yapılabilir.
+                  </p>
+                )}
+                {nameResult.ownerMembershipNumber && !nameResult.reserved && (
+                  <p>
+                    <Link href={"/home/" + nameResult.ownerMembershipNumber}>
+                      Sahibinin profiline git
+                    </Link>
+                  </p>
+                )}
+                {nameResult.available && (
+                  <p className="site-muted">
+                    Kaydetmek için profilinden isim sahipliği işlemini
+                    kullanabilirsin.
+                  </p>
+                )}
+              </div>
+            )}
             <p className="site-muted">
-              Arama sonucu, hesap sahipliği ve varsa satış bilgisi gerçek hesap
-              kayıtlarından gelecektir. Şu an canlı hesap sorgusu etkin
-              değildir.
+              Bu sayfa yalnızca isim sahipliğini sorgular. İsim satın alma
+              işlemi yalnızca kendi profil sayfandan yapılabilir.
             </p>
           </section>
         ) : kind === "updates" ? (
           <section className="site-content-card">
-            <article className="site-update">
-              <time>İçerik alanı</time>
-              <h2>Güncelleme geçmişi</h2>
-              <p>
-                Güncelleme başlıkları, tarihleri, yeni özellikler ve hata
-                düzeltmeleri bu alanda kronolojik olarak listelenecek.
+            {updatesLoading && (
+              <p className="site-info-note">Güncellemeler yükleniyor...</p>
+            )}
+            {updatesError && (
+              <p className="site-info-note" role="alert">
+                {updatesError}
               </p>
-            </article>
-            <div className="site-info-note">
-              Güncelleme kayıtları için henüz projeye aktarılmış bir içerik
-              kaynağı yok. Bu nedenle örnek tarih veya sürüm uydurulmadı.
+            )}
+            {!updatesLoading && !updatesError && updates.length === 0 && (
+              <p className="site-info-note">
+                Henüz yayınlanmış güncelleme bulunmuyor.
+              </p>
+            )}
+            <div className="pq6-update-list">
+              {updates.map((update) => (
+                <article className="site-update" key={update.id}>
+                  <time>
+                    {new Date(update.publishedAt).toLocaleDateString("tr-TR")}
+                  </time>
+                  <h2>{update.title}</h2>
+                  <p>{update.content}</p>
+                </article>
+              ))}
             </div>
           </section>
         ) : (
           <section className="site-content-card">
             <div className="site-table-head">
               {(kind === "hall"
-                ? [
-                    "Sunucu",
-                    "Son kazanan",
-                    "Rekor sahibi",
-                    "Kalan süre",
-                    "Durum",
-                  ]
+                ? ["FFA", "Son Kazanan", "Rekor Sahibi", "Kalan Süre"]
                 : kind === "players"
                   ? ["Sıra", "Oyuncu", "Galibiyet", "Profil"]
                   : ["FFA", "Oyuncu", "Skor", "Tarih"]
@@ -200,20 +393,67 @@ export default function SitePage({ kind }: { kind: PageKind }) {
             </div>
             {kind === "hall" ? (
               <div className="site-server-rows">
-                {["FFA-1", "FFA-2", "FFA-3", "FFA-4", "FFA-5"].map((server) => (
-                  <div className="site-server-row" key={server}>
-                    <strong>{server}</strong>
-                    <span>—</span>
-                    <span>—</span>
-                    <span>—</span>
-                    <small>Canlı veri bekleniyor</small>
+                {hallError && (
+                  <p className="site-info-note" role="alert">
+                    {hallError}
+                  </p>
+                )}
+                {hallRows.map((row) => (
+                  <div className="site-server-row" key={row.roomId}>
+                    <strong>{row.roomId.toUpperCase()}</strong>
+                    <span>
+                      {row.lastWinner ? (
+                        row.lastWinner.membershipNumber ? (
+                          <Link
+                            href={"/home/" + row.lastWinner.membershipNumber}
+                          >
+                            {row.lastWinner.playerName}
+                          </Link>
+                        ) : (
+                          row.lastWinner.playerName
+                        )
+                      ) : (
+                        "—"
+                      )}
+                    </span>
+                    <span>
+                      {row.recordHolder ? (
+                        row.recordHolder.membershipNumber ? (
+                          <Link
+                            href={"/home/" + row.recordHolder.membershipNumber}
+                          >
+                            {row.recordHolder.name}
+                          </Link>
+                        ) : (
+                          row.recordHolder.name
+                        )
+                      ) : (
+                        "—"
+                      )}
+                    </span>
+                    <span>
+                      {row.remainingSeconds === null || hallSyncedAt === 0
+                        ? "—"
+                        : (() => {
+                            const remaining = Math.max(
+                              0,
+                              row.remainingSeconds -
+                                Math.floor(
+                                  (countdownNow - hallSyncedAt) / 1_000,
+                                ),
+                            );
+                            return (
+                              String(Math.floor(remaining / 60)).padStart(
+                                2,
+                                "0",
+                              ) +
+                              ":" +
+                              String(remaining % 60).padStart(2, "0")
+                            );
+                          })()}
+                    </span>
                   </div>
                 ))}
-                <p className="site-info-note">
-                  Sunucu adları yapılandırılmış oda listesini temsil eder. Son
-                  kazanan, rekor sahibi ve kalan süre bilgileri henüz canlı maç
-                  verisine bağlı değildir.
-                </p>
               </div>
             ) : (
               <div className="site-empty-state">

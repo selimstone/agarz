@@ -1,37 +1,46 @@
 "use client";
-
 import { useEffect, useState } from "react";
 import Link from "next/link";
-
 type Entry = {
   rank: number;
-  userId: string | null;
+  userId: string;
+  membershipNumber: number;
   playerName: string;
-  totalScore: number;
-  bestScore: number;
-  matchesPlayed: number;
+  avatarUrl: string | null;
+  wins: number;
 };
-
+function Avatar({ entry, large = false }: { entry: Entry; large?: boolean }) {
+  return (
+    <span
+      className={large ? "agarz-record-avatar large" : "agarz-record-avatar"}
+    >
+      {entry.avatarUrl ? (
+        <img
+          src={entry.avatarUrl}
+          alt={entry.playerName + " profil fotoğrafı"}
+        />
+      ) : (
+        entry.playerName.slice(0, 1).toLocaleUpperCase("tr-TR")
+      )}
+    </span>
+  );
+}
 export default function LeaderboardClient() {
   const [rows, setRows] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
   useEffect(() => {
     let active = true;
     fetch("/api/leaderboard", { cache: "no-store" })
-      .then(async (response) => {
-        const data = await response.json().catch(() => null);
-        if (!response.ok)
-          throw new Error(data?.error ?? "Skor tablosu yüklenemedi.");
-        if (active) setRows(data.leaderboard ?? []);
+      .then(async (r) => {
+        const d = await r.json().catch(() => null);
+        if (!r.ok) throw new Error(d?.error ?? "Oyuncu sıralaması alınamadı.");
+        if (active) setRows(d.leaderboard ?? []);
       })
-      .catch((reason: unknown) => {
+      .catch((e) => {
         if (active)
           setError(
-            reason instanceof Error
-              ? reason.message
-              : "Skor tablosu yüklenemedi.",
+            e instanceof Error ? e.message : "Oyuncu sıralaması alınamadı.",
           );
       })
       .finally(() => {
@@ -41,54 +50,79 @@ export default function LeaderboardClient() {
       active = false;
     };
   }, []);
-
   return (
-    <main className="records-shell">
-      <header className="records-topbar">
-        <Link href="/" className="market-brand">
-          <span>A</span> AGARZ <small>LEADERBOARD</small>
+    <main className="agarz-white-page">
+      <header className="agarz-white-header">
+        <Link href="/" className="agarz-white-brand">
+          AGARZ
         </Link>
         <nav>
-          <Link href="/play">Arena</Link>
-          <Link href="/clans">Klanlar</Link>
-          <Link href="/teams">Teams</Link>
-          <Link href="/market">Market</Link>
-          <Link href="/account">Hesap</Link>
+          <Link href="/">Ana Sayfa</Link>
+          <Link href="/lastrecords">Son Rekorlar</Link>
+          <Link href="/howtoplay">Nasıl Oynanır</Link>
         </nav>
       </header>
-      <section className="records-hero">
-        <p className="market-kicker">GLOBAL RANKINGS</p>
-        <h1>En iyi oyuncular</h1>
-        <p>Kaydedilmiş maç performansına göre genel sıralama.</p>
-      </section>
-      <section className="records-panel">
-        <div className="records-table-head">
-          <span>Sıra</span>
-          <span>Oyuncu</span>
-          <span>Toplam skor</span>
-          <span>En iyi skor</span>
-          <span>Maç</span>
+      <section className="agarz-white-content">
+        <div className="agarz-white-heading">
+          <p>GERÇEK OYUNCU İSTATİSTİKLERİ</p>
+          <h1>En İyi Oyuncular</h1>
+          <span>
+            Oyuncular tamamlanmış maçlardaki galibiyet sayılarına göre
+            sıralanır.
+          </span>
         </div>
-        {rows.map((row) => (
-          <div className="records-table-row" key={row.userId ?? row.rank}>
-            <b className={row.rank <= 3 ? "top-rank" : ""}>#{row.rank}</b>
-            <strong>{row.playerName}</strong>
-            <span>{row.totalScore.toLocaleString("tr-TR")}</span>
-            <span>{row.bestScore.toLocaleString("tr-TR")}</span>
-            <small>{row.matchesPlayed}</small>
-          </div>
-        ))}
-        {loading && <p className="records-empty">Skor tablosu yükleniyor...</p>}
-        {!loading && error && <p className="records-empty">{error}</p>}
+        {loading && (
+          <p className="agarz-white-state">Oyuncu kayıtları yükleniyor...</p>
+        )}
+        {error && <p className="agarz-white-state error">{error}</p>}
         {!loading && !error && !rows.length && (
-          <p className="records-empty">
-            Henüz tamamlanmış maç kaydı bulunmuyor.
-          </p>
+          <p className="agarz-white-state">Henüz galibiyet kaydı bulunmuyor.</p>
+        )}
+        {rows.length > 0 && (
+          <>
+            <div className="agarz-winners-podium">
+              {rows.slice(0, 3).map((e) => (
+                <div
+                  key={e.userId}
+                  className={"agarz-podium-card rank-" + e.rank}
+                >
+                  <span className="agarz-podium-rank">{e.rank}. sıra</span>
+                  <Avatar entry={e} large />
+                  <strong>
+                    <Link href={"/home/" + e.membershipNumber}>
+                      {e.playerName}
+                    </Link>
+                  </strong>
+                  <small>Üye #{e.membershipNumber}</small>
+                  <b>{e.wins.toLocaleString("tr-TR")} galibiyet</b>
+                </div>
+              ))}
+            </div>
+            <div className="agarz-wins-list">
+              {rows.slice(3).map((e) => (
+                <div key={e.userId} className="agarz-wins-row">
+                  <b className="agarz-wins-rank">{e.rank}</b>
+                  <Avatar entry={e} />
+                  <span className="agarz-wins-player">
+                    <strong>
+                      <Link href={"/home/" + e.membershipNumber}>
+                        {e.playerName}
+                      </Link>
+                    </strong>
+                    <small>Üye #{e.membershipNumber}</small>
+                  </span>
+                  <b className="agarz-wins-total">
+                    {e.wins.toLocaleString("tr-TR")} galibiyet
+                  </b>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </section>
-      <footer className="market-footer">
-        AGARZ REPLICA · Global leaderboard · Skorlar tamamlanan maçlardan
-        kaydedilir.
+      <footer className="agarz-white-footer">
+        <span>© 2026 AGARZ</span>
+        <span>Galibiyetler gerçek maç kayıtlarından hesaplanır.</span>
       </footer>
     </main>
   );

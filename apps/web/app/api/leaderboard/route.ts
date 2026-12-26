@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { count, desc, isNotNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
-import { playerRecords } from "@agarz/database/schema";
+import { playerProfiles, playerRecords, skins } from "@agarz/database/schema";
+import { signAvatarUrl, signPrivateSkinUrl } from "@/lib/avatar-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,39 +12,65 @@ export async function GET(_request: NextRequest) {
     const rows = await db
       .select({
         userId: playerRecords.userId,
-        playerName: sql<string>`MAX(${playerRecords.playerName})`,
-        totalScore: sql<string>`COALESCE(SUM(${playerRecords.score}), 0)::text`,
-        bestScore: sql<string>`COALESCE(MAX(${playerRecords.score}), 0)::text`,
-        matchesPlayed: count(playerRecords.id),
-        firstRecordAt: sql<Date>`MIN(${playerRecords.createdAt})`,
+        playerName: sql<string>`(SELECT latest.player_name FROM player_records AS latest WHERE latest.user_id = ${playerRecords.userId} ORDER BY latest.created_at DESC, latest.id DESC LIMIT 1)`,
+        membershipNumber: playerProfiles.membershipNumber,
+        avatarPath: playerProfiles.avatarUrl,
+        approvedSkinUrl: skins.imageUrl,
+        wins: count(playerRecords.id),
       })
       .from(playerRecords)
-      .where(isNotNull(playerRecords.userId))
-      .groupBy(playerRecords.userId)
-      .orderBy(
-        desc(sql`SUM(${playerRecords.score})`),
-        desc(sql`MAX(${playerRecords.score})`),
+      .innerJoin(
+        playerProfiles,
+        eq(playerProfiles.userId, playerRecords.userId),
       )
-      .limit(100);
+      .leftJoin(
+        skins,
+        and(
+          eq(skins.id, playerProfiles.equippedSkinId),
+          eq(skins.moderationStatus, "approved"),
+          eq(skins.visibility, "public"),
+        ),
+      )
+      .where(
+        and(
+          eq(playerRecords.rank, 1),
+          eq(playerProfiles.isPublic, true),
+          isNotNull(playerRecords.userId),
+        ),
+      )
+      .groupBy(
+        playerRecords.userId,
+        playerProfiles.membershipNumber,
+        playerProfiles.avatarUrl,
+        skins.imageUrl,
+      )
+      .orderBy(
+        desc(count(playerRecords.id)),
+        desc(playerProfiles.membershipNumber),
+      )
+      .limit(99);
+
+    const leaderboard = await Promise.all(
+      rows.map(async (row, index) => ({
+        rank: index + 1,
+        userId: row.userId,
+        membershipNumber: row.membershipNumber,
+        playerName: row.playerName || "Oyuncu",
+        avatarUrl: row.approvedSkinUrl
+          ? await signPrivateSkinUrl(row.approvedSkinUrl)
+          : await signAvatarUrl(row.avatarPath),
+        wins: row.wins,
+      })),
+    );
 
     return NextResponse.json(
-      {
-        leaderboard: rows.map((row, index) => ({
-          rank: index + 1,
-          userId: row.userId,
-          playerName: row.playerName,
-          totalScore: Number(row.totalScore),
-          bestScore: Number(row.bestScore),
-          matchesPlayed: row.matchesPlayed,
-          firstRecordAt: row.firstRecordAt,
-        })),
-      },
+      { leaderboard },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    console.error("Global leaderboard lookup failed", error);
+    console.error("Global wins leaderboard lookup failed", error);
     return NextResponse.json(
-      { error: "Küresel skor tablosu şu anda alınamıyor." },
+      { error: "En iyi oyuncular listesi şu anda alınamıyor." },
       { status: 503 },
     );
   }

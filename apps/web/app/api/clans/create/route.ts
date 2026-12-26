@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { clanMembers, clans, users } from "@agarz/database/schema";
+import {
+  accountActivityLogs,
+  clanMembers,
+  clans,
+  users,
+} from "@agarz/database/schema";
 import {
   getRequestUser,
   isSameOriginRequest,
@@ -18,9 +23,7 @@ const schema = z
     tag: z
       .string()
       .trim()
-      .min(2)
-      .max(6)
-      .regex(/^[A-Za-z0-9]+$/)
+      .regex(/^[A-Za-z0-9]{1,12}$/)
       .transform((value) => value.toUpperCase()),
   })
   .strict();
@@ -37,7 +40,7 @@ export async function POST(request: NextRequest) {
   const parsed = schema.safeParse(await readJsonBody(request));
   if (!parsed.success)
     return NextResponse.json(
-      { error: "Klan adı ve 2-6 karakterli harf/rakam etiketi gerekli." },
+      { error: "Klan adı ve 1–12 karakterli harf/rakam TAG gerekli." },
       { status: 400 },
     );
 
@@ -54,7 +57,6 @@ export async function POST(request: NextRequest) {
         .where(eq(clanMembers.userId, user.id))
         .limit(1);
       if (existing) return { error: "membership" as const };
-
       const [created] = await tx
         .insert(clans)
         .values({
@@ -62,12 +64,31 @@ export async function POST(request: NextRequest) {
           tag: parsed.data.tag,
           ownerUserId: user.id,
         })
-        .returning({ id: clans.id, name: clans.name, tag: clans.tag });
+        .returning({
+          id: clans.id,
+          clanNumber: clans.clanNumber,
+          name: clans.name,
+          tag: clans.tag,
+        });
       if (!created) throw new Error("Clan creation returned no row");
-
-      await tx
-        .insert(clanMembers)
-        .values({ clanId: created.id, userId: user.id, role: "leader" });
+      await tx.insert(clanMembers).values({
+        clanId: created.id,
+        userId: user.id,
+        role: "leader",
+      });
+      await tx.insert(accountActivityLogs).values({
+        actorUserId: user.id,
+        subjectUserId: user.id,
+        action: "clan.create",
+        targetType: "clan",
+        targetId: String(created.clanNumber),
+        source: "clan_management",
+        afterState: {
+          name: created.name,
+          tag: created.tag,
+          clanNumber: String(created.clanNumber),
+        },
+      });
       return { error: null as null, clan: created };
     });
     if (result.error === "membership")
@@ -76,7 +97,12 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     return NextResponse.json(
-      { success: true, clan: result.clan },
+      {
+        success: true,
+        clan: result.clan
+          ? { ...result.clan, clanNumber: String(result.clan.clanNumber) }
+          : null,
+      },
       { status: 201 },
     );
   } catch (error) {
@@ -84,12 +110,11 @@ export async function POST(request: NextRequest) {
     if (
       message.includes("clans_tag_unique") ||
       message.includes("duplicate key")
-    ) {
+    )
       return NextResponse.json(
         { error: "Bu klan etiketi zaten kullanılıyor." },
         { status: 409 },
       );
-    }
     console.error("Clan creation failed", error);
     return NextResponse.json(
       { error: "Klan oluşturulamadı." },

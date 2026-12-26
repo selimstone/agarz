@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, count, desc, eq, gt, isNull, or } from "drizzle-orm";
+import { and, count, desc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import {
   adminAuditLog,
   adminRoles,
   bans,
   reports,
+  userSessions,
   users,
 } from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
@@ -25,46 +26,107 @@ export async function GET(request: NextRequest) {
 
   try {
     const now = new Date();
-    const [[userCount], [banCount], [reportCount], roleRows, auditRows] =
-      await Promise.all([
-        db.select({ value: count() }).from(users),
-        db
-          .select({ value: count() })
-          .from(bans)
-          .where(
-            and(
-              isNull(bans.revokedAt),
-              or(isNull(bans.expiresAt), gt(bans.expiresAt, now)),
+    const [
+      [userCount],
+      [activeSessionCount],
+      [banCount],
+      [reportCount],
+      roleRows,
+      auditRows,
+    ] = await Promise.all([
+      db.select({ value: count() }).from(users),
+      db
+        .select({ value: count(sql`DISTINCT ${userSessions.userId}`) })
+        .from(userSessions)
+        .where(
+          and(
+            gt(userSessions.expiresAt, now),
+            gt(
+              userSessions.lastSeenAt,
+              new Date(now.getTime() - 5 * 60 * 1000),
             ),
           ),
-        db
-          .select({ value: count() })
-          .from(reports)
-          .where(eq(reports.status, "open")),
-        db
-          .select({ role: adminRoles.role })
-          .from(adminRoles)
-          .where(eq(adminRoles.userId, access.user.id)),
-        db
-          .select({
-            id: adminAuditLog.id,
-            action: adminAuditLog.action,
-            targetType: adminAuditLog.targetType,
-            targetId: adminAuditLog.targetId,
-            reason: adminAuditLog.reason,
-            createdAt: adminAuditLog.createdAt,
-          })
-          .from(adminAuditLog)
-          .orderBy(desc(adminAuditLog.createdAt))
-          .limit(12),
-      ] as const);
+        ),
+      db
+        .select({ value: count() })
+        .from(bans)
+        .where(
+          and(
+            isNull(bans.revokedAt),
+            or(isNull(bans.expiresAt), gt(bans.expiresAt, now)),
+          ),
+        ),
+      db
+        .select({ value: count() })
+        .from(reports)
+        .where(eq(reports.status, "open")),
+      db
+        .select({ role: adminRoles.role })
+        .from(adminRoles)
+        .where(eq(adminRoles.userId, access.user.id)),
+      db
+        .select({
+          id: adminAuditLog.id,
+          action: adminAuditLog.action,
+          targetType: adminAuditLog.targetType,
+          targetId: adminAuditLog.targetId,
+          reason: adminAuditLog.reason,
+          createdAt: adminAuditLog.createdAt,
+        })
+        .from(adminAuditLog)
+        .orderBy(desc(adminAuditLog.createdAt))
+        .limit(100),
+    ] as const);
+
+    let serverStatus: "online" | "degraded" | "offline" = "offline";
+    let uptimeMinutes: number | null = null;
+    let activePlayers: number | null = null;
+    let healthUrl = process.env.GAME_SERVER_HEALTH_URL;
+    if (!healthUrl && process.env.GAME_SERVER_PUBLIC_URL) {
+      try {
+        const parsed = new URL(process.env.GAME_SERVER_PUBLIC_URL);
+        parsed.protocol = parsed.protocol === "wss:" ? "https:" : "http:";
+        parsed.pathname = "/health";
+        parsed.search = "";
+        parsed.hash = "";
+        healthUrl = parsed.toString();
+      } catch {
+        healthUrl = undefined;
+      }
+    }
+    if (healthUrl) {
+      try {
+        const response = await fetch(healthUrl, {
+          cache: "no-store",
+          signal: AbortSignal.timeout(3000),
+        });
+        const health = (await response.json().catch(() => null)) as Record<
+          string,
+          unknown
+        > | null;
+        serverStatus =
+          response.ok && health?.status === "ok" ? "online" : "degraded";
+        uptimeMinutes =
+          typeof health?.uptimeSeconds === "number"
+            ? Math.floor(health.uptimeSeconds / 60)
+            : null;
+        activePlayers =
+          typeof health?.players === "number" ? health.players : null;
+      } catch {
+        serverStatus = "offline";
+      }
+    }
 
     return NextResponse.json(
       {
         stats: {
           users: userCount?.value ?? 0,
+          activeUsers: activeSessionCount?.value ?? 0,
           activeBans: banCount?.value ?? 0,
           openReports: reportCount?.value ?? 0,
+          uptimeMinutes,
+          serverStatus,
+          activePlayers,
         },
         roles: roleRows.map((row) => row.role),
         audit: auditRows,

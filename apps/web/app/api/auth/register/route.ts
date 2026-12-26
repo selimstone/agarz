@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   consumeApiRateLimit,
@@ -7,6 +8,7 @@ import {
 import { z } from "zod";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 import { isAuthEmailConfigured, sendAuthEmail } from "@/lib/auth-email";
+import { recordAccountActivity } from "@/lib/activity-log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,7 +22,9 @@ const registerSchema = z
       .trim()
       .min(3)
       .max(24)
-      .regex(/^[\p{L}\p{N}_-]+$/u),
+      .regex(/^[\p{L}\p{N}_-]+$/u)
+      .refine((value) => value.normalize("NFKC").toLowerCase() !== "guest")
+      .optional(),
   })
   .strict();
 
@@ -52,7 +56,7 @@ export async function POST(request: NextRequest) {
   const payload = registerSchema.safeParse(await readJsonBody(request));
   if (!payload.success) {
     return NextResponse.json(
-      { error: "E-posta, oyuncu adı veya parola kurallara uygun değil." },
+      { error: "E-posta veya parola kurallara uygun değil." },
       { status: 400 },
     );
   }
@@ -73,7 +77,20 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const account = await createAccount(payload.data);
+    const account = await createAccount({
+      ...payload.data,
+      publicName:
+        payload.data.publicName ?? "Oyuncu" + randomBytes(4).toString("hex"),
+    });
+    await recordAccountActivity({
+      actorUserId: account.id,
+      subjectUserId: account.id,
+      action: "account.create",
+      targetType: "user",
+      targetId: account.id,
+      source: "web_register",
+      afterState: { email: account.email, publicName: account.publicName },
+    });
     const token = await createAuthToken(
       account.id,
       "email_verification",

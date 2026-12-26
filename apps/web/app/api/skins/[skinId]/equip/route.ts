@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { playerProfiles, skins } from "@agarz/database/schema";
+import {
+  accountActivityLogs,
+  playerProfiles,
+  skins,
+} from "@agarz/database/schema";
 import { getRequestUser, isSameOriginRequest } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
@@ -28,8 +32,8 @@ export async function PATCH(
       .where(
         and(
           eq(skins.id, skinId),
-          eq(skins.ownerUserId, user.id),
           eq(skins.moderationStatus, "approved"),
+          or(eq(skins.ownerUserId, user.id), eq(skins.visibility, "public")),
         ),
       )
       .limit(1);
@@ -42,6 +46,11 @@ export async function PATCH(
         { status: 404 },
       );
 
+    const [previous] = await db
+      .select({ equippedSkinId: playerProfiles.equippedSkinId })
+      .from(playerProfiles)
+      .where(eq(playerProfiles.userId, user.id))
+      .limit(1);
     await db
       .update(playerProfiles)
       .set({
@@ -49,6 +58,16 @@ export async function PATCH(
         updatedAt: new Date(),
       })
       .where(eq(playerProfiles.userId, user.id));
+    await db.insert(accountActivityLogs).values({
+      actorUserId: user.id,
+      subjectUserId: user.id,
+      action: "skin.equip",
+      targetType: "skin",
+      targetId: skin.id,
+      source: "private_skins",
+      beforeState: { equippedSkinId: previous?.equippedSkinId ?? null },
+      afterState: { equippedSkinId: skin.id },
+    });
     return NextResponse.json({ success: true, equippedSkinId: skin.id });
   } catch (error) {
     console.error("Skin equip failed", error);
@@ -63,6 +82,11 @@ export async function DELETE(request: NextRequest) {
   if (!user)
     return NextResponse.json({ error: "Giriş yapmalısın." }, { status: 401 });
   try {
+    const [previous] = await db
+      .select({ equippedSkinId: playerProfiles.equippedSkinId })
+      .from(playerProfiles)
+      .where(eq(playerProfiles.userId, user.id))
+      .limit(1);
     await db
       .update(playerProfiles)
       .set({
@@ -70,6 +94,16 @@ export async function DELETE(request: NextRequest) {
         updatedAt: new Date(),
       })
       .where(eq(playerProfiles.userId, user.id));
+    await db.insert(accountActivityLogs).values({
+      actorUserId: user.id,
+      subjectUserId: user.id,
+      action: "skin.unequip",
+      targetType: "skin",
+      targetId: previous?.equippedSkinId ?? "none",
+      source: "private_skins",
+      beforeState: { equippedSkinId: previous?.equippedSkinId ?? null },
+      afterState: { equippedSkinId: null },
+    });
     return NextResponse.json({ success: true, equippedSkinId: null });
   } catch (error) {
     console.error("Skin unequip failed", error);

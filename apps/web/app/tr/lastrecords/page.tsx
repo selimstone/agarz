@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import SitePage from "../../site-pages";
+import RecordsClient from "../../records/records-client";
 import { getPageSeo } from "@/lib/seo";
-
 export async function generateMetadata(): Promise<Metadata> {
   await connection();
   const seo = await getPageSeo("/tr/lastrecords", {
-    title: "Son Maç Kayıtları | AGARZ",
-    description:
-      "AGARZ arenasında tamamlanan maçların gerçek kayıtlarını görüntüle.",
+    title: "Son Rekorlar | AGARZ",
+    description: "Her FFA sunucusunun en yüksek skor kaydı.",
     indexable: true,
   });
   return {
@@ -17,7 +15,6 @@ export async function generateMetadata(): Promise<Metadata> {
     robots: seo.indexable ? undefined : { index: false, follow: false },
   };
 }
-
-export default function Page() {
-  return <SitePage kind="records" />;
+export default function RecordsPage() {
+  return <RecordsClient />;
 }

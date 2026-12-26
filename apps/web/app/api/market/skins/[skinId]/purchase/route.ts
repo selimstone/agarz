@@ -3,6 +3,7 @@ import { and, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
 import {
+  accountActivityLogs,
   adminRoles,
   playerProfiles,
   skinPurchases,
@@ -121,6 +122,17 @@ export async function POST(
         .update(skins)
         .set({ ownerUserId: user.id })
         .where(eq(skins.id, skin.id));
+      await tx.insert(accountActivityLogs).values({
+        actorUserId: user.id,
+        subjectUserId: user.id,
+        action: "skin.purchase",
+        targetType: "skin",
+        targetId: skin.id,
+        source: "official_skin_catalog",
+        beforeState: { ownerUserId: skin.ownerUserId },
+        afterState: { ownerUserId: user.id, name: skin.name },
+        metadata: { priceGold: skin.priceGold, currency: "gold" },
+      });
       return {
         error: null as null,
         balance: updated.gold,

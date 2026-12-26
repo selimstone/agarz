@@ -15,7 +15,15 @@ import {
 } from "lucide-react";
 
 type Overview = {
-  stats: { users: number; activeBans: number; openReports: number };
+  stats: {
+    users: number;
+    activeBans: number;
+    openReports: number;
+    activeUsers: number;
+    uptimeMinutes: number | null;
+    serverStatus: "online" | "degraded" | "offline";
+    activePlayers: number | null;
+  };
   roles: string[];
   currentUser: { id: string; email: string; publicName: string };
   audit: Array<{
@@ -31,6 +39,8 @@ type AdminUser = {
   id: string;
   email: string | null;
   status: string;
+  isTemporary: boolean;
+  temporaryExpiresAt: string | null;
   publicName: string;
   membershipNumber: number;
   profileCode: string;
@@ -84,7 +94,28 @@ type BanRecord = {
   actorName: string;
 };
 
-export default function AdminClient() {
+type AdminActivityEntry = {
+  id: string;
+  actorUserId: string | null;
+  actorEmail: string | null;
+  actorName: string | null;
+  subjectUserId: string | null;
+  action: string;
+  targetType: string | null;
+  targetId: string | null;
+  outcome: "success" | "failed";
+  source: string | null;
+  beforeState: Record<string, unknown> | null;
+  afterState: Record<string, unknown> | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+};
+
+export default function AdminClient({
+  initialSection = "overview",
+}: {
+  initialSection?: string;
+}) {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [reports, setReports] = useState<AdminReport[]>([]);
@@ -93,6 +124,8 @@ export default function AdminClient() {
   const [reportBusyId, setReportBusyId] = useState<string | null>(null);
   const [pendingSkins, setPendingSkins] = useState<AdminSkin[]>([]);
   const [canModerateSkins, setCanModerateSkins] = useState(false);
+  const [canUploadCatalogSkins, setCanUploadCatalogSkins] = useState(false);
+  const [catalogSkinUploading, setCatalogSkinUploading] = useState(false);
   const [skinBusyId, setSkinBusyId] = useState<string | null>(null);
   const [gameSettings, setGameSettings] = useState<GameSettings | null>(null);
   const [canEditSettings, setCanEditSettings] = useState(false);
@@ -130,6 +163,90 @@ export default function AdminClient() {
   );
   const [banHistory, setBanHistory] = useState<BanRecord[]>([]);
   const [banHistoryLoading, setBanHistoryLoading] = useState(false);
+  const [temporaryEmail, setTemporaryEmail] = useState("");
+  const [temporaryPassword, setTemporaryPassword] = useState("");
+  const [temporaryName, setTemporaryName] = useState("");
+  const [temporaryHours, setTemporaryHours] = useState("24");
+  const [creatingTemporary, setCreatingTemporary] = useState(false);
+  const [activityEntries, setActivityEntries] = useState<AdminActivityEntry[]>(
+    [],
+  );
+  const [activityLoading, setActivityLoading] = useState(false);
+  const [activityOffset, setActivityOffset] = useState(0);
+  const [activityHasMore, setActivityHasMore] = useState(false);
+  const activityLimit = 200;
+
+  async function logoutAdmin() {
+    const response = await fetch("/api/auth/logout", { method: "POST" });
+    if (!response.ok) {
+      setStatus("Admin oturumu kapatılamadı. Lütfen tekrar dene.");
+      return;
+    }
+    window.location.replace("/admin/giris");
+  }
+
+  async function createTemporaryAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCreatingTemporary(true);
+    setStatus("Geçici hesap oluşturuluyor...");
+    try {
+      const response = await fetch("/api/admin/users/temporary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: temporaryEmail,
+          password: temporaryPassword,
+          publicName: temporaryName,
+          expiresInHours: Number(temporaryHours),
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(data?.error ?? "Geçici hesap oluşturulamadı.");
+      setTemporaryEmail("");
+      setTemporaryPassword("");
+      setTemporaryName("");
+      setTemporaryHours("24");
+      setStatus(
+        "Geçici hesap oluşturuldu. Son kullanma: " +
+          new Date(data.user.temporaryExpiresAt).toLocaleString("tr-TR"),
+      );
+      await searchUsers("");
+    } catch (error) {
+      setStatus(
+        error instanceof Error ? error.message : "Geçici hesap oluşturulamadı.",
+      );
+    } finally {
+      setCreatingTemporary(false);
+    }
+  }
+
+  async function disableTemporaryAccount(user: AdminUser) {
+    if (
+      !window.confirm(
+        user.publicName +
+          " adlı geçici hesabı devre dışı bırakmak istiyor musun?",
+      )
+    )
+      return;
+    setStatus("Geçici hesap devre dışı bırakılıyor...");
+    try {
+      const response = await fetch("/api/admin/users/temporary/" + user.id, {
+        method: "PATCH",
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(data?.error ?? "Hesap devre dışı bırakılamadı.");
+      setStatus("Geçici hesap devre dışı bırakıldı.");
+      await searchUsers();
+    } catch (error) {
+      setStatus(
+        error instanceof Error
+          ? error.message
+          : "Hesap devre dışı bırakılamadı.",
+      );
+    }
+  }
 
   const loadOverview = useCallback(async () => {
     const response = await fetch("/api/admin/overview", { cache: "no-store" });
@@ -200,6 +317,7 @@ export default function AdminClient() {
       throw new Error(data?.error ?? "Skin onay kuyruğu alınamadı.");
     setPendingSkins(data.skins ?? []);
     setCanModerateSkins(Boolean(data.permissions?.canModerate));
+    setCanUploadCatalogSkins(Boolean(data.permissions?.canUploadCatalog));
   }, []);
 
   const loadGameSettings = useCallback(async () => {
@@ -211,20 +329,48 @@ export default function AdminClient() {
     setCanEditSettings(Boolean(data.permissions?.canEdit));
   }, []);
 
+  const loadActivity = useCallback(
+    async (offset = activityOffset) => {
+      setActivityLoading(true);
+      try {
+        const response = await fetch(
+          `/api/admin/activity?limit=${activityLimit}&offset=${offset}`,
+          { cache: "no-store" },
+        );
+        const data = await response.json().catch(() => null);
+        if (!response.ok)
+          throw new Error(data?.error ?? "İşlem geçmişi alınamadı.");
+        setActivityEntries(data.entries ?? []);
+        setActivityHasMore(Boolean(data.hasMore));
+        setActivityOffset(offset);
+      } catch (error) {
+        setStatus(
+          error instanceof Error ? error.message : "İşlem geçmişi alınamadı.",
+        );
+      } finally {
+        setActivityLoading(false);
+      }
+    },
+    [activityLimit, activityOffset],
+  );
+
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
       await loadOverview();
-      await searchUsers("");
-      await loadReports();
-      await loadPendingSkins();
-      await loadGameSettings();
+      if (initialSection === "users") await searchUsers("");
+      if (initialSection === "reports") await loadReports();
+      if (initialSection === "skins") await loadPendingSkins();
+      if (initialSection === "settings") await loadGameSettings();
+      if (initialSection === "audit") await loadActivity();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Panel yüklenemedi.");
     } finally {
       setLoading(false);
     }
   }, [
+    initialSection,
+    loadActivity,
     loadGameSettings,
     loadOverview,
     loadPendingSkins,
@@ -293,6 +439,33 @@ export default function AdminClient() {
       );
     } finally {
       setSavingSettings(false);
+    }
+  }
+
+  async function uploadCatalogSkin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    setCatalogSkinUploading(true);
+    setStatus("Skin genel kataloğa yükleniyor...");
+    try {
+      const response = await fetch("/api/admin/skins/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(data?.error ?? "Genel skin yüklenemedi.");
+      form.reset();
+      setStatus(data.skin?.message ?? "Skin genel kataloğa eklendi.");
+      await loadPendingSkins();
+      await loadOverview();
+    } catch (error) {
+      setStatus(
+        error instanceof Error ? error.message : "Genel skin yüklenemedi.",
+      );
+    } finally {
+      setCatalogSkinUploading(false);
     }
   }
 
@@ -508,7 +681,7 @@ export default function AdminClient() {
   }
 
   return (
-    <main className="admin-shell">
+    <main className="admin-shell" data-page={initialSection}>
       <header className="admin-topbar">
         <Link href="/" className="admin-brand">
           <span>A</span> AGARZ <small>CONTROL</small>
@@ -523,19 +696,25 @@ export default function AdminClient() {
             <RefreshCw size={15} /> Yenile
           </button>
           <Link href="/">Siteye dön</Link>
+          <button type="button" onClick={() => void logoutAdmin()}>
+            Çıkış yap
+          </button>
         </div>
       </header>
 
       <div className="admin-layout">
         <aside className="admin-sidebar">
           <span className="admin-sidebar-label">YÖNETİM</span>
-          <a href="#overview">Genel Bakış</a>
-          <a href="#servers">FFA Server Yönetimi</a>
-          <a href="#users">Üye / Gold / Ban</a>
-          <a href="#reports">Moderasyon ve Raporlar</a>
-          <a href="#skins">Skin Yönetimi</a>
-          <a href="#seo">SEO Ayarları</a>
-          <a href="#settings">Sistem Ayarları</a>
+          <Link href="/admin#overview">Genel Bakış</Link>
+          <Link href="/admin/servers">Sunucular</Link>
+          <Link href="/admin/system">FFA System</Link>
+          <Link href="/admin/users">Kullanıcılar</Link>
+          <Link href="/admin/reports">Raporlar</Link>
+          <Link href="/admin/skins">Skinler</Link>
+          <Link href="/admin/seo">SEO Yönetimi</Link>
+          <Link href="/admin/settings">Sistem Ayarları</Link>
+          <Link href="/admin/audit">İşlem Geçmişi</Link>
+          <Link href="/admin/lastupdates">Son Güncellemeler</Link>
           <div className="admin-sidebar-bottom">
             <span>Güvenli yönetim alanı</span>
             <small>Yetki kontrolü sunucu tarafında</small>
@@ -577,26 +756,48 @@ export default function AdminClient() {
             <>
               <div className="admin-stats" id="overview">
                 <article>
-                  <Users />
-                  <span>Kayıtlı oyuncular</span>
-                  <strong>{overview.stats.users}</strong>
+                  <Activity />
+                  <span>Genel sistem durumu</span>
+                  <strong
+                    className={
+                      "admin-overview-state " + overview.stats.serverStatus
+                    }
+                  >
+                    {overview.stats.serverStatus === "online"
+                      ? "Çevrimiçi"
+                      : overview.stats.serverStatus === "degraded"
+                        ? "Sorunlu"
+                        : "Çevrimdışı"}
+                  </strong>
                 </article>
                 <article>
-                  <Ban />
-                  <span>Aktif yasaklar</span>
-                  <strong>{overview.stats.activeBans}</strong>
+                  <Users />
+                  <span>Aktif kullanıcılar · son 5 dk.</span>
+                  <strong>{overview.stats.activeUsers}</strong>
                 </article>
                 <article>
                   <Activity />
-                  <span>Açık raporlar</span>
-                  <strong>{overview.stats.openReports}</strong>
+                  <span>Sunucu çalışma süresi</span>
+                  <strong>
+                    {overview.stats.uptimeMinutes === null
+                      ? "Bilinmiyor"
+                      : overview.stats.uptimeMinutes.toLocaleString("tr-TR") +
+                        " dakika"}
+                  </strong>
+                </article>
+                <article>
+                  <Users />
+                  <span>Oyundaki aktif oyuncular</span>
+                  <strong>{overview.stats.activePlayers ?? "—"}</strong>
                 </article>
               </div>
 
-              <AdminServers />
-              <AdminSeo
-                canEdit={isOwner || overview.roles.includes("administrator")}
-              />
+              {initialSection === "servers" && <AdminServers />}
+              {initialSection === "seo" && (
+                <AdminSeo
+                  canEdit={isOwner || overview.roles.includes("administrator")}
+                />
+              )}
 
               <section className="admin-section" id="users">
                 <div className="admin-section-title">
@@ -622,6 +823,74 @@ export default function AdminClient() {
                     {searching ? "Aranıyor..." : "Ara"}
                   </button>
                 </form>
+                {(isOwner || overview.roles.includes("administrator")) && (
+                  <form
+                    className="admin-temporary-account-form"
+                    onSubmit={(event) => void createTemporaryAccount(event)}
+                  >
+                    <div>
+                      <h3>Geçici hesap oluştur</h3>
+                      <p>
+                        Hesap belirtilen süre sonunda otomatik olarak giriş
+                        yapamaz.
+                      </p>
+                    </div>
+                    <label>
+                      Oyuncu adı
+                      <input
+                        value={temporaryName}
+                        onChange={(event) =>
+                          setTemporaryName(event.target.value)
+                        }
+                        minLength={3}
+                        maxLength={24}
+                        required
+                      />
+                    </label>
+                    <label>
+                      E-posta
+                      <input
+                        type="email"
+                        value={temporaryEmail}
+                        onChange={(event) =>
+                          setTemporaryEmail(event.target.value)
+                        }
+                        required
+                      />
+                    </label>
+                    <label>
+                      İlk parola
+                      <input
+                        type="password"
+                        value={temporaryPassword}
+                        onChange={(event) =>
+                          setTemporaryPassword(event.target.value)
+                        }
+                        minLength={10}
+                        maxLength={128}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Geçerlilik (saat)
+                      <input
+                        type="number"
+                        min={1}
+                        max={2160}
+                        value={temporaryHours}
+                        onChange={(event) =>
+                          setTemporaryHours(event.target.value)
+                        }
+                        required
+                      />
+                    </label>
+                    <button type="submit" disabled={creatingTemporary}>
+                      {creatingTemporary
+                        ? "Oluşturuluyor..."
+                        : "Geçici hesap oluştur"}
+                    </button>
+                  </form>
+                )}
                 <div className="admin-user-list">
                   {users.map((user) => (
                     <article className="admin-user" key={user.id}>
@@ -634,6 +903,16 @@ export default function AdminClient() {
                         <small>
                           {new Date(user.createdAt).toLocaleDateString("tr-TR")}
                         </small>
+                        {user.isTemporary && (
+                          <small>
+                            Geçici · Son:{" "}
+                            {user.temporaryExpiresAt
+                              ? new Date(
+                                  user.temporaryExpiresAt,
+                                ).toLocaleString("tr-TR")
+                              : "Süre tanımsız"}
+                          </small>
+                        )}
                       </div>
                       <div className="admin-user-state">
                         <span>{user.status}</span>
@@ -704,6 +983,18 @@ export default function AdminClient() {
                       >
                         Ban geçmişi
                       </button>
+                      {user.isTemporary &&
+                        user.status === "active" &&
+                        (isOwner ||
+                          overview.roles.includes("administrator")) && (
+                          <button
+                            className="ban-button"
+                            type="button"
+                            onClick={() => void disableTemporaryAccount(user)}
+                          >
+                            Geçici hesabı kapat
+                          </button>
+                        )}
                       {canManageWallet && (
                         <button
                           className="gold-adjust-button"
@@ -876,6 +1167,44 @@ export default function AdminClient() {
               </section>
 
               <section className="admin-section" id="skins">
+                {canUploadCatalogSkins && (
+                  <form
+                    className="admin-catalog-skin-upload"
+                    onSubmit={(event) => void uploadCatalogSkin(event)}
+                  >
+                    <div>
+                      <h2>Genel skin yükle</h2>
+                      <p>
+                        Buraya yüklenen skinler onaylı genel katalogda
+                        yayınlanır; hiçbir kullanıcının kişisel skin listesine
+                        eklenmez.
+                      </p>
+                    </div>
+                    <label>
+                      Skin adı
+                      <input
+                        name="name"
+                        minLength={2}
+                        maxLength={48}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Görsel dosyası
+                      <input
+                        name="skin"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        required
+                      />
+                    </label>
+                    <button type="submit" disabled={catalogSkinUploading}>
+                      {catalogSkinUploading
+                        ? "Yükleniyor..."
+                        : "Genel kataloğa yükle"}
+                    </button>
+                  </form>
+                )}
                 <div className="admin-section-title">
                   <div>
                     <h2>Skin onay kuyruğu</h2>
@@ -1052,7 +1381,114 @@ export default function AdminClient() {
                 )}
               </section>
 
-              <section className="admin-section">
+              <section className="admin-section" id="audit">
+                {initialSection === "audit" && (
+                  <div className="admin-account-activity">
+                    <div className="admin-section-title">
+                      <div>
+                        <h2>Tüm hesap işlem geçmişi</h2>
+                        <p>
+                          {activityOffset + 1}–
+                          {activityOffset + activityEntries.length} kayıt
+                          gösteriliyor. Kayıtlar salt okunurdur.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void loadActivity()}
+                        disabled={activityLoading}
+                      >
+                        {activityLoading ? "Yükleniyor..." : "Yenile"}
+                      </button>
+                    </div>
+                    <div className="admin-activity-pagination">
+                      <button
+                        type="button"
+                        disabled={activityLoading || activityOffset === 0}
+                        onClick={() =>
+                          void loadActivity(
+                            Math.max(0, activityOffset - activityLimit),
+                          )
+                        }
+                      >
+                        Önceki
+                      </button>
+                      <span>
+                        {activityLoading
+                          ? "Yükleniyor..."
+                          : "Sayfa " + (activityOffset / activityLimit + 1)}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={activityLoading || !activityHasMore}
+                        onClick={() =>
+                          void loadActivity(activityOffset + activityLimit)
+                        }
+                      >
+                        Sonraki
+                      </button>
+                    </div>
+                    <div className="admin-audit-list">
+                      {activityEntries.map((entry) => (
+                        <article key={entry.id}>
+                          <div>
+                            <strong>{entry.action}</strong>
+                            <span>
+                              {entry.actorName ??
+                                entry.actorEmail ??
+                                entry.actorUserId ??
+                                "Silinmiş hesap"}
+                              {" → "}
+                              {entry.targetType ?? "Hesap"}
+                              {entry.targetId ? " · " + entry.targetId : ""}
+                            </span>
+                            <small>
+                              {entry.outcome === "success"
+                                ? "Başarılı"
+                                : "Başarısız"}
+                              {entry.source ? " · " + entry.source : ""}
+                              {entry.subjectUserId
+                                ? " · Hesap: " + entry.subjectUserId
+                                : ""}
+                            </small>
+                            {(entry.beforeState || entry.afterState) && (
+                              <details>
+                                <summary>Önce / sonra</summary>
+                                {entry.beforeState && (
+                                  <pre>
+                                    Önce:{" "}
+                                    {JSON.stringify(entry.beforeState, null, 2)}
+                                  </pre>
+                                )}
+                                {entry.afterState && (
+                                  <pre>
+                                    Sonra:{" "}
+                                    {JSON.stringify(entry.afterState, null, 2)}
+                                  </pre>
+                                )}
+                                {Object.keys(entry.metadata ?? {}).length >
+                                  0 && (
+                                  <pre>
+                                    Ek bilgiler:{" "}
+                                    {JSON.stringify(entry.metadata, null, 2)}
+                                  </pre>
+                                )}
+                              </details>
+                            )}
+                          </div>
+                          <time>
+                            {new Date(entry.createdAt).toLocaleString("tr-TR")}
+                          </time>
+                        </article>
+                      ))}
+                      {!activityLoading && activityEntries.length === 0 && (
+                        <p className="admin-empty">
+                          Henüz hesap işlem kaydı bulunmuyor.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
                 <div className="admin-section-title">
                   <div>
                     <h2>Yönetici işlem geçmişi</h2>

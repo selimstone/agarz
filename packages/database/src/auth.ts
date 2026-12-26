@@ -1,10 +1,13 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, isNull, or } from "drizzle-orm";
+import { and, eq, gt, isNull, lt, notExists, or, sql } from "drizzle-orm";
 import { db } from "./connection.js";
 import {
+  accountActivityLogs,
   authTokens,
+  adminAuditLog,
   bans,
   playerProfiles,
+  nameOwnerships,
   userSessions,
   users,
   walletBalances,
@@ -21,24 +24,110 @@ export async function createAccount(input: {
   email: string;
   password: string;
   publicName: string;
+  /** Admin-only account creation may mark the account verified and temporary. */
+  temporaryExpiresAt?: Date;
+  markEmailVerified?: boolean;
+  /** Admin actor for atomic audit logging of temporary account creation. */
+  createdByUserId?: string;
 }): Promise<PublicAccount> {
   const email = input.email.trim().toLowerCase();
+  const publicName = input.publicName.trim().normalize("NFKC");
+  const nameKey = publicName.toLowerCase();
+  if (nameKey === "guest") throw new Error("Guest is a reserved system name");
   const passwordHash = await hashPassword(input.password);
 
   return db.transaction(async (tx) => {
+    if (
+      input.temporaryExpiresAt &&
+      input.temporaryExpiresAt.getTime() <= Date.now()
+    ) {
+      throw new Error("Temporary account expiry must be in the future");
+    }
+
+    // Serialize account creation by normalized email/name before inserting
+    // any account rows. The unique index remains the final integrity guard.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${email}, 0))`,
+    );
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${nameKey}, 0))`,
+    );
+
+    const [existingEmail] = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+    if (existingEmail) {
+      throw Object.assign(new Error("Bu e-posta adresi zaten kullanılıyor."), {
+        code: "EMAIL_TAKEN",
+      });
+    }
+
+    const [existingName] = await tx
+      .select({
+        ownerUserId: nameOwnerships.ownerUserId,
+        reserved: nameOwnerships.reserved,
+      })
+      .from(nameOwnerships)
+      .where(eq(nameOwnerships.nameKey, nameKey))
+      .limit(1);
+    const [existingProfile] = await tx
+      .select({ userId: playerProfiles.userId })
+      .from(playerProfiles)
+      .where(eq(playerProfiles.publicName, publicName))
+      .limit(1);
+    if (existingName || existingProfile) {
+      throw Object.assign(
+        new Error(
+          existingName?.reserved
+            ? "Bu oyuncu adı sistem tarafından rezerve edilmiş."
+            : "Bu oyuncu adı başka bir hesaba ait. Lütfen farklı bir isim seç.",
+        ),
+        { code: "NAME_TAKEN" },
+      );
+    }
+
     const [user] = await tx
       .insert(users)
-      .values({ email, passwordHash })
+      .values({
+        email,
+        passwordHash,
+        emailVerifiedAt: input.markEmailVerified ? new Date() : null,
+        isTemporary: Boolean(input.temporaryExpiresAt),
+        temporaryExpiresAt: input.temporaryExpiresAt ?? null,
+      })
       .returning({ id: users.id });
     if (!user) throw new Error("Account could not be created");
 
     await tx.insert(playerProfiles).values({
       userId: user.id,
-      publicName: input.publicName.trim(),
+      publicName,
+    });
+    await tx.insert(nameOwnerships).values({
+      name: publicName,
+      nameKey,
+      ownerUserId: user.id,
+      reserved: false,
     });
     await tx.insert(walletBalances).values({ userId: user.id });
 
-    return { id: user.id, email, publicName: input.publicName.trim() };
+    if (input.temporaryExpiresAt && input.createdByUserId) {
+      await tx.insert(adminAuditLog).values({
+        actorUserId: input.createdByUserId,
+        action: "temporary_account.create",
+        targetType: "user",
+        targetId: user.id,
+        reason: "Admin panel temporary account creation",
+        afterState: {
+          email,
+          publicName,
+          temporaryExpiresAt: input.temporaryExpiresAt.toISOString(),
+        },
+      });
+    }
+
+    return { id: user.id, email, publicName };
   });
 }
 
@@ -54,6 +143,8 @@ export async function authenticateAccount(
       passwordHash: users.passwordHash,
       status: users.status,
       emailVerifiedAt: users.emailVerifiedAt,
+      isTemporary: users.isTemporary,
+      temporaryExpiresAt: users.temporaryExpiresAt,
       publicName: playerProfiles.publicName,
     })
     .from(users)
@@ -66,7 +157,10 @@ export async function authenticateAccount(
     record.status !== "active" ||
     !record.email ||
     !record.passwordHash ||
-    !record.emailVerifiedAt
+    !record.emailVerifiedAt ||
+    (record.isTemporary &&
+      (!record.temporaryExpiresAt ||
+        record.temporaryExpiresAt.getTime() <= Date.now()))
   )
     return null;
   if (!(await verifyPassword(password, record.passwordHash))) return null;
@@ -113,6 +207,9 @@ export async function getSession(token: string): Promise<PublicAccount | null> {
       expiresAt: userSessions.expiresAt,
       status: users.status,
       emailVerifiedAt: users.emailVerifiedAt,
+      isTemporary: users.isTemporary,
+      temporaryExpiresAt: users.temporaryExpiresAt,
+      lastSeenAt: userSessions.lastSeenAt,
     })
     .from(userSessions)
     .innerJoin(users, eq(users.id, userSessions.userId))
@@ -121,35 +218,42 @@ export async function getSession(token: string): Promise<PublicAccount | null> {
       and(
         eq(userSessions.tokenHash, tokenHash),
         gt(userSessions.expiresAt, new Date()),
+        eq(users.status, "active"),
+        or(
+          eq(users.isTemporary, false),
+          gt(users.temporaryExpiresAt, new Date()),
+        ),
+        notExists(
+          db
+            .select({ id: bans.id })
+            .from(bans)
+            .where(
+              and(
+                eq(bans.userId, userSessions.userId),
+                isNull(bans.revokedAt),
+                or(isNull(bans.expiresAt), gt(bans.expiresAt, new Date())),
+              ),
+            ),
+        ),
       ),
     )
     .limit(1);
 
-  if (
-    !record ||
-    record.status !== "active" ||
-    !record.email ||
-    !record.emailVerifiedAt
-  )
-    return null;
+  if (!record || !record.email || !record.emailVerifiedAt) return null;
 
-  const [activeBan] = await db
-    .select({ id: bans.id })
-    .from(bans)
-    .where(
-      and(
-        eq(bans.userId, record.id),
-        isNull(bans.revokedAt),
-        or(isNull(bans.expiresAt), gt(bans.expiresAt, new Date())),
-      ),
-    )
-    .limit(1);
-  if (activeBan) return null;
-
-  await db
-    .update(userSessions)
-    .set({ lastSeenAt: new Date() })
-    .where(eq(userSessions.tokenHash, tokenHash));
+  // Update session activity at most once per five minutes.
+  const lastSeenCutoff = new Date(Date.now() - 5 * 60 * 1_000);
+  if (record.lastSeenAt < lastSeenCutoff) {
+    await db
+      .update(userSessions)
+      .set({ lastSeenAt: new Date() })
+      .where(
+        and(
+          eq(userSessions.tokenHash, tokenHash),
+          lt(userSessions.lastSeenAt, lastSeenCutoff),
+        ),
+      );
+  }
 
   return { id: record.id, email: record.email, publicName: record.publicName };
 }
@@ -209,10 +313,20 @@ export async function verifyEmailWithToken(token: string): Promise<boolean> {
       .update(authTokens)
       .set({ consumedAt: new Date() })
       .where(eq(authTokens.id, record.id));
+    const verifiedAt = new Date();
     await tx
       .update(users)
-      .set({ emailVerifiedAt: new Date() })
+      .set({ emailVerifiedAt: verifiedAt })
       .where(eq(users.id, record.userId));
+    await tx.insert(accountActivityLogs).values({
+      actorUserId: record.userId,
+      subjectUserId: record.userId,
+      action: "auth.email.verify",
+      targetType: "user",
+      targetId: record.userId,
+      source: "email_verification",
+      afterState: { emailVerifiedAt: verifiedAt.toISOString() },
+    });
     return true;
   });
 }
@@ -251,6 +365,15 @@ export async function resetPasswordWithToken(
       .set({ passwordHash, updatedAt: new Date() })
       .where(eq(users.id, record.userId));
     await tx.delete(userSessions).where(eq(userSessions.userId, record.userId));
+    await tx.insert(accountActivityLogs).values({
+      actorUserId: record.userId,
+      subjectUserId: record.userId,
+      action: "auth.password.reset",
+      targetType: "user",
+      targetId: record.userId,
+      source: "password_reset",
+      metadata: { allSessionsRevoked: true },
+    });
     return true;
   });
 }
@@ -262,11 +385,22 @@ export async function revokeSession(token: string): Promise<void> {
 
 export async function isAccountAllowedToPlay(userId: string): Promise<boolean> {
   const [account] = await db
-    .select({ status: users.status })
+    .select({
+      status: users.status,
+      isTemporary: users.isTemporary,
+      temporaryExpiresAt: users.temporaryExpiresAt,
+    })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
-  if (!account || account.status !== "active") return false;
+  if (
+    !account ||
+    account.status !== "active" ||
+    (account.isTemporary &&
+      (!account.temporaryExpiresAt ||
+        account.temporaryExpiresAt.getTime() <= Date.now()))
+  )
+    return false;
 
   const [activeBan] = await db
     .select({ id: bans.id })

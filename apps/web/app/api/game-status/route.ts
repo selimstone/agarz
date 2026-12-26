@@ -81,7 +81,13 @@ export async function GET() {
 
   const roomMap = new Map<
     string,
-    { roomId: string; status: string; players: number; observers: number }
+    {
+      roomId: string;
+      status: string;
+      players: number;
+      observers: number;
+      remainingSeconds: number | null;
+    }
   >();
   for (const server of healthy) {
     const roomStats = Array.isArray(server.roomStats) ? server.roomStats : [];
@@ -94,10 +100,13 @@ export async function GET() {
         status: "idle",
         players: 0,
         observers: 0,
+        remainingSeconds: null,
       };
       current.players += typeof row.players === "number" ? row.players : 0;
       current.observers +=
         typeof row.observers === "number" ? row.observers : 0;
+      if (typeof row.remainingSeconds === "number")
+        current.remainingSeconds = row.remainingSeconds;
       if (row.status === "active") current.status = "active";
       if (row.status === "disabled" && current.status !== "active")
         current.status = "disabled";

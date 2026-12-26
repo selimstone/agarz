@@ -14,6 +14,7 @@ type Player = {
   id: string;
   name: string;
   accountId?: string | null;
+  membershipNumber?: number | null;
   clanTag?: string | null;
   teamId?: string | null;
   teamCode?: string | null;
@@ -37,6 +38,7 @@ type ChatMessage = {
   id: string;
   channel: "everyone" | "team" | "clan";
   sender: string;
+  membershipNumber: number | null;
   clanTag: string | null;
   teamId: string | null;
   message: string;
@@ -63,12 +65,23 @@ export type GamePreferences = {
   showSkins: boolean;
   showLeaderboard: boolean;
   showChat: boolean;
+  transparent: boolean;
+  simple: boolean;
+  green: boolean;
+  macro: boolean;
+  showAround: boolean;
+  showInfo: boolean;
+  showBorder: boolean;
+  showClan: boolean;
+  fastChat: boolean;
+  showAccountNumber: boolean;
 };
 type GameClientProps = {
   initialName?: string;
   initialRoom?: string;
   initialMode?: "player" | "observer";
   initialTournamentGameId?: string | null;
+  initialSkinId?: string | null;
   autoStart?: boolean;
   onExit?: () => void;
   preferences?: GamePreferences;
@@ -92,6 +105,7 @@ export default function GameClient({
   initialRoom = "ffa-1",
   initialMode = "player",
   initialTournamentGameId = null,
+  initialSkinId = null,
   autoStart = false,
   onExit,
   preferences,
@@ -99,6 +113,12 @@ export default function GameClient({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const connectingRef = useRef(false);
+  const reconnectTimerRef = useRef<number | null>(null);
+  const reconnectAttemptRef = useRef(0);
+  const intentionalCloseRef = useRef(false);
+  const sessionIdRef = useRef<string | null>(null);
+  const sessionStorageKeyRef = useRef<string | null>(null);
+  const connectFunctionRef = useRef<() => void>(() => undefined);
   const snapshotRef = useRef<Snapshot>({
     type: "snapshot",
     tick: 0,
@@ -111,6 +131,7 @@ export default function GameClient({
   const playerIdRef = useRef("");
   const observedPlayerIdRef = useRef("");
   const pointerRef = useRef({ x: 0, y: 0 });
+  const autoMoveRef = useRef(false);
   const sequenceRef = useRef(0);
   const zoomRef = useRef(1);
   const zoomTargetRef = useRef(1);
@@ -140,7 +161,7 @@ export default function GameClient({
   const [teamCodeInput, setTeamCodeInput] = useState("");
   const [teamBusy, setTeamBusy] = useState(false);
   const [ownedSkins, setOwnedSkins] = useState<OwnedSkin[]>([]);
-  const [skinId, setSkinId] = useState("");
+  const [skinId, setSkinId] = useState(initialSkinId ?? "");
   const [skinLoading, setSkinLoading] = useState(false);
   const [theme, setTheme] = useState<GameTheme>(preferences?.theme ?? "light");
   const [showNames, setShowNames] = useState(preferences?.showNames ?? true);
@@ -149,6 +170,16 @@ export default function GameClient({
     preferences?.showLeaderboard ?? true,
   );
   const [showChat, setShowChat] = useState(preferences?.showChat ?? true);
+  const [transparent] = useState(preferences?.transparent ?? false);
+  const [simple] = useState(preferences?.simple ?? false);
+  const [green] = useState(preferences?.green ?? false);
+  const [macro, setMacro] = useState(preferences?.macro ?? true);
+  const [showAround] = useState(preferences?.showAround ?? false);
+  const [showInfo] = useState(preferences?.showInfo ?? true);
+  const [showBorder] = useState(preferences?.showBorder ?? true);
+  const [showClan] = useState(preferences?.showClan ?? true);
+  const [fastChat] = useState(preferences?.fastChat ?? true);
+  const [showAccountNumber] = useState(preferences?.showAccountNumber ?? false);
   const [showSettings, setShowSettings] = useState(false);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatChannel, setChatChannel] = useState<"everyone" | "team" | "clan">(
@@ -157,6 +188,7 @@ export default function GameClient({
   const [chatText, setChatText] = useState("");
   const [chatOpen, setChatOpen] = useState(true);
   const chatMessagesRef = useRef<HTMLDivElement | null>(null);
+  const chatInputRef = useRef<HTMLInputElement | null>(null);
   const [reportTarget, setReportTarget] = useState<{
     id: string;
     accountId?: string | null;
@@ -173,13 +205,59 @@ export default function GameClient({
     if (container) container.scrollTop = container.scrollHeight;
   }, [chatMessages, chatOpen]);
 
+  const scheduleReconnect = useCallback(() => {
+    if (
+      !autoStart ||
+      intentionalCloseRef.current ||
+      reconnectTimerRef.current !== null
+    )
+      return;
+    const delay = Math.min(
+      15_000,
+      1_000 * 2 ** Math.min(reconnectAttemptRef.current, 4),
+    );
+    reconnectAttemptRef.current += 1;
+    setStatus(
+      "Bağlantı kesildi. " +
+        Math.ceil(delay / 1_000) +
+        " saniye içinde otomatik yeniden bağlanılıyor...",
+    );
+    reconnectTimerRef.current = window.setTimeout(() => {
+      reconnectTimerRef.current = null;
+      connectFunctionRef.current();
+    }, delay);
+  }, [autoStart]);
+
   const connect = useCallback(async () => {
-    if (connectingRef.current) return;
+    if (intentionalCloseRef.current || connectingRef.current) return;
     if (socketRef.current && socketRef.current.readyState <= WebSocket.OPEN)
       return;
     connectingRef.current = true;
     setStatus("Oyun bileti alınıyor...");
     try {
+      const storageKey =
+        "agarz-player-session:" +
+        room +
+        ":" +
+        mode +
+        ":" +
+        (tournamentGameId ?? "ffa");
+      if (sessionStorageKeyRef.current !== storageKey) {
+        sessionStorageKeyRef.current = storageKey;
+        sessionIdRef.current = null;
+      }
+      if (!sessionIdRef.current) {
+        try {
+          const savedSession = window.sessionStorage.getItem(storageKey);
+          sessionIdRef.current =
+            savedSession && /^[0-9a-f-]{36}$/i.test(savedSession)
+              ? savedSession
+              : window.crypto.randomUUID();
+          window.sessionStorage.setItem(storageKey, sessionIdRef.current);
+        } catch {
+          sessionIdRef.current = window.crypto.randomUUID();
+        }
+      }
       const ticketResponse = await fetch("/api/game-ticket", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -187,6 +265,7 @@ export default function GameClient({
           name: name.trim().slice(0, 24) || "Guest",
           room,
           mode,
+          sessionId: sessionIdRef.current,
           ...(skinId ? { skinId } : {}),
           ...(tournamentGameId ? { tournamentGameId } : {}),
         }),
@@ -200,9 +279,22 @@ export default function GameClient({
         ticket: string;
         gameServerUrl?: string;
         roomId?: string;
+        sessionId?: string;
       };
       if (!ticketData.ticket)
         throw new Error("Sunucudan geçersiz oyun bileti alındı.");
+      if (ticketData.sessionId) {
+        sessionIdRef.current = ticketData.sessionId;
+        try {
+          if (sessionStorageKeyRef.current)
+            window.sessionStorage.setItem(
+              sessionStorageKeyRef.current,
+              ticketData.sessionId,
+            );
+        } catch {
+          // The in-memory session id remains usable for this page lifetime.
+        }
+      }
       const targetUrl = new URL(ticketData.gameServerUrl ?? WS_URL);
       if (targetUrl.protocol !== "ws:" && targetUrl.protocol !== "wss:") {
         throw new Error("Oyun sunucusu WebSocket adresi geçersiz.");
@@ -227,6 +319,11 @@ export default function GameClient({
           return;
         }
         if (data.type === "welcome") {
+          if (reconnectTimerRef.current !== null) {
+            window.clearTimeout(reconnectTimerRef.current);
+            reconnectTimerRef.current = null;
+          }
+          reconnectAttemptRef.current = 0;
           const watching = data.mode === "observer";
           playerIdRef.current =
             typeof data.playerId === "string" ? data.playerId : "";
@@ -302,11 +399,18 @@ export default function GameClient({
           // Latency samples will be displayed when the network HUD is added.
         }
       });
-      socket.addEventListener("close", () => {
+      socket.addEventListener("close", (event) => {
+        if (socketRef.current !== socket) return;
+        socketRef.current = null;
         connectingRef.current = false;
         setConnected(false);
         setJoined(false);
-        setStatus("Bağlantı kesildi. Yeniden bağlanmak için tekrar katıl.");
+        setStatus(
+          event.reason === "leave"
+            ? "Lobiye dönülüyor..."
+            : "Bağlantı kesildi. Oturum korunuyor.",
+        );
+        if (event.reason !== "leave") scheduleReconnect();
       });
       socket.addEventListener("error", () =>
         setStatus("Sunucuya ulaşılamıyor. Game server çalışıyor mu?"),
@@ -319,8 +423,28 @@ export default function GameClient({
           ? error.message
           : "Oyuna bağlanırken bilinmeyen bir hata oluştu.",
       );
+      scheduleReconnect();
     }
-  }, [mode, name, room, skinId, tournamentGameId]);
+  }, [mode, name, room, skinId, tournamentGameId, scheduleReconnect]);
+
+  useEffect(() => {
+    connectFunctionRef.current = () => {
+      void connect();
+    };
+  }, [connect]);
+
+  const leaveGame = useCallback(() => {
+    intentionalCloseRef.current = true;
+    if (reconnectTimerRef.current !== null) {
+      window.clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
+    const socket = socketRef.current;
+    socketRef.current = null;
+    if (socket && socket.readyState < WebSocket.CLOSING)
+      socket.close(1000, "leave");
+    onExit?.();
+  }, [onExit]);
 
   useEffect(() => {
     if (!preferences) return;
@@ -333,7 +457,18 @@ export default function GameClient({
   }, [preferences]);
 
   useEffect(() => {
-    if (autoStart) void connect();
+    if (!autoStart) return;
+    intentionalCloseRef.current = false;
+    void connect();
+    const handleOnline = () => {
+      if (reconnectTimerRef.current !== null) {
+        window.clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+      }
+      void connect();
+    };
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
   }, [autoStart, connect]);
 
   const refreshSkins = useCallback(async () => {
@@ -346,14 +481,14 @@ export default function GameClient({
         setSkinId(data.equippedSkinId ?? "");
       } else if (response.status === 401) {
         setOwnedSkins([]);
-        setSkinId("");
+        setSkinId(initialSkinId ?? "");
       }
     } catch {
       setOwnedSkins([]);
     } finally {
       setSkinLoading(false);
     }
-  }, []);
+  }, [initialSkinId]);
 
   const refreshWallet = useCallback(async () => {
     try {
@@ -533,7 +668,16 @@ export default function GameClient({
 
   useEffect(
     () => () => {
-      socketRef.current?.close();
+      // Prevent the closing socket from scheduling a reconnect after unmount.
+      intentionalCloseRef.current = true;
+      if (reconnectTimerRef.current !== null)
+        window.clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+      const socket = socketRef.current;
+      socketRef.current = null;
+      // Normal unmount/refresh keeps the player in its 30-second resume window.
+      if (socket && socket.readyState < WebSocket.CLOSING)
+        socket.close(1000, "resume");
     },
     [],
   );
@@ -628,7 +772,13 @@ export default function GameClient({
       const cameraY = cameraRef.current.y;
       const scale = (Math.min(width, height) / 1_100) * zoomRef.current;
       context.clearRect(0, 0, width, height);
-      context.fillStyle = theme === "light" ? "#f5f7fb" : "#080d16";
+      context.fillStyle = transparent
+        ? theme === "light"
+          ? "rgba(245,247,251,.76)"
+          : "rgba(8,13,22,.76)"
+        : theme === "light"
+          ? "#f5f7fb"
+          : "#080d16";
       context.fillRect(0, 0, width, height);
 
       context.save();
@@ -638,28 +788,32 @@ export default function GameClient({
       );
       context.scale(scale, scale);
 
-      context.strokeStyle = theme === "light" ? "#dce2ea" : "#18283d";
-      context.lineWidth = 1 / scale;
-      for (let x = 0; x <= worldSizeRef.current.width; x += 120) {
-        context.beginPath();
-        context.moveTo(x, 0);
-        context.lineTo(x, worldSizeRef.current.height);
-        context.stroke();
+      if (!simple) {
+        context.strokeStyle = theme === "light" ? "#dce2ea" : "#18283d";
+        context.lineWidth = 1 / scale;
+        for (let x = 0; x <= worldSizeRef.current.width; x += 120) {
+          context.beginPath();
+          context.moveTo(x, 0);
+          context.lineTo(x, worldSizeRef.current.height);
+          context.stroke();
+        }
+        for (let y = 0; y <= worldSizeRef.current.height; y += 120) {
+          context.beginPath();
+          context.moveTo(0, y);
+          context.lineTo(worldSizeRef.current.width, y);
+          context.stroke();
+        }
       }
-      for (let y = 0; y <= worldSizeRef.current.height; y += 120) {
-        context.beginPath();
-        context.moveTo(0, y);
-        context.lineTo(worldSizeRef.current.width, y);
-        context.stroke();
+      if (showBorder) {
+        context.strokeStyle = theme === "light" ? "#9aa6b5" : "#40536e";
+        context.lineWidth = 8 / scale;
+        context.strokeRect(
+          0,
+          0,
+          worldSizeRef.current.width,
+          worldSizeRef.current.height,
+        );
       }
-      context.strokeStyle = theme === "light" ? "#9aa6b5" : "#40536e";
-      context.lineWidth = 8 / scale;
-      context.strokeRect(
-        0,
-        0,
-        worldSizeRef.current.width,
-        worldSizeRef.current.height,
-      );
 
       for (const food of state.food) {
         const foodRadius = Math.max(
@@ -708,6 +862,7 @@ export default function GameClient({
             (spectator ? followedPlayer?.teamId : myTeamId) === player.teamId,
           );
           const isClanmate = Boolean(
+            showClan &&
             player.clanTag &&
             (spectator ? followedPlayer?.clanTag : myClanTag) ===
               player.clanTag,
@@ -718,7 +873,9 @@ export default function GameClient({
               ? "#f4c542"
               : isClanmate
                 ? "#153e75"
-                : "#dc7474";
+                : green
+                  ? "#37b978"
+                  : "#dc7474";
           const skinImage =
             showSkins && player.skinUrl
               ? getPlayerSkinImage(player.skinUrl)
@@ -738,22 +895,26 @@ export default function GameClient({
             context.fillStyle = relationshipColor;
             context.fill();
           }
-          context.lineWidth = 6;
-          context.strokeStyle = relationshipColor;
-          context.stroke();
+          if (showBorder) {
+            context.lineWidth = 6;
+            context.strokeStyle = relationshipColor;
+            context.stroke();
+          }
           context.fillStyle = theme === "light" ? "#17202b" : "#fff";
           context.textAlign = "center";
           context.font = `${Math.max(12, radius * 0.28)}px sans-serif`;
-          if (showNames)
+          if (showNames) {
+            const clanLabel =
+              showClan && player.clanTag ? `[${player.clanTag}] ` : "";
+            const teamLabel = player.teamCode
+              ? `[${player.teamCode}] `
+              : clanLabel;
             context.fillText(
-              player.teamCode
-                ? `[${player.teamCode}] ${player.name}`
-                : player.clanTag
-                  ? `[${player.clanTag}] ${player.name}`
-                  : player.name,
+              `${teamLabel}${player.name}`,
               position.x,
               position.y + 4,
             );
+          }
         }
       }
       context.restore();
@@ -761,8 +922,13 @@ export default function GameClient({
       const mapSize = Math.min(196, width * 0.36);
       const mapX = width - mapSize - 18;
       const mapY = height - mapSize - 18;
-      context.fillStyle =
-        theme === "light" ? "rgba(255,255,255,.94)" : "#07101ddd";
+      context.fillStyle = transparent
+        ? theme === "light"
+          ? "rgba(255,255,255,.62)"
+          : "rgba(7,16,29,.62)"
+        : theme === "light"
+          ? "rgba(255,255,255,.94)"
+          : "#07101ddd";
       context.fillRect(mapX, mapY, mapSize, mapSize);
       context.strokeStyle = theme === "light" ? "#8290a2" : "#7188a8";
       context.lineWidth = 1;
@@ -776,12 +942,13 @@ export default function GameClient({
           player.teamId && mapFocus.teamId && player.teamId === mapFocus.teamId,
         );
         const isClanmate = Boolean(
+          showClan &&
           player.clanTag &&
           mapFocus.clanTag &&
           player.clanTag === mapFocus.clanTag,
         );
-        // Normal enemies are deliberately hidden from the minimap.
-        if (!isSelf && !isTeammate && !isClanmate) continue;
+        const isEnemy = !isSelf && !isTeammate && !isClanmate;
+        if (isEnemy && !showAround) continue;
         const labelCell = [...player.cells].sort((a, b) => b.mass - a.mass)[0]!;
         for (const cell of player.cells) {
           const position = interpolatedPosition(player.id, cell);
@@ -789,7 +956,13 @@ export default function GameClient({
             mapX + (position.x / worldSizeRef.current.width) * mapSize;
           const dotY =
             mapY + (position.y / worldSizeRef.current.height) * mapSize;
-          const color = isSelf ? "#3b82f6" : isTeammate ? "#f4c542" : "#153e75";
+          const color = isSelf
+            ? "#3b82f6"
+            : isTeammate
+              ? "#f4c542"
+              : isClanmate
+                ? "#153e75"
+                : "#dc7474";
           context.beginPath();
           context.arc(dotX, dotY, isSelf ? 4.5 : 3.5, 0, Math.PI * 2);
           context.fillStyle = color;
@@ -804,10 +977,12 @@ export default function GameClient({
         }
       }
 
-      context.fillStyle = theme === "light" ? "#253245" : "#dce9ff";
-      context.font = "12px sans-serif";
-      context.textAlign = "left";
-      context.fillText(`TICK ${state.tick}`, 18, 24);
+      if (showInfo) {
+        context.fillStyle = theme === "light" ? "#253245" : "#dce9ff";
+        context.font = "12px sans-serif";
+        context.textAlign = "left";
+        context.fillText(`TICK ${state.tick}`, 18, 24);
+      }
       frame += 1;
       animation = requestAnimationFrame(draw);
     };
@@ -816,7 +991,23 @@ export default function GameClient({
       cancelAnimationFrame(animation);
       window.removeEventListener("resize", resize);
     };
-  }, [joined, spectator, theme, myTeamId, myClanTag]);
+  }, [
+    joined,
+    spectator,
+    theme,
+    myTeamId,
+    myClanTag,
+    showClan,
+    showAround,
+    showNames,
+    showSkins,
+    showBorder,
+    showInfo,
+    showAccountNumber,
+    simple,
+    transparent,
+    green,
+  ]);
 
   useEffect(() => {
     if (!joined) return;
@@ -831,10 +1022,28 @@ export default function GameClient({
       const rect = canvas.getBoundingClientRect();
       const scale =
         (Math.min(rect.width, rect.height) / 1_100) * zoomRef.current;
-      const x =
+      let x =
         cameraRef.current.x + (pointerRef.current.x - rect.width / 2) / scale;
-      const y =
+      let y =
         cameraRef.current.y + (pointerRef.current.y - rect.height / 2) / scale;
+      if (autoMoveRef.current) {
+        const center = me.cells.reduce(
+          (sum, cell) => ({
+            x: sum.x + cell.x / me.cells.length,
+            y: sum.y + cell.y / me.cells.length,
+          }),
+          { x: 0, y: 0 },
+        );
+        const dx = x - center.x;
+        const dy = y - center.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        const travelDistance = Math.max(
+          worldSizeRef.current.width,
+          worldSizeRef.current.height,
+        );
+        x = center.x + (dx / distance) * travelDistance;
+        y = center.y + (dy / distance) * travelDistance;
+      }
       socket.send(
         JSON.stringify({
           type: "input",
@@ -863,17 +1072,13 @@ export default function GameClient({
         setStatus(`Following ${ranked[rank]!.name}.`);
       }
     };
-    const cycleFollow = () => {
+    const followLast = () => {
       const ranked = [...snapshotRef.current.players].sort(
         (a, b) =>
           b.cells.reduce((sum, cell) => sum + cell.mass, 0) -
           a.cells.reduce((sum, cell) => sum + cell.mass, 0),
       );
-      if (!ranked.length) return;
-      const currentIndex = ranked.findIndex(
-        (player) => player.id === observedPlayerIdRef.current,
-      );
-      followRank((currentIndex + 1) % ranked.length);
+      if (ranked.length) followRank(ranked.length - 1);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (
@@ -884,26 +1089,57 @@ export default function GameClient({
       if (spectator) {
         if (event.key === "1") followRank(0);
         if (event.key === "2") followRank(1);
-        if (event.key.toLowerCase() === "q") cycleFollow();
+        if (event.key.toLowerCase() === "q") followLast();
         return;
+      }
+      if (event.key === "Enter" && fastChat && showChat) {
+        event.preventDefault();
+        chatInputRef.current?.focus();
       }
       if (event.code === "Space" && !event.repeat) {
         event.preventDefault();
         sendAction({ type: "split" });
       }
       const key = event.key.toLowerCase();
+      if (key === "z" && !event.repeat) {
+        setMacro(true);
+        setStatus("Makro modu açıldı.");
+      }
+      if (key === "x" && !event.repeat) {
+        setMacro(false);
+        if (rapidEjectTimer) {
+          window.clearInterval(rapidEjectTimer);
+          rapidEjectTimer = 0;
+        }
+        setStatus("Makro modu kapatıldı.");
+      }
+      if (key === "t" && !event.repeat) {
+        autoMoveRef.current = !autoMoveRef.current;
+        setStatus(
+          autoMoveRef.current
+            ? "Otomatik hareket açıldı."
+            : "Otomatik hareket kapatıldı.",
+        );
+      }
       if (key === "w" && !event.repeat) sendAction({ type: "eject" });
       if (key === "e" && !ejectTimer)
         ejectTimer = window.setInterval(
           () => sendAction({ type: "eject" }),
           110,
         );
-      if (key === "r" && !rapidEjectTimer) {
-        sendAction({ type: "eject" });
-        rapidEjectTimer = window.setInterval(
-          () => sendAction({ type: "eject" }),
-          75,
-        );
+      if (key === "r" && !event.repeat) {
+        if (rapidEjectTimer) {
+          window.clearInterval(rapidEjectTimer);
+          rapidEjectTimer = 0;
+        } else if (macro) {
+          sendAction({ type: "eject" });
+          rapidEjectTimer = window.setInterval(
+            () => sendAction({ type: "eject" }),
+            75,
+          );
+        } else {
+          sendAction({ type: "eject" });
+        }
       }
       if (key === "a" && !event.repeat)
         sendAction({ type: "goldBoost", tier: "small" });
@@ -916,7 +1152,14 @@ export default function GameClient({
         window.clearInterval(ejectTimer);
         ejectTimer = 0;
       }
-      if (key === "r" && rapidEjectTimer) {
+      // R is a toggle; releasing the key does not stop continuous ejection.
+    };
+    const onWindowBlur = () => {
+      if (ejectTimer) {
+        window.clearInterval(ejectTimer);
+        ejectTimer = 0;
+      }
+      if (rapidEjectTimer) {
         window.clearInterval(rapidEjectTimer);
         rapidEjectTimer = 0;
       }
@@ -941,43 +1184,22 @@ export default function GameClient({
     };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onWindowBlur);
     canvasRef.current?.addEventListener("pointermove", onPointerMove);
     canvasRef.current?.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       window.clearInterval(inputTimer);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onWindowBlur);
       if (ejectTimer) window.clearInterval(ejectTimer);
       if (rapidEjectTimer) window.clearInterval(rapidEjectTimer);
       canvasRef.current?.removeEventListener("pointermove", onPointerMove);
       canvasRef.current?.removeEventListener("wheel", onWheel);
     };
-  }, [joined, spectator]);
+  }, [joined, spectator, macro, fastChat, showChat]);
 
-  if (!joined && autoStart) {
-    return (
-      <main className="game-connect-overlay">
-        <section className="game-connect-card" role="status" aria-live="polite">
-          <span className="game-connect-pulse" />
-          <p className="entry-kicker">AGARZ · FFA</p>
-          <h2>{status}</h2>
-          <p>{room.toUpperCase()} sunucusuna güvenli bağlantı kuruluyor.</p>
-          <div className="game-connect-actions">
-            <button type="button" onClick={() => void connect()}>
-              Tekrar bağlan
-            </button>
-            {onExit && (
-              <button type="button" className="secondary" onClick={onExit}>
-                Lobiye dön
-              </button>
-            )}
-          </div>
-        </section>
-      </main>
-    );
-  }
-
-  if (!joined) {
+  if (!joined && !autoStart) {
     return (
       <main className="agarz-lobby">
         <header className="agarz-lobby-header">
@@ -1243,6 +1465,12 @@ export default function GameClient({
                     <span>
                       <kbd>A / S</kbd> Gold boost
                     </span>
+                    <span>
+                      <kbd>Z / X</kbd> Enable / disable macro mode
+                    </span>
+                    <span>
+                      <kbd>T</kbd> Toggle automatic movement
+                    </span>
                   </div>
                 )}
               </div>
@@ -1259,28 +1487,57 @@ export default function GameClient({
 
   return (
     <main
-      className={
-        theme === "light" ? "game-screen theme-light" : "game-screen theme-dark"
-      }
+      className={[
+        "game-screen",
+        theme === "light" ? "theme-light" : "theme-dark",
+        transparent ? "is-transparent" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       {onExit && (
-        <button className="game-embedded-exit" type="button" onClick={onExit}>
+        <button
+          className="game-embedded-exit"
+          type="button"
+          onClick={leaveGame}
+        >
           ← Lobiye dön
         </button>
       )}
       <canvas ref={canvasRef} className="game-canvas" />
+      {autoStart && !joined && (
+        <div
+          className="game-connection-inline"
+          role="status"
+          aria-live="polite"
+        >
+          <span className="game-connect-pulse" />
+          <span>{status}</span>
+          <button type="button" onClick={() => void connect()}>
+            Şimdi dene
+          </button>
+        </div>
+      )}
       <aside className="agarz-gold-widget" aria-label="Gold balance">
         <span>GOLD BALANCE</span>
         <strong>{goldBalance.toLocaleString("tr-TR")}</strong>
       </aside>
       {lastWinner && (
-        <aside className="agarz-last-winner" aria-label="Last match winner">
+        <aside
+          className="agarz-last-winner"
+          style={{ display: showInfo ? undefined : "none" }}
+          aria-label="Son maç galibi"
+        >
           <span>LAST WINNER · {lastWinner.roomId.toUpperCase()}</span>
           <strong>{lastWinner.playerName}</strong>
           <b>{lastWinner.score.toLocaleString("tr-TR")} MASS</b>
         </aside>
       )}
-      <aside className="agarz-record-widget" aria-label="Room record">
+      <aside
+        className="agarz-record-widget"
+        style={{ display: showInfo ? undefined : "none" }}
+        aria-label="Oda rekoru"
+      >
         <span>ROOM RECORD</span>
         {roomRecord ? (
           <>
@@ -1299,7 +1556,10 @@ export default function GameClient({
           <strong>{room.toUpperCase()}</strong>
           <span>{spectator ? "OBSERVER" : "LIVE ARENA"}</span>
         </div>
-        <div className="agarz-game-status">
+        <div
+          className="agarz-game-status"
+          style={{ display: showInfo ? undefined : "none" }}
+        >
           <b>{playerCount}</b>
           <span>PLAYERS</span>
           <b>{score.toLocaleString("tr-TR")}</b>
@@ -1318,11 +1578,7 @@ export default function GameClient({
         >
           Settings
         </button>
-        <button
-          type="button"
-          className="agarz-exit-button"
-          onClick={() => socketRef.current?.close()}
-        >
+        <button type="button" className="agarz-exit-button" onClick={leaveGame}>
           EXIT
         </button>
       </header>
@@ -1401,7 +1657,10 @@ export default function GameClient({
         ))}
       </aside>
 
-      <div className="agarz-arena-badges">
+      <div
+        className="agarz-arena-badges"
+        style={{ display: showInfo ? undefined : "none" }}
+      >
         {myTeamCode && <span className="team-badge">TEAM {myTeamCode}</span>}
         {myClanTag && <span className="clan-badge">CLAN {myClanTag}</span>}
       </div>
@@ -1409,18 +1668,21 @@ export default function GameClient({
       {!spectator && !isAlive && (
         <div className="death-notice">Respawning...</div>
       )}
-      <div className="game-help agarz-game-help">
+      <div
+        className="game-help agarz-game-help"
+        style={{ display: showInfo ? undefined : "none" }}
+      >
         {spectator
-          ? "Observer · press 1 / Q / 2 to change target"
-          : "Mouse: move · SPACE: split · W/E/R: eject · A/S: Gold boost"}
+          ? "İzleme · 1: Lider · 2: İkinci · Q: Son oyuncu"
+          : "Fare: hareket · SPACE: bölün · W/E/R: yem · A/S: Gold"}
       </div>
 
       <aside
-        className="game-chat agarz-game-chat"
+        className={`game-chat agarz-game-chat ${transparent ? "is-transparent" : ""}`}
         style={{ display: showChat ? undefined : "none" }}
       >
         <header>
-          <strong>CHAT</strong>
+          <strong>SOHBET</strong>
           <button type="button" onClick={() => setChatOpen((value) => !value)}>
             {chatOpen ? "−" : "+"}
           </button>
@@ -1468,6 +1730,9 @@ export default function GameClient({
                         ? "TEAM "
                         : ""}
                     {item.sender}
+                    {showAccountNumber && item.membershipNumber
+                      ? ` · #${item.membershipNumber}`
+                      : ""}
                   </b>{" "}
                   {item.message}
                 </p>
@@ -1476,13 +1741,14 @@ export default function GameClient({
             {!spectator && (
               <form onSubmit={sendChat}>
                 <input
+                  ref={chatInputRef}
                   value={chatText}
                   onChange={(event) => setChatText(event.target.value)}
                   maxLength={200}
-                  placeholder="Type a message..."
+                  placeholder="Mesajını yaz..."
                 />
                 <button type="submit" disabled={!chatText.trim()}>
-                  SEND
+                  Gönder
                 </button>
               </form>
             )}

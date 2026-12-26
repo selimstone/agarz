@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, count, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { tournamentEntrants, tournaments } from "@agarz/database/schema";
+import {
+  accountActivityLogs,
+  tournamentEntrants,
+  tournaments,
+} from "@agarz/database/schema";
 import { getRequestUser, isSameOriginRequest } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
@@ -58,6 +62,15 @@ export async function POST(
       await tx
         .insert(tournamentEntrants)
         .values({ tournamentId, userId: user.id });
+      await tx.insert(accountActivityLogs).values({
+        actorUserId: user.id,
+        subjectUserId: user.id,
+        action: "tournament.join",
+        targetType: "tournament",
+        targetId: tournamentId,
+        source: "tournament_api",
+        afterState: { name: tournament.name },
+      });
       return {
         error: null as null,
         count: (currentCount?.value ?? 0) + 1,

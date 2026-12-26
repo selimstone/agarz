@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, count, desc, eq, max } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { playerProfiles, users } from "@agarz/database/schema";
+import {
+  nameOwnerships,
+  playerProfiles,
+  playerRecords,
+  users,
+} from "@agarz/database/schema";
+import { signAvatarUrl } from "@/lib/avatar-storage";
+import { recordAccountActivity } from "@/lib/activity-log";
 import {
   getRequestUser,
   isSameOriginRequest,
@@ -21,21 +28,16 @@ const updateSchema = z
       .max(24)
       .regex(/^[\p{L}\p{N}_-]+$/u)
       .optional(),
+    recordDisplayName: z
+      .string()
+      .trim()
+      .min(3)
+      .max(24)
+      .regex(/^[\p{L}\p{N}_-]+$/u)
+      .refine((value) => value.normalize("NFKC").toLowerCase() !== "guest")
+      .optional(),
     bio: z.string().trim().max(500).optional(),
     isPublic: z.boolean().optional(),
-    avatarUrl: z
-      .union([
-        z.literal(""),
-        z
-          .string()
-          .url()
-          .max(2_048)
-          .refine(
-            (value) => value.startsWith("https://"),
-            "Avatar HTTPS olmalı.",
-          ),
-      ])
-      .optional(),
   })
   .strict()
   .refine(
@@ -55,11 +57,12 @@ export async function GET(request: NextRequest) {
       .select({
         userId: playerProfiles.userId,
         publicName: playerProfiles.publicName,
+        recordDisplayName: playerProfiles.recordDisplayName,
         membershipNumber: playerProfiles.membershipNumber,
         profileCode: playerProfiles.profileCode,
         isPublic: playerProfiles.isPublic,
         bio: playerProfiles.bio,
-        avatarUrl: playerProfiles.avatarUrl,
+        avatarPath: playerProfiles.avatarUrl,
         equippedSkinId: playerProfiles.equippedSkinId,
         createdAt: playerProfiles.createdAt,
         updatedAt: playerProfiles.updatedAt,
@@ -74,11 +77,42 @@ export async function GET(request: NextRequest) {
         { error: "Profil bulunamadı." },
         { status: 404 },
       );
+
+    const [[stats], wins] = await Promise.all([
+      db
+        .select({
+          wins: count(playerRecords.id),
+          bestScore: max(playerRecords.score),
+        })
+        .from(playerRecords)
+        .where(
+          and(eq(playerRecords.userId, user.id), eq(playerRecords.rank, 1)),
+        ),
+      db
+        .select({
+          id: playerRecords.id,
+          roomId: playerRecords.roomId,
+          score: playerRecords.score,
+          createdAt: playerRecords.createdAt,
+        })
+        .from(playerRecords)
+        .where(
+          and(eq(playerRecords.userId, user.id), eq(playerRecords.rank, 1)),
+        )
+        .orderBy(desc(playerRecords.createdAt)),
+    ]);
+
     return NextResponse.json(
-      { profile: { ...profile, email: user.email } },
       {
-        headers: { "Cache-Control": "no-store" },
+        profile: {
+          ...profile,
+          avatarUrl: await signAvatarUrl(profile.avatarPath),
+          email: user.email,
+          stats: { wins: stats?.wins ?? 0, bestScore: stats?.bestScore ?? 0 },
+          wins,
+        },
       },
+      { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
     console.error("Profile lookup failed", error);
@@ -106,11 +140,47 @@ export async function PATCH(request: NextRequest) {
     );
 
   try {
+    const [previous] = await db
+      .select({
+        publicName: playerProfiles.publicName,
+        recordDisplayName: playerProfiles.recordDisplayName,
+        bio: playerProfiles.bio,
+        isPublic: playerProfiles.isPublic,
+      })
+      .from(playerProfiles)
+      .where(eq(playerProfiles.userId, user.id))
+      .limit(1);
+
+    if (parsed.data.publicName !== undefined) {
+      const normalizedName = parsed.data.publicName.normalize("NFKC");
+      const [ownedName] = await db
+        .select({ id: nameOwnerships.id })
+        .from(nameOwnerships)
+        .where(
+          and(
+            eq(nameOwnerships.nameKey, normalizedName.toLowerCase()),
+            eq(nameOwnerships.ownerUserId, user.id),
+            eq(nameOwnerships.reserved, false),
+          ),
+        )
+        .limit(1);
+      if (!ownedName)
+        return NextResponse.json(
+          {
+            error: "Bu oyuncu adını kullanmak için önce ismi satın almalısın.",
+          },
+          { status: 403 },
+        );
+    }
+
     const [updated] = await db
       .update(playerProfiles)
       .set({
         ...(parsed.data.publicName !== undefined
           ? { publicName: parsed.data.publicName }
+          : {}),
+        ...(parsed.data.recordDisplayName !== undefined
+          ? { recordDisplayName: parsed.data.recordDisplayName }
           : {}),
         ...(parsed.data.bio !== undefined
           ? { bio: parsed.data.bio || null }
@@ -118,14 +188,12 @@ export async function PATCH(request: NextRequest) {
         ...(parsed.data.isPublic !== undefined
           ? { isPublic: parsed.data.isPublic }
           : {}),
-        ...(parsed.data.avatarUrl !== undefined
-          ? { avatarUrl: parsed.data.avatarUrl || null }
-          : {}),
         updatedAt: new Date(),
       })
       .where(eq(playerProfiles.userId, user.id))
       .returning({
         publicName: playerProfiles.publicName,
+        recordDisplayName: playerProfiles.recordDisplayName,
         bio: playerProfiles.bio,
         avatarUrl: playerProfiles.avatarUrl,
         isPublic: playerProfiles.isPublic,
@@ -136,14 +204,23 @@ export async function PATCH(request: NextRequest) {
         { error: "Profil bulunamadı." },
         { status: 404 },
       );
+    await recordAccountActivity({
+      actorUserId: user.id,
+      subjectUserId: user.id,
+      action: "profile.update",
+      targetType: "player_profile",
+      targetId: user.id,
+      source: "home_profile",
+      beforeState: previous ?? null,
+      afterState: updated,
+    });
     return NextResponse.json({ success: true, profile: updated });
   } catch (error) {
-    if ((error as { code?: string }).code === "23505") {
+    if ((error as { code?: string }).code === "23505")
       return NextResponse.json(
         { error: "Bu oyuncu adı zaten kullanılıyor." },
         { status: 409 },
       );
-    }
     console.error("Profile update failed", error);
     return NextResponse.json(
       { error: "Profil güncellenemedi." },

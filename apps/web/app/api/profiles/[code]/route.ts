@@ -1,7 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { count, eq, max, sql } from "drizzle-orm";
+import { and, count, desc, eq, max, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
-import { playerProfiles, playerRecords } from "@agarz/database/schema";
+import {
+  clans,
+  clanMembers,
+  nameOwnerships,
+  playerProfiles,
+  playerRecords,
+  skins,
+} from "@agarz/database/schema";
+import { signAvatarUrl, signPrivateSkinUrl } from "@/lib/avatar-storage";
 import { getRequestUser } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
@@ -26,12 +34,22 @@ export async function GET(
         membershipNumber: playerProfiles.membershipNumber,
         profileCode: playerProfiles.profileCode,
         publicName: playerProfiles.publicName,
+        recordDisplayName: playerProfiles.recordDisplayName,
         bio: playerProfiles.bio,
-        avatarUrl: playerProfiles.avatarUrl,
+        avatarPath: playerProfiles.avatarUrl,
+        skinImageUrl: skins.imageUrl,
         isPublic: playerProfiles.isPublic,
         createdAt: playerProfiles.createdAt,
       })
       .from(playerProfiles)
+      .leftJoin(
+        skins,
+        and(
+          eq(skins.id, playerProfiles.equippedSkinId),
+          eq(skins.moderationStatus, "approved"),
+          eq(skins.visibility, "public"),
+        ),
+      )
       .where(eq(playerProfiles.membershipNumber, membershipNumber))
       .limit(1);
     if (!profile)
@@ -39,30 +57,97 @@ export async function GET(
         { error: "Kullanıcı bulunamadı." },
         { status: 404 },
       );
+
     const viewer = await getRequestUser(request);
-    if (!profile.isPublic && viewer?.id !== profile.userId) {
+    const isOwner = viewer?.id === profile.userId;
+    if (!profile.isPublic && !isOwner)
       return NextResponse.json(
         { private: true, message: "Bu kullanıcı profilini gizlemiş." },
         { headers: { "Cache-Control": "no-store" } },
       );
-    }
-    const [stats] = await db
-      .select({
-        records: count(),
-        wins: count(sql`CASE WHEN ${playerRecords.rank} = 1 THEN 1 END`),
-        bestScore: max(playerRecords.score),
-      })
-      .from(playerRecords)
-      .where(eq(playerRecords.userId, profile.userId));
+
+    const [[stats], wins, [clan], recordOwnerships, ownedNames] =
+      await Promise.all([
+        db
+          .select({
+            records: count(),
+            wins: count(sql`CASE WHEN ${playerRecords.rank} = 1 THEN 1 END`),
+            bestScore: max(playerRecords.score),
+          })
+          .from(playerRecords)
+          .where(eq(playerRecords.userId, profile.userId)),
+        db
+          .select({
+            id: playerRecords.id,
+            roomId: playerRecords.roomId,
+            score: playerRecords.score,
+            playerName: playerRecords.playerName,
+            createdAt: playerRecords.createdAt,
+          })
+          .from(playerRecords)
+          .where(
+            and(
+              eq(playerRecords.userId, profile.userId),
+              eq(playerRecords.rank, 1),
+            ),
+          )
+          .orderBy(desc(playerRecords.createdAt)),
+        db
+          .select({
+            id: clans.id,
+            clanNumber: clans.clanNumber,
+            name: clans.name,
+            tag: clans.tag,
+          })
+          .from(clanMembers)
+          .innerJoin(clans, eq(clans.id, clanMembers.clanId))
+          .where(eq(clanMembers.userId, profile.userId))
+          .limit(1),
+        Promise.all(
+          ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"].map(async (roomId) => {
+            const [holder] = await db
+              .select({
+                id: playerRecords.id,
+                userId: playerRecords.userId,
+                score: playerRecords.score,
+                recordTitle: playerRecords.recordTitle,
+                createdAt: playerRecords.createdAt,
+              })
+              .from(playerRecords)
+              .where(eq(playerRecords.roomId, roomId))
+              .orderBy(desc(playerRecords.score), desc(playerRecords.createdAt))
+              .limit(1);
+            return holder?.userId === profile.userId
+              ? {
+                  id: holder.id,
+                  roomId,
+                  score: holder.score,
+                  recordTitle: holder.recordTitle,
+                  createdAt: holder.createdAt,
+                }
+              : null;
+          }),
+        ),
+        db
+          .select({ name: nameOwnerships.name })
+          .from(nameOwnerships)
+          .where(eq(nameOwnerships.ownerUserId, profile.userId))
+          .orderBy(desc(nameOwnerships.createdAt)),
+      ]);
+
     return NextResponse.json(
       {
         private: false,
+        isOwner,
         profile: {
           membershipNumber: profile.membershipNumber,
           profileCode: profile.profileCode,
           publicName: profile.publicName,
+          recordDisplayName: profile.recordDisplayName,
+          clan: clan ?? null,
           bio: profile.bio,
-          avatarUrl: profile.avatarUrl,
+          avatarUrl: await signAvatarUrl(profile.avatarPath),
+          skinUrl: await signPrivateSkinUrl(profile.skinImageUrl),
           isPublic: profile.isPublic,
           createdAt: profile.createdAt,
           stats: {
@@ -70,8 +155,20 @@ export async function GET(
             wins: stats?.wins ?? 0,
             bestScore: stats?.bestScore ?? 0,
           },
+          wins,
+          registeredNames: ownedNames.map((entry) => entry.name),
+          recordOwnerships: recordOwnerships.filter(
+            (
+              entry,
+            ): entry is {
+              id: string;
+              roomId: string;
+              score: number;
+              recordTitle: string;
+              createdAt: Date;
+            } => entry !== null,
+          ),
         },
-        isOwner: viewer?.id === profile.userId,
       },
       { headers: { "Cache-Control": "no-store" } },
     );

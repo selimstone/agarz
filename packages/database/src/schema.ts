@@ -79,6 +79,8 @@ export const users = pgTable("users", {
   passwordHash: varchar("password_hash", { length: 255 }),
   emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
   status: userStatusEnum("status").notNull().default("active"),
+  isTemporary: boolean("is_temporary").notNull().default(false),
+  temporaryExpiresAt: timestamp("temporary_expires_at", { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -88,6 +90,9 @@ export const playerProfiles = pgTable("player_profiles", {
     .primaryKey()
     .references(() => users.id, { onDelete: "cascade" }),
   publicName: varchar("public_name", { length: 24 }).notNull().unique(),
+  recordDisplayName: varchar("record_display_name", { length: 24 })
+    .notNull()
+    .default("Oyuncu"),
   membershipNumber: bigint("membership_number", { mode: "number" })
     .notNull()
     .default(sql.raw("nextval('player_membership_number_seq')")),
@@ -102,6 +107,28 @@ export const playerProfiles = pgTable("player_profiles", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+export const nameOwnerships = pgTable(
+  "name_ownerships",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    name: varchar("name", { length: 24 }).notNull(),
+    nameKey: varchar("name_key", { length: 24 }).notNull(),
+    ownerUserId: uuid("owner_user_id").references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    reserved: boolean("reserved").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check(
+      "name_ownerships_owner_reserved_check",
+      sql`(${table.reserved} AND ${table.ownerUserId} IS NULL) OR (NOT ${table.reserved} AND ${table.ownerUserId} IS NOT NULL)`,
+    ),
+    uniqueIndex("name_ownerships_name_key_uidx").on(table.nameKey),
+    index("name_ownerships_owner_idx").on(table.ownerUserId),
+  ],
+);
 
 export const walletBalances = pgTable(
   "wallet_balances",
@@ -145,6 +172,7 @@ export const walletLedger = pgTable(
     check("wallet_ledger_amount_positive", sql`${table.amount} > 0`),
     check("wallet_ledger_balance_nonnegative", sql`${table.balanceAfter} >= 0`),
     index("wallet_ledger_user_created_idx").on(table.userId, table.createdAt),
+    index("wallet_ledger_actor_user_idx").on(table.actorUserId),
   ],
 );
 
@@ -189,6 +217,7 @@ export const skins = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     name: varchar("name", { length: 48 }).notNull(),
     imageUrl: varchar("image_url", { length: 2_048 }).notNull(),
+    source: varchar("source", { length: 24 }).notNull().default("user_upload"),
     visibility: skinVisibilityEnum("visibility").notNull().default("private"),
     moderationStatus: moderationStatusEnum("moderation_status")
       .notNull()
@@ -197,7 +226,16 @@ export const skins = pgTable(
     createdAt: createdAt(),
   },
   (table) => [
+    check(
+      "skins_source_valid",
+      sql`${table.source} IN ('user_upload', 'admin_catalog')`,
+    ),
     index("skins_owner_created_idx").on(table.ownerUserId, table.createdAt),
+    index("skins_source_status_visibility_idx").on(
+      table.source,
+      table.moderationStatus,
+      table.visibility,
+    ),
   ],
 );
 
@@ -264,15 +302,26 @@ export const teamMembers = pgTable(
   ],
 );
 
-export const clans = pgTable("clans", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  name: varchar("name", { length: 48 }).notNull(),
-  tag: varchar("tag", { length: 12 }).notNull().unique(),
-  ownerUserId: uuid("owner_user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "restrict" }),
-  createdAt: createdAt(),
-});
+export const clans = pgTable(
+  "clans",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    clanNumber: bigint("clan_number", { mode: "number" })
+      .notNull()
+      .default(sql.raw("nextval('clans_clan_number_seq')")),
+    name: varchar("name", { length: 48 }).notNull(),
+    tag: varchar("tag", { length: 12 }).notNull().unique(),
+    ownerUserId: uuid("owner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    imageUrl: varchar("image_url", { length: 2_048 }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex("clans_clan_number_uidx").on(table.clanNumber),
+    index("clans_owner_user_id_idx").on(table.ownerUserId),
+  ],
+);
 
 export const clanMembers = pgTable(
   "clan_members",
@@ -291,6 +340,78 @@ export const clanMembers = pgTable(
   (table) => [
     primaryKey({ columns: [table.clanId, table.userId] }),
     index("clan_members_user_idx").on(table.userId),
+  ],
+);
+
+export const clanInvitations = pgTable(
+  "clan_invitations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    clanId: uuid("clan_id")
+      .notNull()
+      .references(() => clans.id, { onDelete: "cascade" }),
+    invitedUserId: uuid("invited_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    invitedByUserId: uuid("invited_by_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    status: varchar("status", { length: 16 }).notNull().default("pending"),
+    createdAt: createdAt(),
+    respondedAt: timestamp("responded_at", { withTimezone: true }),
+  },
+  (table) => [
+    check(
+      "clan_invitations_status_valid",
+      sql`${table.status} IN ('pending', 'accepted', 'rejected', 'cancelled')`,
+    ),
+    uniqueIndex("clan_invitations_pending_unique_idx")
+      .on(table.clanId, table.invitedUserId)
+      .where(sql`${table.status} = 'pending'`),
+    index("clan_invitations_user_status_idx").on(
+      table.invitedUserId,
+      table.status,
+      table.createdAt,
+    ),
+    index("clan_invitations_clan_status_idx").on(
+      table.clanId,
+      table.status,
+      table.createdAt,
+    ),
+  ],
+);
+
+export const clanJoinRequests = pgTable(
+  "clan_join_requests",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    clanId: uuid("clan_id")
+      .notNull()
+      .references(() => clans.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: varchar("status", { length: 16 }).notNull().default("pending"),
+    createdAt: createdAt(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (table) => [
+    check(
+      "clan_join_requests_status_valid",
+      sql`${table.status} IN ('pending', 'accepted', 'rejected', 'cancelled')`,
+    ),
+    uniqueIndex("clan_join_requests_pending_unique_idx")
+      .on(table.clanId, table.userId)
+      .where(sql`${table.status} = 'pending'`),
+    index("clan_join_requests_user_created_idx").on(
+      table.userId,
+      table.createdAt,
+    ),
+    index("clan_join_requests_clan_status_idx").on(
+      table.clanId,
+      table.status,
+      table.createdAt,
+    ),
   ],
 );
 
@@ -351,11 +472,45 @@ export const playerRecords = pgTable(
     roomId: varchar("room_id", { length: 80 }).notNull(),
     score: bigint("score", { mode: "number" }).notNull(),
     rank: integer("rank").notNull(),
+    recordTitle: varchar("record_title", { length: 48 })
+      .notNull()
+      .default("Rekor"),
     createdAt: createdAt(),
   },
   (table) => [
     index("player_records_user_score_idx").on(table.userId, table.score),
     index("player_records_room_created_idx").on(table.roomId, table.createdAt),
+  ],
+);
+
+export const gameScoreAdjustments = pgTable(
+  "game_score_adjustments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    matchId: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    roomId: varchar("room_id", { length: 32 }).notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    actorUserId: uuid("actor_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    scoreDelta: bigint("score_delta", { mode: "number" }).notNull(),
+    reason: varchar("reason", { length: 240 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check("game_score_adjustments_positive", sql`${table.scoreDelta} > 0`),
+    index("game_score_adjustments_match_user_idx").on(
+      table.matchId,
+      table.userId,
+    ),
+    index("game_score_adjustments_room_created_idx").on(
+      table.roomId,
+      table.createdAt,
+    ),
   ],
 );
 
@@ -530,6 +685,43 @@ export const adminAuditLog = pgTable(
   ],
 );
 
+export const accountActivityLogs = pgTable(
+  "account_activity_log",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    // Audit identifiers remain historical UUIDs even after an account is deleted.
+    actorUserId: uuid("actor_user_id"),
+    subjectUserId: uuid("subject_user_id"),
+    action: varchar("action", { length: 100 }).notNull(),
+    targetType: varchar("target_type", { length: 64 }),
+    targetId: varchar("target_id", { length: 120 }),
+    outcome: varchar("outcome", { length: 20 }).notNull().default("success"),
+    source: varchar("source", { length: 80 }),
+    beforeState: jsonb("before_state").$type<Record<string, unknown>>(),
+    afterState: jsonb("after_state").$type<Record<string, unknown>>(),
+    metadata: jsonb("metadata")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("account_activity_subject_created_idx").on(
+      table.subjectUserId,
+      table.createdAt,
+    ),
+    index("account_activity_actor_created_idx").on(
+      table.actorUserId,
+      table.createdAt,
+    ),
+    index("account_activity_target_idx").on(
+      table.targetType,
+      table.targetId,
+      table.createdAt,
+    ),
+  ],
+);
+
 export const authTokens = pgTable(
   "auth_tokens",
   {
@@ -582,6 +774,30 @@ export const appSettings = pgTable("app_settings", {
   }),
   updatedAt: updatedAt(),
 });
+
+export const siteUpdates = pgTable(
+  "site_updates",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    title: varchar("title", { length: 160 }).notNull(),
+    content: varchar("content", { length: 8000 }).notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    isPublished: boolean("is_published").notNull().default(true),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index("site_updates_published_idx").on(
+      table.isPublished,
+      table.publishedAt,
+    ),
+  ],
+);
 
 export const apiRateLimits = pgTable(
   "api_rate_limits",

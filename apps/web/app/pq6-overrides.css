@@ -1,0 +1,497 @@
+/* AGARZ PQ#6 white, compact page system */
+.agarz-white-page,
+.site-page {
+  min-height: 100svh;
+  background: #fff !important;
+  color: #182230 !important;
+}
+.agarz-white-header,
+.agarz-white-footer,
+.site-header,
+.site-footer,
+.agarz-reference-header,
+.agarz-reference-footer {
+  display: none !important;
+}
+.agarz-white-content,
+.site-page-inner {
+  width: min(1080px, 100%);
+  margin-inline: auto;
+  padding: clamp(20px, 4vw, 44px) clamp(16px, 3vw, 28px);
+}
+.agarz-white-heading h1,
+.site-page-heading h1 {
+  color: #111827;
+  letter-spacing: -0.035em;
+}
+.agarz-white-page a,
+.site-page a {
+  color: #1769c2;
+}
+.agarz-white-page a:hover,
+.site-page a:hover {
+  color: #0d4f9b;
+  text-decoration: underline;
+}
+.agarz-white-page p,
+.agarz-white-page span,
+.agarz-white-page small,
+.site-page p,
+.site-page span,
+.site-page small {
+  color: #465365;
+}
+.agarz-white-page input,
+.agarz-white-page textarea,
+.agarz-white-page select,
+.site-page input,
+.site-page textarea,
+.site-page select {
+  color: #172033 !important;
+  background: #fff !important;
+  border: 1px solid #cbd5e1 !important;
+}
+.site-breadcrumb,
+.site-page-links {
+  display: none !important;
+}
+.agarz-reference-lobby {
+  height: 100svh;
+  min-height: 0;
+  overflow: hidden;
+  background: #fff !important;
+  color: #172033 !important;
+}
+.agarz-reference-stage {
+  min-height: 0;
+  height: 100%;
+  padding: 14px 18px;
+  overflow: hidden;
+}
+.agarz-reference-grid {
+  width: min(1040px, 100%);
+  grid-template-columns: minmax(190px, 250px) minmax(0, 500px);
+  gap: 16px;
+  align-items: center;
+}
+.agarz-reference-left {
+  gap: 14px;
+}
+.agarz-reference-selected-room,
+.agarz-reference-play-card > .agarz-reference-field:first-of-type {
+  display: none !important;
+}
+.agarz-reference-menu,
+.agarz-reference-play-card {
+  box-shadow: 0 8px 28px rgb(15 23 42 / 8%);
+  border-color: #e2e8f0;
+}
+.agarz-reference-play-card {
+  padding: 18px;
+  gap: 8px;
+}
+.agarz-reference-logo {
+  color: #111827;
+  text-shadow: none;
+}
+.agarz-reference-field {
+  color: #334155;
+}
+.agarz-reference-field input,
+.agarz-reference-field select {
+  color: #172033;
+  background: #fff;
+}
+.agarz-reference-play-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.agarz-reference-play-actions button {
+  width: 100%;
+  min-height: 44px;
+}
+@media (max-width: 720px) {
+  .agarz-reference-lobby {
+    height: auto;
+    min-height: 100svh;
+    overflow: auto;
+  }
+  .agarz-reference-stage {
+    height: auto;
+    overflow: visible;
+    padding: 12px;
+  }
+  .agarz-reference-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .agarz-reference-menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pq6-account-page {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #fff;
+  color: #172033;
+}
+.pq6-account-card {
+  width: min(440px, 100%);
+  padding: 30px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 36px rgb(15 23 42 / 8%);
+}
+.pq6-account-card h1 {
+  margin: 0 0 24px;
+  font-size: 28px;
+  letter-spacing: -0.04em;
+  color: #111827;
+}
+.pq6-account-card form {
+  display: grid;
+  gap: 16px;
+}
+.pq6-account-card label {
+  display: grid;
+  gap: 7px;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pq6-account-card input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #172033;
+}
+.pq6-account-card button {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 7px;
+  background: #1769c2;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pq6-account-card button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.pq6-account-card p {
+  color: #334155;
+  line-height: 1.5;
+}
+.pq6-account-card a {
+  color: #1769c2;
+  text-decoration: none;
+}
+
+.agarz-clan-emblem {
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #f1f5f9;
+  color: #334155;
+}
+.agarz-clan-emblem img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.agarz-clan-emblem a,
+.agarz-wins-player a {
+  color: #1769c2;
+}
+
+.pq6-update-list {
+  display: grid;
+  gap: 14px;
+}
+.pq6-update-list .site-update {
+  padding: 18px 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+.pq6-update-list .site-update time {
+  color: #64748b;
+  font-size: 13px;
+}
+.pq6-update-list .site-update h2 {
+  margin: 7px 0;
+  color: #172033;
+  font-size: 19px;
+}
+.pq6-update-list .site-update p {
+  margin: 0;
+  color: #475569;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+.pq6-admin-updates {
+  min-height: 100vh;
+  padding: 28px max(18px, calc((100vw - 1050px) / 2));
+  background: #f8fafc;
+  color: #172033;
+}
+.pq6-admin-updates-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.pq6-admin-updates h1 {
+  margin: 4px 0 0;
+  font-size: 30px;
+}
+.pq6-admin-updates a {
+  color: #1769c2;
+}
+.pq6-admin-updates-form,
+.pq6-admin-updates-list {
+  padding: 22px;
+  margin: 18px 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+.pq6-admin-updates-form {
+  display: grid;
+  gap: 14px;
+}
+.pq6-admin-updates-form label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+.pq6-admin-updates-form input,
+.pq6-admin-updates-form textarea {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  color: #172033;
+  background: #fff;
+}
+.pq6-admin-updates button {
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: #1769c2;
+  color: #fff;
+  cursor: pointer;
+  margin-right: 8px;
+}
+.pq6-admin-updates-list article {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+.pq6-admin-updates-list article p {
+  color: #475569;
+  white-space: pre-wrap;
+}
+.pq6-admin-updates-list time {
+  display: block;
+  color: #64748b;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.pq6-clan-hero {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+}
+.pq6-clan-hero > img {
+  width: 112px;
+  height: 112px;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.pq6-clan-hero > span {
+  width: 112px;
+  height: 112px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #f1f5f9;
+  font-weight: 800;
+}
+.pq6-clan-hero h1 {
+  margin: 4px 0 12px;
+}
+.pq6-clan-stats {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.pq6-clan-section {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+}
+.pq6-clan-section article {
+  display: grid;
+  grid-template-columns: 90px 120px minmax(120px, 1fr) minmax(100px, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #eef2f7;
+}
+.pq6-clan-section time {
+  color: #64748b;
+  font-size: 12px;
+}
+.pq6-clan-members {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+.pq6-clan-members > div {
+  padding: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+@media (max-width: 700px) {
+  .pq6-admin-updates-list article,
+  .pq6-admin-updates-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .pq6-clan-section article {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pq6-clan-hero {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+.pq6-record-owner-card {
+  margin: 18px 0;
+  padding: 18px 20px;
+  border: 1px solid #f3d36b;
+  border-radius: 12px;
+  background: #fff8d9;
+  color: #604b12;
+}
+.pq6-record-owner-card h2 {
+  margin: 0 0 10px;
+  color: #604b12;
+}
+.pq6-record-owner-card p,
+.pq6-record-owner-card small {
+  color: #755b18;
+}
+.pq6-record-owner-card > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-top: 1px solid #f2e4ad;
+}
+.pq6-record-owner-card time {
+  font-size: 12px;
+  color: #806a2d;
+}
+
+/* Keep the desktop lobby within the viewport without page scrolling. */
+.agarz-reference-play-card {
+  max-height: calc(100svh - 28px);
+  overflow: hidden;
+  padding: 14px;
+  gap: 6px;
+}
+.agarz-reference-logo {
+  font-size: 42px;
+  line-height: 1;
+}
+.agarz-reference-play-card h1 {
+  font-size: 22px;
+  margin: 2px 0;
+}
+.agarz-reference-play-card .agarz-reference-field {
+  gap: 4px;
+}
+.agarz-reference-play-card .agarz-reference-field select {
+  min-height: 36px;
+  padding: 7px 10px;
+}
+.agarz-reference-settings {
+  gap: 6px;
+}
+.agarz-reference-settings-grid {
+  gap: 5px;
+}
+.agarz-reference-guide h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.agarz-short-info p {
+  font-size: 12px;
+  line-height: 1.35;
+}
+@media (max-height: 820px) and (min-width: 721px) {
+  .agarz-reference-stage {
+    padding-block: 8px;
+  }
+  .agarz-reference-grid {
+    gap: 10px;
+    grid-template-columns: minmax(170px, 220px) minmax(0, 470px);
+  }
+  .agarz-reference-play-card {
+    padding: 10px;
+    gap: 4px;
+  }
+  .agarz-reference-logo {
+    font-size: 34px;
+  }
+  .agarz-short-info p {
+    font-size: 11px;
+  }
+}
+
+.pq6-registered-names {
+  margin: 18px 0;
+  padding: 18px 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+.pq6-registered-names h2 {
+  margin: 0 0 12px;
+  color: #172033;
+  font-size: 18px;
+}
+.pq6-registered-names > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pq6-registered-names span {
+  padding: 7px 10px;
+  border: 1px solid #dbe3ed;
+  border-radius: 7px;
+  background: #f8fafc;
+  color: #334155;
+}

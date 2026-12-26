@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
 import { adminRoles, playerProfiles, skins } from "@agarz/database/schema";
+import { signPrivateSkinUrl } from "@/lib/avatar-storage";
 import {
   getRequestUser,
   isSameOriginRequest,
@@ -48,9 +49,19 @@ export async function GET(request: NextRequest) {
         createdAt: skins.createdAt,
       })
       .from(skins)
-      .where(eq(skins.ownerUserId, user.id))
+      .where(
+        and(eq(skins.ownerUserId, user.id), eq(skins.source, "user_upload")),
+      )
       .orderBy(desc(skins.createdAt))
       .limit(50);
+    const skinsWithSignedImages = await Promise.all(
+      owned.map(async (skin) => ({
+        ...skin,
+        imageUrl: skin.imageUrl.startsWith("private-skins/")
+          ? ((await signPrivateSkinUrl(skin.imageUrl)) ?? "")
+          : skin.imageUrl,
+      })),
+    );
     const [catalogRole] = await db
       .select({ role: adminRoles.role })
       .from(adminRoles)
@@ -60,7 +71,7 @@ export async function GET(request: NextRequest) {
       catalogRole?.role === "owner" || catalogRole?.role === "administrator";
     return NextResponse.json(
       {
-        skins: owned,
+        skins: skinsWithSignedImages,
         equippedSkinId: profile?.equippedSkinId ?? null,
         canManageCatalog,
       },
@@ -99,9 +110,10 @@ export async function POST(request: NextRequest) {
         ownerUserId: user.id,
         name: parsed.data.name,
         imageUrl: parsed.data.imageUrl,
+        source: "admin_catalog",
         priceGold: parsed.data.priceGold,
         visibility: "public",
-        moderationStatus: "pending",
+        moderationStatus: "approved",
       })
       .returning({
         id: skins.id,
