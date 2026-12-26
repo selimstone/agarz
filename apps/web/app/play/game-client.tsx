@@ -22,8 +22,11 @@ type Player = {
 };
 type Food = { id: string; x: number; y: number; mass: number; color: string };
 type Virus = { id: string; x: number; y: number; mass: number };
+type RoomHighlight = { playerName: string; score: number; roomId: string };
 type Snapshot = {
   type: "snapshot";
+  lastWinner?: RoomHighlight | null;
+  roomRecord?: RoomHighlight | null;
   tick: number;
   players: Player[];
   food: Food[];
@@ -99,6 +102,8 @@ export default function GameClient() {
   const [score, setScore] = useState(0);
   const [goldBalance, setGoldBalance] = useState(0);
   const [leaders, setLeaders] = useState<Player[]>([]);
+  const [lastWinner, setLastWinner] = useState<RoomHighlight | null>(null);
+  const [roomRecord, setRoomRecord] = useState<RoomHighlight | null>(null);
   const [playerCount, setPlayerCount] = useState(0);
   const [isAlive, setIsAlive] = useState(true);
   const [myClanTag, setMyClanTag] = useState<string | null>(null);
@@ -223,6 +228,8 @@ export default function GameClient() {
           );
           setIsAlive(mode === "observer" || Boolean(me?.cells.length));
           setPlayerCount(data.players.length);
+          setLastWinner(data.lastWinner ?? null);
+          setRoomRecord(data.roomRecord ?? null);
           setLeaders(
             [...data.players]
               .sort(
@@ -665,8 +672,7 @@ export default function GameClient() {
       const mapFocus = spectator ? followedPlayer : me;
       let allyLabels = 0;
       for (const player of state.players) {
-        const first = player.cells[0];
-        if (!first || !mapFocus) continue;
+        if (!player.cells.length || !mapFocus) continue;
         const isSelf = player.id === mapFocus.id;
         const isTeammate = Boolean(
           player.teamId && mapFocus.teamId && player.teamId === mapFocus.teamId,
@@ -678,21 +684,33 @@ export default function GameClient() {
         );
         // Normal enemies are deliberately hidden from the minimap.
         if (!isSelf && !isTeammate && !isClanmate) continue;
-        const position = interpolatedPosition(player.id, first);
-        const dotX = mapX + (position.x / worldSizeRef.current.width) * mapSize;
-        const dotY =
-          mapY + (position.y / worldSizeRef.current.height) * mapSize;
-        const color = isSelf ? "#3b82f6" : isTeammate ? "#f4c542" : "#153e75";
-        context.beginPath();
-        context.arc(dotX, dotY, isSelf ? 4.5 : 3.5, 0, Math.PI * 2);
-        context.fillStyle = color;
-        context.fill();
-        if (!isSelf && allyLabels < 14) {
-          context.font = "9px sans-serif";
-          context.textAlign = "left";
-          context.fillStyle = theme === "light" ? "#17202b" : "#edf4ff";
-          context.fillText(player.name.slice(0, 12), dotX + 5, dotY - 5);
-          allyLabels += 1;
+        const labelCell = [...player.cells].sort((a, b) => b.mass - a.mass)[0]!;
+        for (const cell of player.cells) {
+          const position = interpolatedPosition(player.id, cell);
+          const dotX =
+            mapX + (position.x / worldSizeRef.current.width) * mapSize;
+          const dotY =
+            mapY + (position.y / worldSizeRef.current.height) * mapSize;
+          const color = isSelf
+            ? "#3b82f6"
+            : isTeammate
+              ? "#f4c542"
+              : "#153e75";
+          context.beginPath();
+          context.arc(dotX, dotY, isSelf ? 4.5 : 3.5, 0, Math.PI * 2);
+          context.fillStyle = color;
+          context.fill();
+          if (
+            cell.id === labelCell.id &&
+            !isSelf &&
+            allyLabels < 14
+          ) {
+            context.font = "9px sans-serif";
+            context.textAlign = "left";
+            context.fillStyle = theme === "light" ? "#17202b" : "#edf4ff";
+            context.fillText(player.name.slice(0, 12), dotX + 5, dotY - 5);
+            allyLabels += 1;
+          }
         }
       }
 
