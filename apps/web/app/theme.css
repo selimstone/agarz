@@ -581,7 +581,6 @@ html[data-theme] .admin-system-save p {
   }
 }
 
-
 /* New admin catalogue, independent record editors and clan invitations. */
 html[data-theme] .admin-catalog-skin-upload {
   display: grid;
@@ -632,7 +631,10 @@ html[data-theme] .pq6-record-title-editor button:disabled {
 }
 html[data-theme] .pq6-record-owner-row {
   display: grid;
-  grid-template-columns: minmax(80px, .5fr) minmax(90px, .7fr) minmax(150px, 1fr) minmax(220px, 1.5fr);
+  grid-template-columns: minmax(80px, 0.5fr) minmax(90px, 0.7fr) minmax(
+      150px,
+      1fr
+    ) minmax(220px, 1.5fr);
   align-items: center;
   gap: 10px;
   padding: 12px 0;

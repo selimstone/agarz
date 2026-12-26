@@ -37,10 +37,16 @@ export async function PATCH(
 
   const { invitationId } = await context.params;
   if (!z.string().uuid().safeParse(invitationId).success)
-    return NextResponse.json({ error: "Geçersiz davet kimliği." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Geçersiz davet kimliği." },
+      { status: 400 },
+    );
   const parsed = decisionSchema.safeParse(await readJsonBody(request, 4_096));
   if (!parsed.success)
-    return NextResponse.json({ error: "Davet kararı geçersiz." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Davet kararı geçersiz." },
+      { status: 400 },
+    );
 
   try {
     const result = await db.transaction(async (tx) => {
@@ -93,8 +99,7 @@ export async function PATCH(
           .select({ value: count() })
           .from(clanMembers)
           .where(eq(clanMembers.clanId, invitation.clanId));
-        if ((memberCount?.value ?? 0) >= 50)
-          return { error: "full" as const };
+        if ((memberCount?.value ?? 0) >= 50) return { error: "full" as const };
 
         await tx.insert(clanMembers).values({
           clanId: invitation.clanId,
@@ -109,10 +114,12 @@ export async function PATCH(
           status: parsed.data.decision,
           respondedAt: new Date(),
         })
-        .where(and(
-          eq(clanInvitations.id, invitationId),
-          eq(clanInvitations.status, "pending"),
-        ));
+        .where(
+          and(
+            eq(clanInvitations.id, invitationId),
+            eq(clanInvitations.status, "pending"),
+          ),
+        );
 
       await tx.insert(accountActivityLogs).values({
         actorUserId: user.id,

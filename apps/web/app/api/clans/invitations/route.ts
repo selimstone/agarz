@@ -20,7 +20,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const inviteSchema = z
-  .object({ membershipNumber: z.number().int().min(1).max(9_007_199_254_740_991) })
+  .object({
+    membershipNumber: z.number().int().min(1).max(9_007_199_254_740_991),
+  })
   .strict();
 
 export async function GET(request: NextRequest) {
@@ -43,7 +45,10 @@ export async function GET(request: NextRequest) {
       })
       .from(clanInvitations)
       .innerJoin(clans, eq(clans.id, clanInvitations.clanId))
-      .innerJoin(playerProfiles, eq(playerProfiles.userId, clanInvitations.invitedByUserId))
+      .innerJoin(
+        playerProfiles,
+        eq(playerProfiles.userId, clanInvitations.invitedByUserId),
+      )
       .where(
         and(
           eq(clanInvitations.invitedUserId, user.id),
@@ -108,7 +113,9 @@ export async function POST(request: NextRequest) {
           publicName: playerProfiles.publicName,
         })
         .from(playerProfiles)
-        .where(eq(playerProfiles.membershipNumber, parsed.data.membershipNumber))
+        .where(
+          eq(playerProfiles.membershipNumber, parsed.data.membershipNumber),
+        )
         .limit(1);
       if (!target) return { error: "not-found" as const };
       if (target.userId === user.id) return { error: "self" as const };
@@ -190,7 +197,10 @@ export async function POST(request: NextRequest) {
         { status: 404 },
       );
     if (result.error === "self")
-      return NextResponse.json({ error: "Kendine davet gönderemezsin." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Kendine davet gönderemezsin." },
+        { status: 400 },
+      );
     if (result.error === "already-member")
       return NextResponse.json(
         { error: "Bu oyuncu zaten bir klanın üyesi." },

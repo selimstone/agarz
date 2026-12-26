@@ -271,14 +271,11 @@ export default function ClansManagementClient({
     setInvitationBusyId(invitationId);
     setNotice("");
     try {
-      const response = await fetch(
-        "/api/clans/invitations/" + invitationId,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ decision }),
-        },
-      );
+      const response = await fetch("/api/clans/invitations/" + invitationId, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision }),
+      });
       const result = await response.json().catch(() => null);
       if (!response.ok)
         throw new Error(result?.error ?? "Klan daveti yanıtlanamadı.");
@@ -431,84 +428,86 @@ export default function ClansManagementClient({
               </section>
             )}
             <div className="agarz-clan-forms">
-            <form onSubmit={(e) => void submit(e, "create")}>
-              <h2>Yeni Klan Oluştur</h2>
-              <label>
-                Klan adı
-                <input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  minLength={3}
-                  maxLength={48}
-                  required
-                />
-              </label>
-              <label>
-                Klan TAG
-                <input
-                  value={tag}
-                  onChange={(e) =>
-                    setTag(
-                      e.target.value
-                        .toUpperCase()
-                        .replace(/[^A-Z0-9]/g, "")
-                        .slice(0, 12),
-                    )
-                  }
-                  pattern="[A-Z0-9]{1,12}"
-                  minLength={1}
-                  maxLength={12}
-                  placeholder="Örn. 123TEST"
-                  required
-                />
-              </label>
-              <button type="submit" disabled={Boolean(busy)}>
-                {busy === "create" ? "Oluşturuluyor..." : "Klan Oluştur"}
-              </button>
-            </form>
-            <form onSubmit={(e) => void submit(e, "join")}>
-              <h2>Mevcut Klana Katıl</h2>
-              <label>
-                Klan TAG
-                <input
-                  value={joinTag}
-                  onChange={(e) =>
-                    setJoinTag(
-                      e.target.value
-                        .toUpperCase()
-                        .replace(/[^A-Z0-9]/g, "")
-                        .slice(0, 12),
-                    )
-                  }
-                  pattern="[A-Z0-9]{1,12}"
-                  minLength={1}
-                  maxLength={12}
-                  placeholder="Klan TAG kodu"
-                  required
-                />
-              </label>
-              <button type="submit" disabled={Boolean(busy)}>
-                {busy === "join" ? "Gönderiliyor..." : "Katılma Talebi Gönder"}
-              </button>
-            </form>
-            {!!data?.outgoingRequests?.length && (
-              <section className="agarz-clan-requests">
-                <h2>Bekleyen Taleplerim</h2>
-                {data.outgoingRequests.map((req) => (
-                  <article key={req.id}>
-                    <span>
-                      [{req.tag}] {req.clanName}
-                    </span>
-                    <button
-                      disabled={Boolean(busy)}
-                      onClick={() => void requestAction(req.id, "cancelled")}
-                    >
-                      Talebi İptal Et
-                    </button>
-                  </article>
-                ))}
-              </section>
-            )}
+              <form onSubmit={(e) => void submit(e, "create")}>
+                <h2>Yeni Klan Oluştur</h2>
+                <label>
+                  Klan adı
+                  <input
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    minLength={3}
+                    maxLength={48}
+                    required
+                  />
+                </label>
+                <label>
+                  Klan TAG
+                  <input
+                    value={tag}
+                    onChange={(e) =>
+                      setTag(
+                        e.target.value
+                          .toUpperCase()
+                          .replace(/[^A-Z0-9]/g, "")
+                          .slice(0, 12),
+                      )
+                    }
+                    pattern="[A-Z0-9]{1,12}"
+                    minLength={1}
+                    maxLength={12}
+                    placeholder="Örn. 123TEST"
+                    required
+                  />
+                </label>
+                <button type="submit" disabled={Boolean(busy)}>
+                  {busy === "create" ? "Oluşturuluyor..." : "Klan Oluştur"}
+                </button>
+              </form>
+              <form onSubmit={(e) => void submit(e, "join")}>
+                <h2>Mevcut Klana Katıl</h2>
+                <label>
+                  Klan TAG
+                  <input
+                    value={joinTag}
+                    onChange={(e) =>
+                      setJoinTag(
+                        e.target.value
+                          .toUpperCase()
+                          .replace(/[^A-Z0-9]/g, "")
+                          .slice(0, 12),
+                      )
+                    }
+                    pattern="[A-Z0-9]{1,12}"
+                    minLength={1}
+                    maxLength={12}
+                    placeholder="Klan TAG kodu"
+                    required
+                  />
+                </label>
+                <button type="submit" disabled={Boolean(busy)}>
+                  {busy === "join"
+                    ? "Gönderiliyor..."
+                    : "Katılma Talebi Gönder"}
+                </button>
+              </form>
+              {!!data?.outgoingRequests?.length && (
+                <section className="agarz-clan-requests">
+                  <h2>Bekleyen Taleplerim</h2>
+                  {data.outgoingRequests.map((req) => (
+                    <article key={req.id}>
+                      <span>
+                        [{req.tag}] {req.clanName}
+                      </span>
+                      <button
+                        disabled={Boolean(busy)}
+                        onClick={() => void requestAction(req.id, "cancelled")}
+                      >
+                        Talebi İptal Et
+                      </button>
+                    </article>
+                  ))}
+                </section>
+              )}
             </div>
           </>
         )}
@@ -552,7 +551,9 @@ export default function ClansManagementClient({
                     />
                   </label>
                   <button type="submit" disabled={busy === "invite"}>
-                    {busy === "invite" ? "Gönderiliyor..." : "Klan daveti gönder"}
+                    {busy === "invite"
+                      ? "Gönderiliyor..."
+                      : "Klan daveti gönder"}
                   </button>
                 </form>
               )}
