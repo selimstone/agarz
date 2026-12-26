@@ -1,4 +1,4 @@
-export { db, sql } from "./connection.js";
+export { closeDatabase, db, sql } from "./connection.js";
 export type { Database } from "./connection.js";
 export * from "./schema.js";
 export { creditGold, debitGold } from "./wallet.js";
