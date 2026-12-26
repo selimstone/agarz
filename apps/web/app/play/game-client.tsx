@@ -52,7 +52,7 @@ type TeamInfo = {
   isLeader: boolean;
   members?: { userId: string; publicName: string }[];
 };
-type GameTheme = "light" | "dark";
+type GameTheme = "light" | "dark" | "midnight" | "forest";
 type OwnedSkin = {
   id: string;
   name: string;
@@ -1219,9 +1219,25 @@ export default function GameClient({
           <div className="agarz-header-actions">
             <button
               type="button"
-              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+              onClick={() =>
+                setTheme(
+                  theme === "light"
+                    ? "dark"
+                    : theme === "dark"
+                      ? "midnight"
+                      : theme === "midnight"
+                        ? "forest"
+                        : "light",
+                )
+              }
             >
-              {theme === "light" ? "Dark mode" : "White mode"}
+              {theme === "light"
+                ? "Dark mode"
+                : theme === "dark"
+                  ? "Midnight mode"
+                  : theme === "midnight"
+                    ? "Forest mode"
+                    : "Light mode"}
             </button>
             <Link href="/?auth=login">Login</Link>
           </div>
@@ -1433,21 +1449,11 @@ export default function GameClient({
                     {showSettings ? "CLOSE" : "OPEN"}
                   </button>
                 </div>
-                <div className="agarz-theme-switch">
-                  <button
-                    type="button"
-                    className={theme === "light" ? "active" : ""}
-                    onClick={() => setTheme("light")}
-                  >
-                    WHITE
-                  </button>
-                  <button
-                    type="button"
-                    className={theme === "dark" ? "active" : ""}
-                    onClick={() => setTheme("dark")}
-                  >
-                    BLACK
-                  </button>
+                <div className="agarz-theme-switch" aria-label="Game theme">
+                  <button type="button" className={theme === "light" ? "active" : ""} onClick={() => setTheme("light")}>LIGHT</button>
+                  <button type="button" className={theme === "dark" ? "active" : ""} onClick={() => setTheme("dark")}>DARK</button>
+                  <button type="button" className={theme === "midnight" ? "active" : ""} onClick={() => setTheme("midnight")}>MIDNIGHT</button>
+                  <button type="button" className={theme === "forest" ? "active" : ""} onClick={() => setTheme("forest")}>FOREST</button>
                 </div>
                 {showSettings && (
                   <div className="agarz-control-list">
@@ -1587,22 +1593,12 @@ export default function GameClient({
       {showSettings && (
         <section className="agarz-game-settings">
           <strong>GAME SETTINGS</strong>
-          <div className="agarz-theme-switch">
-            <button
-              type="button"
-              className={theme === "light" ? "active" : ""}
-              onClick={() => setTheme("light")}
-            >
-              WHITE
-            </button>
-            <button
-              type="button"
-              className={theme === "dark" ? "active" : ""}
-              onClick={() => setTheme("dark")}
-            >
-              BLACK
-            </button>
-          </div>
+                <div className="agarz-theme-switch" aria-label="Game theme">
+                  <button type="button" className={theme === "light" ? "active" : ""} onClick={() => setTheme("light")}>LIGHT</button>
+                  <button type="button" className={theme === "dark" ? "active" : ""} onClick={() => setTheme("dark")}>DARK</button>
+                  <button type="button" className={theme === "midnight" ? "active" : ""} onClick={() => setTheme("midnight")}>MIDNIGHT</button>
+                  <button type="button" className={theme === "forest" ? "active" : ""} onClick={() => setTheme("forest")}>FOREST</button>
+                </div>
           <button type="button" onClick={() => setShowSettings(false)}>
             Close
           </button>
