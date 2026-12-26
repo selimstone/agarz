@@ -215,13 +215,8 @@ export default function HomePage() {
       return false;
     }
     if (mode === "observer") {
-      const selected = gameStatus.roomStats.find(
-        (item) => item.roomId === room,
-      );
-      if (!selected || selected.status !== "active" || selected.players < 1) {
-        setNotice("Bu odada izlenebilecek aktif bir oyun bulunmuyor.");
-        return false;
-      }
+      // Observer tickets are valid for configured rooms even when no player is online.
+      return true;
     }
     setNotice("");
     return true;
@@ -235,7 +230,7 @@ export default function HomePage() {
     const nextLaunch: Launch = {
       room,
       mode,
-      name: account?.publicName ?? name.trim(),
+      name: account?.publicName ?? (name.trim() || "Guest"),
       ...(guestSkinId && /^[0-9a-f-]{36}$/i.test(guestSkinId)
         ? { skinId: guestSkinId }
         : {}),
@@ -573,9 +568,8 @@ export default function HomePage() {
                     (item) => item.roomId === id,
                   );
                   return (
-                    <option key={id} value={id} disabled={!available}>
-                      {id.toUpperCase()} ·{" "}
-                      {available ? (stats?.players ?? 0) + " oyuncu" : "Kapalı"}
+                    <option key={id} value={id}>
+                      {id.toUpperCase()}
                     </option>
                   );
                 })}
@@ -599,21 +593,6 @@ export default function HomePage() {
               </Link>
             </div>
 
-            <div className="agarz-reference-selected-room">
-              <span>{room.toUpperCase()} DURUMU</span>
-              <strong>
-                {selectedRoom?.status === "active"
-                  ? "Aktif oyun"
-                  : gameDisabled
-                    ? "Bağlantı kapalı"
-                    : "Oyuncu bekleniyor"}
-              </strong>
-              <small>
-                {selectedRoom?.players ?? 0} oyuncu ·{" "}
-                {selectedRoom?.observers ?? 0} izleyici
-              </small>
-            </div>
-
             <div className="agarz-reference-play-actions">
               <button
                 type="button"
@@ -626,12 +605,7 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => enterGame("observer")}
-                disabled={
-                  gameDisabled ||
-                  !selectedRoom ||
-                  selectedRoom.status !== "active" ||
-                  selectedRoom.players < 1
-                }
+                disabled={gameDisabled}
               >
                 İzle
               </button>
@@ -811,25 +785,15 @@ export default function HomePage() {
 
             <section className="agarz-reference-guide">
               <h2>Kısa Bilgi</h2>
-              <p>
-                Farenizle hareket edin, doğru zamanda bölünün ve yemlerle
-                rakibinizi geçmeye çalışın.
-              </p>
-              <div>
-                <span>
-                  <kbd>SPACE</kbd> Bölün
-                </span>
-                <span>
-                  <kbd>W / E / R</kbd> Yem at
-                </span>
-                <span>
-                  <kbd>A / S</kbd> Gold takviyesi
-                </span>
-                <span>
-                  <kbd>1 / 2 / Q</kbd> İzleyici odağı
-                </span>
+              <div className="agarz-short-info">
+                <p><kbd>Mouse</kbd> Hücrenizi hareket ettirin.</p>
+                <p><kbd>Space</kbd> Hücrenizi bölün.</p>
+                <p><kbd>W, E, R</kbd> Yem atın.</p>
+                <p><kbd>A, S</kbd> Gold harcayarak büyüyün.</p>
+                <p><kbd>1, Q, 2</kbd> İzleme hedefini değiştirin.</p>
+                <p><kbd>Z, X</kbd> Makro tuşları.</p>
+                <p><kbd>T</kbd> Otomatik hareket.</p>
               </div>
-              <Link href="/howtoplay">Nasıl oynanır? →</Link>
             </section>
           </section>
         </div>
