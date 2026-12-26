@@ -524,16 +524,51 @@ export default function GameClient({
     if (queryTeam) setTeamCodeInput(queryTeam.slice(0, 8).toUpperCase());
     if (queryTournamentGame && /^[0-9a-f-]{36}$/i.test(queryTournamentGame))
       setTournamentGameId(queryTournamentGame);
-    if (!preferences) {
-      const saved = window.localStorage.getItem("agarz-game-theme");
-      if (
-        saved === "light" ||
-        saved === "dark" ||
-        saved === "midnight" ||
-        saved === "forest"
-      ) {
-        setTheme(saved);
-      }
+    if (preferences) {
+      setTheme(preferences.theme);
+      setThemeReady(true);
+    } else {
+      void (async () => {
+        let loadedFromAccount = false;
+        try {
+          const response = await fetch("/api/preferences", {
+            cache: "no-store",
+          });
+          const result = await response.json().catch(() => null);
+          const savedTheme = result?.preferences?.theme;
+          if (
+            response.ok &&
+            (savedTheme === "light" ||
+              savedTheme === "dark" ||
+              savedTheme === "midnight" ||
+              savedTheme === "forest")
+          ) {
+            setTheme(savedTheme);
+            window.localStorage.setItem("agarz-game-theme", savedTheme);
+            loadedFromAccount = true;
+          }
+        } catch {
+          // Signed-out visitors and unavailable account APIs use local preferences.
+        }
+
+        if (!loadedFromAccount) {
+          try {
+            const saved = window.localStorage.getItem("agarz-game-theme");
+            if (
+              saved === "light" ||
+              saved === "dark" ||
+              saved === "midnight" ||
+              saved === "forest"
+            ) {
+              setTheme(saved);
+            }
+          } catch {
+            // The game remains usable when local storage is unavailable.
+          }
+        }
+
+        setThemeReady(true);
+      })();
     }
     void refreshTeam();
     void refreshSkins();
@@ -541,6 +576,7 @@ export default function GameClient({
   }, [refreshTeam, refreshSkins, refreshWallet]);
 
   useEffect(() => {
+    if (!themeReady) return;
     window.localStorage.setItem("agarz-game-theme", theme);
     document.documentElement.dataset.theme = theme;
     void fetch("/api/preferences", {
@@ -552,7 +588,7 @@ export default function GameClient({
     }).catch(() => {
       // Guest sessions and offline local play keep the selected local theme.
     });
-  }, [theme]);
+  }, [theme, themeReady]);
 
   async function createTeam() {
     setTeamBusy(true);
