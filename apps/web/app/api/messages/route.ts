@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, or } from "drizzle-orm";
+import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { consumeApiRateLimit, db } from "@agarz/database";
@@ -79,13 +79,23 @@ export async function GET(request: NextRequest) {
         { status: 403 },
       );
 
+    const readAt = new Date();
     await db
       .update(directMessages)
-      .set({ readAt: new Date() })
+      .set({ readAt })
       .where(and(
         eq(directMessages.senderUserId, peer.userId),
         eq(directMessages.recipientUserId, user.id),
         isNull(directMessages.readAt),
+      ));
+    await db
+      .update(userNotifications)
+      .set({ readAt })
+      .where(and(
+        eq(userNotifications.userId, user.id),
+        eq(userNotifications.kind, "event"),
+        isNull(userNotifications.readAt),
+        sql`${userNotifications.data}->>'senderMembershipNumber' = ${String(peer.membershipNumber)}`,
       ));
 
     const rows = await db
