@@ -63,6 +63,7 @@ export default function HomePage() {
   const [launch, setLaunch] = useState<Launch | null>(null);
   const [preferences, setPreferences] =
     useState<GamePreferences>(defaultPreferences);
+  const [localThemeAllowed, setLocalThemeAllowed] = useState(false);
   const [authMode, setAuthMode] = useState<
     "login" | "register" | "forgot" | null
   >(null);
@@ -167,14 +168,32 @@ export default function HomePage() {
     if (verified === "0")
       setNotice("E-posta doğrulama bağlantısı geçersiz veya süresi dolmuş.");
 
+    const hostname = window.location.hostname;
+    const allowDark =
+      hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+    setLocalThemeAllowed(allowDark);
     try {
       const saved = window.localStorage.getItem("agarz-lobby-preferences");
       if (saved) {
         const parsed = JSON.parse(saved) as Partial<GamePreferences>;
-        setPreferences({ ...defaultPreferences, ...parsed });
+        setPreferences({
+          ...defaultPreferences,
+          ...parsed,
+          theme: allowDark ? parsed.theme ?? "light" : "light",
+        });
+        if (!allowDark && parsed.theme === "dark") {
+          window.localStorage.setItem(
+            "agarz-lobby-preferences",
+            JSON.stringify({ ...defaultPreferences, ...parsed, theme: "light" }),
+          );
+        }
       }
     } catch {
       setPreferences(defaultPreferences);
+    }
+    if (!allowDark) {
+      window.localStorage.setItem("agarz-theme", "light");
+      document.documentElement.dataset.theme = "light";
     }
 
     void refreshStatus();
@@ -190,15 +209,21 @@ export default function HomePage() {
     value: GamePreferences[K],
   ) {
     setPreferences((current) => {
-      const next = { ...current, [key]: value };
+      const next = {
+        ...current,
+        [key]: key === "theme" && !localThemeAllowed ? "light" : value,
+      };
       window.localStorage.setItem(
         "agarz-lobby-preferences",
         JSON.stringify(next),
       );
       if (key === "theme") {
-        const theme = value as GamePreferences["theme"];
+        const theme = localThemeAllowed
+          ? (value as GamePreferences["theme"])
+          : "light";
         window.localStorage.setItem("agarz-theme", theme);
         document.documentElement.dataset.theme = theme;
+        window.dispatchEvent(new Event("agarz-theme-change"));
       }
       return next;
     });
@@ -404,19 +429,9 @@ export default function HomePage() {
         <div className="agarz-reference-header-account">
           {account ? (
             <>
-              <Link
-                href={
-                  account.membershipNumber
-                    ? "/home/" + account.membershipNumber
-                    : "/profile"
-                }
-                className="agarz-reference-account-name"
-              >
+              <span className="agarz-reference-account-name">
                 {account.publicName}
-              </Link>
-              <button type="button" onClick={() => void logout()}>
-                Çıkış yap
-              </button>
+              </span>
             </>
           ) : (
             <>
@@ -446,30 +461,18 @@ export default function HomePage() {
             <section className="agarz-reference-login">
               {account ? (
                 <>
-                  <div className="agarz-reference-login-links">
-                    <Link href={"/home/" + (account.membershipNumber ?? 1)}>
-                      Profilim
-                    </Link>
-                    <Link
-                      href={
-                        account.membershipNumber
-                          ? "/home/" + account.membershipNumber + "/skins"
-                          : "/skins"
-                      }
-                    >
-                      Özel Skinlerim
-                    </Link>
-                  </div>
                   <h2>Hesabın açık</h2>
                   <p className="agarz-reference-signed-in">
                     {account.publicName}
                   </p>
-                  <Link
-                    className="agarz-reference-login-button"
-                    href={"/home/" + (account.membershipNumber ?? 1)}
-                  >
-                    Profiline Git
-                  </Link>
+                  <div className="agarz-reference-login-links agarz-account-menu-actions">
+                    <Link href={"/home/" + (account.membershipNumber ?? 1)}>
+                      Sayfam
+                    </Link>
+                    <button type="button" onClick={() => void logout()}>
+                      Çıkış yap
+                    </button>
+                  </div>
                 </>
               ) : (
                 <>
@@ -621,19 +624,21 @@ export default function HomePage() {
                   />{" "}
                   İsim Göster
                 </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={preferences.theme === "dark"}
-                    onChange={(e) =>
-                      updatePreference(
-                        "theme",
-                        e.target.checked ? "dark" : "light",
-                      )
-                    }
-                  />{" "}
-                  Karanlık
-                </label>
+                {localThemeAllowed && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={preferences.theme === "dark"}
+                      onChange={(e) =>
+                        updatePreference(
+                          "theme",
+                          e.target.checked ? "dark" : "light",
+                        )
+                      }
+                    />{" "}
+                    Karanlık (yalnızca localhost)
+                  </label>
+                )}
                 <label>
                   <input
                     type="checkbox"
