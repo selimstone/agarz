@@ -233,7 +233,6 @@ export default function HomeProfileClient({
         </nav>
       </header>
       <section className="agarz-white-content">
-        
         {!loading && !profile && (
           <div className="agarz-white-heading">
             <p>OYUNCU PROFİLİ</p>
@@ -438,14 +437,20 @@ export default function HomeProfileClient({
                   </label>
                   <p>
                     Satın alma bedeli:{" "}
-                    <strong>{namePurchasePrice.toLocaleString("tr-TR")} Gold</strong>
+                    <strong>
+                      {namePurchasePrice.toLocaleString("tr-TR")} Gold
+                    </strong>
                     {" · "}Mevcut bakiye: {gold.toLocaleString("tr-TR")} Gold
                   </p>
-                  <button type="submit" disabled={buyingName || !buyName.trim()}>
+                  <button
+                    type="submit"
+                    disabled={buyingName || !buyName.trim()}
+                  >
                     {buyingName ? "Satın alınıyor..." : "İsmi satın al"}
                   </button>
                   <small>
-                    Satın alınan isim hesabına kalıcı olarak eklenir ve aktif oyuncu adın olur.
+                    Satın alınan isim hesabına kalıcı olarak eklenir ve aktif
+                    oyuncu adın olur.
                   </small>
                 </form>
               )}

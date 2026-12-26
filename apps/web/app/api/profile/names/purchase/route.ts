@@ -35,9 +35,7 @@ function getNamePrice() {
     process.env.NAME_PURCHASE_PRICE_GOLD ?? "1000",
     10,
   );
-  return Number.isSafeInteger(configured) && configured > 0
-    ? configured
-    : 1000;
+  return Number.isSafeInteger(configured) && configured > 0 ? configured : 1000;
 }
 
 export async function GET(request: NextRequest) {
@@ -184,9 +182,15 @@ export async function POST(request: NextRequest) {
     });
 
     if (result.error === "profile")
-      return NextResponse.json({ error: "Profil bulunamadı." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Profil bulunamadı." },
+        { status: 404 },
+      );
     if (result.error === "wallet")
-      return NextResponse.json({ error: "Cüzdan bulunamadı." }, { status: 503 });
+      return NextResponse.json(
+        { error: "Cüzdan bulunamadı." },
+        { status: 503 },
+      );
     if (result.error === "taken")
       return NextResponse.json(
         { error: "Bu oyuncu adı başka bir hesaba ait." },
@@ -224,7 +228,10 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if ((error as { code?: string }).code === "23505")
       return NextResponse.json(
-        { error: "Bu oyuncu adı aynı anda başka bir hesap tarafından satın alındı." },
+        {
+          error:
+            "Bu oyuncu adı aynı anda başka bir hesap tarafından satın alındı.",
+        },
         { status: 409 },
       );
     console.error("Player name purchase failed", error);
