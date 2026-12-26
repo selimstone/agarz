@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { and, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { userPreferences } from "@agarz/database/schema";
 import {
@@ -131,7 +131,7 @@ export async function PATCH(request: NextRequest) {
     const [stored] = await db
       .select({ preferences: userPreferences.preferences })
       .from(userPreferences)
-      .where(and(eq(userPreferences.userId, user.id)))
+      .where(eq(userPreferences.userId, user.id))
       .limit(1);
 
     return NextResponse.json(
