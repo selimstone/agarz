@@ -55,7 +55,7 @@ export const GAME_RULES = {
   worldWidth: 10_000,
   worldHeight: 10_000,
   startMass: 30,
-  maxCells: 16,
+  maxCells: 25,
   minSplitMass: 70,
   ejectMass: 15,
   minEjectMass: 35,
