@@ -747,7 +747,16 @@ export default function AdminClient({
         <div className="admin-top-actions">
           {overview && (
             <span>
-              {overview.currentUser.publicName} · {overview.roles.join(", ")}
+              {overview.currentUser.publicName} · {overview.roles
+                .map((role) =>
+                  ({
+                    owner: "Owner",
+                    administrator: "Admin",
+                    moderator: "Moderator",
+                    support: "Support",
+                  })[role] ?? role,
+                )
+                .join(", ")}
             </span>
           )}
           <button
@@ -1006,7 +1015,14 @@ export default function AdminClient({
                         <span>{user.status}</span>
                         {user.isBanned && <b>YASAKLI</b>}
                         {user.roles.map((role) => (
-                          <small key={role}>{role}</small>
+                          <small key={role}>
+                            {{
+                              owner: "Owner",
+                              administrator: "Admin",
+                              moderator: "Moderator",
+                              support: "Support",
+                            }[role] ?? role}
+                          </small>
                         ))}
                       </div>
                       {isOwner && user.id !== overview.currentUser.id && (
