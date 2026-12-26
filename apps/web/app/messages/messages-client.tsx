@@ -106,6 +106,7 @@ export default function MessagesClient() {
       return;
     }
 
+    setLoadingConversation(true);
     try {
       const response = await fetch(
         "/api/messages?with=" + encodeURIComponent(String(membership)),
@@ -121,6 +122,8 @@ export default function MessagesClient() {
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Konuşma alınamadı.");
       setNoticeTone("danger");
+    } finally {
+      setLoadingConversation(false);
     }
   }, [selectedMembership]);
 
@@ -131,13 +134,14 @@ export default function MessagesClient() {
   useEffect(() => {
     if (!selectedMembership) {
       setConversation(null);
+      setLoadingConversation(false);
       return;
     }
 
     let active = true;
+    setConversation(null);
     const refresh = async () => {
       if (!active) return;
-      setLoadingConversation((current) => current && false);
       await loadConversation();
     };
     void refresh();
