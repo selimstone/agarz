@@ -3,25 +3,40 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@agarz/database";
 import { userNotifications } from "@agarz/database/schema";
-import { getRequestUser, isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
+import {
+  getRequestUser,
+  isSameOriginRequest,
+  readJsonBody,
+} from "@/lib/auth-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const readSchema = z.object({
-  id: z.string().uuid().optional(),
-  markAll: z.boolean().optional(),
-}).strict().refine((value) => value.markAll === true || Boolean(value.id), {
-  message: "A notification ID or markAll=true is required.",
-});
+const readSchema = z
+  .object({
+    id: z.string().uuid().optional(),
+    markAll: z.boolean().optional(),
+  })
+  .strict()
+  .refine((value) => value.markAll === true || Boolean(value.id), {
+    message: "A notification ID or markAll=true is required.",
+  });
 
 export async function GET(request: NextRequest) {
   const user = await getRequestUser(request);
   if (!user)
-    return NextResponse.json({ error: "Bildirimleri görmek için giriş yapmalısın." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Bildirimleri görmek için giriş yapmalısın." },
+      { status: 401 },
+    );
 
-  const parsedLimit = Number.parseInt(request.nextUrl.searchParams.get("limit") ?? "50", 10);
-  const limit = Number.isFinite(parsedLimit) ? Math.min(100, Math.max(1, parsedLimit)) : 50;
+  const parsedLimit = Number.parseInt(
+    request.nextUrl.searchParams.get("limit") ?? "50",
+    10,
+  );
+  const limit = Number.isFinite(parsedLimit)
+    ? Math.min(100, Math.max(1, parsedLimit))
+    : 50;
 
   try {
     const [notifications, unread] = await Promise.all([
@@ -43,10 +58,12 @@ export async function GET(request: NextRequest) {
       db
         .select({ value: count() })
         .from(userNotifications)
-        .where(and(
-          eq(userNotifications.userId, user.id),
-          isNull(userNotifications.readAt),
-        )),
+        .where(
+          and(
+            eq(userNotifications.userId, user.id),
+            isNull(userNotifications.readAt),
+          ),
+        ),
     ]);
 
     return NextResponse.json(
@@ -55,40 +72,60 @@ export async function GET(request: NextRequest) {
     );
   } catch (error) {
     console.error("Notifications lookup failed", error);
-    return NextResponse.json({ error: "Bildirimler alınamadı." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Bildirimler alınamadı." },
+      { status: 503 },
+    );
   }
 }
 
 export async function PATCH(request: NextRequest) {
   if (!isSameOriginRequest(request))
-    return NextResponse.json({ error: "İstek kaynağına izin verilmiyor." }, { status: 403 });
+    return NextResponse.json(
+      { error: "İstek kaynağına izin verilmiyor." },
+      { status: 403 },
+    );
   const user = await getRequestUser(request);
   if (!user)
-    return NextResponse.json({ error: "Bildirimleri güncellemek için giriş yapmalısın." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Bildirimleri güncellemek için giriş yapmalısın." },
+      { status: 401 },
+    );
 
   const parsed = readSchema.safeParse(await readJsonBody(request, 4_096));
   if (!parsed.success)
-    return NextResponse.json({ error: "Geçerli bildirim güncellemesi gerekli." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Geçerli bildirim güncellemesi gerekli." },
+      { status: 400 },
+    );
 
   try {
     const updated = await db
       .update(userNotifications)
       .set({ readAt: new Date() })
-      .where(and(
-        eq(userNotifications.userId, user.id),
-        isNull(userNotifications.readAt),
-        parsed.data.markAll === true
-          ? undefined
-          : eq(userNotifications.id, parsed.data.id!),
-      ))
+      .where(
+        and(
+          eq(userNotifications.userId, user.id),
+          isNull(userNotifications.readAt),
+          parsed.data.markAll === true
+            ? undefined
+            : eq(userNotifications.id, parsed.data.id!),
+        ),
+      )
       .returning({ id: userNotifications.id });
 
-    return NextResponse.json({
-      success: true,
-      updatedCount: updated.length,
-    }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(
+      {
+        success: true,
+        updatedCount: updated.length,
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     console.error("Notification read update failed", error);
-    return NextResponse.json({ error: "Bildirim okunmuş olarak işaretlenemedi." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Bildirim okunmuş olarak işaretlenemedi." },
+      { status: 503 },
+    );
   }
 }

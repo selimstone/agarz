@@ -850,10 +850,7 @@ export const userNotifications = pgTable(
     title: varchar("title", { length: 120 }).notNull(),
     body: varchar("body", { length: 500 }).notNull(),
     href: varchar("href", { length: 512 }),
-    data: jsonb("data")
-      .$type<Record<string, unknown>>()
-      .notNull()
-      .default({}),
+    data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
     readAt: timestamp("read_at", { withTimezone: true }),
     createdAt: createdAt(),
   },

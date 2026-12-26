@@ -174,7 +174,13 @@ export async function POST(request: NextRequest) {
         userId: target.userId,
         kind: "clan_invitation",
         title: "Yeni klan daveti",
-        body: (sender?.publicName ?? "Bir oyuncu") + " seni [" + clan.tag + "] " + clan.name + " klanına davet etti.",
+        body:
+          (sender?.publicName ?? "Bir oyuncu") +
+          " seni [" +
+          clan.tag +
+          "] " +
+          clan.name +
+          " klanına davet etti.",
         href: "/home/" + target.membershipNumber + "/clans",
         data: { invitationId: created.id, clanNumber: clan.clanNumber },
       });

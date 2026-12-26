@@ -134,7 +134,13 @@ export async function PATCH(
           userId: invitation.invitedByUserId,
           kind: "clan_invitation_accepted",
           title: "Klan davetin kabul edildi",
-          body: (member?.publicName ?? "Bir oyuncu") + " [" + clan.tag + "] " + clan.name + " klanına katıldı.",
+          body:
+            (member?.publicName ?? "Bir oyuncu") +
+            " [" +
+            clan.tag +
+            "] " +
+            clan.name +
+            " klanına katıldı.",
           href: "/notifications",
           data: { invitationId, clanNumber: clan.clanNumber },
         });

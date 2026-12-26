@@ -14,7 +14,9 @@ export function Field({
     wrapperProps?: LabelHTMLAttributes<HTMLLabelElement>;
   };
   const inputProps = { ...props };
-  delete (inputProps as { wrapperProps?: LabelHTMLAttributes<HTMLLabelElement> }).wrapperProps;
+  delete (
+    inputProps as { wrapperProps?: LabelHTMLAttributes<HTMLLabelElement> }
+  ).wrapperProps;
 
   return (
     <label
@@ -24,7 +26,10 @@ export function Field({
         .join(" ")}
     >
       <span className="ui-field__label">{label}</span>
-      <input {...inputProps} className={["ui-input", className].filter(Boolean).join(" ")} />
+      <input
+        {...inputProps}
+        className={["ui-input", className].filter(Boolean).join(" ")}
+      />
       {hint ? <small className="ui-field__hint">{hint}</small> : null}
     </label>
   );

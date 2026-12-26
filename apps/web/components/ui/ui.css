@@ -39,21 +39,46 @@
   font-size: 13px;
   font-weight: 750;
   cursor: pointer;
-  transition: background .15s ease, border-color .15s ease, transform .15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
 }
-.ui-button:hover:not(:disabled) { transform: translateY(-1px); }
-.ui-button:disabled { opacity: .48; cursor: not-allowed; }
+.ui-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.ui-button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
 .ui-button:focus-visible,
 .ui-input:focus-visible,
 .ui-link:focus-visible {
   outline: 3px solid #7aa9f7;
   outline-offset: 2px;
 }
-.ui-button--primary { background: #213d64; color: #fff; }
-.ui-button--primary:hover:not(:disabled) { background: #2c507f; }
-.ui-button--secondary { background: #f1f5f9; border-color: #dbe3ed; color: #26384e; }
-.ui-button--danger { background: #fff1f0; border-color: #ffd3cf; color: #ad342e; }
-.ui-button--ghost { background: transparent; border-color: #dbe3ed; color: #46566a; }
+.ui-button--primary {
+  background: #213d64;
+  color: #fff;
+}
+.ui-button--primary:hover:not(:disabled) {
+  background: #2c507f;
+}
+.ui-button--secondary {
+  background: #f1f5f9;
+  border-color: #dbe3ed;
+  color: #26384e;
+}
+.ui-button--danger {
+  background: #fff1f0;
+  border-color: #ffd3cf;
+  color: #ad342e;
+}
+.ui-button--ghost {
+  background: transparent;
+  border-color: #dbe3ed;
+  color: #46566a;
+}
 .ui-badge {
   display: inline-flex;
   align-items: center;
@@ -67,12 +92,39 @@
   font-weight: 800;
   white-space: nowrap;
 }
-.ui-badge--success { border-color: #c8ead8; background: #effaf3; color: #23744a; }
-.ui-badge--warning { border-color: #f4dfb5; background: #fff8e8; color: #8b5d18; }
-.ui-badge--danger { border-color: #f2cdca; background: #fff2f1; color: #a43d37; }
-.ui-badge--info { border-color: #cedcf5; background: #f0f5ff; color: #315b9a; }
-.ui-field { display: grid; gap: 7px; color: #35465b; font-size: 12px; font-weight: 750; }
-.ui-field__hint { color: #7a8798; font-size: 11px; font-weight: 500; line-height: 1.5; }
+.ui-badge--success {
+  border-color: #c8ead8;
+  background: #effaf3;
+  color: #23744a;
+}
+.ui-badge--warning {
+  border-color: #f4dfb5;
+  background: #fff8e8;
+  color: #8b5d18;
+}
+.ui-badge--danger {
+  border-color: #f2cdca;
+  background: #fff2f1;
+  color: #a43d37;
+}
+.ui-badge--info {
+  border-color: #cedcf5;
+  background: #f0f5ff;
+  color: #315b9a;
+}
+.ui-field {
+  display: grid;
+  gap: 7px;
+  color: #35465b;
+  font-size: 12px;
+  font-weight: 750;
+}
+.ui-field__hint {
+  color: #7a8798;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+}
 .ui-input {
   width: 100%;
   min-height: 42px;
@@ -99,15 +151,22 @@
   font-size: 13px;
   line-height: 1.6;
 }
-.ui-inline-notice[data-tone="error"] { color: #a43d37; }
-.ui-inline-notice[data-tone="success"] { color: #23744a; }
+.ui-inline-notice[data-tone="error"] {
+  color: #a43d37;
+}
+.ui-inline-notice[data-tone="success"] {
+  color: #23744a;
+}
 .ui-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
-.ui-list { display: grid; gap: 10px; }
+.ui-list {
+  display: grid;
+  gap: 10px;
+}
 .ui-list-item {
   display: flex;
   align-items: center;
@@ -116,11 +175,30 @@
   padding: 13px 0;
   border-bottom: 1px solid #edf0f4;
 }
-.ui-list-item:last-child { border-bottom: 0; }
-.ui-list-item__identity { min-width: 0; display: grid; gap: 3px; }
-.ui-list-item__identity strong { overflow: hidden; color: #25374d; text-overflow: ellipsis; }
-.ui-list-item__identity small { color: #7b8797; font-size: 11px; }
+.ui-list-item:last-child {
+  border-bottom: 0;
+}
+.ui-list-item__identity {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.ui-list-item__identity strong {
+  overflow: hidden;
+  color: #25374d;
+  text-overflow: ellipsis;
+}
+.ui-list-item__identity small {
+  color: #7b8797;
+  font-size: 11px;
+}
 @media (max-width: 640px) {
-  .ui-card { padding: 16px; border-radius: 14px; }
-  .ui-list-item { align-items: flex-start; flex-direction: column; }
+  .ui-card {
+    padding: 16px;
+    border-radius: 14px;
+  }
+  .ui-list-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }
