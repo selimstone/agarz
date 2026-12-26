@@ -256,7 +256,10 @@ export async function POST(request: NextRequest) {
       }
 
       const [sender] = await tx
-        .select({ publicName: playerProfiles.publicName })
+        .select({
+          publicName: playerProfiles.publicName,
+          membershipNumber: playerProfiles.membershipNumber,
+        })
         .from(playerProfiles)
         .where(eq(playerProfiles.userId, user.id))
         .limit(1);
