@@ -1128,12 +1128,14 @@ const server = createServer((request, response) => {
             const room = rooms.get(roomId);
             return {
               roomId,
-              status: !runtimeSettings.ffaEnabled
-                ? "disabled"
-                : room &&
-                    (room.world.players.size > 0 || room.observers.size > 0)
-                  ? "active"
-                  : "idle",
+              status:
+                !runtimeSettings.ffaEnabled ||
+                !getRoomRuntimeSettings(roomId).enabled
+                  ? "disabled"
+                  : room &&
+                      (room.world.players.size > 0 || room.observers.size > 0)
+                    ? "active"
+                    : "idle",
               players: room?.world.players.size ?? 0,
               observers: room?.observers.size ?? 0,
               remainingSeconds: room
@@ -1141,12 +1143,15 @@ const server = createServer((request, response) => {
                     0,
                     Math.ceil(
                       (room.matchStartedAt.getTime() +
-                        runtimeSettings.matchDurationMinutes * 60_000 -
+                        room.settings.durationMinutes * 60_000 -
                         Date.now()) /
                         1_000,
                     ),
                   )
                 : null,
+              durationMinutes: room?.settings.durationMinutes ?? getRoomRuntimeSettings(roomId).durationMinutes,
+              enabled: getRoomRuntimeSettings(roomId).enabled,
+              maxPlayers: room?.settings.maxPlayers ?? getRoomRuntimeSettings(roomId).maxPlayers,
             };
           }),
         settings: {
@@ -1530,10 +1535,18 @@ wss.on("connection", (socket, request) => {
           socket.close(1013, "FFA is offline");
           return;
         }
+        if (!getRoomRuntimeSettings(ticketRoom).enabled) {
+          send(socket, {
+            type: "error",
+            message: "Bu FFA odası yönetici tarafından kapatıldı.",
+          });
+          socket.close(1013, "FFA room is disabled");
+          return;
+        }
         const selectedRoom = getRoom(ticketRoom);
         const world = selectedRoom.world;
         if (observerRequested) {
-          if (selectedRoom.observers.size >= maxPlayersPerRoom * 2) {
+          if (selectedRoom.observers.size >= selectedRoom.settings.maxPlayers * 2) {
             socket.close(1013, "Observer capacity reached");
             return;
           }
@@ -1559,7 +1572,7 @@ wss.on("connection", (socket, request) => {
           return;
         }
         const existingPlayer = world.players.get(subject);
-        if (!existingPlayer && world.players.size >= maxPlayersPerRoom) {
+        if (!existingPlayer && world.players.size >= selectedRoom.settings.maxPlayers) {
           socket.close(1013, "Room is full");
           return;
         }
@@ -1804,8 +1817,14 @@ wss.on("connection", (socket, request) => {
         return;
       }
       goldBoostCooldown.set(activePlayer.id, now);
-      const cost = data.tier === "small" ? 10 : 100;
-      const massGain = data.tier === "small" ? 50 : 250;
+      const cost =
+        data.tier === "small"
+          ? activeRoom.settings.goldBoostSmallCost
+          : activeRoom.settings.goldBoostLargeCost;
+      const massGain =
+        data.tier === "small"
+          ? activeRoom.settings.goldBoostSmallMass
+          : activeRoom.settings.goldBoostLargeMass;
       void (async () => {
         try {
           const result = await db.transaction(async (tx) => {
@@ -1999,7 +2018,7 @@ setInterval(() => {
   for (const room of rooms.values()) {
     if (
       now - room.matchStartedAt.getTime() >=
-      runtimeSettings.matchDurationMinutes * 60_000
+      room.settings.durationMinutes * 60_000
     ) {
       void persistMatchAndRotate(room);
     } else if (!room.matchId && !room.matchCreation) {
