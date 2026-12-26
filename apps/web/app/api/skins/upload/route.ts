@@ -66,10 +66,7 @@ export async function POST(request: NextRequest) {
     );
 
   const contentLength = Number(request.headers.get("content-length") ?? "0");
-  if (
-    Number.isFinite(contentLength) &&
-    contentLength > MAX_SKIN_REQUEST_BYTES
-  )
+  if (Number.isFinite(contentLength) && contentLength > MAX_SKIN_REQUEST_BYTES)
     return NextResponse.json(
       { error: "Skin görseli en fazla 5 MB olabilir." },
       { status: 413 },
@@ -181,7 +178,10 @@ export async function POST(request: NextRequest) {
       try {
         await deletePrivateSkinObject(objectPath);
       } catch (cleanupError) {
-        console.error("Failed to clean up an orphan private skin", cleanupError);
+        console.error(
+          "Failed to clean up an orphan private skin",
+          cleanupError,
+        );
       }
     }
     console.error("Private skin upload failed", error);
