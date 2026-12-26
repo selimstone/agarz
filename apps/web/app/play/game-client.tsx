@@ -81,6 +81,7 @@ type GameClientProps = {
   initialRoom?: string;
   initialMode?: "player" | "observer";
   initialTournamentGameId?: string | null;
+  initialSkinId?: string | null;
   autoStart?: boolean;
   onExit?: () => void;
   preferences?: GamePreferences;
@@ -104,6 +105,7 @@ export default function GameClient({
   initialRoom = "ffa-1",
   initialMode = "player",
   initialTournamentGameId = null,
+  initialSkinId = null,
   autoStart = false,
   onExit,
   preferences,
@@ -158,7 +160,7 @@ export default function GameClient({
   const [teamCodeInput, setTeamCodeInput] = useState("");
   const [teamBusy, setTeamBusy] = useState(false);
   const [ownedSkins, setOwnedSkins] = useState<OwnedSkin[]>([]);
-  const [skinId, setSkinId] = useState("");
+  const [skinId, setSkinId] = useState(initialSkinId ?? "");
   const [skinLoading, setSkinLoading] = useState(false);
   const [theme, setTheme] = useState<GameTheme>(preferences?.theme ?? "light");
   const [showNames, setShowNames] = useState(preferences?.showNames ?? true);
@@ -478,14 +480,14 @@ export default function GameClient({
         setSkinId(data.equippedSkinId ?? "");
       } else if (response.status === 401) {
         setOwnedSkins([]);
-        setSkinId("");
+        setSkinId(initialSkinId ?? "");
       }
     } catch {
       setOwnedSkins([]);
     } finally {
       setSkinLoading(false);
     }
-  }, []);
+  }, [initialSkinId]);
 
   const refreshWallet = useCallback(async () => {
     try {

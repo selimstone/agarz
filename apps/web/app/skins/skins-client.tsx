@@ -14,6 +14,10 @@ export default function SkinsClient() {
   const [busy, setBusy] = useState("");
   useEffect(() => {
     let active = true;
+    const savedGuestSkin = window.sessionStorage.getItem("agarz-guest-skin");
+    if (savedGuestSkin && /^[0-9a-f-]{36}$/i.test(savedGuestSkin)) {
+      setEquipped(savedGuestSkin);
+    }
     fetch("/api/skins/gallery", { cache: "no-store" })
       .then(async (r) => {
         const d = await r.json().catch(() => null);
@@ -49,7 +53,17 @@ export default function SkinsClient() {
       });
       const data = await response.json().catch(() => null);
       if (response.status === 401) {
-        throw new Error("Bu skini kullanmak için hesabına giriş yapmalısın.");
+        // Anonymous visitors may select public skins for this browser session.
+        if (isEquipped) {
+          window.sessionStorage.removeItem("agarz-guest-skin");
+          setEquipped(null);
+          setMessage("Misafir skin seçimi kaldırıldı.");
+        } else {
+          window.sessionStorage.setItem("agarz-guest-skin", skin.id);
+          setEquipped(skin.id);
+          setMessage("Bu public skin misafir oyunların için seçildi.");
+        }
+        return;
       }
       if (!response.ok) {
         throw new Error(data?.error ?? "Skin seçimi kaydedilemedi.");

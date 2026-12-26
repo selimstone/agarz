@@ -1465,6 +1465,26 @@ wss.on("connection", (socket, request) => {
             );
           }
         }
+        if (!accountId && requestedSkinId) {
+          try {
+            const [publicSkin] = await db
+              .select({ imageUrl: skins.imageUrl })
+              .from(skins)
+              .where(
+                and(
+                  eq(skins.id, requestedSkinId),
+                  eq(skins.moderationStatus, "approved"),
+                  eq(skins.visibility, "public"),
+                ),
+              )
+              .limit(1);
+            skinUrl = publicSkin?.imageUrl ?? undefined;
+          } catch (error) {
+            process.stderr.write(
+              `Guest public skin lookup failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+            );
+          }
+        }
         const spawn = randomPosition(world);
         const createdPlayer = createPlayer(
           subject,

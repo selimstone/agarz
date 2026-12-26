@@ -32,6 +32,7 @@ type Launch = {
   mode: "player" | "observer";
   name: string;
   tournamentGameId?: string | null;
+  skinId?: string | null;
 };
 
 const defaultPreferences: GamePreferences = {
@@ -145,7 +146,11 @@ export default function HomePage() {
             /^ffa-[1-5]$/.test(savedLaunch.room) &&
             (savedLaunch.mode === "player" ||
               savedLaunch.mode === "observer") &&
-            typeof savedLaunch.name === "string"
+            typeof savedLaunch.name === "string" &&
+            (savedLaunch.skinId === undefined ||
+              savedLaunch.skinId === null ||
+              (typeof savedLaunch.skinId === "string" &&
+                /^[0-9a-f-]{36}$/i.test(savedLaunch.skinId)))
           ) {
             setLaunch(savedLaunch);
           } else {
@@ -224,7 +229,17 @@ export default function HomePage() {
 
   function enterGame(mode: "player" | "observer") {
     if (!canJoin(mode)) return;
-    const nextLaunch = { room, mode, name: account?.publicName ?? name.trim() };
+    const guestSkinId = account
+      ? null
+      : window.sessionStorage.getItem("agarz-guest-skin");
+    const nextLaunch: Launch = {
+      room,
+      mode,
+      name: account?.publicName ?? name.trim(),
+      ...(guestSkinId && /^[0-9a-f-]{36}$/i.test(guestSkinId)
+        ? { skinId: guestSkinId }
+        : {}),
+    };
     window.sessionStorage.setItem(
       "agarz-active-game",
       JSON.stringify(nextLaunch),
@@ -368,6 +383,7 @@ export default function HomePage() {
         initialRoom={launch.room}
         initialMode={launch.mode}
         initialTournamentGameId={launch.tournamentGameId ?? null}
+        initialSkinId={launch.skinId ?? null}
         autoStart
         onExit={() => {
           window.sessionStorage.removeItem("agarz-active-game");

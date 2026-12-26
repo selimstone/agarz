@@ -266,11 +266,12 @@ export async function POST(request: NextRequest) {
     }
   }
   if (skinId) {
-    if (!account)
-      return NextResponse.json(
-        { error: "Skin seçmek için giriş yapmalısın." },
-        { status: 401 },
-      );
+    const skinAccess = account
+      ? or(
+          eq(skins.ownerUserId, account.id),
+          eq(skins.visibility, "public"),
+        )
+      : eq(skins.visibility, "public");
     const [skin] = await db
       .select({ id: skins.id })
       .from(skins)
@@ -278,7 +279,7 @@ export async function POST(request: NextRequest) {
         and(
           eq(skins.id, skinId),
           eq(skins.moderationStatus, "approved"),
-          or(eq(skins.ownerUserId, account.id), eq(skins.visibility, "public")),
+          skinAccess,
         ),
       )
       .limit(1);
