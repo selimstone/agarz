@@ -38,7 +38,6 @@ test("a sufficiently large cell pops into fragments on virus collision", () => {
   );
 });
 
-
 test("seven ejected pellets split a virus and preserve the parent virus", () => {
   const virus = {
     id: "feed-v1",
@@ -69,7 +68,9 @@ test("seven ejected pellets split a virus and preserve the parent virus", () => 
   assert.equal(world.food.size, 0);
   assert.equal(world.viruses!.size, 2);
   assert.equal(virus.feedCount, 0);
-  const child = [...world.viruses!.values()].find((item) => item.id !== virus.id)!;
+  const child = [...world.viruses!.values()].find(
+    (item) => item.id !== virus.id,
+  )!;
   assert.ok(child.velocity);
   assert.ok(Math.hypot(child.velocity.x, child.velocity.y) >= 2_500);
 });

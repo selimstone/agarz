@@ -321,9 +321,10 @@ export function resolveVirusFeeding(world: World): void {
         x: food.position.x - virus.position.x,
         y: food.position.y - virus.position.y,
       };
-      const angle = Math.hypot(direction.x, direction.y) > 0
-        ? Math.atan2(direction.y, direction.x)
-        : 0;
+      const angle =
+        Math.hypot(direction.x, direction.y) > 0
+          ? Math.atan2(direction.y, direction.x)
+          : 0;
       const radius = radiusFromMass(virus.mass);
       spawned.push({
         id: `${virus.id}:f${++nextVirusSequence}`,
