@@ -618,3 +618,28 @@ footer a,footer span:last-child{display:flex;align-items:center;gap:6px}
 .tournament-join-game,.tournament-observe-game{display:inline-block;margin-top:7px;border:1px solid #d7dee8;border-radius:6px;background:#f5f8fb;color:#4d6c8e;padding:7px 9px;font-size:9px;font-weight:800}
 .tournament-observe-game{background:#f7f8fa;color:#69788c}
 .agarz-profile .market-footer,.agarz-topup .market-footer{color:#929eac}
+
+.team-page-panel{max-width:730px;margin:25px auto 55px;padding:24px;border:1px solid #d8dfe7;border-radius:10px;background:#fff;box-shadow:0 8px 25px #293b5308}
+.team-page-code{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:18px;border:1px dashed #c7d2df;border-radius:8px;background:#f8fafc}
+.team-page-code small{grid-column:1/-1;color:#8d9aaa;font-size:8px;font-weight:900;letter-spacing:.16em}
+.team-page-code strong{color:#2d4564;font-size:32px;letter-spacing:.25em}
+.team-page-code button{border:0;border-radius:6px;background:#263b5b;color:#fff;padding:9px 12px;font-size:9px;font-weight:900;cursor:pointer}
+.team-page-meta{display:flex;justify-content:space-between;gap:12px;margin:13px 0 21px;color:#8290a0;font-size:9px}
+.team-page-panel h2{margin:0 0 11px;color:#34465e;font-size:14px}
+.team-page-members{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.team-page-members article{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #e7ecf1;border-radius:7px;background:#fafbfd}
+.team-member-dot{width:9px;height:9px;border-radius:50%;background:#f4c542;box-shadow:0 0 0 3px #fff1bf}
+.team-page-members strong{flex:1;color:#52647a;font-size:10px}
+.team-page-members small{color:#9ba5b2;font-size:8px}
+.team-page-note{margin:16px 0 0;color:#8794a4;font-size:10px;line-height:1.65}
+.team-page-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.team-page-actions a,.team-page-actions button,.team-page-join button{border:1px solid #d4dce6;border-radius:6px;background:#f7f9fb;color:#526a87;padding:10px 14px;font-size:9px;font-weight:900;cursor:pointer}
+.team-page-actions a,.team-page-create button,.team-page-join button{border-color:#263b5b;background:#263b5b;color:#fff}
+.team-page-create{justify-content:stretch}
+.team-page-create button{width:100%;height:44px}
+.team-page-or{margin:23px 0 10px;color:#a1aab5;font-size:8px;font-weight:900;letter-spacing:.12em;text-align:center}
+.team-page-join{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+.team-page-join label{grid-column:1/-1;color:#758397;font-size:9px;font-weight:800}
+.team-page-join input{height:42px;border:1px solid #d5dce5;border-radius:6px;background:#fbfcfd;color:#2c3d54;padding:0 11px;font-size:14px;font-weight:900;letter-spacing:.2em}
+.team-page-join button:disabled,.team-page-actions button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:580px){.team-page-panel{margin:12px 10px 35px;padding:14px}.team-page-members{grid-template-columns:1fr}.team-page-code strong{font-size:24px}.team-page-join{grid-template-columns:1fr}.team-page-join button{height:40px}}
