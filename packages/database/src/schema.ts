@@ -60,7 +60,6 @@ export const adminRoleEnum = pgEnum("admin_role", [
   "administrator",
   "moderator",
   "support",
-  "auditor",
 ]);
 export const tournamentStatusEnum = pgEnum("tournament_status", [
   "registration",
@@ -432,6 +431,29 @@ export const matches = pgTable(
   },
   (table) => [
     index("matches_room_started_idx").on(table.roomId, table.startedAt),
+  ],
+);
+
+export const matchRewards = pgTable(
+  "match_rewards",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    matchId: uuid("match_id")
+      .notNull()
+      .unique()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    winnerUserId: uuid("winner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    amountGold: bigint("amount_gold", { mode: "number" }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check("match_rewards_amount_positive", sql`${table.amountGold} > 0`),
+    index("match_rewards_winner_created_idx").on(
+      table.winnerUserId,
+      table.createdAt,
+    ),
   ],
 );
 
@@ -823,6 +845,36 @@ export const siteUpdates = pgTable(
     index("site_updates_published_idx").on(
       table.isPublished,
       table.publishedAt,
+    ),
+  ],
+);
+
+export const gameAnnouncements = pgTable(
+  "game_announcements",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    title: varchar("title", { length: 120 }).notNull(),
+    message: varchar("message", { length: 2_000 }).notNull(),
+    isPublished: boolean("is_published").notNull().default(false),
+    startsAt: timestamp("starts_at", { withTimezone: true }),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    check("game_announcements_title_nonempty", sql`length(trim(${table.title})) > 0`),
+    check("game_announcements_message_nonempty", sql`length(trim(${table.message})) > 0`),
+    check(
+      "game_announcements_valid_window",
+      sql`${table.endsAt} IS NULL OR ${table.startsAt} IS NULL OR ${table.endsAt} > ${table.startsAt}`,
+    ),
+    index("game_announcements_published_window_idx").on(
+      table.isPublished,
+      table.startsAt,
+      table.endsAt,
     ),
   ],
 );
