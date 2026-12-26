@@ -150,7 +150,7 @@ export default function MarketClient() {
     <main className="market-shell">
       <header className="market-topbar">
         <Link href="/" className="market-brand"><span>A</span> AGARZ <small>MARKET</small></Link>
-        <nav><Link href="/play">Arena</Link><Link href="/account">Hesap</Link><Link href="/">Ana sayfa</Link></nav>
+        <nav><Link href="/play">Arena</Link><Link href="/teams">Teams</Link><Link href="/account">Hesap</Link><Link href="/">Ana sayfa</Link></nav>
       </header>
       <section className="market-hero">
         <p className="market-kicker">PLAYER ECONOMY</p>
