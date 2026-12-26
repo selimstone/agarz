@@ -793,6 +793,9 @@ export default function AdminClient({
             overview?.roles.some((role) =>
               ["administrator", "moderator"].includes(role),
             )) && <Link href="/admin/lastupdates">Son Güncellemeler</Link>}
+          {(isOwner || overview?.roles.includes("administrator")) && (
+            <Link href="/admin/announcements">Oyuncu Duyuruları</Link>
+          )}
           <div className="admin-sidebar-bottom">
             <span>Güvenli yönetim alanı</span>
             <small>Yetki kontrolü sunucu tarafında</small>
