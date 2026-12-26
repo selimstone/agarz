@@ -174,71 +174,114 @@ export async function POST(request: NextRequest) {
     process.env.GAME_SERVER_PUBLIC_URL ??
     process.env.NEXT_PUBLIC_GAME_WS_URL ??
     "ws://localhost:4000";
-  const configuredHealthUrl = process.env.GAME_SERVER_HEALTH_URL;
-  let healthUrl = configuredHealthUrl;
-  if (!healthUrl) {
+  const configuredHealthUrls = (process.env.GAME_SERVER_HEALTH_URLS ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  let healthUrls = configuredHealthUrls;
+  if (!healthUrls.length && process.env.GAME_SERVER_HEALTH_URL) {
+    healthUrls = [process.env.GAME_SERVER_HEALTH_URL];
+  }
+  if (!healthUrls.length) {
     try {
       const base = new URL(gameServerUrl);
       base.protocol = base.protocol === "wss:" ? "https:" : "http:";
       base.pathname = "/health";
       base.search = "";
       base.hash = "";
-      healthUrl = base.toString();
+      healthUrls = [base.toString()];
     } catch {
-      healthUrl = undefined;
+      healthUrls = [];
     }
   }
-  if (healthUrl) {
+
+  if (healthUrls.length) {
     try {
-      const healthResponse = await fetch(healthUrl, {
-        cache: "no-store",
-        signal: AbortSignal.timeout(3500),
-      });
-      const health = (await healthResponse.json().catch(() => null)) as {
-        status?: string;
-        ffaEnabled?: boolean;
-        availableRooms?: string[];
-        roomStats?: Array<{
-          roomId: string;
-          status: string;
-          players: number;
-          maxPlayers?: number;
-        }>;
-      } | null;
-      if (!healthResponse.ok || health?.status !== "ok") {
+      const healthResponses = await Promise.all(
+        healthUrls.map(async (healthUrl) => {
+          try {
+            const response = await fetch(healthUrl, {
+              cache: "no-store",
+              signal: AbortSignal.timeout(3500),
+            });
+            const health = (await response.json().catch(() => null)) as {
+              status?: string;
+              ffaEnabled?: boolean;
+              availableRooms?: string[];
+              roomStats?: Array<{
+                roomId: string;
+                status: string;
+                players: number;
+                observers?: number;
+                maxPlayers?: number;
+              }>;
+              instanceId?: string;
+              region?: string;
+            } | null;
+            return response.ok && health?.status === "ok" ? health : null;
+          } catch {
+            return null;
+          }
+        }),
+      );
+      const healthyServers = healthResponses.filter(
+        (health): health is NonNullable<typeof health> => health !== null,
+      );
+      if (!healthyServers.length) {
         return NextResponse.json(
-          { error: "FFA sunucusu şu anda çevrimdışı veya sağlıksız." },
+          { error: "FFA sunucularının tamamı çevrimdışı veya sağlıksız." },
           { status: 503 },
         );
       }
-      if (health.ffaEnabled === false) {
+      if (!healthyServers.some((health) => health.ffaEnabled !== false)) {
         return NextResponse.json(
-          { error: "FFA sunucusu yönetim tarafından geçici olarak kapatıldı." },
+          { error: "FFA sunucuları yönetim tarafından geçici olarak kapatıldı." },
           { status: 503 },
         );
       }
-      const availableRooms = health.availableRooms ?? [];
+
+      const availableRooms = [
+        ...new Set(
+          healthyServers.flatMap((health) => health.availableRooms ?? []),
+        ),
+      ].sort();
+      const roomStats = healthyServers.flatMap((health) => health.roomStats ?? []);
+      const roomLoad = new Map<
+        string,
+        { players: number; capacity: number; disabled: boolean }
+      >();
+      for (const candidate of availableRooms) {
+        const entries = roomStats.filter((entry) => entry.roomId === candidate);
+        roomLoad.set(candidate, {
+          players: entries.reduce((sum, entry) => sum + (entry.players ?? 0), 0),
+          capacity: entries.reduce(
+            (sum, entry) => sum + (entry.maxPlayers ?? 100),
+            0,
+          ) || 100,
+          disabled:
+            entries.length > 0 && entries.every((entry) => entry.status === "disabled"),
+        });
+      }
+
       if (room === "auto") {
-        const roomStats = health.roomStats ?? [];
         const candidates = availableRooms
-          .filter((candidate) => {
-            const stats = roomStats.find((entry) => entry.roomId === candidate);
-            return !stats || stats.status !== "disabled";
-          })
+          .filter((candidate) => !roomLoad.get(candidate)?.disabled)
           .sort((left, right) => {
-            const leftStats = roomStats.find((entry) => entry.roomId === left);
-            const rightStats = roomStats.find(
-              (entry) => entry.roomId === right,
-            );
-            const leftPlayers = leftStats?.players ?? 0;
-            const rightPlayers = rightStats?.players ?? 0;
-            const leftCapacity = leftStats?.maxPlayers ?? 100;
-            const rightCapacity = rightStats?.maxPlayers ?? 100;
-            const leftLoad = leftPlayers / Math.max(1, leftCapacity);
-            const rightLoad = rightPlayers / Math.max(1, rightCapacity);
+            const leftStats = roomLoad.get(left) ?? {
+              players: 0,
+              capacity: 100,
+              disabled: false,
+            };
+            const rightStats = roomLoad.get(right) ?? {
+              players: 0,
+              capacity: 100,
+              disabled: false,
+            };
+            const leftLoad = leftStats.players / Math.max(1, leftStats.capacity);
+            const rightLoad = rightStats.players / Math.max(1, rightStats.capacity);
             return (
               leftLoad - rightLoad ||
-              leftPlayers - rightPlayers ||
+              leftStats.players - rightStats.players ||
               left.localeCompare(right)
             );
           });
@@ -252,16 +295,15 @@ export async function POST(request: NextRequest) {
         routingRoomId = ticketRoomId;
       } else if (!availableRooms.includes(room)) {
         return NextResponse.json(
-          { error: "Seçilen FFA odası şu anda kullanılabilir değil." },
+          { error: "Seçilen FFA odasının sahibi olan sunucu şu anda sağlıklı değil." },
           { status: 503 },
         );
       }
-      // Observing an available FFA room does not require connected players.
-      // The game server creates the room world when the observer connects.
+      // Redis room leases below resolve the selected room to its actual server.
     } catch (error) {
-      console.error("Game server health check failed", error);
+      console.error("Game-server fleet health check failed", error);
       return NextResponse.json(
-        { error: "FFA sunucusunun durumu doğrulanamadı. Lütfen tekrar dene." },
+        { error: "Oyun sunucularının durumu doğrulanamadı. Lütfen tekrar dene." },
         { status: 503 },
       );
     }
