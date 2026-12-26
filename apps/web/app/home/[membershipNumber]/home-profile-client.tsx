@@ -253,7 +253,11 @@ export default function HomeProfileClient({
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Fotoğraf yüklenemedi.");
-      await refresh();
+      if (typeof data?.avatarUrl !== "string" || !data.avatarUrl)
+        throw new Error("Fotoğraf kaydedildi ancak görüntüleme bağlantısı alınamadı.");
+      setProfile((current) =>
+        current ? { ...current, avatarUrl: data.avatarUrl } : current,
+      );
       setNotice("Profil fotoğrafın güncellendi.");
     } catch (error) {
       setNotice(
@@ -271,7 +275,9 @@ export default function HomeProfileClient({
       const data = await response.json().catch(() => null);
       if (!response.ok)
         throw new Error(data?.error ?? "Fotoğraf kaldırılamadı.");
-      await refresh();
+      setProfile((current) =>
+        current ? { ...current, avatarUrl: null } : current,
+      );
     } catch (error) {
       setNotice(
         error instanceof Error ? error.message : "Fotoğraf kaldırılamadı.",
@@ -379,7 +385,7 @@ export default function HomeProfileClient({
                 <div className="agarz-profile-avatar">
                   {profile.skinUrl || profile.avatarUrl ? (
                     <img
-                      src={profile.skinUrl ?? profile.avatarUrl ?? ""}
+                      src={profile.avatarUrl ?? profile.skinUrl ?? ""}
                       alt={profile.publicName + " profil fotoğrafı"}
                     />
                   ) : (
@@ -470,7 +476,11 @@ export default function HomeProfileClient({
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       disabled={uploading}
-                      onChange={(e) => void uploadAvatar(e.target.files?.[0])}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.currentTarget.value = "";
+                        void uploadAvatar(file);
+                      }}
                     />
                   </label>
                   <div>
