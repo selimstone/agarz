@@ -7,7 +7,10 @@ type Theme = "light" | "dark";
 function isLocalhost() {
   const hostname = window.location.hostname;
   return (
-    hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1"
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "::1" ||
+    hostname === "[::1]"
   );
 }
 
