@@ -6,6 +6,7 @@ import {
   clanMembers,
   playerProfiles,
   playerRecords,
+  skins,
 } from "@agarz/database/schema";
 import { signAvatarUrl } from "@/lib/avatar-storage";
 import { getRequestUser } from "@/lib/auth-session";
@@ -35,10 +36,19 @@ export async function GET(
         recordDisplayName: playerProfiles.recordDisplayName,
         bio: playerProfiles.bio,
         avatarPath: playerProfiles.avatarUrl,
+        skinImageUrl: skins.imageUrl,
         isPublic: playerProfiles.isPublic,
         createdAt: playerProfiles.createdAt,
       })
       .from(playerProfiles)
+      .leftJoin(
+        skins,
+        and(
+          eq(skins.id, playerProfiles.equippedSkinId),
+          eq(skins.moderationStatus, "approved"),
+          eq(skins.visibility, "public"),
+        ),
+      )
       .where(eq(playerProfiles.membershipNumber, membershipNumber))
       .limit(1);
     if (!profile)
@@ -96,6 +106,7 @@ export async function GET(
             .select({
               userId: playerRecords.userId,
               score: playerRecords.score,
+              createdAt: playerRecords.createdAt,
             })
             .from(playerRecords)
             .where(eq(playerRecords.roomId, roomId))
@@ -120,6 +131,7 @@ export async function GET(
           clan: clan ?? null,
           bio: profile.bio,
           avatarUrl: await signAvatarUrl(profile.avatarPath),
+          skinUrl: profile.skinImageUrl,
           isPublic: profile.isPublic,
           createdAt: profile.createdAt,
           stats: {
