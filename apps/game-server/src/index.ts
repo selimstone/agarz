@@ -1286,12 +1286,12 @@ async function handleInternalAdminRequest(
       const reason =
         typeof body.reason === "string" && body.reason.trim().length >= 5
           ? body.reason.trim().slice(0, 240)
-          : "Admin tarafından maç sonlandırıldı.";
+          : "Admin tarafından FFA maç zamanlayıcısı güncellendi.";
       if (
         typeof roomId !== "string" ||
         !/^ffa-[1-5]$/.test(roomId) ||
         !configuredRooms.has(roomId) ||
-        action !== "end" ||
+        (action !== "end" && action !== "start") ||
         typeof actorUserId !== "string" ||
         !/^[0-9a-f-]{36}$/i.test(actorUserId)
       ) {
@@ -1308,6 +1308,50 @@ async function handleInternalAdminRequest(
       const previousMatchId = room.matchId;
       const previousStartedAt = room.matchStartedAt.toISOString();
       const previousPlayerCount = room.world.players.size;
+      if (action === "start") {
+        const startedAt = new Date();
+        room.matchStartedAt = startedAt;
+        await ensureMatchRecord(room);
+        if (!room.matchId) {
+          writeJson(response, 503, {
+            error: "Active match could not be created for this room.",
+          });
+          return true;
+        }
+        await db
+          .update(matches)
+          .set({ startedAt })
+          .where(eq(matches.id, room.matchId));
+        await db.insert(adminAuditLog).values({
+          actorUserId,
+          action: "game.match.admin_started",
+          targetType: "match",
+          targetId: room.matchId,
+          reason,
+          beforeState: {
+            roomId,
+            matchId: room.matchId,
+            startedAt: previousStartedAt,
+            playerCount: previousPlayerCount,
+          },
+          afterState: {
+            roomId,
+            matchId: room.matchId,
+            startedAt: startedAt.toISOString(),
+            durationMinutes: room.settings.durationMinutes,
+          },
+        });
+        writeJson(response, 200, {
+          success: true,
+          roomId,
+          action: "start",
+          matchId: room.matchId,
+          startedAt: startedAt.toISOString(),
+          remainingSeconds: room.settings.durationMinutes * 60,
+        });
+        return true;
+      }
+
       await persistMatchAndRotate(room);
       await db.insert(adminAuditLog).values({
         actorUserId,
