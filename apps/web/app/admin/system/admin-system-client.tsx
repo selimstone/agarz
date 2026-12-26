@@ -197,8 +197,7 @@ export default function AdminSystemClient() {
     roomId: RoomId,
     player?: LivePlayer,
   ) {
-    const isMatchAction =
-      action === "start-match" || action === "end-match";
+    const isMatchAction = action === "start-match" || action === "end-match";
     if (!isMatchAction && (!player?.accountId || !player.alive)) {
       setMessage("İşlem için o odada canlı ve hesaba bağlı bir oyuncu seç.");
       return;
@@ -260,11 +259,9 @@ export default function AdminSystemClient() {
         throw new Error(data?.error ?? "FFA komutu uygulanamadı.");
       setMessage(
         action === "end-match"
-          ? roomId.toUpperCase() +
-            " maçı kaydedildi ve yeni tur açıldı."
+          ? roomId.toUpperCase() + " maçı kaydedildi ve yeni tur açıldı."
           : action === "start-match"
-            ? roomId.toUpperCase() +
-              " maç sayacı sunucuda sıfırlandı."
+            ? roomId.toUpperCase() + " maç sayacı sunucuda sıfırlandı."
             : player!.name +
               " için değişiklik canlı oyuna ve veritabanına uygulandı.",
       );

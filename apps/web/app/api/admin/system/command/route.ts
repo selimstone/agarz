@@ -55,9 +55,7 @@ export async function POST(request: NextRequest) {
   const command = parsed.data;
   const isRoomAction =
     command.action === "start-match" || command.action === "end-match";
-  const pathname = isRoomAction
-    ? "/admin/room-action"
-    : "/admin/player-adjust";
+  const pathname = isRoomAction ? "/admin/room-action" : "/admin/player-adjust";
   const body = isRoomAction
     ? {
         roomId: command.roomId,
@@ -70,13 +68,13 @@ export async function POST(request: NextRequest) {
             : "Admin tarafından maç sonlandırıldı."),
       }
     : {
-          roomId: command.roomId,
-          accountId: command.accountId,
-          actorUserId: access.user.id,
-          reason: command.reason,
-          scoreDelta: command.action === "score-add" ? command.amount : 0,
-          goldDelta: command.action === "gold-add" ? command.amount : 0,
-        };
+        roomId: command.roomId,
+        accountId: command.accountId,
+        actorUserId: access.user.id,
+        reason: command.reason,
+        scoreDelta: command.action === "score-add" ? command.amount : 0,
+        goldDelta: command.action === "gold-add" ? command.amount : 0,
+      };
 
   const results = await Promise.all(
     urls.map((url) =>
