@@ -648,6 +648,7 @@ function createRoom(id: string): RoomState {
     observers: new Map(),
     matchId: null,
     matchStartedAt: new Date(),
+    settings: { ...getRoomRuntimeSettings(id) },
     tournamentStarted: false,
     matchCreation: null,
     rotationInFlight: false,
@@ -658,14 +659,14 @@ function createRoom(id: string): RoomState {
     replayCaptureInFlight: false,
   };
 
-  for (let i = 0; i < GAME_RULES.foodTargetCount; i += 1) {
+  for (let i = 0; i < room.settings.foodTargetCount; i += 1) {
     addFood(room, {
       position: randomPosition(world),
       mass: GAME_RULES.foodMass,
       color: ["#f7b267", "#70c1b3", "#b2dbbf", "#f79d84"][i % 4]!,
     });
   }
-  for (let i = 0; i < GAME_RULES.virusTargetCount; i += 1) {
+  for (let i = 0; i < room.settings.virusTargetCount; i += 1) {
     addVirus(room, {
       position: randomPosition(world),
       mass: GAME_RULES.virusMass,
