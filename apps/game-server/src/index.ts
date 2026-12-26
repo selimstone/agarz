@@ -110,11 +110,13 @@ const roomRuntimeSettings = new Map<string, RoomRuntimeSettings>(
 );
 
 function getRoomRuntimeSettings(roomId: string): RoomRuntimeSettings {
-  return roomRuntimeSettings.get(roomId) ?? {
-    ...defaultRoomRuntimeSettings(roomId),
-    durationMinutes: runtimeSettings.matchDurationMinutes,
-    maxPlayers: maxPlayersPerRoom,
-  };
+  return (
+    roomRuntimeSettings.get(roomId) ?? {
+      ...defaultRoomRuntimeSettings(roomId),
+      durationMinutes: runtimeSettings.matchDurationMinutes,
+      maxPlayers: maxPlayersPerRoom,
+    }
+  );
 }
 const gameServerInstanceId =
   process.env.GAME_SERVER_INSTANCE_ID ?? randomUUID();
@@ -522,17 +524,13 @@ async function refreshRuntimeSettings(): Promise<void> {
 
     const rawRooms = systemRow?.value.rooms;
     const configured = (
-      rawRooms && typeof rawRooms === "object"
-        ? rawRooms
-        : {}
+      rawRooms && typeof rawRooms === "object" ? rawRooms : {}
     ) as Record<string, unknown>;
 
     for (const roomId of configuredRooms) {
       const raw = configured[roomId];
       const record =
-        raw && typeof raw === "object"
-          ? (raw as Record<string, unknown>)
-          : {};
+        raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
       const defaults = defaultRoomRuntimeSettings(roomId);
       const next: RoomRuntimeSettings = {
         enabled:
@@ -553,7 +551,10 @@ async function refreshRuntimeSettings(): Promise<void> {
             : defaults.startingMass,
         foodTargetCount:
           typeof record.foodTargetCount === "number"
-            ? Math.max(100, Math.min(10_000, Math.floor(record.foodTargetCount)))
+            ? Math.max(
+                100,
+                Math.min(10_000, Math.floor(record.foodTargetCount)),
+              )
             : defaults.foodTargetCount,
         virusTargetCount:
           typeof record.virusTargetCount === "number"
@@ -561,19 +562,31 @@ async function refreshRuntimeSettings(): Promise<void> {
             : defaults.virusTargetCount,
         goldBoostSmallCost:
           typeof record.goldBoostSmallCost === "number"
-            ? Math.max(1, Math.min(100_000, Math.floor(record.goldBoostSmallCost)))
+            ? Math.max(
+                1,
+                Math.min(100_000, Math.floor(record.goldBoostSmallCost)),
+              )
             : defaults.goldBoostSmallCost,
         goldBoostSmallMass:
           typeof record.goldBoostSmallMass === "number"
-            ? Math.max(1, Math.min(100_000, Math.floor(record.goldBoostSmallMass)))
+            ? Math.max(
+                1,
+                Math.min(100_000, Math.floor(record.goldBoostSmallMass)),
+              )
             : defaults.goldBoostSmallMass,
         goldBoostLargeCost:
           typeof record.goldBoostLargeCost === "number"
-            ? Math.max(1, Math.min(1_000_000, Math.floor(record.goldBoostLargeCost)))
+            ? Math.max(
+                1,
+                Math.min(1_000_000, Math.floor(record.goldBoostLargeCost)),
+              )
             : defaults.goldBoostLargeCost,
         goldBoostLargeMass:
           typeof record.goldBoostLargeMass === "number"
-            ? Math.max(1, Math.min(1_000_000, Math.floor(record.goldBoostLargeMass)))
+            ? Math.max(
+                1,
+                Math.min(1_000_000, Math.floor(record.goldBoostLargeMass)),
+              )
             : defaults.goldBoostLargeMass,
       };
       roomRuntimeSettings.set(roomId, next);
@@ -590,8 +603,7 @@ async function refreshRuntimeSettings(): Promise<void> {
         }
         while (room.world.food.size > next.foodTargetCount) {
           const first = room.world.food.keys().next().value as
-            | string
-            | undefined;
+            string | undefined;
           if (!first) break;
           room.world.food.delete(first);
         }
@@ -1149,9 +1161,13 @@ const server = createServer((request, response) => {
                     ),
                   )
                 : null,
-              durationMinutes: room?.settings.durationMinutes ?? getRoomRuntimeSettings(roomId).durationMinutes,
+              durationMinutes:
+                room?.settings.durationMinutes ??
+                getRoomRuntimeSettings(roomId).durationMinutes,
               enabled: getRoomRuntimeSettings(roomId).enabled,
-              maxPlayers: room?.settings.maxPlayers ?? getRoomRuntimeSettings(roomId).maxPlayers,
+              maxPlayers:
+                room?.settings.maxPlayers ??
+                getRoomRuntimeSettings(roomId).maxPlayers,
             };
           }),
         settings: {
@@ -1546,7 +1562,10 @@ wss.on("connection", (socket, request) => {
         const selectedRoom = getRoom(ticketRoom);
         const world = selectedRoom.world;
         if (observerRequested) {
-          if (selectedRoom.observers.size >= selectedRoom.settings.maxPlayers * 2) {
+          if (
+            selectedRoom.observers.size >=
+            selectedRoom.settings.maxPlayers * 2
+          ) {
             socket.close(1013, "Observer capacity reached");
             return;
           }
@@ -1572,7 +1591,10 @@ wss.on("connection", (socket, request) => {
           return;
         }
         const existingPlayer = world.players.get(subject);
-        if (!existingPlayer && world.players.size >= selectedRoom.settings.maxPlayers) {
+        if (
+          !existingPlayer &&
+          world.players.size >= selectedRoom.settings.maxPlayers
+        ) {
           socket.close(1013, "Room is full");
           return;
         }
