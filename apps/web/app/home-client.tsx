@@ -71,7 +71,7 @@ export default function HomePage() {
   const [launch, setLaunch] = useState<Launch | null>(null);
   const [preferences, setPreferences] =
     useState<GamePreferences>(defaultPreferences);
-  const [localThemeAllowed, setLocalThemeAllowed] = useState(false);
+  const [localThemeAllowed] = useState(true);
   const [authMode, setAuthMode] = useState<
     "login" | "register" | "forgot" | null
   >(null);
@@ -176,38 +176,20 @@ export default function HomePage() {
     if (verified === "0")
       setNotice("E-posta doğrulama bağlantısı geçersiz veya süresi dolmuş.");
 
-    const hostname = window.location.hostname;
-    const allowDark =
-      hostname === "localhost" ||
-      hostname === "127.0.0.1" ||
-      hostname === "::1";
-    setLocalThemeAllowed(allowDark);
     try {
       const saved = window.localStorage.getItem("agarz-lobby-preferences");
       if (saved) {
         const parsed = JSON.parse(saved) as Partial<GamePreferences>;
-        setPreferences({
-          ...defaultPreferences,
-          ...parsed,
-          theme: allowDark ? (parsed.theme ?? "light") : "light",
-        });
-        if (!allowDark && parsed.theme === "dark") {
-          window.localStorage.setItem(
-            "agarz-lobby-preferences",
-            JSON.stringify({
-              ...defaultPreferences,
-              ...parsed,
-              theme: "light",
-            }),
-          );
-        }
+        const next = { ...defaultPreferences, ...parsed };
+        setPreferences(next);
+        window.localStorage.setItem("agarz-theme", next.theme);
+        document.documentElement.dataset.theme = next.theme;
+      } else {
+        document.documentElement.dataset.theme = defaultPreferences.theme;
       }
     } catch {
       setPreferences(defaultPreferences);
-    }
-    if (!allowDark) {
-      window.localStorage.setItem("agarz-theme", "light");
-      document.documentElement.dataset.theme = "light";
+      document.documentElement.dataset.theme = defaultPreferences.theme;
     }
 
     void refreshStatus();
@@ -222,25 +204,34 @@ export default function HomePage() {
     key: K,
     value: GamePreferences[K],
   ) {
-    setPreferences((current) => {
-      const next = {
-        ...current,
-        [key]: key === "theme" && !localThemeAllowed ? "light" : value,
-      };
-      window.localStorage.setItem(
-        "agarz-lobby-preferences",
-        JSON.stringify(next),
-      );
-      if (key === "theme") {
-        const theme = localThemeAllowed
-          ? (value as GamePreferences["theme"])
-          : "light";
-        window.localStorage.setItem("agarz-theme", theme);
-        document.documentElement.dataset.theme = theme;
-        window.dispatchEvent(new Event("agarz-theme-change"));
-      }
-      return next;
-    });
+    const next = { ...preferences, [key]: value } as GamePreferences;
+    setPreferences(next);
+    window.localStorage.setItem(
+      "agarz-lobby-preferences",
+      JSON.stringify(next),
+    );
+
+    if (key === "theme") {
+      const theme = value as GamePreferences["theme"];
+      window.localStorage.setItem("agarz-theme", theme);
+      document.documentElement.dataset.theme = theme;
+      window.dispatchEvent(new Event("agarz-theme-change"));
+    }
+
+    if (account) {
+      void fetch("/api/preferences", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ preferences: { [key]: value } }),
+        cache: "no-store",
+      }).then((response) => {
+        if (!response.ok) {
+          console.error("Account preference could not be saved.");
+        }
+      }).catch(() => {
+        // The local setting remains active if the server cannot be reached.
+      });
+    }
   }
 
   function canJoin() {
@@ -302,6 +293,27 @@ export default function HomePage() {
       });
     } catch {
       setAccount(user);
+    }
+
+    try {
+      const response = await fetch("/api/preferences", { cache: "no-store" });
+      const data = await response.json().catch(() => null);
+      if (response.ok && data?.preferences) {
+        const next = {
+          ...defaultPreferences,
+          ...data.preferences,
+        } as GamePreferences;
+        setPreferences(next);
+        window.localStorage.setItem(
+          "agarz-lobby-preferences",
+          JSON.stringify(next),
+        );
+        window.localStorage.setItem("agarz-theme", next.theme);
+        document.documentElement.dataset.theme = next.theme;
+        window.dispatchEvent(new Event("agarz-theme-change"));
+      }
+    } catch {
+      // Local preferences remain available when the account settings API is offline.
     }
   }
 
@@ -665,21 +677,19 @@ export default function HomePage() {
                   />{" "}
                   İsim Göster
                 </label>
-                {localThemeAllowed && (
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={preferences.theme === "dark"}
-                      onChange={(e) =>
-                        updatePreference(
-                          "theme",
-                          e.target.checked ? "dark" : "light",
-                        )
-                      }
-                    />{" "}
-                    Karanlık (yalnızca localhost)
-                  </label>
-                )}
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={preferences.theme === "dark"}
+                    onChange={(e) =>
+                      updatePreference(
+                        "theme",
+                        e.target.checked ? "dark" : "light",
+                      )
+                    }
+                  />{" "}
+                  Karanlık görünüm
+                </label>
                 <label>
                   <input
                     type="checkbox"
