@@ -76,7 +76,6 @@ test("seven ejected pellets split a virus and preserve the parent virus", () => 
   assert.ok(Math.hypot(child.velocity.x, child.velocity.y) >= 2_500);
 });
 
-
 test("virus feeding respects the configured population cap", () => {
   const viruses = new Map<string, Virus>();
   for (let index = 0; index < GAME_RULES.virusMaxCount; index += 1) {
@@ -111,6 +110,9 @@ test("virus feeding respects the configured population cap", () => {
   resolveVirusFeeding(world);
 
   assert.equal(viruses.size, GAME_RULES.virusMaxCount);
-  assert.equal(viruses.get("cap-v0")!.feedCount, GAME_RULES.virusFeedsToSplit - 1);
+  assert.equal(
+    viruses.get("cap-v0")!.feedCount,
+    GAME_RULES.virusFeedsToSplit - 1,
+  );
   assert.equal(world.food.size, 0);
 });
