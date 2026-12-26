@@ -15,24 +15,65 @@ type Match = {
   createdAt: string;
 };
 
+type ActivityEntry = {
+  id: string;
+  action: string;
+  targetType: string | null;
+  targetId: string | null;
+  outcome: "success" | "failed";
+  source: string | null;
+  beforeState: Record<string, unknown> | null;
+  afterState: Record<string, unknown> | null;
+  createdAt: string;
+};
+
+function activityLabel(action: string) {
+  const labels: Record<string, string> = {
+    "name.purchase": "Oyuncu adı satın alındı",
+    "clan.update": "Klan bilgisi düzenlendi",
+    "clan.image.update": "Klan görseli değiştirildi",
+    "profile.update": "Profil düzenlendi",
+    "profile.avatar.update": "Profil fotoğrafı değiştirildi",
+    "skin.upload": "Skin yüklendi",
+    "skin.equip": "Skin değiştirildi",
+    "auth.login": "Giriş yapıldı",
+    "auth.logout": "Çıkış yapıldı",
+    "account.temporary.create": "Geçici hesap oluşturuldu",
+    "account.temporary.disable": "Geçici hesap devre dışı bırakıldı",
+  };
+  return labels[action] ?? action.replaceAll(".", " ");
+}
+
 export default function MatchHistoryClient() {
   const [rows, setRows] = useState<Match[]>([]);
+  const [activities, setActivities] = useState<ActivityEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
     let active = true;
-    fetch("/api/matches", { cache: "no-store" })
-      .then(async (response) => {
-        const data = await response.json().catch(() => null);
-        if (!response.ok)
-          throw new Error(data?.error ?? "Maç geçmişi alınamadı.");
-        if (active) setRows(data.matches ?? []);
+    Promise.all([
+      fetch("/api/matches", { cache: "no-store" }),
+      fetch("/api/activity", { cache: "no-store" }),
+    ])
+      .then(async ([matchesResponse, activityResponse]) => {
+        const [matchesData, activityData] = await Promise.all([
+          matchesResponse.json().catch(() => null),
+          activityResponse.json().catch(() => null),
+        ]);
+        if (!matchesResponse.ok)
+          throw new Error(matchesData?.error ?? "Maç geçmişi alınamadı.");
+        if (!activityResponse.ok)
+          throw new Error(activityData?.error ?? "İşlem geçmişi alınamadı.");
+        if (active) {
+          setRows(matchesData.matches ?? []);
+          setActivities(activityData.entries ?? []);
+        }
       })
       .catch((error: unknown) => {
         if (active)
           setMessage(
-            error instanceof Error ? error.message : "Maç geçmişi alınamadı.",
+            error instanceof Error ? error.message : "Geçmiş kayıtları alınamadı.",
           );
       })
       .finally(() => {
@@ -59,6 +100,41 @@ export default function MatchHistoryClient() {
         <p className="market-kicker">YOUR PERFORMANCE</p>
         <h1>Maç geçmişi</h1>
         <p>Hesabınla tamamladığın son maçlar ve sıralamalar.</p>
+      </section>
+      <section className="records-panel">
+        <div className="records-panel-heading">
+          <h2>Hesap işlem geçmişi</h2>
+          <span>Son 50 kayıt</span>
+        </div>
+        {activities.map((entry) => (
+          <article className="history-row" key={entry.id}>
+            <div>
+              <strong>{activityLabel(entry.action)}</strong>
+              <small>
+                {new Date(entry.createdAt).toLocaleString("tr-TR")}
+              </small>
+            </div>
+            <span>
+              {entry.targetType ? entry.targetType : "Hesap"}
+              {entry.targetId ? " · " + entry.targetId : ""}
+            </span>
+            <span>{entry.outcome === "success" ? "Başarılı" : "Başarısız"}</span>
+            {entry.beforeState || entry.afterState ? (
+              <details>
+                <summary>Değişiklik ayrıntısı</summary>
+                {entry.beforeState && (
+                  <pre>Önce: {JSON.stringify(entry.beforeState, null, 2)}</pre>
+                )}
+                {entry.afterState && (
+                  <pre>Sonra: {JSON.stringify(entry.afterState, null, 2)}</pre>
+                )}
+              </details>
+            ) : null}
+          </article>
+        ))}
+        {!loading && !message && activities.length === 0 && (
+          <p className="records-empty">Henüz kaydedilmiş bir hesap işlemi bulunmuyor.</p>
+        )}
       </section>
       <section className="records-panel">
         {rows.map((match) => (
