@@ -131,6 +131,7 @@ export default function GameClient({
   const playerIdRef = useRef("");
   const observedPlayerIdRef = useRef("");
   const pointerRef = useRef({ x: 0, y: 0 });
+  const autoMoveRef = useRef(false);
   const sequenceRef = useRef(0);
   const zoomRef = useRef(1);
   const zoomTargetRef = useRef(1);
@@ -172,7 +173,7 @@ export default function GameClient({
   const [transparent] = useState(preferences?.transparent ?? false);
   const [simple] = useState(preferences?.simple ?? false);
   const [green] = useState(preferences?.green ?? false);
-  const [macro] = useState(preferences?.macro ?? true);
+  const [macro, setMacro] = useState(preferences?.macro ?? true);
   const [showAround] = useState(preferences?.showAround ?? false);
   const [showInfo] = useState(preferences?.showInfo ?? true);
   const [showBorder] = useState(preferences?.showBorder ?? true);
@@ -1021,10 +1022,28 @@ export default function GameClient({
       const rect = canvas.getBoundingClientRect();
       const scale =
         (Math.min(rect.width, rect.height) / 1_100) * zoomRef.current;
-      const x =
+      let x =
         cameraRef.current.x + (pointerRef.current.x - rect.width / 2) / scale;
-      const y =
+      let y =
         cameraRef.current.y + (pointerRef.current.y - rect.height / 2) / scale;
+      if (autoMoveRef.current) {
+        const center = me.cells.reduce(
+          (sum, cell) => ({
+            x: sum.x + cell.position.x / me.cells.length,
+            y: sum.y + cell.position.y / me.cells.length,
+          }),
+          { x: 0, y: 0 },
+        );
+        const dx = x - center.x;
+        const dy = y - center.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        const travelDistance = Math.max(
+          worldSizeRef.current.width,
+          worldSizeRef.current.height,
+        );
+        x = center.x + (dx / distance) * travelDistance;
+        y = center.y + (dy / distance) * travelDistance;
+      }
       socket.send(
         JSON.stringify({
           type: "input",
@@ -1082,6 +1101,26 @@ export default function GameClient({
         sendAction({ type: "split" });
       }
       const key = event.key.toLowerCase();
+      if (key === "z" && !event.repeat) {
+        setMacro(true);
+        setStatus("Makro modu açıldı.");
+      }
+      if (key === "x" && !event.repeat) {
+        setMacro(false);
+        if (rapidEjectTimer) {
+          window.clearInterval(rapidEjectTimer);
+          rapidEjectTimer = 0;
+        }
+        setStatus("Makro modu kapatıldı.");
+      }
+      if (key === "t" && !event.repeat) {
+        autoMoveRef.current = !autoMoveRef.current;
+        setStatus(
+          autoMoveRef.current
+            ? "Otomatik hareket açıldı."
+            : "Otomatik hareket kapatıldı.",
+        );
+      }
       if (key === "w" && !event.repeat) sendAction({ type: "eject" });
       if (key === "e" && !ejectTimer)
         ejectTimer = window.setInterval(
@@ -1425,6 +1464,12 @@ export default function GameClient({
                     </span>
                     <span>
                       <kbd>A / S</kbd> Gold boost
+                    </span>
+                    <span>
+                      <kbd>Z / X</kbd> Enable / disable macro mode
+                    </span>
+                    <span>
+                      <kbd>T</kbd> Toggle automatic movement
                     </span>
                   </div>
                 )}
