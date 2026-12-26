@@ -4,7 +4,13 @@ import { useEffect } from "react";
 
 type Theme = "light" | "dark";
 
+function isLocalhost() {
+  const hostname = window.location.hostname;
+  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+}
+
 function readSavedTheme(): Theme {
+  if (!isLocalhost()) return "light";
   try {
     const explicit = window.localStorage.getItem("agarz-theme");
     if (explicit === "dark" || explicit === "light") return explicit;
@@ -22,10 +28,20 @@ function readSavedTheme(): Theme {
 }
 
 function applyTheme() {
-  const theme = readSavedTheme();
+  const theme = isLocalhost() ? readSavedTheme() : "light";
   document.documentElement.dataset.theme = theme;
   try {
     window.localStorage.setItem("agarz-theme", theme);
+    if (!isLocalhost()) {
+      const raw = window.localStorage.getItem("agarz-lobby-preferences");
+      if (raw) {
+        const preferences = JSON.parse(raw) as Record<string, unknown>;
+        window.localStorage.setItem(
+          "agarz-lobby-preferences",
+          JSON.stringify({ ...preferences, theme: "light" }),
+        );
+      }
+    }
   } catch {
     // The selected theme still applies for this document session.
   }
