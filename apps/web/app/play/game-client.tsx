@@ -161,6 +161,7 @@ export default function GameClient({
   const [score, setScore] = useState(0);
   const [maxScore, setMaxScore] = useState(0);
   const [partsCount, setPartsCount] = useState(0);
+  const [largestCellSize, setLargestCellSize] = useState(0);
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
   const [winnerRewardGold, setWinnerRewardGold] = useState(50_000);
   const [visibleVirusCount, setVisibleVirusCount] = useState(0);
@@ -391,6 +392,11 @@ export default function GameClient({
           setScore(currentScore);
           setMaxScore((previousMax) => Math.max(previousMax, currentScore));
           setPartsCount(me?.cells.length ?? 0);
+          setLargestCellSize(
+            me?.cells.length
+              ? Math.max(...me.cells.map((cell: Cell) => Math.floor(cell.mass)))
+              : 0,
+          );
           setIsAlive(mode === "observer" || Boolean(me?.cells.length));
           setPlayerCount(data.players.length);
           setLastWinners(
@@ -1694,7 +1700,7 @@ export default function GameClient({
       <aside className="agarz-ffa-stats" aria-label="Canlı oyun istatistikleri">
         <span>Ping: {pingMs === null ? "—" : pingMs + " ms"}</span>
         <span>FPS: {fps || "—"}</span>
-        <span>Parça boyutu: {score.toLocaleString("tr-TR")}</span>
+        <span>Parça boyutu: {largestCellSize.toLocaleString("tr-TR")}</span>
         <span>Parça sayısı: {partsCount}</span>
         <span>Maksimum parça: 25</span>
         <span>Diken: {visibleVirusCount}</span>
