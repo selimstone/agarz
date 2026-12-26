@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
   const payload = registerSchema.safeParse(await readJsonBody(request));
   if (!payload.success) {
     return NextResponse.json(
-      { error: "E-posta, oyuncu adı veya parola kurallara uygun değil." },
+      { error: "E-posta veya parola kurallara uygun değil." },
       { status: 400 },
     );
   }
