@@ -9,6 +9,7 @@ import {
   users,
 } from "@agarz/database/schema";
 import { signAvatarUrl } from "@/lib/avatar-storage";
+import { recordAccountActivity } from "@/lib/activity-log";
 import {
   getRequestUser,
   isSameOriginRequest,
@@ -139,6 +140,17 @@ export async function PATCH(request: NextRequest) {
     );
 
   try {
+    const [previous] = await db
+      .select({
+        publicName: playerProfiles.publicName,
+        recordDisplayName: playerProfiles.recordDisplayName,
+        bio: playerProfiles.bio,
+        isPublic: playerProfiles.isPublic,
+      })
+      .from(playerProfiles)
+      .where(eq(playerProfiles.userId, user.id))
+      .limit(1);
+
     if (parsed.data.publicName !== undefined) {
       const normalizedName = parsed.data.publicName.normalize("NFKC");
       const [ownedName] = await db
@@ -181,6 +193,7 @@ export async function PATCH(request: NextRequest) {
       .where(eq(playerProfiles.userId, user.id))
       .returning({
         publicName: playerProfiles.publicName,
+        recordDisplayName: playerProfiles.recordDisplayName,
         bio: playerProfiles.bio,
         avatarUrl: playerProfiles.avatarUrl,
         isPublic: playerProfiles.isPublic,
@@ -191,6 +204,16 @@ export async function PATCH(request: NextRequest) {
         { error: "Profil bulunamadı." },
         { status: 404 },
       );
+    await recordAccountActivity({
+      actorUserId: user.id,
+      subjectUserId: user.id,
+      action: "profile.update",
+      targetType: "player_profile",
+      targetId: user.id,
+      source: "home_profile",
+      beforeState: previous ?? null,
+      afterState: updated,
+    });
     return NextResponse.json({ success: true, profile: updated });
   } catch (error) {
     if ((error as { code?: string }).code === "23505")
