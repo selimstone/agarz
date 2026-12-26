@@ -199,7 +199,7 @@ export default function HomePage() {
     });
   }
 
-  function canJoin(mode: "player" | "observer") {
+  function canJoin() {
     if (!gameStatus || gameStatus.status !== "online") {
       setNotice(
         "FFA sunucusu şu anda çevrimdışı. Lütfen daha sonra tekrar dene.",
@@ -214,16 +214,12 @@ export default function HomePage() {
       setNotice(room.toUpperCase() + " şu anda kullanılamıyor.");
       return false;
     }
-    if (mode === "observer") {
-      // Observer tickets are valid for configured rooms even when no player is online.
-      return true;
-    }
     setNotice("");
     return true;
   }
 
   function enterGame(mode: "player" | "observer") {
-    if (!canJoin(mode)) return;
+    if (!canJoin()) return;
     const guestSkinId = account
       ? null
       : window.sessionStorage.getItem("agarz-guest-skin");
