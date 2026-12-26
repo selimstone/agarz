@@ -144,7 +144,11 @@ export default function AdminClient({
   const [banHistoryLoading, setBanHistoryLoading] = useState(false);
 
   async function logoutAdmin() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    const response = await fetch("/api/auth/logout", { method: "POST" });
+    if (!response.ok) {
+      setStatus("Admin oturumu kapatılamadı. Lütfen tekrar dene.");
+      return;
+    }
     window.location.replace("/admin/giris");
   }
 
