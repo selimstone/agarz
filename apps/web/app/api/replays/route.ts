@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { asc, desc, eq, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { matches, playerRecords } from "@agarz/database/schema";
 
@@ -15,7 +15,10 @@ export async function GET(_request: NextRequest) {
       endedAt: matches.endedAt,
       result: matches.result,
     }).from(matches)
-      .where(isNotNull(matches.endedAt))
+      .where(and(
+        isNotNull(matches.endedAt),
+        sql`${matches.result}->>'status' = 'completed'`,
+      ))
       .orderBy(desc(matches.startedAt))
       .limit(40);
 
