@@ -22,22 +22,32 @@ export default function BestClansClient() {
     fetch("/api/bestclans", { cache: "no-store" })
       .then(async (response) => {
         const data = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(data?.error ?? "En iyi klanlar alınamadı.");
+        if (!response.ok)
+          throw new Error(data?.error ?? "En iyi klanlar alınamadı.");
         if (active) setRows(data.clans ?? []);
       })
       .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : "En iyi klanlar alınamadı.");
+        if (active)
+          setError(
+            reason instanceof Error
+              ? reason.message
+              : "En iyi klanlar alınamadı.",
+          );
       })
       .finally(() => {
         if (active) setLoading(false);
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
     <main className="agarz-white-page">
       <header className="agarz-white-header">
-        <Link href="/" className="agarz-white-brand">AGARZ</Link>
+        <Link href="/" className="agarz-white-brand">
+          AGARZ
+        </Link>
         <nav>
           <Link href="/">Ana Sayfa</Link>
           <Link href="/bestplayers">En İyi Oyuncular</Link>
@@ -48,18 +58,31 @@ export default function BestClansClient() {
         <div className="agarz-white-heading">
           <p>TOPLULUK SIRALAMASI</p>
           <h1>En İyi Klanlar</h1>
-          <span>Klanlar, üyelerinin tamamlanmış maç galibiyetlerine göre sıralanır.</span>
+          <span>
+            Klanlar, üyelerinin tamamlanmış maç galibiyetlerine göre sıralanır.
+          </span>
         </div>
-        {loading && <p className="agarz-white-state">Klan kayıtları yükleniyor...</p>}
+        {loading && (
+          <p className="agarz-white-state">Klan kayıtları yükleniyor...</p>
+        )}
         {error && <p className="agarz-white-state error">{error}</p>}
-        {!loading && !error && rows.length === 0 && <p className="agarz-white-state">Henüz sıralanabilecek bir klan bulunmuyor.</p>}
+        {!loading && !error && rows.length === 0 && (
+          <p className="agarz-white-state">
+            Henüz sıralanabilecek bir klan bulunmuyor.
+          </p>
+        )}
         {rows.length > 0 && (
           <>
             <div className="agarz-winners-podium">
               {rows.slice(0, 3).map((clan) => (
-                <article key={clan.id} className={"agarz-podium-card rank-" + clan.rank}>
+                <article
+                  key={clan.id}
+                  className={"agarz-podium-card rank-" + clan.rank}
+                >
                   <span className="agarz-podium-rank">{clan.rank}. sıra</span>
-                  <span className={"agarz-clan-emblem rank-" + clan.rank}>[{clan.tag}]</span>
+                  <span className={"agarz-clan-emblem rank-" + clan.rank}>
+                    [{clan.tag}]
+                  </span>
                   <strong>{clan.name}</strong>
                   <small>{clan.members.toLocaleString("tr-TR")} üye</small>
                   <b>{clan.wins.toLocaleString("tr-TR")} galibiyet</b>
@@ -75,7 +98,9 @@ export default function BestClansClient() {
                     <strong>{clan.name}</strong>
                     <small>{clan.members.toLocaleString("tr-TR")} üye</small>
                   </span>
-                  <b className="agarz-wins-total">{clan.wins.toLocaleString("tr-TR")} galibiyet</b>
+                  <b className="agarz-wins-total">
+                    {clan.wins.toLocaleString("tr-TR")} galibiyet
+                  </b>
                 </article>
               ))}
             </div>

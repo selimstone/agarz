@@ -26,7 +26,11 @@ export async function GET() {
         ),
       )
       .groupBy(clans.id, clans.name, clans.tag)
-      .orderBy(desc(count(playerRecords.id)), desc(count(sql`DISTINCT ${clanMembers.userId}`)), desc(clans.createdAt))
+      .orderBy(
+        desc(count(playerRecords.id)),
+        desc(count(sql`DISTINCT ${clanMembers.userId}`)),
+        desc(clans.createdAt),
+      )
       .limit(100);
 
     return NextResponse.json(
@@ -35,6 +39,9 @@ export async function GET() {
     );
   } catch (error) {
     console.error("Best clans lookup failed", error);
-    return NextResponse.json({ error: "En iyi klanlar şu anda alınamıyor." }, { status: 503 });
+    return NextResponse.json(
+      { error: "En iyi klanlar şu anda alınamıyor." },
+      { status: 503 },
+    );
   }
 }
