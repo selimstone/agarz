@@ -30,9 +30,15 @@ export async function GET() {
       )
       .orderBy(desc(count(clanMembers.userId)), clans.name)
       .limit(100);
-    return NextResponse.json({ clans: rows }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(
+      { clans: rows },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     console.error("Best clans lookup failed", error);
-    return NextResponse.json({ error: "Klan sıralaması alınamadı." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Klan sıralaması alınamadı." },
+      { status: 503 },
+    );
   }
 }

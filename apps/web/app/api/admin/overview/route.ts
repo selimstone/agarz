@@ -27,42 +27,54 @@ export async function GET(request: NextRequest) {
   try {
     const now = new Date();
     const activeSince = new Date(now.getTime() - 5 * 60_000);
-    const [[userCount], [activeUserCount], [banCount], [reportCount], roleRows, auditRows] =
-      await Promise.all([
-        db.select({ value: count() }).from(users),
-        db.select({ value: count() }).from(userSessions).where(
-          and(gt(userSessions.expiresAt, now), gt(userSessions.lastSeenAt, activeSince)),
-        ),
-        db
-          .select({ value: count() })
-          .from(bans)
-          .where(
-            and(
-              isNull(bans.revokedAt),
-              or(isNull(bans.expiresAt), gt(bans.expiresAt, now)),
-            ),
+    const [
+      [userCount],
+      [activeUserCount],
+      [banCount],
+      [reportCount],
+      roleRows,
+      auditRows,
+    ] = await Promise.all([
+      db.select({ value: count() }).from(users),
+      db
+        .select({ value: count() })
+        .from(userSessions)
+        .where(
+          and(
+            gt(userSessions.expiresAt, now),
+            gt(userSessions.lastSeenAt, activeSince),
           ),
-        db
-          .select({ value: count() })
-          .from(reports)
-          .where(eq(reports.status, "open")),
-        db
-          .select({ role: adminRoles.role })
-          .from(adminRoles)
-          .where(eq(adminRoles.userId, access.user.id)),
-        db
-          .select({
-            id: adminAuditLog.id,
-            action: adminAuditLog.action,
-            targetType: adminAuditLog.targetType,
-            targetId: adminAuditLog.targetId,
-            reason: adminAuditLog.reason,
-            createdAt: adminAuditLog.createdAt,
-          })
-          .from(adminAuditLog)
-          .orderBy(desc(adminAuditLog.createdAt))
-          .limit(12),
-      ] as const);
+        ),
+      db
+        .select({ value: count() })
+        .from(bans)
+        .where(
+          and(
+            isNull(bans.revokedAt),
+            or(isNull(bans.expiresAt), gt(bans.expiresAt, now)),
+          ),
+        ),
+      db
+        .select({ value: count() })
+        .from(reports)
+        .where(eq(reports.status, "open")),
+      db
+        .select({ role: adminRoles.role })
+        .from(adminRoles)
+        .where(eq(adminRoles.userId, access.user.id)),
+      db
+        .select({
+          id: adminAuditLog.id,
+          action: adminAuditLog.action,
+          targetType: adminAuditLog.targetType,
+          targetId: adminAuditLog.targetId,
+          reason: adminAuditLog.reason,
+          createdAt: adminAuditLog.createdAt,
+        })
+        .from(adminAuditLog)
+        .orderBy(desc(adminAuditLog.createdAt))
+        .limit(12),
+    ] as const);
 
     return NextResponse.json(
       {

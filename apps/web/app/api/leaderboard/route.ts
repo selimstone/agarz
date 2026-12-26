@@ -23,7 +23,10 @@ export async function GET(_request: NextRequest) {
       })
       .from(playerRecords)
       .innerJoin(matches, eq(matches.id, playerRecords.matchId))
-      .innerJoin(playerProfiles, eq(playerProfiles.userId, playerRecords.userId))
+      .innerJoin(
+        playerProfiles,
+        eq(playerProfiles.userId, playerRecords.userId),
+      )
       .where(
         and(
           isNotNull(matches.endedAt),
@@ -56,9 +59,15 @@ export async function GET(_request: NextRequest) {
         bestScore: Number(row.bestScore ?? 0),
       })),
     );
-    return NextResponse.json({ leaderboard }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(
+      { leaderboard },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     console.error("Wins leaderboard lookup failed", error);
-    return NextResponse.json({ error: "Galibiyet sıralaması şu anda alınamıyor." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Galibiyet sıralaması şu anda alınamıyor." },
+      { status: 503 },
+    );
   }
 }

@@ -30,7 +30,10 @@ export default function RecordsClient() {
           setError("");
         }
       } catch (reason) {
-        if (active) setError(reason instanceof Error ? reason.message : "Rekorlar alınamadı.");
+        if (active)
+          setError(
+            reason instanceof Error ? reason.message : "Rekorlar alınamadı.",
+          );
       } finally {
         if (active) setLoading(false);
       }
@@ -46,7 +49,9 @@ export default function RecordsClient() {
   return (
     <main className="white-data-page">
       <header className="white-data-header">
-        <Link href="/" className="white-data-brand">AGARZ</Link>
+        <Link href="/" className="white-data-brand">
+          AGARZ
+        </Link>
         <nav>
           <Link href="/bestplayers">En İyi Oyuncular</Link>
           <Link href="/bestclans">En İyi Klanlar</Link>
@@ -57,7 +62,9 @@ export default function RecordsClient() {
       <section className="white-data-heading">
         <span>FFA SUNUCU REKORLARI</span>
         <h1>Son Rekorlar</h1>
-        <p>Her sunucunun tamamlanmış maçlarda elde edilen en yüksek oyuncu skoru.</p>
+        <p>
+          Her sunucunun tamamlanmış maçlarda elde edilen en yüksek oyuncu skoru.
+        </p>
       </section>
       {loading && <p className="white-data-state">Rekorlar yükleniyor...</p>}
       {!loading && error && <p className="white-data-state error">{error}</p>}
@@ -65,29 +72,52 @@ export default function RecordsClient() {
         <section className="room-record-grid">
           {records.map((record) => (
             <article className="room-record-card" key={record.roomId}>
-              <span className="room-record-label">{record.roomId.toUpperCase()}</span>
+              <span className="room-record-label">
+                {record.roomId.toUpperCase()}
+              </span>
               {record.score === null ? (
-                <p className="room-record-empty">Bu sunucuda henüz rekor kaydı yok.</p>
+                <p className="room-record-empty">
+                  Bu sunucuda henüz rekor kaydı yok.
+                </p>
               ) : (
                 <>
                   <div className="room-record-player">
                     {record.avatarUrl ? (
-                      <img src={record.avatarUrl} alt={record.playerName + " profil fotoğrafı"} />
+                      <img
+                        src={record.avatarUrl}
+                        alt={record.playerName + " profil fotoğrafı"}
+                      />
                     ) : (
-                      <span>{record.playerName?.slice(0, 1).toLocaleUpperCase("tr-TR")}</span>
+                      <span>
+                        {record.playerName
+                          ?.slice(0, 1)
+                          .toLocaleUpperCase("tr-TR")}
+                      </span>
                     )}
                     <div>
                       {record.membershipNumber ? (
-                        <Link href={"/home/" + record.membershipNumber}>{record.playerName}</Link>
+                        <Link href={"/home/" + record.membershipNumber}>
+                          {record.playerName}
+                        </Link>
                       ) : (
                         <strong>{record.playerName}</strong>
                       )}
-                      <small>{record.membershipNumber ? "Üye #" + record.membershipNumber : record.profileHidden ? "Profil gizli" : "Kayıtlı profil yok"}</small>
+                      <small>
+                        {record.membershipNumber
+                          ? "Üye #" + record.membershipNumber
+                          : record.profileHidden
+                            ? "Profil gizli"
+                            : "Kayıtlı profil yok"}
+                      </small>
                     </div>
                   </div>
-                  <strong className="room-record-score">{record.score.toLocaleString("tr-TR")}</strong>
+                  <strong className="room-record-score">
+                    {record.score.toLocaleString("tr-TR")}
+                  </strong>
                   <small className="room-record-date">
-                    {record.achievedAt ? new Date(record.achievedAt).toLocaleDateString("tr-TR") : ""}
+                    {record.achievedAt
+                      ? new Date(record.achievedAt).toLocaleDateString("tr-TR")
+                      : ""}
                   </small>
                 </>
               )}
@@ -95,7 +125,9 @@ export default function RecordsClient() {
           ))}
         </section>
       )}
-      <footer className="white-data-footer">AGARZ · Rekorlar 15 saniyede bir güncellenir.</footer>
+      <footer className="white-data-footer">
+        AGARZ · Rekorlar 15 saniyede bir güncellenir.
+      </footer>
     </main>
   );
 }

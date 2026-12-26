@@ -15,7 +15,12 @@ import {
 } from "lucide-react";
 
 type Overview = {
-  stats: { users: number; activeUsers: number; activeBans: number; openReports: number };
+  stats: {
+    users: number;
+    activeUsers: number;
+    activeBans: number;
+    openReports: number;
+  };
   roles: string[];
   currentUser: { id: string; email: string; publicName: string };
   audit: Array<{
@@ -84,7 +89,15 @@ type BanRecord = {
   actorName: string;
 };
 
-type AdminSection = "overview" | "servers" | "users" | "reports" | "skins" | "seo" | "settings" | "audit";
+type AdminSection =
+  | "overview"
+  | "servers"
+  | "users"
+  | "reports"
+  | "skins"
+  | "seo"
+  | "settings"
+  | "audit";
 
 export default function AdminClient({
   initialSection = "overview",
@@ -593,21 +606,21 @@ export default function AdminClient({
           {access === "allowed" && overview && (
             <>
               {initialSection === "overview" && (
-                            <div className="admin-stats" id="overview">
-                <article>
-                  <Activity />
-                  <span>Son 5 dakikada aktif kullanıcı</span>
-                  <strong>{overview.stats.activeUsers}</strong>
-                </article>
-                <article>
-                  <Users />
-                  <span>Kayıtlı oyuncu hesabı</span>
-                  <strong>{overview.stats.users}</strong>
-                </article>
-              </div>
-
+                <div className="admin-stats" id="overview">
+                  <article>
+                    <Activity />
+                    <span>Son 5 dakikada aktif kullanıcı</span>
+                    <strong>{overview.stats.activeUsers}</strong>
+                  </article>
+                  <article>
+                    <Users />
+                    <span>Kayıtlı oyuncu hesabı</span>
+                    <strong>{overview.stats.users}</strong>
+                  </article>
+                </div>
               )}
-              {(initialSection === "overview" || initialSection === "servers") && <AdminServers />}
+              {(initialSection === "overview" ||
+                initialSection === "servers") && <AdminServers />}
               {initialSection === "seo" && (
                 <AdminSeo
                   canEdit={isOwner || overview.roles.includes("administrator")}
@@ -615,498 +628,516 @@ export default function AdminClient({
               )}
 
               {initialSection === "users" && (
-              <section className="admin-section" id="users">
-                <div className="admin-section-title">
-                  <div>
-                    <h2>Oyuncu yönetimi</h2>
-                    <p>Hesap ara ve moderasyon uygula.</p>
+                <section className="admin-section" id="users">
+                  <div className="admin-section-title">
+                    <div>
+                      <h2>Oyuncu yönetimi</h2>
+                      <p>Hesap ara ve moderasyon uygula.</p>
+                    </div>
                   </div>
-                </div>
-                <form
-                  className="admin-search"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void searchUsers();
-                  }}
-                >
-                  <Search size={17} />
-                  <input
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Oyuncu adı veya e-posta ara..."
-                  />
-                  <button type="submit" disabled={searching}>
-                    {searching ? "Aranıyor..." : "Ara"}
-                  </button>
-                </form>
-                <div className="admin-user-list">
-                  {users.map((user) => (
-                    <article className="admin-user" key={user.id}>
-                      <div className="admin-user-avatar">
-                        {user.publicName.slice(0, 1).toUpperCase()}
-                      </div>
-                      <div className="admin-user-info">
-                        <strong>{user.publicName}</strong>
-                        <span>{user.email ?? "E-posta yok"}</span>
-                        <small>
-                          {new Date(user.createdAt).toLocaleDateString("tr-TR")}
-                        </small>
-                      </div>
-                      <div className="admin-user-state">
-                        <span>{user.status}</span>
-                        {user.isBanned && <b>YASAKLI</b>}
-                        {user.roles.map((role) => (
-                          <small key={role}>{role}</small>
-                        ))}
-                      </div>
-                      {isOwner && user.id !== overview.currentUser.id && (
-                        <div className="admin-role-controls">
-                          <select
-                            aria-label={user.publicName + " için yönetici rolü"}
-                            id={"role-" + user.id}
-                            defaultValue="moderator"
-                          >
-                            <option value="administrator">Administrator</option>
-                            <option value="moderator">Moderator</option>
-                            <option value="support">Support</option>
-                            <option value="auditor">Auditor</option>
-                          </select>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const select = document.getElementById(
-                                "role-" + user.id,
-                              ) as HTMLSelectElement | null;
-                              if (select)
-                                void changeRole(
-                                  user,
-                                  select.value as
-                                    | "administrator"
-                                    | "moderator"
-                                    | "support"
-                                    | "auditor",
-                                  "grant",
-                                );
-                            }}
-                          >
-                            Rol ver
-                          </button>
-                          {user.roles
-                            .filter((role) => role !== "owner")
-                            .map((role) => (
-                              <button
-                                key={role}
-                                type="button"
-                                onClick={() =>
+                  <form
+                    className="admin-search"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void searchUsers();
+                    }}
+                  >
+                    <Search size={17} />
+                    <input
+                      value={query}
+                      onChange={(event) => setQuery(event.target.value)}
+                      placeholder="Oyuncu adı veya e-posta ara..."
+                    />
+                    <button type="submit" disabled={searching}>
+                      {searching ? "Aranıyor..." : "Ara"}
+                    </button>
+                  </form>
+                  <div className="admin-user-list">
+                    {users.map((user) => (
+                      <article className="admin-user" key={user.id}>
+                        <div className="admin-user-avatar">
+                          {user.publicName.slice(0, 1).toUpperCase()}
+                        </div>
+                        <div className="admin-user-info">
+                          <strong>{user.publicName}</strong>
+                          <span>{user.email ?? "E-posta yok"}</span>
+                          <small>
+                            {new Date(user.createdAt).toLocaleDateString(
+                              "tr-TR",
+                            )}
+                          </small>
+                        </div>
+                        <div className="admin-user-state">
+                          <span>{user.status}</span>
+                          {user.isBanned && <b>YASAKLI</b>}
+                          {user.roles.map((role) => (
+                            <small key={role}>{role}</small>
+                          ))}
+                        </div>
+                        {isOwner && user.id !== overview.currentUser.id && (
+                          <div className="admin-role-controls">
+                            <select
+                              aria-label={
+                                user.publicName + " için yönetici rolü"
+                              }
+                              id={"role-" + user.id}
+                              defaultValue="moderator"
+                            >
+                              <option value="administrator">
+                                Administrator
+                              </option>
+                              <option value="moderator">Moderator</option>
+                              <option value="support">Support</option>
+                              <option value="auditor">Auditor</option>
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const select = document.getElementById(
+                                  "role-" + user.id,
+                                ) as HTMLSelectElement | null;
+                                if (select)
                                   void changeRole(
                                     user,
-                                    role as
+                                    select.value as
                                       | "administrator"
                                       | "moderator"
                                       | "support"
                                       | "auditor",
-                                    "revoke",
-                                  )
-                                }
-                              >
-                                {role} kaldır
-                              </button>
-                            ))}
-                        </div>
-                      )}
-                      <button
-                        className="ban-history-button"
-                        type="button"
-                        onClick={() => void openBanHistory(user)}
-                      >
-                        Ban geçmişi
-                      </button>
-                      {canManageWallet && (
-                        <button
-                          className="gold-adjust-button"
-                          type="button"
-                          onClick={() => {
-                            setGoldTarget(user);
-                            setGoldOperation("credit");
-                            setGoldAmount("100");
-                            setGoldReason("Yönetici Gold düzenlemesi");
-                            setGoldHistory([]);
-                            setGoldHistoryLoading(true);
-                            void fetch(
-                              "/api/admin/users/" + user.id + "/wallet",
-                              { cache: "no-store" },
-                            )
-                              .then(async (response) => {
-                                const data = await response
-                                  .json()
-                                  .catch(() => null);
-                                if (!response.ok)
-                                  throw new Error(
-                                    data?.error ?? "Gold geçmişi alınamadı.",
+                                    "grant",
                                   );
-                                setGoldBalance(Number(data.balance?.gold ?? 0));
-                                setGoldHistory(data.history ?? []);
-                              })
-                              .catch((error) =>
-                                setStatus(
-                                  error instanceof Error
-                                    ? error.message
-                                    : "Gold geçmişi alınamadı.",
-                                ),
-                              )
-                              .finally(() => setGoldHistoryLoading(false));
-                          }}
+                              }}
+                            >
+                              Rol ver
+                            </button>
+                            {user.roles
+                              .filter((role) => role !== "owner")
+                              .map((role) => (
+                                <button
+                                  key={role}
+                                  type="button"
+                                  onClick={() =>
+                                    void changeRole(
+                                      user,
+                                      role as
+                                        | "administrator"
+                                        | "moderator"
+                                        | "support"
+                                        | "auditor",
+                                      "revoke",
+                                    )
+                                  }
+                                >
+                                  {role} kaldır
+                                </button>
+                              ))}
+                          </div>
+                        )}
+                        <button
+                          className="ban-history-button"
+                          type="button"
+                          onClick={() => void openBanHistory(user)}
                         >
-                          Gold düzenle
+                          Ban geçmişi
                         </button>
-                      )}
-                      {canModerate &&
-                        user.id !== overview.currentUser.id &&
-                        (!user.isAdmin || overview.roles.includes("owner")) &&
-                        (user.isBanned ? (
+                        {canManageWallet && (
                           <button
-                            className="unban-button"
+                            className="gold-adjust-button"
                             type="button"
-                            onClick={() => void moderate(user, "unban")}
+                            onClick={() => {
+                              setGoldTarget(user);
+                              setGoldOperation("credit");
+                              setGoldAmount("100");
+                              setGoldReason("Yönetici Gold düzenlemesi");
+                              setGoldHistory([]);
+                              setGoldHistoryLoading(true);
+                              void fetch(
+                                "/api/admin/users/" + user.id + "/wallet",
+                                { cache: "no-store" },
+                              )
+                                .then(async (response) => {
+                                  const data = await response
+                                    .json()
+                                    .catch(() => null);
+                                  if (!response.ok)
+                                    throw new Error(
+                                      data?.error ?? "Gold geçmişi alınamadı.",
+                                    );
+                                  setGoldBalance(
+                                    Number(data.balance?.gold ?? 0),
+                                  );
+                                  setGoldHistory(data.history ?? []);
+                                })
+                                .catch((error) =>
+                                  setStatus(
+                                    error instanceof Error
+                                      ? error.message
+                                      : "Gold geçmişi alınamadı.",
+                                  ),
+                                )
+                                .finally(() => setGoldHistoryLoading(false));
+                            }}
                           >
-                            Yasağı kaldır
+                            Gold düzenle
                           </button>
-                        ) : (
-                          <button
-                            className="ban-button"
-                            type="button"
-                            onClick={() => void moderate(user, "ban")}
-                          >
-                            24 saat yasakla
-                          </button>
-                        ))}
-                    </article>
-                  ))}
-                  {!users.length && (
-                    <p className="admin-empty">
-                      {searching
-                        ? "Kullanıcılar aranıyor..."
-                        : "Gösterilecek kullanıcı bulunamadı."}
-                    </p>
-                  )}
-                </div>
-              </section>
+                        )}
+                        {canModerate &&
+                          user.id !== overview.currentUser.id &&
+                          (!user.isAdmin || overview.roles.includes("owner")) &&
+                          (user.isBanned ? (
+                            <button
+                              className="unban-button"
+                              type="button"
+                              onClick={() => void moderate(user, "unban")}
+                            >
+                              Yasağı kaldır
+                            </button>
+                          ) : (
+                            <button
+                              className="ban-button"
+                              type="button"
+                              onClick={() => void moderate(user, "ban")}
+                            >
+                              24 saat yasakla
+                            </button>
+                          ))}
+                      </article>
+                    ))}
+                    {!users.length && (
+                      <p className="admin-empty">
+                        {searching
+                          ? "Kullanıcılar aranıyor..."
+                          : "Gösterilecek kullanıcı bulunamadı."}
+                      </p>
+                    )}
+                  </div>
+                </section>
               )}
 
               {initialSection === "reports" && (
-              <section className="admin-section" id="reports">
-                <div className="admin-section-title">
-                  <div>
-                    <h2>Oyuncu raporları</h2>
-                    <p>
-                      Raporları incele, değerlendirmeye al veya sonuçlandır.
-                    </p>
+                <section className="admin-section" id="reports">
+                  <div className="admin-section-title">
+                    <div>
+                      <h2>Oyuncu raporları</h2>
+                      <p>
+                        Raporları incele, değerlendirmeye al veya sonuçlandır.
+                      </p>
+                    </div>
+                    <select
+                      className="admin-report-filter"
+                      aria-label="Rapor filtresi"
+                      value={reportFilter}
+                      onChange={(event) => {
+                        setReportFilter(event.target.value);
+                        void loadReports(event.target.value);
+                      }}
+                    >
+                      <option value="open">Açık</option>
+                      <option value="reviewing">İnceleniyor</option>
+                      <option value="resolved">Çözüldü</option>
+                      <option value="dismissed">Reddedildi</option>
+                      <option value="all">Tümü</option>
+                    </select>
                   </div>
-                  <select
-                    className="admin-report-filter"
-                    aria-label="Rapor filtresi"
-                    value={reportFilter}
-                    onChange={(event) => {
-                      setReportFilter(event.target.value);
-                      void loadReports(event.target.value);
-                    }}
-                  >
-                    <option value="open">Açık</option>
-                    <option value="reviewing">İnceleniyor</option>
-                    <option value="resolved">Çözüldü</option>
-                    <option value="dismissed">Reddedildi</option>
-                    <option value="all">Tümü</option>
-                  </select>
-                </div>
-                <div className="admin-report-list">
-                  {reports.map((report) => (
-                    <article className="admin-report" key={report.id}>
-                      <div className="admin-report-main">
-                        <div className="admin-report-meta">
-                          <strong>{report.category}</strong>
-                          <span>
-                            {report.status === "open"
-                              ? "Açık"
-                              : report.status === "reviewing"
-                                ? "İnceleniyor"
-                                : report.status === "resolved"
-                                  ? "Çözüldü"
-                                  : "Reddedildi"}
-                          </span>
-                          <time>
-                            {new Date(report.createdAt).toLocaleString("tr-TR")}
-                          </time>
+                  <div className="admin-report-list">
+                    {reports.map((report) => (
+                      <article className="admin-report" key={report.id}>
+                        <div className="admin-report-main">
+                          <div className="admin-report-meta">
+                            <strong>{report.category}</strong>
+                            <span>
+                              {report.status === "open"
+                                ? "Açık"
+                                : report.status === "reviewing"
+                                  ? "İnceleniyor"
+                                  : report.status === "resolved"
+                                    ? "Çözüldü"
+                                    : "Reddedildi"}
+                            </span>
+                            <time>
+                              {new Date(report.createdAt).toLocaleString(
+                                "tr-TR",
+                              )}
+                            </time>
+                          </div>
+                          <p>{report.details}</p>
+                          <small>
+                            Bildiren: {report.reporterName}
+                            {report.targetName
+                              ? " · Hedef: " + report.targetName
+                              : ""}
+                          </small>
                         </div>
-                        <p>{report.details}</p>
-                        <small>
-                          Bildiren: {report.reporterName}
-                          {report.targetName
-                            ? " · Hedef: " + report.targetName
-                            : ""}
-                        </small>
-                      </div>
-                      {canResolveReports &&
-                        report.status !== "resolved" &&
-                        report.status !== "dismissed" && (
-                          <div className="admin-report-actions">
-                            {report.status === "open" && (
+                        {canResolveReports &&
+                          report.status !== "resolved" &&
+                          report.status !== "dismissed" && (
+                            <div className="admin-report-actions">
+                              {report.status === "open" && (
+                                <button
+                                  type="button"
+                                  disabled={reportBusyId === report.id}
+                                  onClick={() =>
+                                    void updateReport(report.id, "reviewing")
+                                  }
+                                >
+                                  İncelemeye al
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 disabled={reportBusyId === report.id}
                                 onClick={() =>
-                                  void updateReport(report.id, "reviewing")
+                                  void updateReport(report.id, "resolved")
                                 }
                               >
-                                İncelemeye al
+                                Çözüldü
                               </button>
-                            )}
+                              <button
+                                type="button"
+                                disabled={reportBusyId === report.id}
+                                onClick={() =>
+                                  void updateReport(report.id, "dismissed")
+                                }
+                              >
+                                Reddet
+                              </button>
+                            </div>
+                          )}
+                      </article>
+                    ))}
+                    {!reports.length && (
+                      <p className="admin-empty">
+                        Bu filtrede rapor bulunmuyor.
+                      </p>
+                    )}
+                  </div>
+                  {!canResolveReports && (
+                    <p className="admin-muted">
+                      Salt okunur rol: raporları görüntüleyebilirsin,
+                      durumlarını değiştiremezsin.
+                    </p>
+                  )}
+                </section>
+              )}
+
+              {initialSection === "skins" && (
+                <section className="admin-section" id="skins">
+                  <div className="admin-section-title">
+                    <div>
+                      <h2>Skin onay kuyruğu</h2>
+                      <p>Market ilanlarını incele ve yayınla veya reddet.</p>
+                    </div>
+                    <span className="admin-pending-count">
+                      {pendingSkins.length} bekliyor
+                    </span>
+                  </div>
+                  <div className="admin-skin-queue">
+                    {pendingSkins.map((skin) => (
+                      <article className="admin-skin-row" key={skin.id}>
+                        <img
+                          src={skin.imageUrl}
+                          alt={skin.name}
+                          loading="lazy"
+                        />
+                        <div>
+                          <strong>{skin.name}</strong>
+                          <span>
+                            Gönderen: {skin.ownerName} ·{" "}
+                            {skin.priceGold.toLocaleString("tr-TR")} Gold
+                          </span>
+                          <small>
+                            {new Date(skin.createdAt).toLocaleString("tr-TR")}
+                          </small>
+                        </div>
+                        {canModerateSkins && (
+                          <div className="admin-skin-actions">
                             <button
                               type="button"
-                              disabled={reportBusyId === report.id}
-                              onClick={() =>
-                                void updateReport(report.id, "resolved")
-                              }
+                              disabled={skinBusyId === skin.id}
+                              onClick={() => void moderateSkin(skin, "approve")}
                             >
-                              Çözüldü
+                              Onayla
                             </button>
                             <button
                               type="button"
-                              disabled={reportBusyId === report.id}
-                              onClick={() =>
-                                void updateReport(report.id, "dismissed")
-                              }
+                              disabled={skinBusyId === skin.id}
+                              onClick={() => void moderateSkin(skin, "reject")}
                             >
                               Reddet
                             </button>
                           </div>
                         )}
-                    </article>
-                  ))}
-                  {!reports.length && (
-                    <p className="admin-empty">Bu filtrede rapor bulunmuyor.</p>
-                  )}
-                </div>
-                {!canResolveReports && (
-                  <p className="admin-muted">
-                    Salt okunur rol: raporları görüntüleyebilirsin, durumlarını
-                    değiştiremezsin.
-                  </p>
-                )}
-              </section>
-              )}
-
-              {initialSection === "skins" && (
-              <section className="admin-section" id="skins">
-                <div className="admin-section-title">
-                  <div>
-                    <h2>Skin onay kuyruğu</h2>
-                    <p>Market ilanlarını incele ve yayınla veya reddet.</p>
+                      </article>
+                    ))}
+                    {!pendingSkins.length && (
+                      <p className="admin-empty">
+                        Bekleyen skin ilanı bulunmuyor.
+                      </p>
+                    )}
                   </div>
-                  <span className="admin-pending-count">
-                    {pendingSkins.length} bekliyor
-                  </span>
-                </div>
-                <div className="admin-skin-queue">
-                  {pendingSkins.map((skin) => (
-                    <article className="admin-skin-row" key={skin.id}>
-                      <img src={skin.imageUrl} alt={skin.name} loading="lazy" />
-                      <div>
-                        <strong>{skin.name}</strong>
-                        <span>
-                          Gönderen: {skin.ownerName} ·{" "}
-                          {skin.priceGold.toLocaleString("tr-TR")} Gold
-                        </span>
-                        <small>
-                          {new Date(skin.createdAt).toLocaleString("tr-TR")}
-                        </small>
-                      </div>
-                      {canModerateSkins && (
-                        <div className="admin-skin-actions">
-                          <button
-                            type="button"
-                            disabled={skinBusyId === skin.id}
-                            onClick={() => void moderateSkin(skin, "approve")}
-                          >
-                            Onayla
-                          </button>
-                          <button
-                            type="button"
-                            disabled={skinBusyId === skin.id}
-                            onClick={() => void moderateSkin(skin, "reject")}
-                          >
-                            Reddet
-                          </button>
-                        </div>
-                      )}
-                    </article>
-                  ))}
-                  {!pendingSkins.length && (
-                    <p className="admin-empty">
-                      Bekleyen skin ilanı bulunmuyor.
+                  {!canModerateSkins && (
+                    <p className="admin-muted">
+                      Salt okunur rol: skin ilanlarını görüntüleyebilirsin.
                     </p>
                   )}
-                </div>
-                {!canModerateSkins && (
-                  <p className="admin-muted">
-                    Salt okunur rol: skin ilanlarını görüntüleyebilirsin.
-                  </p>
-                )}
-              </section>
+                </section>
               )}
 
               {initialSection === "settings" && (
-              <section className="admin-section" id="settings">
-                <div className="admin-section-title">
-                  <div>
-                    <h2>Oyun ve sunucu ayarları</h2>
-                    <p>
-                      Canlı oyun sunucusu bu değerleri yaklaşık 10 saniyede bir
-                      yeniler.
-                    </p>
-                  </div>
-                </div>
-                {gameSettings && (
-                  <form
-                    className="admin-settings-form"
-                    onSubmit={saveGameSettings}
-                  >
-                    <label className="admin-setting-toggle">
-                      <span>
-                        <strong>Bakım modu</strong>
-                        <small>
-                          Etkinleşirse yeni oyuncular geçici olarak odaya
-                          alınmaz.
-                        </small>
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={gameSettings.maintenanceMode}
-                        onChange={(event) =>
-                          setGameSettings({
-                            ...gameSettings,
-                            maintenanceMode: event.target.checked,
-                          })
-                        }
-                        disabled={!canEditSettings}
-                      />
-                    </label>
-                    <label className="admin-setting-toggle">
-                      <span>
-                        <strong>FFA sunucusu</strong>
-                        <small>
-                          Kapatıldığında sunucu çalışmaya devam eder ancak yeni
-                          oyuncu ve izleyici bağlantılarını reddeder.
-                        </small>
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={gameSettings.ffaEnabled}
-                        onChange={(event) =>
-                          setGameSettings({
-                            ...gameSettings,
-                            ffaEnabled: event.target.checked,
-                          })
-                        }
-                        disabled={!canEditSettings}
-                      />
-                    </label>
-                    <label className="admin-setting-toggle">
-                      <span>
-                        <strong>Oyun içi sohbet</strong>
-                        <small>
-                          Oda içi tüm sohbet kanallarını açar veya kapatır.
-                        </small>
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={gameSettings.chatEnabled}
-                        onChange={(event) =>
-                          setGameSettings({
-                            ...gameSettings,
-                            chatEnabled: event.target.checked,
-                          })
-                        }
-                        disabled={!canEditSettings}
-                      />
-                    </label>
-                    <label>
-                      <span>Maksimum oda oyuncusu</span>
-                      <input
-                        type="number"
-                        min="2"
-                        max="100"
-                        value={gameSettings.maxPlayersPerRoom}
-                        onChange={(event) =>
-                          setGameSettings({
-                            ...gameSettings,
-                            maxPlayersPerRoom: Number(event.target.value),
-                          })
-                        }
-                        disabled={!canEditSettings}
-                      />
-                    </label>
-                    <label>
-                      <span>Maç süresi (dakika)</span>
-                      <input
-                        type="number"
-                        min="5"
-                        max="120"
-                        value={gameSettings.matchDurationMinutes}
-                        onChange={(event) =>
-                          setGameSettings({
-                            ...gameSettings,
-                            matchDurationMinutes: Number(event.target.value),
-                          })
-                        }
-                        disabled={!canEditSettings}
-                      />
-                    </label>
-                    {canEditSettings ? (
-                      <button type="submit" disabled={savingSettings}>
-                        {savingSettings ? "Kaydediliyor..." : "Ayarları kaydet"}
-                      </button>
-                    ) : (
-                      <p className="admin-muted">
-                        Salt okunur rol: bu ayarları yalnızca Owner veya
-                        Administrator değiştirebilir.
+                <section className="admin-section" id="settings">
+                  <div className="admin-section-title">
+                    <div>
+                      <h2>Oyun ve sunucu ayarları</h2>
+                      <p>
+                        Canlı oyun sunucusu bu değerleri yaklaşık 10 saniyede
+                        bir yeniler.
                       </p>
-                    )}
-                  </form>
-                )}
-              </section>
+                    </div>
+                  </div>
+                  {gameSettings && (
+                    <form
+                      className="admin-settings-form"
+                      onSubmit={saveGameSettings}
+                    >
+                      <label className="admin-setting-toggle">
+                        <span>
+                          <strong>Bakım modu</strong>
+                          <small>
+                            Etkinleşirse yeni oyuncular geçici olarak odaya
+                            alınmaz.
+                          </small>
+                        </span>
+                        <input
+                          type="checkbox"
+                          checked={gameSettings.maintenanceMode}
+                          onChange={(event) =>
+                            setGameSettings({
+                              ...gameSettings,
+                              maintenanceMode: event.target.checked,
+                            })
+                          }
+                          disabled={!canEditSettings}
+                        />
+                      </label>
+                      <label className="admin-setting-toggle">
+                        <span>
+                          <strong>FFA sunucusu</strong>
+                          <small>
+                            Kapatıldığında sunucu çalışmaya devam eder ancak
+                            yeni oyuncu ve izleyici bağlantılarını reddeder.
+                          </small>
+                        </span>
+                        <input
+                          type="checkbox"
+                          checked={gameSettings.ffaEnabled}
+                          onChange={(event) =>
+                            setGameSettings({
+                              ...gameSettings,
+                              ffaEnabled: event.target.checked,
+                            })
+                          }
+                          disabled={!canEditSettings}
+                        />
+                      </label>
+                      <label className="admin-setting-toggle">
+                        <span>
+                          <strong>Oyun içi sohbet</strong>
+                          <small>
+                            Oda içi tüm sohbet kanallarını açar veya kapatır.
+                          </small>
+                        </span>
+                        <input
+                          type="checkbox"
+                          checked={gameSettings.chatEnabled}
+                          onChange={(event) =>
+                            setGameSettings({
+                              ...gameSettings,
+                              chatEnabled: event.target.checked,
+                            })
+                          }
+                          disabled={!canEditSettings}
+                        />
+                      </label>
+                      <label>
+                        <span>Maksimum oda oyuncusu</span>
+                        <input
+                          type="number"
+                          min="2"
+                          max="100"
+                          value={gameSettings.maxPlayersPerRoom}
+                          onChange={(event) =>
+                            setGameSettings({
+                              ...gameSettings,
+                              maxPlayersPerRoom: Number(event.target.value),
+                            })
+                          }
+                          disabled={!canEditSettings}
+                        />
+                      </label>
+                      <label>
+                        <span>Maç süresi (dakika)</span>
+                        <input
+                          type="number"
+                          min="5"
+                          max="120"
+                          value={gameSettings.matchDurationMinutes}
+                          onChange={(event) =>
+                            setGameSettings({
+                              ...gameSettings,
+                              matchDurationMinutes: Number(event.target.value),
+                            })
+                          }
+                          disabled={!canEditSettings}
+                        />
+                      </label>
+                      {canEditSettings ? (
+                        <button type="submit" disabled={savingSettings}>
+                          {savingSettings
+                            ? "Kaydediliyor..."
+                            : "Ayarları kaydet"}
+                        </button>
+                      ) : (
+                        <p className="admin-muted">
+                          Salt okunur rol: bu ayarları yalnızca Owner veya
+                          Administrator değiştirebilir.
+                        </p>
+                      )}
+                    </form>
+                  )}
+                </section>
               )}
 
               {initialSection === "audit" && (
-              <section className="admin-section">
-                <div className="admin-section-title">
-                  <div>
-                    <h2>Yönetici işlem geçmişi</h2>
-                    <p>Son kaydedilen hassas işlemler.</p>
+                <section className="admin-section">
+                  <div className="admin-section-title">
+                    <div>
+                      <h2>Yönetici işlem geçmişi</h2>
+                      <p>Son kaydedilen hassas işlemler.</p>
+                    </div>
+                    <Crown size={18} />
                   </div>
-                  <Crown size={18} />
-                </div>
-                <div className="admin-audit-list">
-                  {overview.audit.map((item) => (
-                    <article key={item.id}>
-                      <div>
-                        <strong>{item.action}</strong>
-                        <span>
-                          {item.targetType} · {item.targetId ?? "—"}
-                        </span>
-                        {item.reason && <small>{item.reason}</small>}
-                      </div>
-                      <time>
-                        {new Date(item.createdAt).toLocaleString("tr-TR")}
-                      </time>
-                    </article>
-                  ))}
-                  {!overview.audit.length && (
-                    <p className="admin-empty">
-                      Henüz yönetici işlemi kaydedilmedi.
-                    </p>
-                  )}
-                </div>
-              </section>
+                  <div className="admin-audit-list">
+                    {overview.audit.map((item) => (
+                      <article key={item.id}>
+                        <div>
+                          <strong>{item.action}</strong>
+                          <span>
+                            {item.targetType} · {item.targetId ?? "—"}
+                          </span>
+                          {item.reason && <small>{item.reason}</small>}
+                        </div>
+                        <time>
+                          {new Date(item.createdAt).toLocaleString("tr-TR")}
+                        </time>
+                      </article>
+                    ))}
+                    {!overview.audit.length && (
+                      <p className="admin-empty">
+                        Henüz yönetici işlemi kaydedilmedi.
+                      </p>
+                    )}
+                  </div>
+                </section>
               )}
             </>
           )}

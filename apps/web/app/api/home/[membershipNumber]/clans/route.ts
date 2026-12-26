@@ -18,11 +18,18 @@ export async function GET(
 ) {
   const user = await getRequestUser(request);
   if (!user) {
-    return NextResponse.json({ error: "Klan sayfası için giriş yapmalısın." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Klan sayfası için giriş yapmalısın." },
+      { status: 401 },
+    );
   }
   const { membershipNumber: raw } = await context.params;
   const membershipNumber = Number(raw);
-  if (!/^\d{1,18}$/.test(raw) || !Number.isSafeInteger(membershipNumber) || membershipNumber < 1) {
+  if (
+    !/^\d{1,18}$/.test(raw) ||
+    !Number.isSafeInteger(membershipNumber) ||
+    membershipNumber < 1
+  ) {
     return NextResponse.json({ error: "Profil bulunamadı." }, { status: 404 });
   }
 
@@ -33,10 +40,16 @@ export async function GET(
       .where(eq(playerProfiles.membershipNumber, membershipNumber))
       .limit(1);
     if (!ownerProfile) {
-      return NextResponse.json({ error: "Profil bulunamadı." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Profil bulunamadı." },
+        { status: 404 },
+      );
     }
     if (ownerProfile.userId !== user.id) {
-      return NextResponse.json({ error: "Bu klan sayfasını yalnızca hesap sahibi yönetebilir." }, { status: 403 });
+      return NextResponse.json(
+        { error: "Bu klan sayfasını yalnızca hesap sahibi yönetebilir." },
+        { status: 403 },
+      );
     }
 
     const [membership] = await db
@@ -64,7 +77,13 @@ export async function GET(
         .where(eq(clanJoinRequests.userId, user.id))
         .orderBy(desc(clanJoinRequests.requestedAt));
       return NextResponse.json(
-        { clan: null, membership: null, members: [], incomingRequests: [], outgoingRequests },
+        {
+          clan: null,
+          membership: null,
+          members: [],
+          incomingRequests: [],
+          outgoingRequests,
+        },
         { headers: { "Cache-Control": "no-store" } },
       );
     }
@@ -95,7 +114,8 @@ export async function GET(
       .where(eq(clanMembers.clanId, membership.clanId))
       .orderBy(desc(clanMembers.joinedAt));
 
-    const canReview = membership.role === "leader" || membership.role === "officer";
+    const canReview =
+      membership.role === "leader" || membership.role === "officer";
     const incomingRequests = canReview
       ? await db
           .select({
@@ -107,11 +127,16 @@ export async function GET(
             requestedAt: clanJoinRequests.requestedAt,
           })
           .from(clanJoinRequests)
-          .innerJoin(playerProfiles, eq(playerProfiles.userId, clanJoinRequests.userId))
-          .where(and(
-            eq(clanJoinRequests.clanId, membership.clanId),
-            eq(clanJoinRequests.status, "pending"),
-          ))
+          .innerJoin(
+            playerProfiles,
+            eq(playerProfiles.userId, clanJoinRequests.userId),
+          )
+          .where(
+            and(
+              eq(clanJoinRequests.clanId, membership.clanId),
+              eq(clanJoinRequests.status, "pending"),
+            ),
+          )
           .orderBy(desc(clanJoinRequests.requestedAt))
       : [];
 
@@ -122,10 +147,12 @@ export async function GET(
         requestedAt: clanJoinRequests.requestedAt,
       })
       .from(clanJoinRequests)
-      .where(and(
-        eq(clanJoinRequests.userId, user.id),
-        eq(clanJoinRequests.clanId, membership.clanId),
-      ))
+      .where(
+        and(
+          eq(clanJoinRequests.userId, user.id),
+          eq(clanJoinRequests.clanId, membership.clanId),
+        ),
+      )
       .orderBy(desc(clanJoinRequests.requestedAt));
 
     return NextResponse.json(
@@ -141,6 +168,9 @@ export async function GET(
     );
   } catch (error) {
     console.error("Private clan page lookup failed", error);
-    return NextResponse.json({ error: "Klan bilgileri alınamadı." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Klan bilgileri alınamadı." },
+      { status: 503 },
+    );
   }
 }

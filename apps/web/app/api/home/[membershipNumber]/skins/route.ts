@@ -12,21 +12,39 @@ export async function GET(
   context: { params: Promise<{ membershipNumber: string }> },
 ) {
   const user = await getRequestUser(request);
-  if (!user) return NextResponse.json({ error: "Giriş yapmalısın." }, { status: 401 });
+  if (!user)
+    return NextResponse.json({ error: "Giriş yapmalısın." }, { status: 401 });
   const { membershipNumber: raw } = await context.params;
   const membershipNumber = Number(raw);
-  if (!/^\d{1,18}$/.test(raw) || !Number.isSafeInteger(membershipNumber) || membershipNumber < 1) {
+  if (
+    !/^\d{1,18}$/.test(raw) ||
+    !Number.isSafeInteger(membershipNumber) ||
+    membershipNumber < 1
+  ) {
     return NextResponse.json({ error: "Profil bulunamadı." }, { status: 404 });
   }
   try {
     const [profile] = await db
-      .select({ userId: playerProfiles.userId, equippedSkinId: playerProfiles.equippedSkinId })
+      .select({
+        userId: playerProfiles.userId,
+        equippedSkinId: playerProfiles.equippedSkinId,
+      })
       .from(playerProfiles)
       .where(eq(playerProfiles.membershipNumber, membershipNumber))
       .limit(1);
-    if (!profile) return NextResponse.json({ error: "Profil bulunamadı." }, { status: 404 });
+    if (!profile)
+      return NextResponse.json(
+        { error: "Profil bulunamadı." },
+        { status: 404 },
+      );
     if (profile.userId !== user.id) {
-      return NextResponse.json({ error: "Özel skinler yalnızca hesap sahibi tarafından görüntülenebilir." }, { status: 403 });
+      return NextResponse.json(
+        {
+          error:
+            "Özel skinler yalnızca hesap sahibi tarafından görüntülenebilir.",
+        },
+        { status: 403 },
+      );
     }
     const owned = await db
       .select({
@@ -48,6 +66,9 @@ export async function GET(
     );
   } catch (error) {
     console.error("Private skin page lookup failed", error);
-    return NextResponse.json({ error: "Özel skinler alınamadı." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Özel skinler alınamadı." },
+      { status: 503 },
+    );
   }
 }

@@ -27,19 +27,24 @@ export default function SkinsClient() {
       ]);
       const data = await catalog.json().catch(() => null);
       const accountData = await account.json().catch(() => null);
-      if (!catalog.ok) throw new Error(data?.error ?? "Skin kataloğu alınamadı.");
+      if (!catalog.ok)
+        throw new Error(data?.error ?? "Skin kataloğu alınamadı.");
       setSkins(data.skins ?? []);
       setEquippedSkinId(data.equippedSkinId ?? null);
       setAuthenticated(Boolean(accountData?.user));
       setMessage("");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Skin galerisi alınamadı.");
+      setMessage(
+        error instanceof Error ? error.message : "Skin galerisi alınamadı.",
+      );
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   async function equip(skin: Skin) {
     if (!authenticated) {
@@ -53,11 +58,14 @@ export default function SkinsClient() {
         method: active ? "DELETE" : "PATCH",
       });
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.error ?? "Skin durumu değiştirilemedi.");
+      if (!response.ok)
+        throw new Error(data?.error ?? "Skin durumu değiştirilemedi.");
       setEquippedSkinId(data.equippedSkinId ?? null);
       setMessage(active ? "Skin çıkarıldı." : skin.name + " kuşanıldı.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Skin durumu değiştirilemedi.");
+      setMessage(
+        error instanceof Error ? error.message : "Skin durumu değiştirilemedi.",
+      );
     } finally {
       setBusy(null);
     }
@@ -66,24 +74,51 @@ export default function SkinsClient() {
   return (
     <main className="white-data-page">
       <header className="white-data-header skin-gallery-header">
-        <Link href="/" className="white-data-brand">Ana sayfa</Link>
+        <Link href="/" className="white-data-brand">
+          Ana sayfa
+        </Link>
       </header>
       <section className="white-data-heading">
         <span>GENEL KOLEKSİYON</span>
         <h1>Skin Galerisi</h1>
-        <p>Herkese açık ve onaylanmış skinleri görüntüle. Bir skin kullanmak için giriş yap.</p>
+        <p>
+          Herkese açık ve onaylanmış skinleri görüntüle. Bir skin kullanmak için
+          giriş yap.
+        </p>
       </section>
       {message && <p className="white-data-state">{message}</p>}
-      {loading && <p className="white-data-state">Genel skinler yükleniyor...</p>}
-      {!loading && !skins.length && <p className="white-data-state">Genel galeride henüz yayınlanmış skin yok.</p>}
+      {loading && (
+        <p className="white-data-state">Genel skinler yükleniyor...</p>
+      )}
+      {!loading && !skins.length && (
+        <p className="white-data-state">
+          Genel galeride henüz yayınlanmış skin yok.
+        </p>
+      )}
       <section className="public-skin-grid">
         {skins.map((skin) => (
           <article className="public-skin-card" key={skin.id}>
-            <div className="public-skin-image"><img src={skin.imageUrl} alt={skin.name} loading="lazy" /></div>
+            <div className="public-skin-image">
+              <img src={skin.imageUrl} alt={skin.name} loading="lazy" />
+            </div>
             <h2>{skin.name}</h2>
-            <p>{skin.priceGold > 0 ? skin.priceGold.toLocaleString("tr-TR") + " Gold" : "Genel kullanım"}</p>
-            <button type="button" disabled={busy === skin.id} onClick={() => void equip(skin)}>
-              {busy === skin.id ? "İşleniyor..." : equippedSkinId === skin.id ? "Kuşanıldı" : authenticated ? "Kuşan" : "Giriş yap"}
+            <p>
+              {skin.priceGold > 0
+                ? skin.priceGold.toLocaleString("tr-TR") + " Gold"
+                : "Genel kullanım"}
+            </p>
+            <button
+              type="button"
+              disabled={busy === skin.id}
+              onClick={() => void equip(skin)}
+            >
+              {busy === skin.id
+                ? "İşleniyor..."
+                : equippedSkinId === skin.id
+                  ? "Kuşanıldı"
+                  : authenticated
+                    ? "Kuşan"
+                    : "Giriş yap"}
             </button>
           </article>
         ))}

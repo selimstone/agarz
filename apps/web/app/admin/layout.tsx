@@ -5,7 +5,13 @@ import { db, getSession } from "@agarz/database";
 import { adminRoles } from "@agarz/database/schema";
 import { SESSION_COOKIE } from "@/lib/auth-session";
 
-const allowedRoles = ["owner", "administrator", "moderator", "support", "auditor"] as const;
+const allowedRoles = [
+  "owner",
+  "administrator",
+  "moderator",
+  "support",
+  "auditor",
+] as const;
 
 export default async function AdminLayout({
   children,
@@ -20,7 +26,10 @@ export default async function AdminLayout({
     .from(adminRoles)
     .where(eq(adminRoles.userId, user.id))
     .limit(1);
-  if (!role || !allowedRoles.includes(role.role as (typeof allowedRoles)[number])) {
+  if (
+    !role ||
+    !allowedRoles.includes(role.role as (typeof allowedRoles)[number])
+  ) {
     redirect("/");
   }
   return <>{children}</>;

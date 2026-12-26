@@ -19,9 +19,18 @@ export default function ProfileRedirect() {
         window.location.replace("/home/" + data.profile.membershipNumber);
       })
       .catch((error) => {
-        if (active) setMessage(error instanceof Error ? error.message : "Profil açılamadı.");
+        if (active)
+          setMessage(
+            error instanceof Error ? error.message : "Profil açılamadı.",
+          );
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
-  return <main className="white-data-page"><p className="white-data-state">{message}</p></main>;
+  return (
+    <main className="white-data-page">
+      <p className="white-data-state">{message}</p>
+    </main>
+  );
 }

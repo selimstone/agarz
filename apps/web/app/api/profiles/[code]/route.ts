@@ -14,7 +14,11 @@ export async function GET(
 ) {
   const { code } = await context.params;
   const membershipNumber = Number(code);
-  if (!/^\d{1,18}$/.test(code) || !Number.isSafeInteger(membershipNumber) || membershipNumber < 1) {
+  if (
+    !/^\d{1,18}$/.test(code) ||
+    !Number.isSafeInteger(membershipNumber) ||
+    membershipNumber < 1
+  ) {
     return NextResponse.json({ error: "Profil bulunamadı." }, { status: 404 });
   }
 
@@ -33,7 +37,10 @@ export async function GET(
       .where(eq(playerProfiles.membershipNumber, membershipNumber))
       .limit(1);
     if (!profile) {
-      return NextResponse.json({ error: "Kullanıcı bulunamadı." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Kullanıcı bulunamadı." },
+        { status: 404 },
+      );
     }
 
     const viewer = await getRequestUser(request);
@@ -85,7 +92,10 @@ export async function GET(
           avatarUrl: await createAvatarSignedUrl(profile.avatarPath),
           isPublic: profile.isPublic,
           createdAt: profile.createdAt,
-          stats: { wins: stats?.wins ?? 0, bestScore: Number(stats?.bestScore ?? 0) },
+          stats: {
+            wins: stats?.wins ?? 0,
+            bestScore: Number(stats?.bestScore ?? 0),
+          },
           wins: wins.map((item) => ({
             matchId: item.matchId,
             roomId: item.roomId,
@@ -99,6 +109,9 @@ export async function GET(
     );
   } catch (error) {
     console.error("Membership profile lookup failed", error);
-    return NextResponse.json({ error: "Profil şu anda alınamıyor." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Profil şu anda alınamıyor." },
+      { status: 503 },
+    );
   }
 }

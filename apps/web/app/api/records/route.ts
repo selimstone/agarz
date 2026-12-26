@@ -25,33 +25,56 @@ export async function GET() {
           })
           .from(playerRecords)
           .innerJoin(matches, eq(matches.id, playerRecords.matchId))
-          .leftJoin(playerProfiles, eq(playerProfiles.userId, playerRecords.userId))
-          .where(and(
-            eq(playerRecords.roomId, roomId),
-            isNotNull(matches.endedAt),
-            sql.raw("matches.result->>'status' = 'completed'"),
-          ))
+          .leftJoin(
+            playerProfiles,
+            eq(playerProfiles.userId, playerRecords.userId),
+          )
+          .where(
+            and(
+              eq(playerRecords.roomId, roomId),
+              isNotNull(matches.endedAt),
+              sql.raw("matches.result->>'status' = 'completed'"),
+            ),
+          )
           .orderBy(desc(playerRecords.score), desc(playerRecords.createdAt))
           .limit(1);
 
         if (!row) {
-          return { roomId, playerName: null, membershipNumber: null, avatarUrl: null, profileHidden: false, score: null, achievedAt: null };
+          return {
+            roomId,
+            playerName: null,
+            membershipNumber: null,
+            avatarUrl: null,
+            profileHidden: false,
+            score: null,
+            achievedAt: null,
+          };
         }
         const hidden = row.isPublic === false;
         return {
           roomId,
-          playerName: hidden ? "Gizli Oyuncu" : row.playerName ?? row.recordPlayerName,
+          playerName: hidden
+            ? "Gizli Oyuncu"
+            : (row.playerName ?? row.recordPlayerName),
           membershipNumber: hidden ? null : row.membershipNumber,
-          avatarUrl: hidden ? null : await createAvatarSignedUrl(row.avatarPath),
+          avatarUrl: hidden
+            ? null
+            : await createAvatarSignedUrl(row.avatarPath),
           profileHidden: hidden,
           score: row.score,
           achievedAt: row.achievedAt,
         };
       }),
     );
-    return NextResponse.json({ records }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(
+      { records },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     console.error("Room records lookup failed", error);
-    return NextResponse.json({ error: "FFA rekorları şu anda alınamıyor." }, { status: 503 });
+    return NextResponse.json(
+      { error: "FFA rekorları şu anda alınamıyor." },
+      { status: 503 },
+    );
   }
 }
