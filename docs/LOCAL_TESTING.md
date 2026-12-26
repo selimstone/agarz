@@ -643,3 +643,12 @@ Oyuncu profilinde **Hesap güvenliği** bölümünü aç. Mevcut parolanı ve en
 Başarılı değişiklikte yeni parola scrypt ile hash'lenir; kullanıcının tüm açık oturumları ve aktif auth token'ları iptal edilir; işlem account activity log'a yazılır ve tarayıcı giriş ekranına yönlendirilir. Yeni parolanla tekrar giriş yap.
 
 CI smoke testi yanlış mevcut parola ile değişikliğin reddedildiğini, eski session'ın iptalini ve yeni parolayla başarılı girişi doğrular.
+
+
+## 30. SEO ve arama motoru kontrolleri
+
+- `/robots.txt` public sayfalara izin verir; admin, API, hesap, arkadaş, mesaj, bildirim, health ve özel home rotalarını tarama dışı bırakır.
+- `/sitemap.xml` public sayfaları ve `is_public=true` oyuncu profillerini listeler. Veritabanı erişimi geçici olarak yoksa statik public sayfa listesine döner.
+- Paylaşım kartı `/opengraph-image` olarak sunulur; title/description, Open Graph ve Twitter metadata layout seviyesinde tanımlıdır.
+
+Production yayını öncesinde `.env` içindeki `NEXT_PUBLIC_APP_URL` değerini gerçek public domain olarak ayarla. Ardından `https://DOMAIN/robots.txt`, `https://DOMAIN/sitemap.xml` ve `https://DOMAIN/opengraph-image` adreslerini tarayıcıda kontrol et; Search Console doğrulaması ve index kapsamı ayrı bir dış sağlayıcı testidir.
