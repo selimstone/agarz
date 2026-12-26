@@ -262,6 +262,33 @@ html[data-theme] .records-panel-heading {
 html[data-theme] .records-panel-heading h2 {
   margin: 0;
 }
+html[data-theme] .history-pagination,
+html[data-theme] .admin-activity-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 12px 0;
+}
+html[data-theme] .history-pagination button,
+html[data-theme] .admin-activity-pagination button {
+  padding: 7px 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  background: var(--app-surface-soft);
+  color: var(--app-text);
+  cursor: pointer;
+}
+html[data-theme] .history-pagination button:disabled,
+html[data-theme] .admin-activity-pagination button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+html[data-theme] .history-pagination span,
+html[data-theme] .admin-activity-pagination span {
+  color: var(--app-muted);
+  font-size: 13px;
+}
 html[data-theme] .history-row details {
   width: 100%;
   color: var(--app-muted);
