@@ -825,12 +825,12 @@ export default function GameClient() {
         if (event.key.toLowerCase() === "q") cycleFollow();
         return;
       }
-      if (event.code === "Space") {
+      if (event.code === "Space" && !event.repeat) {
         event.preventDefault();
         sendAction({ type: "split" });
       }
       const key = event.key.toLowerCase();
-      if (key === "w") sendAction({ type: "eject" });
+      if (key === "w" && !event.repeat) sendAction({ type: "eject" });
       if (key === "e" && !ejectTimer)
         ejectTimer = window.setInterval(
           () => sendAction({ type: "eject" }),
@@ -843,8 +843,10 @@ export default function GameClient() {
           75,
         );
       }
-      if (key === "a") sendAction({ type: "goldBoost", tier: "small" });
-      if (key === "s") sendAction({ type: "goldBoost", tier: "large" });
+      if (key === "a" && !event.repeat)
+        sendAction({ type: "goldBoost", tier: "small" });
+      if (key === "s" && !event.repeat)
+        sendAction({ type: "goldBoost", tier: "large" });
     };
     const onKeyUp = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
