@@ -335,7 +335,7 @@ export function resolveVirusFeeding(world: World): void {
       if (virus.feedCount >= GAME_RULES.virusFeedsToSplit) {
         if (viruses.size + spawned.length >= GAME_RULES.virusMaxCount) {
           virus.feedCount = GAME_RULES.virusFeedsToSplit - 1;
-          continue;
+          break;
         }
         const direction = food.velocity ?? {
           x: food.position.x - virus.position.x,
