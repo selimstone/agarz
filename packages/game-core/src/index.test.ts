@@ -28,11 +28,11 @@ test("split divides mass without creating or losing mass", () => {
   );
 });
 
-test("successive split inputs create second, third and up to sixteen cells without losing mass", () => {
+test("successive split inputs create up to twenty-five cells without losing mass", () => {
   const player = createPlayer("splitter", "Splitter", { x: 5_000, y: 5_000 });
   player.cells[0]!.mass = 1_280;
 
-  for (const expectedCells of [2, 4, 8, 16]) {
+  for (const expectedCells of [2, 4, 8, 16, 25]) {
     splitPlayer(player);
     assert.equal(player.cells.length, expectedCells);
     assert.equal(
