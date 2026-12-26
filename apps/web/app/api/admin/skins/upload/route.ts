@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@agarz/database";
 import {
-  accountActivityLogs,
   adminAuditLog,
   skins,
 } from "@agarz/database/schema";
@@ -138,20 +137,6 @@ export async function POST(request: NextRequest) {
           name: skin.name,
           imageUrl: skin.imageUrl,
           source: skin.source,
-          visibility: "public",
-          moderationStatus: "approved",
-        },
-      });
-      await tx.insert(accountActivityLogs).values({
-        actorUserId: access.user.id,
-        subjectUserId: access.user.id,
-        action: "skin.catalog.upload",
-        targetType: "skin",
-        targetId: skin.id,
-        source: "admin_skin_catalog",
-        afterState: {
-          name: skin.name,
-          imageUrl: skin.imageUrl,
           visibility: "public",
           moderationStatus: "approved",
         },
