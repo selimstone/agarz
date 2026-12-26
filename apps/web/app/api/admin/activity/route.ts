@@ -27,6 +27,14 @@ export async function GET(request: NextRequest) {
         100,
     ),
   );
+  const offset = Math.min(
+    1_000_000,
+    Math.max(
+      0,
+      Number.parseInt(request.nextUrl.searchParams.get("offset") ?? "0", 10) ||
+        0,
+    ),
+  );
 
   try {
     const entries = await db
@@ -53,10 +61,11 @@ export async function GET(request: NextRequest) {
         eq(playerProfiles.userId, accountActivityLogs.actorUserId),
       )
       .orderBy(desc(accountActivityLogs.createdAt))
-      .limit(limit);
+      .limit(limit + 1)
+      .offset(offset);
 
     return NextResponse.json(
-      { entries },
+      { entries: entries.slice(0, limit), hasMore: entries.length > limit, offset, limit },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
