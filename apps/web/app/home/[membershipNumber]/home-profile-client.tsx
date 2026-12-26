@@ -309,7 +309,7 @@ export default function HomeProfileClient({
                 <span>OYUNCU KLANI</span>
                 <strong>
                   {profile.clan ? (
-                    <Link href={"/clan/" + profile.clan.clanNumber}>
+                    <Link href={"/tr/clans/" + profile.clan.clanNumber}>
                       [{profile.clan.tag}] {profile.clan.name}
                     </Link>
                   ) : (
