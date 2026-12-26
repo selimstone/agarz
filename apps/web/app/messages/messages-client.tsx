@@ -110,21 +110,28 @@ export default function MessagesClient() {
     try {
       const conversationUrl =
         "/api/messages?with=" + encodeURIComponent(String(membership));
-      const readResponse = await fetch(conversationUrl, {
-        method: "PATCH",
-        cache: "no-store",
-      });
-      const readResult = await readResponse.json().catch(() => null);
-      if (!readResponse.ok)
-        throw new Error(readResult?.error ?? "Konuşma okunmuş işaretlenemedi.");
-
       const response = await fetch(conversationUrl, { cache: "no-store" });
       const result = await response.json().catch(() => null);
       if (!response.ok) throw new Error(result?.error ?? "Konuşma alınamadı.");
-      setConversation({
-        peer: result.peer,
-        messages: result.messages ?? [],
-      });
+
+      let messages: Message[] = result.messages ?? [];
+      if (messages.some((message) => !message.isOwn && !message.readAt)) {
+        const readResponse = await fetch(conversationUrl, {
+          method: "PATCH",
+          cache: "no-store",
+        });
+        const readResult = await readResponse.json().catch(() => null);
+        if (!readResponse.ok)
+          throw new Error(
+            readResult?.error ?? "Konuşma okunmuş işaretlenemedi.",
+          );
+        const readAt = new Date().toISOString();
+        messages = messages.map((message) =>
+          !message.isOwn && !message.readAt ? { ...message, readAt } : message,
+        );
+      }
+
+      setConversation({ peer: result.peer, messages });
       setNotice("");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Konuşma alınamadı.");
