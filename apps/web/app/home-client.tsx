@@ -111,13 +111,13 @@ export default function HomePage() {
 
     const params = new URLSearchParams(window.location.search);
     const requestedAuth = params.get("auth");
-    if (
-      requestedAuth === "login" ||
-      requestedAuth === "register" ||
-      requestedAuth === "forgot"
-    ) {
-      setAuthMode(requestedAuth);
+    if (requestedAuth === "login") {
+      setAuthMode("login");
       window.history.replaceState({}, "", "/");
+    } else if (requestedAuth === "register") {
+      window.location.replace("/register");
+    } else if (requestedAuth === "forgot") {
+      window.location.replace("/resetpass");
     }
     const tournamentGameId = params.get("tournamentGameId");
     if (tournamentGameId) {
