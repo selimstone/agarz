@@ -6,6 +6,8 @@ import "./reference-lobby.css";
 import "./play/play.css";
 import "./admin/admin-v2.css";
 import "./admin/admin-light.css";
+import "./theme.css";
+import ThemeProvider from "./theme-provider";
 
 export const metadata: Metadata = {
   title: "AGARZ REPLICA — Cell Arena",
@@ -17,7 +19,9 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="tr">
-      <body>{children}</body>
+      <body>
+        <ThemeProvider>{children}</ThemeProvider>
+      </body>
     </html>
   );
 }
