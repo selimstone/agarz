@@ -169,11 +169,11 @@ export default function AccountClient() {
           <small>ACCOUNT</small>
         </Link>
         <nav>
-          <Link href="/play">Arena</Link>
-          <Link href="/clans">Clans</Link>
-          <Link href="/teams">Teams</Link>
-          <Link href="/market">Skin Market</Link>
-          <Link href="/leaderboard">Hall of Fame</Link>
+          <Link href="/">Ana sayfa</Link>
+          <Link href="/clans">Klanlar</Link>
+          <Link href="/teams">Takımlar</Link>
+          <Link href="/market">Skin galerisi</Link>
+          <Link href="/halloffame">Onur Tablosu</Link>
         </nav>
       </header>
       <section className="account-card agarz-account-card">
