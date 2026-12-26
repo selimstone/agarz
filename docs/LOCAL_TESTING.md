@@ -586,3 +586,10 @@ Test kapsamı değişkenleri:
 Giriş yapan kullanıcının oyun seçenekleri ve tema tercihi hesap bazında saklanır. Aynı hesap farklı cihazda açıldığında kayıtlı ayarlar /api/preferences üzerinden alınır. Misafir kullanıcı ayarları yalnızca o tarayıcının localStorage alanında tutulur.
 
 Bu özellik için packages/database/migrations/0030_user_preferences.sql migration'ı hedef PostgreSQL veritabanına uygulanmış olmalıdır. Açık/koyu tema ana sayfa ve oyunun ortak tema değişkenini kullanır; kalan tüm sayfalarda görsel kontrastı ayrıca gözden geçir.
+
+
+## 25. Kişisel veri dışa aktarma
+
+Profil sayfasında **Hesap verilerimi indir** bağlantısını kullan. Oturum açmış hesabına ait profil, isimler, cüzdan hareketleri, skin işlemleri, rekorlar, takım/klan üyelikleri, turnuva kayıtları, arkadaşlık istekleri, bildirimler, tercihler ve hesap etkinliklerini JSON dosyası olarak indirir.
+
+Güvenlik için parola hash'i, oturum çerezleri/belirteçleri, doğrulama token'ları ve sunucu gizli anahtarları dışa aktarılmaz. Her koleksiyondan en fazla 500 kayıt alınır; olası kesilme dosyanın `exportNotes` alanında gösterilir. Endpoint hesap başına saatte en fazla üç istek kabul eder.
