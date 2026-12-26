@@ -68,6 +68,7 @@ export const GAME_RULES = {
   foodTargetCount: 1_450,
   virusMass: 100,
   virusTargetCount: 42,
+  virusMaxCount: 84,
   mergeDelayMs: 15_000,
 } as const;
 
@@ -332,6 +333,10 @@ export function resolveVirusFeeding(world: World): void {
       world.food.delete(food.id);
       virus.feedCount = (virus.feedCount ?? 0) + 1;
       if (virus.feedCount >= GAME_RULES.virusFeedsToSplit) {
+        if (viruses.size + spawned.length >= GAME_RULES.virusMaxCount) {
+          virus.feedCount = GAME_RULES.virusFeedsToSplit - 1;
+          continue;
+        }
         const direction = food.velocity ?? {
           x: food.position.x - virus.position.x,
           y: food.position.y - virus.position.y,
