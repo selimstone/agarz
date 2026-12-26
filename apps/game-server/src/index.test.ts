@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ClientMessageSchema } from "@agarz/protocol";
+import {
+  nextReplayFrameNumber,
+  normalizeReplayFrameCursor,
+} from "./replay-frame.js";
 
 test("server protocol accepts bounded movement and rejects invalid sequences", () => {
   assert.equal(
@@ -59,11 +63,6 @@ test("server validates Gold boost tiers and rejects arbitrary client economy amo
     false,
   );
 });
-
-import {
-  nextReplayFrameNumber,
-  normalizeReplayFrameCursor,
-} from "./replay-frame.js";
 
 test("replay frame numbering resumes after the last persisted frame", () => {
   assert.equal(normalizeReplayFrameCursor(42), 42);
