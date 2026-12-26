@@ -82,6 +82,7 @@ export default function AdminSystemClient() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [lastChecked, setLastChecked] = useState("");
+  const [serverStateReceivedAt, setServerStateReceivedAt] = useState(0);
   const [busyCommand, setBusyCommand] = useState("");
   const [tick, setTick] = useState(0);
 
@@ -96,6 +97,7 @@ export default function AdminSystemClient() {
       setCanEdit(Boolean(data.permissions?.canEdit));
       setServerAdminConfigured(Boolean(data.serverAdminConfigured));
       setLastChecked(data.checkedAt ?? "");
+      setServerStateReceivedAt(Date.now());
       setMessage("");
     } catch (error) {
       setMessage(
@@ -272,7 +274,11 @@ export default function AdminSystemClient() {
               const liveRoom = live?.room;
               const shownRemaining =
                 liveRoom && typeof liveRoom.remainingSeconds === "number"
-                  ? Math.max(0, liveRoom.remainingSeconds - tick % 1)
+                  ? Math.max(
+                      0,
+                      liveRoom.remainingSeconds -
+                        Math.floor((Date.now() - serverStateReceivedAt) / 1_000),
+                    )
                   : null;
               return (
                 <article className="admin-ffa-room-card" key={roomId}>
@@ -286,8 +292,8 @@ export default function AdminSystemClient() {
                     </span>
                   </header>
                   <div className="admin-ffa-live-stats">
-                    <div><strong>{liveRoom ? formatTime(liveRoom.remainingSeconds) : "—"}</strong><span>Kalan süre</span></div>
-                    <div><strong>{liveRoom?.players.length ?? "—"}/{settings.maxPlayers}</strong><span>Oyuncu</span></div>
+                    <div><strong>{shownRemaining === null ? "—" : formatTime(shownRemaining)}</strong><span>Kalan süre</span></div>
+                    <div><strong>{liveRoom?.players.length ?? "—"}/{liveRoom?.maxPlayers ?? settings.maxPlayers}</strong><span>Oyuncu</span></div>
                     <div><strong>{liveRoom?.matchId ? liveRoom.matchId.slice(0, 8) : "—"}</strong><span>Maç ID</span></div>
                   </div>
                   <label className="admin-ffa-toggle">
