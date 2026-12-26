@@ -12,7 +12,6 @@ export async function GET() {
       id: skins.id,
       name: skins.name,
       imageUrl: skins.imageUrl,
-      ownerUserId: skins.ownerUserId,
       ownerName: playerProfiles.publicName,
       createdAt: skins.createdAt,
     }).from(skins)
