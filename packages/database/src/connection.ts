@@ -26,7 +26,9 @@ function getClient(): PostgresClient {
     parsedUrl.protocol !== "postgres:" &&
     parsedUrl.protocol !== "postgresql:"
   ) {
-    throw new Error("DATABASE_URL must use the postgres:// or postgresql:// protocol");
+    throw new Error(
+      "DATABASE_URL must use the postgres:// or postgresql:// protocol",
+    );
   }
 
   // Supabase's transaction pooler does not support prepared statements.

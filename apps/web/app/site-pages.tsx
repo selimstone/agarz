@@ -3,8 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 
-type PageKind =
-  "hall" | "players" | "records" | "how" | "updates" | "names";
+type PageKind = "hall" | "players" | "records" | "how" | "updates" | "names";
 
 const navigation = [
   ["/", "Ana Sayfa"],

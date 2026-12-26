@@ -70,11 +70,13 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(
       {
-        clans: [{
-          ...clan,
-          members: members.slice(0, 50),
-          memberCount: members.length,
-        }],
+        clans: [
+          {
+            ...clan,
+            members: members.slice(0, 50),
+            memberCount: members.length,
+          },
+        ],
         myMembership: membership,
         topClans: [],
       },

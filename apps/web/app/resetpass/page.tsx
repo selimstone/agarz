@@ -1,2 +1,4 @@
 import { redirect } from "next/navigation";
-export default function ResetPasswordPage() { redirect("/?auth=forgot"); }
+export default function ResetPasswordPage() {
+  redirect("/?auth=forgot");
+}

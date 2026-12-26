@@ -7,7 +7,8 @@ export async function generateMetadata(): Promise<Metadata> {
   await connection();
   const seo = await getPageSeo("/", {
     title: "AGARZ | FFA Cell Arena",
-    description: "AGARZ çok oyunculu hücre arenasında büyü, bölün ve hayatta kal.",
+    description:
+      "AGARZ çok oyunculu hücre arenasında büyü, bölün ve hayatta kal.",
     indexable: true,
   });
   return {

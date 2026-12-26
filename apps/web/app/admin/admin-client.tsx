@@ -594,7 +594,9 @@ export default function AdminClient() {
               </div>
 
               <AdminServers />
-              <AdminSeo canEdit={isOwner || overview.roles.includes("administrator")} />
+              <AdminSeo
+                canEdit={isOwner || overview.roles.includes("administrator")}
+              />
 
               <section className="admin-section" id="users">
                 <div className="admin-section-title">
@@ -703,46 +705,44 @@ export default function AdminClient() {
                         Ban geçmişi
                       </button>
                       {canManageWallet && (
-                          <button
-                            className="gold-adjust-button"
-                            type="button"
-                            onClick={() => {
-                              setGoldTarget(user);
-                              setGoldOperation("credit");
-                              setGoldAmount("100");
-                              setGoldReason("Yönetici Gold düzenlemesi");
-                              setGoldHistory([]);
-                              setGoldHistoryLoading(true);
-                              void fetch(
-                                "/api/admin/users/" + user.id + "/wallet",
-                                { cache: "no-store" },
-                              )
-                                .then(async (response) => {
-                                  const data = await response
-                                    .json()
-                                    .catch(() => null);
-                                  if (!response.ok)
-                                    throw new Error(
-                                      data?.error ?? "Gold geçmişi alınamadı.",
-                                    );
-                                  setGoldBalance(
-                                    Number(data.balance?.gold ?? 0),
+                        <button
+                          className="gold-adjust-button"
+                          type="button"
+                          onClick={() => {
+                            setGoldTarget(user);
+                            setGoldOperation("credit");
+                            setGoldAmount("100");
+                            setGoldReason("Yönetici Gold düzenlemesi");
+                            setGoldHistory([]);
+                            setGoldHistoryLoading(true);
+                            void fetch(
+                              "/api/admin/users/" + user.id + "/wallet",
+                              { cache: "no-store" },
+                            )
+                              .then(async (response) => {
+                                const data = await response
+                                  .json()
+                                  .catch(() => null);
+                                if (!response.ok)
+                                  throw new Error(
+                                    data?.error ?? "Gold geçmişi alınamadı.",
                                   );
-                                  setGoldHistory(data.history ?? []);
-                                })
-                                .catch((error) =>
-                                  setStatus(
-                                    error instanceof Error
-                                      ? error.message
-                                      : "Gold geçmişi alınamadı.",
-                                  ),
-                                )
-                                .finally(() => setGoldHistoryLoading(false));
-                            }}
-                          >
-                            Gold düzenle
-                          </button>
-                        )}
+                                setGoldBalance(Number(data.balance?.gold ?? 0));
+                                setGoldHistory(data.history ?? []);
+                              })
+                              .catch((error) =>
+                                setStatus(
+                                  error instanceof Error
+                                    ? error.message
+                                    : "Gold geçmişi alınamadı.",
+                                ),
+                              )
+                              .finally(() => setGoldHistoryLoading(false));
+                          }}
+                        >
+                          Gold düzenle
+                        </button>
+                      )}
                       {canModerate &&
                         user.id !== overview.currentUser.id &&
                         (!user.isAdmin || overview.roles.includes("owner")) &&
@@ -971,7 +971,8 @@ export default function AdminClient() {
                       <span>
                         <strong>FFA sunucusu</strong>
                         <small>
-                          Kapatıldığında sunucu çalışmaya devam eder ancak yeni oyuncu ve izleyici bağlantılarını reddeder.
+                          Kapatıldığında sunucu çalışmaya devam eder ancak yeni
+                          oyuncu ve izleyici bağlantılarını reddeder.
                         </small>
                       </span>
                       <input

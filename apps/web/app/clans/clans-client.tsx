@@ -19,7 +19,6 @@ type Clan = {
   createdAt: string;
 };
 
-
 export default function ClansClient() {
   const [clans, setClans] = useState<Clan[]>([]);
   const [myMembership, setMyMembership] = useState<Member | null>(null);
@@ -106,9 +105,7 @@ export default function ClansClient() {
       {message && (
         <p className="clan-message" role="status">
           {message}
-          {message.includes("giriş") && (
-            <a href="/?auth=login">Giriş yap →</a>
-          )}
+          {message.includes("giriş") && <a href="/?auth=login">Giriş yap →</a>}
         </p>
       )}
 
@@ -251,7 +248,6 @@ export default function ClansClient() {
           </form>
         </section>
       )}
-
     </section>
   );
 }

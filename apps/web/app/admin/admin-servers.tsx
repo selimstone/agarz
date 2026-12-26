@@ -14,7 +14,12 @@ type ServerStatus = {
   players: number | null;
   ffaEnabled: boolean;
   availableRooms: string[];
-  roomStats: Array<{ roomId: string; status: string; players: number; observers: number }>;
+  roomStats: Array<{
+    roomId: string;
+    status: string;
+    players: number;
+    observers: number;
+  }>;
   redis: string;
   instanceId: string | null;
 };
@@ -61,10 +66,12 @@ export default function AdminServers() {
         <div>
           <h2>FFA Server Yönetimi</h2>
           <p>
-            Sunucunun gerçek /health durumu, oda dolulukları ve FFA bağlantı kontrolü.
-            Bilgiler 15 saniyede bir yenilenir.
+            Sunucunun gerçek /health durumu, oda dolulukları ve FFA bağlantı
+            kontrolü. Bilgiler 15 saniyede bir yenilenir.
           </p>
-          <a href="#settings" className="admin-action-link">FFA erişimini aç / kapat →</a>
+          <a href="#settings" className="admin-action-link">
+            FFA erişimini aç / kapat →
+          </a>
         </div>
         <button
           type="button"
@@ -122,16 +129,24 @@ export default function AdminServers() {
               </div>
             </div>
             <small className="admin-server-foot">
-              FFA: {server.ffaEnabled ? "Bağlantılara açık" : "Kapalı"} · Redis: {server.redis} ·{" "}
+              FFA: {server.ffaEnabled ? "Bağlantılara açık" : "Kapalı"} · Redis:{" "}
+              {server.redis} ·{" "}
               {server.startedAt
                 ? new Date(server.startedAt).toLocaleString("tr-TR")
                 : "Başlangıç bilgisi yok"}
             </small>
             <div className="admin-server-rooms">
               {server.roomStats.map((room) => (
-                <span key={room.roomId} className={room.status === "active" ? "active" : ""}>
+                <span
+                  key={room.roomId}
+                  className={room.status === "active" ? "active" : ""}
+                >
                   <b>{room.roomId.toUpperCase()}</b>
-                  {room.status === "active" ? "Aktif" : room.status === "disabled" ? "Kapalı" : "Hazır"}
+                  {room.status === "active"
+                    ? "Aktif"
+                    : room.status === "disabled"
+                      ? "Kapalı"
+                      : "Hazır"}
                   · {room.players} oyuncu
                 </span>
               ))}

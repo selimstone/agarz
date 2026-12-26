@@ -139,7 +139,9 @@ export default function ProfileClient() {
       {message && (
         <p className="profile-message" role="status">
           {message}
-          {message.includes("giriş") && <Link href="/?auth=login">Giriş yap</Link>}
+          {message.includes("giriş") && (
+            <Link href="/?auth=login">Giriş yap</Link>
+          )}
         </p>
       )}
       {profile && (

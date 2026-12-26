@@ -11,7 +11,11 @@ export async function generateMetadata(): Promise<Metadata> {
     description: "AGARZ oyuncu profilini ve oyun kayıtlarını yönet.",
     indexable: false,
   });
-  return { title: seo.title, description: seo.description, robots: seo.indexable ? undefined : { index: false, follow: false } };
+  return {
+    title: seo.title,
+    description: seo.description,
+    robots: seo.indexable ? undefined : { index: false, follow: false },
+  };
 }
 
 export default function ProfilePage() {

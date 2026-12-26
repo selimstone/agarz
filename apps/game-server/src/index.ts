@@ -878,7 +878,13 @@ const server = createServer((request, response) => {
         players: playerCount,
         ffaEnabled: runtimeSettings.ffaEnabled,
         availableRooms: [...configuredRooms],
-        roomStats: [...new Set([...configuredRooms, ...ownedRooms.keys(), ...rooms.keys()])]
+        roomStats: [
+          ...new Set([
+            ...configuredRooms,
+            ...ownedRooms.keys(),
+            ...rooms.keys(),
+          ]),
+        ]
           .sort()
           .map((roomId) => {
             const room = rooms.get(roomId);
@@ -886,7 +892,8 @@ const server = createServer((request, response) => {
               roomId,
               status: !runtimeSettings.ffaEnabled
                 ? "disabled"
-                : room && (room.world.players.size > 0 || room.observers.size > 0)
+                : room &&
+                    (room.world.players.size > 0 || room.observers.size > 0)
                   ? "active"
                   : "idle",
               players: room?.world.players.size ?? 0,
@@ -1205,7 +1212,10 @@ wss.on("connection", (socket, request) => {
 
         if (socket.readyState !== WebSocket.OPEN) return;
         if (!runtimeSettings.ffaEnabled) {
-          send(socket, { type: "error", message: "FFA sunucusu yönetim tarafından kapatıldı." });
+          send(socket, {
+            type: "error",
+            message: "FFA sunucusu yönetim tarafından kapatıldı.",
+          });
           socket.close(1013, "FFA is offline");
           return;
         }

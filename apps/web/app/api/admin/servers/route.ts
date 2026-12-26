@@ -10,7 +10,8 @@ function healthUrls() {
     .map((value) => value.trim())
     .filter(Boolean);
   if (configured.length) return configured;
-  if (process.env.GAME_SERVER_HEALTH_URL) return [process.env.GAME_SERVER_HEALTH_URL];
+  if (process.env.GAME_SERVER_HEALTH_URL)
+    return [process.env.GAME_SERVER_HEALTH_URL];
   const publicUrl = process.env.GAME_SERVER_PUBLIC_URL;
   if (!publicUrl) return [];
   try {
@@ -58,7 +59,9 @@ export async function GET(request: NextRequest) {
           rooms: typeof data?.rooms === "number" ? data.rooms : null,
           players: typeof data?.players === "number" ? data.players : null,
           ffaEnabled: data?.ffaEnabled !== false,
-          availableRooms: Array.isArray(data?.availableRooms) ? data.availableRooms : [],
+          availableRooms: Array.isArray(data?.availableRooms)
+            ? data.availableRooms
+            : [],
           roomStats: Array.isArray(data?.roomStats) ? data.roomStats : [],
           redis: typeof data?.redis === "string" ? data.redis : "unknown",
           instanceId:

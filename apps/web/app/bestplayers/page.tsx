@@ -7,10 +7,15 @@ export async function generateMetadata(): Promise<Metadata> {
   await connection();
   const seo = await getPageSeo("/bestplayers", {
     title: "En İyi Oyuncular | AGARZ",
-    description: "AGARZ arenasındaki gerçek oyuncu sıralaması ve galibiyet kayıtları.",
+    description:
+      "AGARZ arenasındaki gerçek oyuncu sıralaması ve galibiyet kayıtları.",
     indexable: true,
   });
-  return { title: seo.title, description: seo.description, robots: seo.indexable ? undefined : { index: false, follow: false } };
+  return {
+    title: seo.title,
+    description: seo.description,
+    robots: seo.indexable ? undefined : { index: false, follow: false },
+  };
 }
 
 export default function Page() {

@@ -119,7 +119,9 @@ export default function GameClient({
   const [name, setName] = useState(initialName);
   const [room, setRoom] = useState(initialRoom);
   const [mode, setMode] = useState<"player" | "observer">(initialMode);
-  const [tournamentGameId, setTournamentGameId] = useState<string | null>(initialTournamentGameId);
+  const [tournamentGameId, setTournamentGameId] = useState<string | null>(
+    initialTournamentGameId,
+  );
   const [spectator, setSpectator] = useState(false);
   const [connected, setConnected] = useState(false);
   const [status, setStatus] = useState("Bağlantı bekleniyor");
@@ -143,7 +145,9 @@ export default function GameClient({
   const [theme, setTheme] = useState<GameTheme>(preferences?.theme ?? "light");
   const [showNames, setShowNames] = useState(preferences?.showNames ?? true);
   const [showSkins, setShowSkins] = useState(preferences?.showSkins ?? true);
-  const [showLeaderboard, setShowLeaderboard] = useState(preferences?.showLeaderboard ?? true);
+  const [showLeaderboard, setShowLeaderboard] = useState(
+    preferences?.showLeaderboard ?? true,
+  );
   const [showChat, setShowChat] = useState(preferences?.showChat ?? true);
   const [showSettings, setShowSettings] = useState(false);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
@@ -715,9 +719,10 @@ export default function GameClient({
               : isClanmate
                 ? "#153e75"
                 : "#dc7474";
-          const skinImage = showSkins && player.skinUrl
-            ? getPlayerSkinImage(player.skinUrl)
-            : null;
+          const skinImage =
+            showSkins && player.skinUrl
+              ? getPlayerSkinImage(player.skinUrl)
+              : null;
           if (skinImage?.complete && skinImage.naturalWidth > 0) {
             context.save();
             context.clip();
@@ -739,15 +744,16 @@ export default function GameClient({
           context.fillStyle = theme === "light" ? "#17202b" : "#fff";
           context.textAlign = "center";
           context.font = `${Math.max(12, radius * 0.28)}px sans-serif`;
-          if (showNames) context.fillText(
-            player.teamCode
-              ? `[${player.teamCode}] ${player.name}`
-              : player.clanTag
-                ? `[${player.clanTag}] ${player.name}`
-                : player.name,
-            position.x,
-            position.y + 4,
-          );
+          if (showNames)
+            context.fillText(
+              player.teamCode
+                ? `[${player.teamCode}] ${player.name}`
+                : player.clanTag
+                  ? `[${player.clanTag}] ${player.name}`
+                  : player.name,
+              position.x,
+              position.y + 4,
+            );
         }
       }
       context.restore();
@@ -957,8 +963,14 @@ export default function GameClient({
           <h2>{status}</h2>
           <p>{room.toUpperCase()} sunucusuna güvenli bağlantı kuruluyor.</p>
           <div className="game-connect-actions">
-            <button type="button" onClick={() => void connect()}>Tekrar bağlan</button>
-            {onExit && <button type="button" className="secondary" onClick={onExit}>Lobiye dön</button>}
+            <button type="button" onClick={() => void connect()}>
+              Tekrar bağlan
+            </button>
+            {onExit && (
+              <button type="button" className="secondary" onClick={onExit}>
+                Lobiye dön
+              </button>
+            )}
           </div>
         </section>
       </main>
@@ -1251,7 +1263,11 @@ export default function GameClient({
         theme === "light" ? "game-screen theme-light" : "game-screen theme-dark"
       }
     >
-      {onExit && <button className="game-embedded-exit" type="button" onClick={onExit}>← Lobiye dön</button>}
+      {onExit && (
+        <button className="game-embedded-exit" type="button" onClick={onExit}>
+          ← Lobiye dön
+        </button>
+      )}
       <canvas ref={canvasRef} className="game-canvas" />
       <aside className="agarz-gold-widget" aria-label="Gold balance">
         <span>GOLD BALANCE</span>
@@ -1336,7 +1352,10 @@ export default function GameClient({
         </section>
       )}
 
-      <aside className="game-leaderboard agarz-leaderboard" style={{ display: showLeaderboard ? undefined : "none" }}>
+      <aside
+        className="game-leaderboard agarz-leaderboard"
+        style={{ display: showLeaderboard ? undefined : "none" }}
+      >
         <div className="agarz-side-heading">
           <strong>TOP PLAYERS</strong>
           <span>{room.toUpperCase()}</span>
@@ -1396,7 +1415,10 @@ export default function GameClient({
           : "Mouse: move · SPACE: split · W/E/R: eject · A/S: Gold boost"}
       </div>
 
-      <aside className="game-chat agarz-game-chat" style={{ display: showChat ? undefined : "none" }}>
+      <aside
+        className="game-chat agarz-game-chat"
+        style={{ display: showChat ? undefined : "none" }}
+      >
         <header>
           <strong>CHAT</strong>
           <button type="button" onClick={() => setChatOpen((value) => !value)}>

@@ -10,7 +10,11 @@ export async function generateMetadata(): Promise<Metadata> {
     description: "AGARZ oyuncu profili ve gerçek oyun istatistikleri.",
     indexable: false,
   });
-  return { title: seo.title, description: seo.description, robots: seo.indexable ? undefined : { index: false, follow: false } };
+  return {
+    title: seo.title,
+    description: seo.description,
+    robots: seo.indexable ? undefined : { index: false, follow: false },
+  };
 }
 
 export default async function PublicProfilePage({
