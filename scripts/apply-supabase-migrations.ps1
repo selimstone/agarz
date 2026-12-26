@@ -13,12 +13,17 @@ if (-not (Get-Command psql -ErrorAction SilentlyContinue)) {
   throw "psql bulunamadı. PostgreSQL command-line tools kurulu olmalı."
 }
 
-$connection = [Uri]$DatabaseUrl
-$decodedUser = [Uri]::UnescapeDataString($connection.UserInfo)
+try {
+  $connection = [Uri]$DatabaseUrl
+} catch {
+  throw "Geçerli bir PostgreSQL bağlantı URL'si girilmedi."
+}
+
+$decodedUser = [Uri]::UnescapeDataString($connection.UserInfo).Split(":")[0]
 $directHostMatches = $connection.Host -eq "db.$ProjectRef.supabase.co"
-$poolerUserMatches = $decodedUser -match ("(^|:)postgres\." + [Regex]::Escape($ProjectRef) + "($|:)")
+$poolerUserMatches = $decodedUser -eq "postgres.$ProjectRef"
 if (-not $directHostMatches -and -not $poolerUserMatches) {
-  throw "Güvenlik durdurması: bağlantı adresi verilen Supabase Project Ref ile eşleşmiyor. Hiçbir migration çalıştırılmadı."
+  throw "Güvenlik durdurması: bağlantı URL'si Project Ref ile eşleşmiyor. Hiçbir migration çalıştırılmadı."
 }
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
@@ -29,7 +34,7 @@ if (-not $migrations) {
 }
 
 Write-Host "Hedef Supabase project ref: $ProjectRef" -ForegroundColor Cyan
-Write-Host "Veritabanı: $($connection.Host)" -ForegroundColor Cyan
+Write-Host "Veritabanı hostu: $($connection.Host)" -ForegroundColor Cyan
 Write-Host "Migration sayısı: $($migrations.Count)" -ForegroundColor Cyan
 
 $historySql = @"
@@ -42,29 +47,50 @@ CREATE TABLE IF NOT EXISTS agarz_private.migration_history (
 ALTER TABLE agarz_private.migration_history ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE agarz_private.migration_history FROM anon, authenticated;
 "@
-& psql $DatabaseUrl -v ON_ERROR_STOP=1 -c $historySql
-if ($LASTEXITCODE -ne 0) { throw "Migration geçmişi tablosu hazırlanamadı." }
+& psql -X -v ON_ERROR_STOP=1 -d $DatabaseUrl -c $historySql
+if ($LASTEXITCODE -ne 0) {
+  throw "Özel migration geçmişi hazırlanamadı."
+}
+
+$appliedRows = & psql -X -v ON_ERROR_STOP=1 -d $DatabaseUrl -tA -c "SELECT version FROM agarz_private.migration_history;"
+if ($LASTEXITCODE -ne 0) {
+  throw "Migration geçmişi okunamadı."
+}
+$appliedVersions = @($appliedRows | Where-Object { $_ -and $_.Trim() } | ForEach-Object { $_.Trim() })
+
+if ($appliedVersions.Count -eq 0) {
+  $existingTables = & psql -X -v ON_ERROR_STOP=1 -d $DatabaseUrl -tA -c "SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename IN ('users','player_profiles','wallet_balances','clans','matches','site_demo_content');"
+  if ($LASTEXITCODE -ne 0) {
+    throw "Mevcut şema kontrol edilemedi."
+  }
+  if (@($existingTables | Where-Object { $_ -and $_.Trim() }).Count -gt 0) {
+    throw "Güvenlik durdurması: migration geçmişi boş fakat AGARZ tabloları zaten var. Otomatik uygulama yapılmadı; şema drift'i ayrıca incelenmeli."
+  }
+}
 
 foreach ($migration in $migrations) {
   $version = $migration.Name
-  $escapedVersion = $version.Replace("'", "''")
-  $alreadyApplied = & psql $DatabaseUrl -v ON_ERROR_STOP=1 -tA -c "SELECT 1 FROM agarz_private.migration_history WHERE version = '$escapedVersion' LIMIT 1;"
-  if ($LASTEXITCODE -ne 0) { throw "Migration geçmişi okunamadı: $version" }
-  if ($alreadyApplied -match "1") {
+  if ($appliedVersions -contains $version) {
     Write-Host "ATLANDI (önceden uygulanmış): $version" -ForegroundColor DarkGray
     continue
   }
 
   Write-Host "Uygulanıyor: $version" -ForegroundColor Yellow
-  & psql $DatabaseUrl -v ON_ERROR_STOP=1 --single-transaction --file $migration.FullName
+  & psql -X -v ON_ERROR_STOP=1 --single-transaction -d $DatabaseUrl --file $migration.FullName
   if ($LASTEXITCODE -ne 0) {
     throw "Migration başarısız oldu: $version. Sonraki migration'lar çalıştırılmadı."
   }
 
-  & psql $DatabaseUrl -v ON_ERROR_STOP=1 -c "INSERT INTO public.agarz_migration_history(version) VALUES ('$escapedVersion') ON CONFLICT (version) DO NOTHING;"
-  if ($LASTEXITCODE -ne 0) { throw "Migration geçmişi kaydedilemedi: $version" }
+  $escapedVersion = $version.Replace("'", "''")
+  $recordSql = "INSERT INTO agarz_private.migration_history(version) VALUES ('$escapedVersion') ON CONFLICT (version) DO NOTHING;"
+  & psql -X -v ON_ERROR_STOP=1 -d $DatabaseUrl -c $recordSql
+  if ($LASTEXITCODE -ne 0) {
+    throw "Migration geçmişi kaydedilemedi: $version"
+  }
 }
 
 Write-Host "AGARZ migrations tamamlandı. Son doğrulama:" -ForegroundColor Green
-& psql $DatabaseUrl -v ON_ERROR_STOP=1 -c "SELECT version, applied_at FROM public.agarz_migration_history ORDER BY version;"
-if ($LASTEXITCODE -ne 0) { throw "Son doğrulama sorgusu başarısız oldu." }
+& psql -X -v ON_ERROR_STOP=1 -d $DatabaseUrl -c "SELECT version, applied_at FROM agarz_private.migration_history ORDER BY version;"
+if ($LASTEXITCODE -ne 0) {
+  throw "Son doğrulama sorgusu başarısız oldu."
+}
