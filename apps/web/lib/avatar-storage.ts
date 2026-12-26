@@ -137,6 +137,110 @@ export async function deleteAvatarObject(value: string | null | undefined) {
   }).catch(() => undefined);
 }
 
+const CLAN_MEDIA_BUCKET = "clan-media";
+
+export async function signClanImageUrl(value: string | null | undefined) {
+  if (!value) return null;
+  if (/^https:\/\//i.test(value)) return value;
+  const config = storageConfig();
+  if (!config) return null;
+  const normalized = value.replace(/^\/+/, "");
+  const prefix = CLAN_MEDIA_BUCKET + "/";
+  if (!normalized.startsWith(prefix)) return null;
+  const objectPath = normalized.slice(prefix.length);
+  if (!objectPath || objectPath.includes("..")) return null;
+
+  try {
+    const response = await fetch(
+      config.baseUrl +
+        "/storage/v1/object/sign/" +
+        CLAN_MEDIA_BUCKET +
+        "/" +
+        encodeObjectPath(objectPath),
+      {
+        method: "POST",
+        headers: {
+          ...authHeaders(config.serviceKey),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ expiresIn: 3_600 }),
+        cache: "no-store",
+      },
+    );
+    if (!response.ok) return null;
+    const data = (await response.json()) as { signedURL?: string };
+    if (!data.signedURL) return null;
+    return data.signedURL.startsWith("http")
+      ? data.signedURL
+      : config.baseUrl +
+          (data.signedURL.startsWith("/") ? "" : "/") +
+          data.signedURL;
+  } catch {
+    return null;
+  }
+}
+
+export async function uploadClanImageObject(
+  clanId: string,
+  objectName: string,
+  bytes: Uint8Array,
+  contentType: string,
+) {
+  const config = storageConfig();
+  if (!config) {
+    throw new Error(
+      "Klan görseli için SUPABASE_URL ve SUPABASE_SECRET_KEY yapılandırılmalı.",
+    );
+  }
+  const path = clanId + "/" + objectName;
+  const response = await fetch(
+    config.baseUrl +
+      "/storage/v1/object/" +
+      CLAN_MEDIA_BUCKET +
+      "/" +
+      encodeObjectPath(path),
+    {
+      method: "POST",
+      headers: {
+        ...authHeaders(config.serviceKey),
+        "Content-Type": contentType,
+        "x-upsert": "false",
+        "cache-control": "3600",
+      },
+      body: Buffer.from(bytes),
+      cache: "no-store",
+    },
+  );
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(detail.slice(0, 300) || "Klan görseli Storage'a yüklenemedi.");
+  }
+  return CLAN_MEDIA_BUCKET + "/" + path;
+}
+
+export async function deleteClanImageObject(value: string | null | undefined) {
+  if (!value) return;
+  const config = storageConfig();
+  if (!config) return;
+  const normalized = value.replace(/^\/+/, "");
+  const prefix = CLAN_MEDIA_BUCKET + "/";
+  if (!normalized.startsWith(prefix)) return;
+  const path = normalized.slice(prefix.length);
+  if (!path || path.includes("..")) return;
+  await fetch(
+    config.baseUrl + "/storage/v1/object/" + CLAN_MEDIA_BUCKET,
+    {
+      method: "DELETE",
+      headers: {
+        ...authHeaders(config.serviceKey),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ prefixes: [path] }),
+      cache: "no-store",
+    },
+  ).catch(() => undefined);
+}
+
 const PRIVATE_SKIN_BUCKET = "private-skins";
 
 export async function signPrivateSkinUrl(value: string | null | undefined) {
