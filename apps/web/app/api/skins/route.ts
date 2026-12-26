@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { playerProfiles, skins } from "@agarz/database/schema";
+import { adminRoles, playerProfiles, skins } from "@agarz/database/schema";
 import {
   getRequestUser,
   isSameOriginRequest,
@@ -51,8 +51,10 @@ export async function GET(request: NextRequest) {
       .where(eq(skins.ownerUserId, user.id))
       .orderBy(desc(skins.createdAt))
       .limit(50);
+    const [catalogRole] = await db.select({ role: adminRoles.role }).from(adminRoles).where(eq(adminRoles.userId, user.id)).limit(1);
+    const canManageCatalog = catalogRole?.role === "owner" || catalogRole?.role === "administrator";
     return NextResponse.json(
-      { skins: owned, equippedSkinId: profile?.equippedSkinId ?? null },
+      { skins: owned, equippedSkinId: profile?.equippedSkinId ?? null, canManageCatalog },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
@@ -67,12 +69,10 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request))
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
-  const user = await getRequestUser(request);
-  if (!user)
-    return NextResponse.json(
-      { error: "Skin listelemek için giriş yapmalısın." },
-      { status: 401 },
-    );
+  const { requireAdmin } = await import("@/lib/admin-access");
+  const access = await requireAdmin(request, ["owner", "administrator"]);
+  if (!access.ok) return access.response;
+  const user = access.user;
 
   const parsed = createSkinSchema.safeParse(await readJsonBody(request));
   if (!parsed.success)
