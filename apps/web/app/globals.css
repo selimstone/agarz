@@ -4151,3 +4151,164 @@ footer span:last-child {
     height: 40px;
   }
 }
+
+
+/* Reference-led AgarZ lobby */
+body:has(.lobby-page) {
+  background: #080808;
+  color: #222;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.lobby-page {
+  min-height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+  color: #222;
+  background-color: #080808;
+  background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px);
+  background-size: 34px 34px;
+  padding: 12px 18px 70px;
+}
+.lobby-topline {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1500px;
+  margin: 0 auto 12px;
+  color: #eee;
+}
+.lobby-wordmark {
+  color: #fff;
+  font-size: 23px;
+  font-weight: 1000;
+  letter-spacing: -2px;
+  text-shadow: 2px 2px #444;
+}
+.lobby-live { color: #ddd; font-size: 13px; }
+.lobby-live i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #66c4df; margin-right: 7px; }
+.lobby-account { color: #ddd; font-size: 12px; }
+.lobby-layout {
+  width: min(100%, 1500px);
+  min-height: calc(100vh - 145px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(340px, 410px) minmax(220px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.lobby-left, .lobby-right { min-width: 0; }
+.lobby-stat { color: #aaa; font-weight: 700; font-size: 16px; line-height: 1.12; }
+.lobby-stat strong { display: block; }
+.lobby-minimap { width: 108px; height: 108px; margin-top: 7px; background: #333; position: relative; }
+.lobby-minimap span { position: absolute; width: 5px; height: 5px; background: #aaa; left: 48%; top: 48%; }
+.lobby-stat small { display: block; margin-top: 4px; color: #888; }
+.lobby-reward { margin-top: 92px; color: #a1a000; font-size: 25px; font-weight: 800; }
+.lobby-reward span { margin-right: 9px; }
+.lobby-side-links, .lobby-login-box, .lobby-announcement {
+  background: #fff;
+  padding: 8px;
+  color: #333;
+}
+.lobby-side-links { display: grid; gap: 4px; margin-top: 34px; }
+.lobby-side-links a, .lobby-login-box a, .lobby-announcement a { color: #3979a9; }
+.lobby-side-links a:hover, .lobby-login-box a:hover { text-decoration: underline; }
+.lobby-login-box { margin-top: 135px; display: grid; gap: 12px; font-size: 14px; }
+.lobby-login-box > div { display: flex; gap: 18px; }
+.lobby-login-box strong { margin-top: 12px; font-weight: 400; }
+.lobby-login-button { background: #347fb3; color: white !important; padding: 9px; text-align: center; border-radius: 4px; }
+.lobby-center { min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.lobby-room-status { color: #1228a6; background: #fff; font-size: 27px; line-height: 1.1; font-weight: 900; padding: 0 7px; margin-bottom: 8px; }
+.lobby-play-card {
+  width: 100%;
+  background: #fff;
+  border-radius: 17px;
+  padding: 20px 15px 17px;
+  box-shadow: 0 8px 24px #0008;
+  display: grid;
+  gap: 7px;
+}
+.lobby-logo {
+  text-align: center;
+  color: #050505;
+  font-weight: 1000;
+  font-size: clamp(42px, 5vw, 66px);
+  letter-spacing: -5px;
+  line-height: 1.15;
+  margin: 0 0 15px;
+  text-shadow: 2px 2px #bbb;
+}
+.lobby-field-row { display: flex; gap: 0; min-width: 0; }
+.lobby-field-row input, .lobby-field-row select {
+  min-width: 0;
+  width: 100%;
+  height: 39px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  background: #fff;
+  padding: 0 12px;
+  color: #444;
+  font-size: 14px;
+}
+.lobby-field-row select { width: 112px; flex: 0 0 112px; }
+.lobby-short-button { flex: 0 0 76px; background: #fff; border: 1px solid #ccc; border-radius: 5px; color: #444; }
+.lobby-gallery-button { flex: 0 0 48%; display: grid; place-items: center; background: #55bad0; color: #fff; border-radius: 5px; font-size: 14px; }
+.lobby-play-button, .lobby-secondary-actions button, .lobby-secondary-actions a {
+  height: 39px;
+  border: 0;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lobby-play-button { background: #347fb5; margin-top: 2px; }
+.lobby-secondary-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.lobby-secondary-actions button, .lobby-secondary-actions a { background: #efad49; }
+.lobby-options { display: grid; grid-template-columns: repeat(3, max-content); gap: 4px 8px; margin: 10px 4px 2px; }
+.lobby-options label { display: flex; align-items: center; gap: 4px; font-size: 13px; white-space: nowrap; color: #333; }
+.lobby-options input { margin: 0; accent-color: #1683db; }
+.lobby-languages { display: flex; gap: 7px; padding: 5px 4px; border-bottom: 1px solid #eee; }
+.lobby-languages button { border: 0; background: transparent; padding: 0; font-size: 19px; cursor: pointer; }
+.lobby-instructions { margin: 0; text-align: center; color: #777; font-size: 14px; line-height: 1.45; }
+.lobby-legal { text-align: center; color: #777; font-size: 8px; margin-top: 4px; }
+.lobby-notice { color: #8a5b00; background: #fff4d8; padding: 7px; font-size: 11px; margin: 0; }
+.lobby-announcement { margin: 21px 0 7px; font-size: 14px; }
+.lobby-announcement + .lobby-announcement { margin-top: 0; }
+.lobby-whatsapp { display: inline-block; margin: 20px 5px; background: #1bc66b; color: white; padding: 13px 20px; border-radius: 28px; font-weight: 700; }
+.lobby-quick-links { display: grid; gap: 7px; margin: 20px 0; color: #ddd; font-size: 13px; }
+.lobby-quick-links a:hover { text-decoration: underline; }
+.lobby-server-stats { margin-top: 280px; text-align: right; color: #888; font-size: 13px; font-weight: 700; line-height: 1.35; }
+.lobby-chatbar { position: fixed; z-index: 5; left: 18px; right: 18px; bottom: 10px; min-height: 42px; display: flex; align-items: center; gap: 15px; color: #aaa; background: #111b; border-radius: 8px; padding: 6px 12px; }
+.lobby-chatbar input { flex: 1; min-width: 0; border: 0; background: transparent; color: #eee; outline: none; }
+.lobby-chatbar b { color: #a22; background: #eee; padding: 4px 8px; border-radius: 3px; }
+@media (max-width: 900px) {
+  .lobby-layout { grid-template-columns: 150px minmax(320px, 410px); justify-content: center; }
+  .lobby-right { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .lobby-announcement, .lobby-announcement + .lobby-announcement { margin: 0; }
+  .lobby-whatsapp { margin: 4px; justify-self: start; }
+  .lobby-server-stats { display: none; }
+  .lobby-login-box { margin-top: 45px; }
+}
+@media (max-width: 620px) {
+  .lobby-page { padding: 8px 10px 68px; }
+  .lobby-topline { height: 38px; }
+  .lobby-live { font-size: 10px; }
+  .lobby-layout { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+  .lobby-center { order: 0; }
+  .lobby-left { order: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .lobby-stat { font-size: 13px; }
+  .lobby-minimap { width: 78px; height: 78px; }
+  .lobby-reward { margin: 8px 0; align-self: center; }
+  .lobby-side-links { grid-column: 1 / -1; margin: 0; grid-template-columns: 1fr 1fr; }
+  .lobby-login-box { grid-column: 1 / -1; margin: 0; }
+  .lobby-right { display: grid; grid-template-columns: 1fr; }
+  .lobby-announcement { font-size: 12px; }
+  .lobby-options { grid-template-columns: repeat(2, max-content); justify-content: center; }
+  .lobby-options label { font-size: 11px; }
+  .lobby-logo { font-size: 48px; }
+  .lobby-room-status { font-size: 22px; }
+  .lobby-chatbar { left: 8px; right: 8px; bottom: 6px; gap: 8px; }
+}
