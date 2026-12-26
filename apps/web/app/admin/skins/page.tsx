@@ -6,7 +6,6 @@ export default async function AdminSkinsPage() {
     "owner",
     "administrator",
     "moderator",
-    "support",
   ]);
   return <AdminClient initialSection="skins" />;
 }
