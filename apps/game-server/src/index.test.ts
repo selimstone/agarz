@@ -59,3 +59,16 @@ test("server validates Gold boost tiers and rejects arbitrary client economy amo
     false,
   );
 });
+
+import {
+  nextReplayFrameNumber,
+  normalizeReplayFrameCursor,
+} from "./replay-frame.js";
+
+test("replay frame numbering resumes after the last persisted frame", () => {
+  assert.equal(normalizeReplayFrameCursor(42), 42);
+  assert.equal(normalizeReplayFrameCursor(null), 0);
+  assert.equal(nextReplayFrameNumber(42), 43);
+  assert.equal(nextReplayFrameNumber(undefined), 1);
+  assert.throws(() => normalizeReplayFrameCursor(-1), RangeError);
+});
