@@ -217,6 +217,9 @@ export const skins = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     name: varchar("name", { length: 48 }).notNull(),
     imageUrl: varchar("image_url", { length: 2_048 }).notNull(),
+    source: varchar("source", { length: 24 })
+      .notNull()
+      .default("user_upload"),
     visibility: skinVisibilityEnum("visibility").notNull().default("private"),
     moderationStatus: moderationStatusEnum("moderation_status")
       .notNull()
@@ -225,7 +228,16 @@ export const skins = pgTable(
     createdAt: createdAt(),
   },
   (table) => [
+    check(
+      "skins_source_valid",
+      sql`${table.source} IN ('user_upload', 'admin_catalog')`,
+    ),
     index("skins_owner_created_idx").on(table.ownerUserId, table.createdAt),
+    index("skins_source_status_visibility_idx").on(
+      table.source,
+      table.moderationStatus,
+      table.visibility,
+    ),
   ],
 );
 
@@ -424,6 +436,9 @@ export const playerRecords = pgTable(
     roomId: varchar("room_id", { length: 80 }).notNull(),
     score: bigint("score", { mode: "number" }).notNull(),
     rank: integer("rank").notNull(),
+    recordTitle: varchar("record_title", { length: 48 })
+      .notNull()
+      .default("Rekor"),
     createdAt: createdAt(),
   },
   (table) => [
