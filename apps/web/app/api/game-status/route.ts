@@ -81,7 +81,13 @@ export async function GET() {
 
   const roomMap = new Map<
     string,
-    { roomId: string; status: string; players: number; observers: number; remainingSeconds: number | null }
+    {
+      roomId: string;
+      status: string;
+      players: number;
+      observers: number;
+      remainingSeconds: number | null;
+    }
   >();
   for (const server of healthy) {
     const roomStats = Array.isArray(server.roomStats) ? server.roomStats : [];

@@ -92,7 +92,11 @@ export default function HomeProfileClient({
       const response = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ publicName: name, recordDisplayName: recordName, bio }),
+        body: JSON.stringify({
+          publicName: name,
+          recordDisplayName: recordName,
+          bio,
+        }),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Profil kaydedilemedi.");

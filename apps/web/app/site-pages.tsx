@@ -92,22 +92,40 @@ export default function SitePage({ kind }: { kind: PageKind }) {
       .then(async ([hallResponse, statusResponse]) => {
         const hallData = await hallResponse.json().catch(() => null);
         const statusData = await statusResponse.json().catch(() => null);
-        if (!hallResponse.ok) throw new Error(hallData?.error ?? "Onur tablosu alınamadı.");
+        if (!hallResponse.ok)
+          throw new Error(hallData?.error ?? "Onur tablosu alınamadı.");
         const timers = new Map<string, number>(
           (statusData?.roomStats ?? [])
-            .filter((room: { roomId?: string; remainingSeconds?: number | null }) => typeof room.roomId === "string" && typeof room.remainingSeconds === "number")
-            .map((room: { roomId: string; remainingSeconds: number }) => [room.roomId, room.remainingSeconds]),
+            .filter(
+              (room: { roomId?: string; remainingSeconds?: number | null }) =>
+                typeof room.roomId === "string" &&
+                typeof room.remainingSeconds === "number",
+            )
+            .map((room: { roomId: string; remainingSeconds: number }) => [
+              room.roomId,
+              room.remainingSeconds,
+            ]),
         );
-        if (active) setHallRows((hallData?.servers ?? []).map((row: HallEntry) => ({
-          ...row,
-          remainingSeconds: timers.get(row.roomId) ?? null,
-        })));
+        if (active)
+          setHallRows(
+            (hallData?.servers ?? []).map((row: HallEntry) => ({
+              ...row,
+              remainingSeconds: timers.get(row.roomId) ?? null,
+            })),
+          );
       })
       .catch((error) => {
-        if (active) setHallError(error instanceof Error ? error.message : "Onur tablosu alınamadı.");
+        if (active)
+          setHallError(
+            error instanceof Error ? error.message : "Onur tablosu alınamadı.",
+          );
       })
-      .finally(() => { if (active) setHallLoading(false); });
-    return () => { active = false; };
+      .finally(() => {
+        if (active) setHallLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [kind]);
 
   useEffect(() => {
@@ -363,12 +381,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
           <section className="site-content-card">
             <div className="site-table-head">
               {(kind === "hall"
-                ? [
-                    "Sunucu",
-                    "Son kazanan",
-                    "Rekor sahibi",
-                    "Kalan Süre",
-                  ]
+                ? ["Sunucu", "Son kazanan", "Rekor sahibi", "Kalan Süre"]
                 : kind === "players"
                   ? ["Sıra", "Oyuncu", "Galibiyet", "Profil"]
                   : ["FFA", "Oyuncu", "Skor", "Tarih"]
@@ -378,29 +391,57 @@ export default function SitePage({ kind }: { kind: PageKind }) {
             </div>
             {kind === "hall" ? (
               <div className="site-server-rows">
-                {hallLoading && <p className="site-info-note">Sunucu kayıtları yükleniyor...</p>}
-                {hallError && <p className="site-info-note" role="alert">{hallError}</p>}
+                {hallLoading && (
+                  <p className="site-info-note">
+                    Sunucu kayıtları yükleniyor...
+                  </p>
+                )}
+                {hallError && (
+                  <p className="site-info-note" role="alert">
+                    {hallError}
+                  </p>
+                )}
                 {hallRows.map((row) => (
                   <div className="site-server-row" key={row.roomId}>
                     <strong>{row.roomId.toUpperCase()}</strong>
                     <span>
-                      {row.lastWinner
-                        ? row.lastWinner.membershipNumber
-                          ? <Link href={"/home/" + row.lastWinner.membershipNumber}>{row.lastWinner.playerName}</Link>
-                          : row.lastWinner.playerName
-                        : "—"}
+                      {row.lastWinner ? (
+                        row.lastWinner.membershipNumber ? (
+                          <Link
+                            href={"/home/" + row.lastWinner.membershipNumber}
+                          >
+                            {row.lastWinner.playerName}
+                          </Link>
+                        ) : (
+                          row.lastWinner.playerName
+                        )
+                      ) : (
+                        "—"
+                      )}
                     </span>
                     <span>
-                      {row.recordHolder
-                        ? row.recordHolder.membershipNumber
-                          ? <Link href={"/home/" + row.recordHolder.membershipNumber}>{row.recordHolder.name}</Link>
-                          : row.recordHolder.name
-                        : "—"}
+                      {row.recordHolder ? (
+                        row.recordHolder.membershipNumber ? (
+                          <Link
+                            href={"/home/" + row.recordHolder.membershipNumber}
+                          >
+                            {row.recordHolder.name}
+                          </Link>
+                        ) : (
+                          row.recordHolder.name
+                        )
+                      ) : (
+                        "—"
+                      )}
                     </span>
                     <span>
                       {row.remainingSeconds === null
                         ? "—"
-                        : String(Math.floor(row.remainingSeconds / 60)).padStart(2, "0") + ":" + String(row.remainingSeconds % 60).padStart(2, "0")}
+                        : String(
+                            Math.floor(row.remainingSeconds / 60),
+                          ).padStart(2, "0") +
+                          ":" +
+                          String(row.remainingSeconds % 60).padStart(2, "0")}
                     </span>
                   </div>
                 ))}

@@ -917,7 +917,9 @@ const server = createServer((request, response) => {
   if (request.url === "/health") {
     // Materialize every room owned by this instance so an empty room can still
     // be observed and its server-side match timer remains authoritative.
-    const localRoomIds = redisClient ? [...ownedRooms.keys()] : [...configuredRooms];
+    const localRoomIds = redisClient
+      ? [...ownedRooms.keys()]
+      : [...configuredRooms];
     for (const roomId of localRoomIds) getRoom(roomId);
     const playerCount = [...rooms.values()].reduce(
       (total, room) => total + room.world.players.size,

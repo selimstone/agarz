@@ -25,7 +25,9 @@ export async function GET() {
             playerProfiles,
             eq(playerProfiles.userId, playerRecords.userId),
           )
-          .where(and(eq(playerRecords.roomId, roomId), eq(playerRecords.rank, 1)))
+          .where(
+            and(eq(playerRecords.roomId, roomId), eq(playerRecords.rank, 1)),
+          )
           .orderBy(desc(playerRecords.createdAt))
           .limit(1);
 
@@ -60,7 +62,7 @@ export async function GET() {
           recordHolder: record
             ? {
                 name: record.isPublic
-                  ? record.recordDisplayName ?? "Oyuncu"
+                  ? (record.recordDisplayName ?? "Oyuncu")
                   : "Gizli oyuncu",
                 membershipNumber: record.isPublic
                   ? record.membershipNumber
