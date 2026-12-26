@@ -125,7 +125,7 @@ export default function AccountClient() {
     <main className="account-shell agarz-account-shell">
       <header className="account-nav">
         <Link href="/" className="agarz-logo"><span>A</span><strong>AGARZ</strong><small>ACCOUNT</small></Link>
-        <nav><Link href="/play">Arena</Link><Link href="/clans">Clans</Link><Link href="/market">Skin Market</Link><Link href="/leaderboard">Hall of Fame</Link></nav>
+        <nav><Link href="/play">Arena</Link><Link href="/clans">Clans</Link><Link href="/teams">Teams</Link><Link href="/market">Skin Market</Link><Link href="/leaderboard">Hall of Fame</Link></nav>
       </header>
       <section className="account-card agarz-account-card">
         <div className="account-mark">A</div>
