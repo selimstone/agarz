@@ -30,6 +30,9 @@ type AdminUser = {
   email: string | null;
   status: string;
   publicName: string;
+  membershipNumber: number;
+  profileCode: string;
+  isPublic: boolean;
   createdAt: string;
   isBanned: boolean;
   isAdmin: boolean;
@@ -326,6 +329,24 @@ export default function AdminClient() {
     } finally {
       setBanHistoryLoading(false);
     }
+  }
+
+  async function changeProfileCode(user: AdminUser) {
+    const profileCode = window.prompt("Yeni profil kodu (1–32 harf, rakam veya tire):", user.profileCode);
+    if (!profileCode || profileCode === user.profileCode) return;
+    const reason = window.prompt("Değişiklik gerekçesi (en az 5 karakter):", "Yönetici profil kodu düzenlemesi");
+    if (!reason || reason.trim().length < 5) { setStatus("Profil kodu değişikliği için gerekçe gerekli."); return; }
+    setStatus("Profil kodu güncelleniyor...");
+    try {
+      const response = await fetch(`/api/admin/users/${user.id}/profile-code`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profileCode: profileCode.trim(), reason: reason.trim() }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Profil kodu değiştirilemedi.");
+      setStatus(`${user.publicName} profil bağlantısı /home/${data.profileCode} olarak güncellendi. Üyelik numarası #${data.membershipNumber} değişmedi.`);
+      await searchUsers();
+    } catch (error) { setStatus(error instanceof Error ? error.message : "Profil kodu değiştirilemedi."); }
   }
 
   async function submitGoldAdjustment(event: FormEvent<HTMLFormElement>) {
