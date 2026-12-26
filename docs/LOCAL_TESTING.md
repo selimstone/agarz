@@ -607,3 +607,10 @@ git push origin v0.2.0
 `.github/workflows/release.yml` bu etikette lint, TypeScript, testler, PostgreSQL 16 migration doğrulaması ve workspace build adımlarını yeniden çalıştırır. Başarılı olursa GitHub Release yayınlar; manifest, örnek ortam dosyası, yerel test rehberi, migration paketi ve SHA-256 checksum dosyalarını ekler.
 
 Etiket numarasını yayınlanmış bir sürümle çakıştırma. Bu workflow deployment veya rollback yapmaz; seçilecek gerçek sunucu/host için ayrı ve açıkça yapılandırılmış yayın prosedürü gerekir.
+
+
+## 27. Özel arkadaş mesajları
+
+`/messages` sayfasında kabul edilmiş arkadaşlarınla özel mesajlaşabilirsin. Mesajlar metin olarak saklanır; her konuşma en son 100 mesajı görüntüler. Yeni mesajlar üç saniyede bir yenilenir. Özel mesaj API'si yalnızca onaylanmış arkadaşlık ilişkisine izin verir ve kullanıcı başına dakikada 30 mesajla sınırlandırılmıştır. Alıcıya okunmamış bildirim eklenir; konuşma açıldığında mesaj ve ilgili mesaj bildirimleri okunmuş işaretlenir.
+
+Bu akış için `packages/database/migrations/0031_direct_messages.sql` hedef PostgreSQL veritabanına uygulanmış olmalıdır. 0029 ve 0030 migration'ları da arkadaşlık, bildirim ve kalıcı hesap tercihleri için gereklidir. Bu dosyaları production'a otomatik uygulama; önce migration geçmişini doğrula, yedekle ve yalnızca eksik olan migration'ları planlı şekilde uygula.
