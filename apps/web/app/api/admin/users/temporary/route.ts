@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAccount, db } from "@agarz/database";
-import { accountActivityLogs, adminAuditLog } from "@agarz/database/schema";
+import { adminAuditLog } from "@agarz/database/schema";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 import { requireAdmin } from "@/lib/admin-access";
 
@@ -57,22 +57,6 @@ export async function POST(request: NextRequest) {
     });
 
     await db.transaction(async (tx) => {
-      await tx.insert(accountActivityLogs).values({
-        actorUserId: access.user.id,
-        subjectUserId: account.id,
-        action: "account.temporary.create",
-        targetType: "user",
-        targetId: account.id,
-        outcome: "success",
-        source: "admin_panel",
-        afterState: {
-          email: account.email,
-          publicName: account.publicName,
-          temporaryExpiresAt: expiresAt.toISOString(),
-          status: "active",
-        },
-        metadata: { expiresInHours: parsed.data.expiresInHours },
-      });
       await tx.insert(adminAuditLog).values({
         actorUserId: access.user.id,
         action: "temporary_account.create",
