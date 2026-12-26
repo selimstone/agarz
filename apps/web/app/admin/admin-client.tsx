@@ -143,6 +143,11 @@ export default function AdminClient({
   const [banHistory, setBanHistory] = useState<BanRecord[]>([]);
   const [banHistoryLoading, setBanHistoryLoading] = useState(false);
 
+  async function logoutAdmin() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    window.location.replace("/admin/giris");
+  }
+
   const loadOverview = useCallback(async () => {
     const response = await fetch("/api/admin/overview", { cache: "no-store" });
     const data = await response.json().catch(() => null);
@@ -536,6 +541,7 @@ export default function AdminClient({
             <RefreshCw size={15} /> Yenile
           </button>
           <Link href="/">Siteye dön</Link>
+          <button type="button" onClick={() => void logoutAdmin()}>Çıkış yap</button>
         </div>
       </header>
 
