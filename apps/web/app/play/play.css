@@ -377,3 +377,38 @@
   border-color: rgba(255, 255, 255, 0.24) !important;
   backdrop-filter: blur(8px);
 }
+
+.game-connection-inline {
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  top: 58px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(560px, calc(100vw - 24px));
+  padding: 9px 12px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(7, 16, 29, 0.82);
+  color: #edf4ff;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+  backdrop-filter: blur(10px);
+  font-size: 12px;
+}
+.game-connection-inline > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game-connection-inline button {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: #7595f5;
+  color: #101827;
+  font-size: 11px;
+  font-weight: 700;
+}

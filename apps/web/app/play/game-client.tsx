@@ -111,6 +111,12 @@ export default function GameClient({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const connectingRef = useRef(false);
+  const reconnectTimerRef = useRef<number | null>(null);
+  const reconnectAttemptRef = useRef(0);
+  const intentionalCloseRef = useRef(false);
+  const sessionIdRef = useRef<string | null>(null);
+  const sessionStorageKeyRef = useRef<string | null>(null);
+  const connectFunctionRef = useRef<() => void>(() => undefined);
   const snapshotRef = useRef<Snapshot>({
     type: "snapshot",
     tick: 0,
@@ -196,13 +202,41 @@ export default function GameClient({
     if (container) container.scrollTop = container.scrollHeight;
   }, [chatMessages, chatOpen]);
 
+  const scheduleReconnect = useCallback(() => {
+    if (!autoStart || intentionalCloseRef.current || reconnectTimerRef.current !== null) return;
+    const delay = Math.min(15_000, 1_000 * 2 ** Math.min(reconnectAttemptRef.current, 4));
+    reconnectAttemptRef.current += 1;
+    setStatus("Bağlantı kesildi. " + Math.ceil(delay / 1_000) + " saniye içinde otomatik yeniden bağlanılıyor...");
+    reconnectTimerRef.current = window.setTimeout(() => {
+      reconnectTimerRef.current = null;
+      connectFunctionRef.current();
+    }, delay);
+  }, [autoStart]);
+
   const connect = useCallback(async () => {
-    if (connectingRef.current) return;
+    if (intentionalCloseRef.current || connectingRef.current) return;
     if (socketRef.current && socketRef.current.readyState <= WebSocket.OPEN)
       return;
     connectingRef.current = true;
     setStatus("Oyun bileti alınıyor...");
     try {
+      const storageKey = "agarz-player-session:" + room + ":" + mode + ":" + (tournamentGameId ?? "ffa");
+      if (sessionStorageKeyRef.current !== storageKey) {
+        sessionStorageKeyRef.current = storageKey;
+        sessionIdRef.current = null;
+      }
+      if (!sessionIdRef.current) {
+        try {
+          const savedSession = window.sessionStorage.getItem(storageKey);
+          sessionIdRef.current =
+            savedSession && /^[0-9a-f-]{36}$/i.test(savedSession)
+              ? savedSession
+              : window.crypto.randomUUID();
+          window.sessionStorage.setItem(storageKey, sessionIdRef.current);
+        } catch {
+          sessionIdRef.current = window.crypto.randomUUID();
+        }
+      }
       const ticketResponse = await fetch("/api/game-ticket", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -210,6 +244,7 @@ export default function GameClient({
           name: name.trim().slice(0, 24) || "Guest",
           room,
           mode,
+          sessionId: sessionIdRef.current,
           ...(skinId ? { skinId } : {}),
           ...(tournamentGameId ? { tournamentGameId } : {}),
         }),
@@ -223,9 +258,19 @@ export default function GameClient({
         ticket: string;
         gameServerUrl?: string;
         roomId?: string;
+        sessionId?: string;
       };
       if (!ticketData.ticket)
         throw new Error("Sunucudan geçersiz oyun bileti alındı.");
+      if (ticketData.sessionId) {
+        sessionIdRef.current = ticketData.sessionId;
+        try {
+          if (sessionStorageKeyRef.current)
+            window.sessionStorage.setItem(sessionStorageKeyRef.current, ticketData.sessionId);
+        } catch {
+          // The in-memory session id remains usable for this page lifetime.
+        }
+      }
       const targetUrl = new URL(ticketData.gameServerUrl ?? WS_URL);
       if (targetUrl.protocol !== "ws:" && targetUrl.protocol !== "wss:") {
         throw new Error("Oyun sunucusu WebSocket adresi geçersiz.");
@@ -250,6 +295,11 @@ export default function GameClient({
           return;
         }
         if (data.type === "welcome") {
+          if (reconnectTimerRef.current !== null) {
+            window.clearTimeout(reconnectTimerRef.current);
+            reconnectTimerRef.current = null;
+          }
+          reconnectAttemptRef.current = 0;
           const watching = data.mode === "observer";
           playerIdRef.current =
             typeof data.playerId === "string" ? data.playerId : "";
@@ -325,11 +375,18 @@ export default function GameClient({
           // Latency samples will be displayed when the network HUD is added.
         }
       });
-      socket.addEventListener("close", () => {
+      socket.addEventListener("close", (event) => {
+        if (socketRef.current !== socket) return;
+        socketRef.current = null;
         connectingRef.current = false;
         setConnected(false);
         setJoined(false);
-        setStatus("Bağlantı kesildi. Yeniden bağlanmak için tekrar katıl.");
+        setStatus(
+          event.reason === "leave"
+            ? "Lobiye dönülüyor..."
+            : "Bağlantı kesildi. Oturum korunuyor.",
+        );
+        if (event.reason !== "leave") scheduleReconnect();
       });
       socket.addEventListener("error", () =>
         setStatus("Sunucuya ulaşılamıyor. Game server çalışıyor mu?"),
@@ -342,8 +399,27 @@ export default function GameClient({
           ? error.message
           : "Oyuna bağlanırken bilinmeyen bir hata oluştu.",
       );
+      scheduleReconnect();
     }
-  }, [mode, name, room, skinId, tournamentGameId]);
+  }, [mode, name, room, skinId, tournamentGameId, scheduleReconnect]);
+
+  useEffect(() => {
+    connectFunctionRef.current = () => {
+      void connect();
+    };
+  }, [connect]);
+
+  const leaveGame = useCallback(() => {
+    intentionalCloseRef.current = true;
+    if (reconnectTimerRef.current !== null) {
+      window.clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
+    const socket = socketRef.current;
+    socketRef.current = null;
+    if (socket && socket.readyState < WebSocket.CLOSING) socket.close(1000, "leave");
+    onExit?.();
+  }, [onExit]);
 
   useEffect(() => {
     if (!preferences) return;
@@ -356,7 +432,18 @@ export default function GameClient({
   }, [preferences]);
 
   useEffect(() => {
-    if (autoStart) void connect();
+    if (!autoStart) return;
+    intentionalCloseRef.current = false;
+    void connect();
+    const handleOnline = () => {
+      if (reconnectTimerRef.current !== null) {
+        window.clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+      }
+      void connect();
+    };
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
   }, [autoStart, connect]);
 
   const refreshSkins = useCallback(async () => {
@@ -556,7 +643,14 @@ export default function GameClient({
 
   useEffect(
     () => () => {
-      socketRef.current?.close();
+      if (reconnectTimerRef.current !== null)
+        window.clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+      const socket = socketRef.current;
+      socketRef.current = null;
+      // Normal unmount/refresh keeps the player in its 30-second resume window.
+      if (socket && socket.readyState < WebSocket.CLOSING)
+        socket.close(1000, "resume");
     },
     [],
   );
@@ -1040,30 +1134,7 @@ export default function GameClient({
     };
   }, [joined, spectator, macro, fastChat, showChat]);
 
-  if (!joined && autoStart) {
-    return (
-      <main className="game-connect-overlay">
-        <section className="game-connect-card" role="status" aria-live="polite">
-          <span className="game-connect-pulse" />
-          <p className="entry-kicker">AGARZ · FFA</p>
-          <h2>{status}</h2>
-          <p>{room.toUpperCase()} sunucusuna güvenli bağlantı kuruluyor.</p>
-          <div className="game-connect-actions">
-            <button type="button" onClick={() => void connect()}>
-              Tekrar bağlan
-            </button>
-            {onExit && (
-              <button type="button" className="secondary" onClick={onExit}>
-                Lobiye dön
-              </button>
-            )}
-          </div>
-        </section>
-      </main>
-    );
-  }
-
-  if (!joined) {
+  if (!joined && !autoStart) {
     return (
       <main className="agarz-lobby">
         <header className="agarz-lobby-header">
@@ -1354,11 +1425,18 @@ export default function GameClient({
         .join(" ")}
     >
       {onExit && (
-        <button className="game-embedded-exit" type="button" onClick={onExit}>
+        <button className="game-embedded-exit" type="button" onClick={leaveGame}>
           ← Lobiye dön
         </button>
       )}
       <canvas ref={canvasRef} className="game-canvas" />
+      {autoStart && !joined && (
+        <div className="game-connection-inline" role="status" aria-live="polite">
+          <span className="game-connect-pulse" />
+          <span>{status}</span>
+          <button type="button" onClick={() => void connect()}>Şimdi dene</button>
+        </div>
+      )}
       <aside className="agarz-gold-widget" aria-label="Gold balance">
         <span>GOLD BALANCE</span>
         <strong>{goldBalance.toLocaleString("tr-TR")}</strong>
@@ -1422,7 +1500,7 @@ export default function GameClient({
         <button
           type="button"
           className="agarz-exit-button"
-          onClick={() => socketRef.current?.close()}
+          onClick={leaveGame}
         >
           EXIT
         </button>

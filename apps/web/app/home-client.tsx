@@ -124,13 +124,33 @@ export default function HomePage() {
       const requestedMode =
         params.get("mode") === "observer" ? "observer" : "player";
       if (/^ffa-[1-5]$/.test(requestedRoom)) setRoom(requestedRoom);
-      setLaunch({
+      const tournamentLaunch = {
         room: /^ffa-[1-5]$/.test(requestedRoom) ? requestedRoom : "ffa-1",
         mode: requestedMode,
         name: "",
         tournamentGameId,
-      });
+      };
+      setLaunch(tournamentLaunch);
+      window.sessionStorage.setItem("agarz-active-game", JSON.stringify(tournamentLaunch));
       window.history.replaceState({}, "", "/");
+    } else {
+      try {
+        const rawLaunch = window.sessionStorage.getItem("agarz-active-game");
+        if (rawLaunch) {
+          const savedLaunch = JSON.parse(rawLaunch) as Launch;
+          if (
+            /^ffa-[1-5]$/.test(savedLaunch.room) &&
+            (savedLaunch.mode === "player" || savedLaunch.mode === "observer") &&
+            typeof savedLaunch.name === "string"
+          ) {
+            setLaunch(savedLaunch);
+          } else {
+            window.sessionStorage.removeItem("agarz-active-game");
+          }
+        }
+      } catch {
+        window.sessionStorage.removeItem("agarz-active-game");
+      }
     }
     const verified = params.get("verified");
     if (verified === "1")
@@ -200,7 +220,9 @@ export default function HomePage() {
 
   function enterGame(mode: "player" | "observer") {
     if (!canJoin(mode)) return;
-    setLaunch({ room, mode, name: account?.publicName ?? name.trim() });
+    const nextLaunch = { room, mode, name: account?.publicName ?? name.trim() };
+    window.sessionStorage.setItem("agarz-active-game", JSON.stringify(nextLaunch));
+    setLaunch(nextLaunch);
   }
 
   async function syncAccount(user: Account) {
@@ -340,7 +362,10 @@ export default function HomePage() {
         initialMode={launch.mode}
         initialTournamentGameId={launch.tournamentGameId ?? null}
         autoStart
-        onExit={() => setLaunch(null)}
+        onExit={() => {
+          window.sessionStorage.removeItem("agarz-active-game");
+          setLaunch(null);
+        }}
         preferences={preferences}
       />
     );
