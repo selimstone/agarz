@@ -164,6 +164,7 @@ export default function GameClient({
   const [skinId, setSkinId] = useState(initialSkinId ?? "");
   const [skinLoading, setSkinLoading] = useState(false);
   const [theme, setTheme] = useState<GameTheme>(preferences?.theme ?? "light");
+  const [themeReady, setThemeReady] = useState(false);
   const [showNames, setShowNames] = useState(preferences?.showNames ?? true);
   const [showSkins, setShowSkins] = useState(preferences?.showSkins ?? true);
   const [showLeaderboard, setShowLeaderboard] = useState(
