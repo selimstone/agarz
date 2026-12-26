@@ -159,7 +159,9 @@ export default function MatchHistoryClient() {
         <div className="records-panel-heading">
           <h2>Hesap işlem geçmişi</h2>
           <span>
-            {activityOffset + 1}–{activityOffset + activities.length} kayıt
+            {activities.length
+              ? `${activityOffset + 1}–${activityOffset + activities.length} kayıt`
+              : "Kayıt yok"}
           </span>
         </div>
         <div className="history-pagination">
@@ -228,30 +230,6 @@ export default function MatchHistoryClient() {
           <p className="records-empty">
             Henüz kaydedilmiş bir hesap işlemi bulunmuyor.
           </p>
-        )}
-        {activities.length > 0 && (
-          <div className="history-pagination">
-            <button
-              type="button"
-              disabled={activityLoading || activityOffset === 0}
-              onClick={() =>
-                setActivityOffset((offset) =>
-                  Math.max(0, offset - activityLimit),
-                )
-              }
-            >
-              Önceki sayfa
-            </button>
-            <button
-              type="button"
-              disabled={activityLoading || !activityHasMore}
-              onClick={() =>
-                setActivityOffset((offset) => offset + activityLimit)
-              }
-            >
-              Sonraki sayfa
-            </button>
-          </div>
         )}
       </section>
       <section className="records-panel">
