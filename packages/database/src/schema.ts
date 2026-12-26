@@ -595,3 +595,29 @@ export const apiRateLimits = pgTable(
   },
   (table) => [index("api_rate_limits_expiry_idx").on(table.expiresAt)],
 );
+
+
+export const siteDemoContent = pgTable(
+  "site_demo_content",
+  {
+    id: varchar("id", { length: 80 }).primaryKey(),
+    pageKey: varchar("page_key", { length: 24 }).notNull(),
+    sortOrder: integer("sort_order").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    isTestData: boolean("is_test_data").notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    check(
+      "site_demo_content_page_key_valid",
+      sql`${table.pageKey} IN ('hall', 'players', 'clans', 'records', 'updates')`,
+    ),
+    check("site_demo_content_test_only", sql`${table.isTestData} = true`),
+    uniqueIndex("site_demo_content_page_order_uidx").on(
+      table.pageKey,
+      table.sortOrder,
+    ),
+    index("site_demo_content_page_idx").on(table.pageKey, table.isTestData),
+  ],
+);
