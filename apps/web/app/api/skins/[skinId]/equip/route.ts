@@ -8,26 +8,47 @@ import { getRequestUser, isSameOriginRequest } from "@/lib/auth-session";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function PATCH(request: NextRequest, context: { params: Promise<{ skinId: string }> }) {
-  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ skinId: string }> },
+) {
+  if (!isSameOriginRequest(request))
+    return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
   const user = await getRequestUser(request);
-  if (!user) return NextResponse.json({ error: "Giriş yapmalısın." }, { status: 401 });
+  if (!user)
+    return NextResponse.json({ error: "Giriş yapmalısın." }, { status: 401 });
   const { skinId } = await context.params;
-  if (!z.string().uuid().safeParse(skinId).success) return NextResponse.json({ error: "Geçersiz skin." }, { status: 400 });
+  if (!z.string().uuid().safeParse(skinId).success)
+    return NextResponse.json({ error: "Geçersiz skin." }, { status: 400 });
 
   try {
-    const [skin] = await db.select({ id: skins.id })
-      .from(skins).where(and(
-        eq(skins.id, skinId),
-        eq(skins.ownerUserId, user.id),
-        eq(skins.moderationStatus, "approved"),
-      )).limit(1);
-    if (!skin) return NextResponse.json({ error: "Yalnızca sahip olduğun ve onaylanmış skinleri kuşanabilirsin." }, { status: 404 });
+    const [skin] = await db
+      .select({ id: skins.id })
+      .from(skins)
+      .where(
+        and(
+          eq(skins.id, skinId),
+          eq(skins.ownerUserId, user.id),
+          eq(skins.moderationStatus, "approved"),
+        ),
+      )
+      .limit(1);
+    if (!skin)
+      return NextResponse.json(
+        {
+          error:
+            "Yalnızca sahip olduğun ve onaylanmış skinleri kuşanabilirsin.",
+        },
+        { status: 404 },
+      );
 
-    await db.update(playerProfiles).set({
-      equippedSkinId: skin.id,
-      updatedAt: new Date(),
-    }).where(eq(playerProfiles.userId, user.id));
+    await db
+      .update(playerProfiles)
+      .set({
+        equippedSkinId: skin.id,
+        updatedAt: new Date(),
+      })
+      .where(eq(playerProfiles.userId, user.id));
     return NextResponse.json({ success: true, equippedSkinId: skin.id });
   } catch (error) {
     console.error("Skin equip failed", error);
@@ -36,14 +57,19 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ s
 }
 
 export async function DELETE(request: NextRequest) {
-  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
+  if (!isSameOriginRequest(request))
+    return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
   const user = await getRequestUser(request);
-  if (!user) return NextResponse.json({ error: "Giriş yapmalısın." }, { status: 401 });
+  if (!user)
+    return NextResponse.json({ error: "Giriş yapmalısın." }, { status: 401 });
   try {
-    await db.update(playerProfiles).set({
-      equippedSkinId: null,
-      updatedAt: new Date(),
-    }).where(eq(playerProfiles.userId, user.id));
+    await db
+      .update(playerProfiles)
+      .set({
+        equippedSkinId: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(playerProfiles.userId, user.id));
     return NextResponse.json({ success: true, equippedSkinId: null });
   } catch (error) {
     console.error("Skin unequip failed", error);

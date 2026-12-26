@@ -1,7 +1,14 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt, isNull, or } from "drizzle-orm";
 import { db } from "./connection.js";
-import { authTokens, bans, playerProfiles, userSessions, users, walletBalances } from "./schema.js";
+import {
+  authTokens,
+  bans,
+  playerProfiles,
+  userSessions,
+  users,
+  walletBalances,
+} from "./schema.js";
 import { hashPassword, verifyPassword } from "./password.js";
 
 export type PublicAccount = {
@@ -19,7 +26,8 @@ export async function createAccount(input: {
   const passwordHash = await hashPassword(input.password);
 
   return db.transaction(async (tx) => {
-    const [user] = await tx.insert(users)
+    const [user] = await tx
+      .insert(users)
       .values({ email, passwordHash })
       .returning({ id: users.id });
     if (!user) throw new Error("Account could not be created");
@@ -34,36 +42,53 @@ export async function createAccount(input: {
   });
 }
 
-export async function authenticateAccount(emailInput: string, password: string): Promise<PublicAccount | null> {
+export async function authenticateAccount(
+  emailInput: string,
+  password: string,
+): Promise<PublicAccount | null> {
   const email = emailInput.trim().toLowerCase();
-  const [record] = await db.select({
-    id: users.id,
-    email: users.email,
-    passwordHash: users.passwordHash,
-    status: users.status,
-    emailVerifiedAt: users.emailVerifiedAt,
-    publicName: playerProfiles.publicName,
-  })
+  const [record] = await db
+    .select({
+      id: users.id,
+      email: users.email,
+      passwordHash: users.passwordHash,
+      status: users.status,
+      emailVerifiedAt: users.emailVerifiedAt,
+      publicName: playerProfiles.publicName,
+    })
     .from(users)
     .innerJoin(playerProfiles, eq(playerProfiles.userId, users.id))
     .where(eq(users.email, email))
     .limit(1);
 
-  if (!record || record.status !== "active" || !record.email || !record.passwordHash || !record.emailVerifiedAt) return null;
+  if (
+    !record ||
+    record.status !== "active" ||
+    !record.email ||
+    !record.passwordHash ||
+    !record.emailVerifiedAt
+  )
+    return null;
   if (!(await verifyPassword(password, record.passwordHash))) return null;
-  const [activeBan] = await db.select({ id: bans.id })
+  const [activeBan] = await db
+    .select({ id: bans.id })
     .from(bans)
-    .where(and(
-      eq(bans.userId, record.id),
-      isNull(bans.revokedAt),
-      or(isNull(bans.expiresAt), gt(bans.expiresAt, new Date())),
-    ))
+    .where(
+      and(
+        eq(bans.userId, record.id),
+        isNull(bans.revokedAt),
+        or(isNull(bans.expiresAt), gt(bans.expiresAt, new Date())),
+      ),
+    )
     .limit(1);
   if (activeBan) return null;
   return { id: record.id, email: record.email, publicName: record.publicName };
 }
 
-export async function createSession(userId: string, userAgent?: string | null): Promise<{ token: string; expiresAt: Date }> {
+export async function createSession(
+  userId: string,
+  userAgent?: string | null,
+): Promise<{ token: string; expiresAt: Date }> {
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1_000);
   const tokenHash = createHash("sha256").update(token).digest("hex");
@@ -80,33 +105,49 @@ export async function createSession(userId: string, userAgent?: string | null): 
 
 export async function getSession(token: string): Promise<PublicAccount | null> {
   const tokenHash = createHash("sha256").update(token).digest("hex");
-  const [record] = await db.select({
-    id: users.id,
-    email: users.email,
-    publicName: playerProfiles.publicName,
-    expiresAt: userSessions.expiresAt,
-    status: users.status,
-    emailVerifiedAt: users.emailVerifiedAt,
-  })
+  const [record] = await db
+    .select({
+      id: users.id,
+      email: users.email,
+      publicName: playerProfiles.publicName,
+      expiresAt: userSessions.expiresAt,
+      status: users.status,
+      emailVerifiedAt: users.emailVerifiedAt,
+    })
     .from(userSessions)
     .innerJoin(users, eq(users.id, userSessions.userId))
     .innerJoin(playerProfiles, eq(playerProfiles.userId, users.id))
-    .where(and(eq(userSessions.tokenHash, tokenHash), gt(userSessions.expiresAt, new Date())))
+    .where(
+      and(
+        eq(userSessions.tokenHash, tokenHash),
+        gt(userSessions.expiresAt, new Date()),
+      ),
+    )
     .limit(1);
 
-  if (!record || record.status !== "active" || !record.email || !record.emailVerifiedAt) return null;
+  if (
+    !record ||
+    record.status !== "active" ||
+    !record.email ||
+    !record.emailVerifiedAt
+  )
+    return null;
 
-  const [activeBan] = await db.select({ id: bans.id })
+  const [activeBan] = await db
+    .select({ id: bans.id })
     .from(bans)
-    .where(and(
-      eq(bans.userId, record.id),
-      isNull(bans.revokedAt),
-      or(isNull(bans.expiresAt), gt(bans.expiresAt, new Date())),
-    ))
+    .where(
+      and(
+        eq(bans.userId, record.id),
+        isNull(bans.revokedAt),
+        or(isNull(bans.expiresAt), gt(bans.expiresAt, new Date())),
+      ),
+    )
     .limit(1);
   if (activeBan) return null;
 
-  await db.update(userSessions)
+  await db
+    .update(userSessions)
     .set({ lastSeenAt: new Date() })
     .where(eq(userSessions.tokenHash, tokenHash));
 
@@ -124,11 +165,15 @@ export async function createAuthToken(
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const now = new Date();
   await db.transaction(async (tx) => {
-    await tx.delete(authTokens).where(and(
-      eq(authTokens.userId, userId),
-      eq(authTokens.tokenType, tokenType),
-      isNull(authTokens.consumedAt),
-    ));
+    await tx
+      .delete(authTokens)
+      .where(
+        and(
+          eq(authTokens.userId, userId),
+          eq(authTokens.tokenType, tokenType),
+          isNull(authTokens.consumedAt),
+        ),
+      );
     await tx.insert(authTokens).values({
       userId,
       tokenHash,
@@ -142,38 +187,69 @@ export async function createAuthToken(
 export async function verifyEmailWithToken(token: string): Promise<boolean> {
   const tokenHash = createHash("sha256").update(token).digest("hex");
   return db.transaction(async (tx) => {
-    const [record] = await tx.select({
-      id: authTokens.id,
-      userId: authTokens.userId,
-      expiresAt: authTokens.expiresAt,
-      consumedAt: authTokens.consumedAt,
-    }).from(authTokens).where(and(
-      eq(authTokens.tokenHash, tokenHash),
-      eq(authTokens.tokenType, "email_verification"),
-    )).for("update").limit(1);
-    if (!record || record.consumedAt || record.expiresAt <= new Date()) return false;
-    await tx.update(authTokens).set({ consumedAt: new Date() }).where(eq(authTokens.id, record.id));
-    await tx.update(users).set({ emailVerifiedAt: new Date() }).where(eq(users.id, record.userId));
+    const [record] = await tx
+      .select({
+        id: authTokens.id,
+        userId: authTokens.userId,
+        expiresAt: authTokens.expiresAt,
+        consumedAt: authTokens.consumedAt,
+      })
+      .from(authTokens)
+      .where(
+        and(
+          eq(authTokens.tokenHash, tokenHash),
+          eq(authTokens.tokenType, "email_verification"),
+        ),
+      )
+      .for("update")
+      .limit(1);
+    if (!record || record.consumedAt || record.expiresAt <= new Date())
+      return false;
+    await tx
+      .update(authTokens)
+      .set({ consumedAt: new Date() })
+      .where(eq(authTokens.id, record.id));
+    await tx
+      .update(users)
+      .set({ emailVerifiedAt: new Date() })
+      .where(eq(users.id, record.userId));
     return true;
   });
 }
 
-export async function resetPasswordWithToken(token: string, password: string): Promise<boolean> {
+export async function resetPasswordWithToken(
+  token: string,
+  password: string,
+): Promise<boolean> {
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const passwordHash = await hashPassword(password);
   return db.transaction(async (tx) => {
-    const [record] = await tx.select({
-      id: authTokens.id,
-      userId: authTokens.userId,
-      expiresAt: authTokens.expiresAt,
-      consumedAt: authTokens.consumedAt,
-    }).from(authTokens).where(and(
-      eq(authTokens.tokenHash, tokenHash),
-      eq(authTokens.tokenType, "password_reset"),
-    )).for("update").limit(1);
-    if (!record || record.consumedAt || record.expiresAt <= new Date()) return false;
-    await tx.update(authTokens).set({ consumedAt: new Date() }).where(eq(authTokens.id, record.id));
-    await tx.update(users).set({ passwordHash, updatedAt: new Date() }).where(eq(users.id, record.userId));
+    const [record] = await tx
+      .select({
+        id: authTokens.id,
+        userId: authTokens.userId,
+        expiresAt: authTokens.expiresAt,
+        consumedAt: authTokens.consumedAt,
+      })
+      .from(authTokens)
+      .where(
+        and(
+          eq(authTokens.tokenHash, tokenHash),
+          eq(authTokens.tokenType, "password_reset"),
+        ),
+      )
+      .for("update")
+      .limit(1);
+    if (!record || record.consumedAt || record.expiresAt <= new Date())
+      return false;
+    await tx
+      .update(authTokens)
+      .set({ consumedAt: new Date() })
+      .where(eq(authTokens.id, record.id));
+    await tx
+      .update(users)
+      .set({ passwordHash, updatedAt: new Date() })
+      .where(eq(users.id, record.userId));
     await tx.delete(userSessions).where(eq(userSessions.userId, record.userId));
     return true;
   });
@@ -184,18 +260,24 @@ export async function revokeSession(token: string): Promise<void> {
   await db.delete(userSessions).where(eq(userSessions.tokenHash, tokenHash));
 }
 
-
 export async function isAccountAllowedToPlay(userId: string): Promise<boolean> {
-  const [account] = await db.select({ status: users.status }).from(users).where(eq(users.id, userId)).limit(1);
+  const [account] = await db
+    .select({ status: users.status })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
   if (!account || account.status !== "active") return false;
 
-  const [activeBan] = await db.select({ id: bans.id })
+  const [activeBan] = await db
+    .select({ id: bans.id })
     .from(bans)
-    .where(and(
-      eq(bans.userId, userId),
-      isNull(bans.revokedAt),
-      or(isNull(bans.expiresAt), gt(bans.expiresAt, new Date())),
-    ))
+    .where(
+      and(
+        eq(bans.userId, userId),
+        isNull(bans.revokedAt),
+        or(isNull(bans.expiresAt), gt(bans.expiresAt, new Date())),
+      ),
+    )
     .limit(1);
   return !activeBan;
 }

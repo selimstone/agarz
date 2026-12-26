@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { consumeApiRateLimit, createAccount, createAuthToken } from "@agarz/database";
+import {
+  consumeApiRateLimit,
+  createAccount,
+  createAuthToken,
+} from "@agarz/database";
 import { z } from "zod";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 import { isAuthEmailConfigured, sendAuthEmail } from "@/lib/auth-email";
@@ -7,11 +11,18 @@ import { isAuthEmailConfigured, sendAuthEmail } from "@/lib/auth-email";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const registerSchema = z.object({
-  email: z.string().trim().email().max(320),
-  password: z.string().min(10).max(128),
-  publicName: z.string().trim().min(3).max(24).regex(/^[\p{L}\p{N}_-]+$/u),
-}).strict();
+const registerSchema = z
+  .object({
+    email: z.string().trim().email().max(320),
+    password: z.string().min(10).max(128),
+    publicName: z
+      .string()
+      .trim()
+      .min(3)
+      .max(24)
+      .regex(/^[\p{L}\p{N}_-]+$/u),
+  })
+  .strict();
 
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) {
@@ -20,28 +31,58 @@ export async function POST(request: NextRequest) {
 
   const address = request.headers.get("x-real-ip") ?? "unknown";
   try {
-    const allowed = await consumeApiRateLimit("register:" + address, 5, 3_600_000);
-    if (!allowed) return NextResponse.json({ error: "Çok fazla deneme yapıldı. Daha sonra tekrar dene." }, { status: 429 });
+    const allowed = await consumeApiRateLimit(
+      "register:" + address,
+      5,
+      3_600_000,
+    );
+    if (!allowed)
+      return NextResponse.json(
+        { error: "Çok fazla deneme yapıldı. Daha sonra tekrar dene." },
+        { status: 429 },
+      );
   } catch (error) {
     console.error("Auth rate limiter unavailable", error);
-    return NextResponse.json({ error: "Kimlik doğrulama servisi şu anda kullanılamıyor." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Kimlik doğrulama servisi şu anda kullanılamıyor." },
+      { status: 503 },
+    );
   }
 
   const payload = registerSchema.safeParse(await readJsonBody(request));
   if (!payload.success) {
-    return NextResponse.json({ error: "E-posta, oyuncu adı veya parola kurallara uygun değil." }, { status: 400 });
+    return NextResponse.json(
+      { error: "E-posta, oyuncu adı veya parola kurallara uygun değil." },
+      { status: 400 },
+    );
   }
   if (!process.env.DATABASE_URL) {
-    return NextResponse.json({ error: "Account storage is not configured." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Account storage is not configured." },
+      { status: 503 },
+    );
   }
   if (!isAuthEmailConfigured() || !process.env.NEXT_PUBLIC_APP_URL) {
-    return NextResponse.json({ error: "Kayıt için e-posta doğrulama servisi yapılandırılmalı (RESEND_API_KEY, AUTH_EMAIL_FROM, NEXT_PUBLIC_APP_URL)." }, { status: 503 });
+    return NextResponse.json(
+      {
+        error:
+          "Kayıt için e-posta doğrulama servisi yapılandırılmalı (RESEND_API_KEY, AUTH_EMAIL_FROM, NEXT_PUBLIC_APP_URL).",
+      },
+      { status: 503 },
+    );
   }
 
   try {
     const account = await createAccount(payload.data);
-    const token = await createAuthToken(account.id, "email_verification", 24 * 60 * 60 * 1_000);
-    const verifyUrl = new URL("/api/auth/verify-email", process.env.NEXT_PUBLIC_APP_URL);
+    const token = await createAuthToken(
+      account.id,
+      "email_verification",
+      24 * 60 * 60 * 1_000,
+    );
+    const verifyUrl = new URL(
+      "/api/auth/verify-email",
+      process.env.NEXT_PUBLIC_APP_URL,
+    );
     verifyUrl.searchParams.set("token", token);
 
     try {
@@ -52,22 +93,36 @@ export async function POST(request: NextRequest) {
       });
     } catch (error) {
       console.error("Verification email delivery failed", error);
-      return NextResponse.json({
-        error: "Hesabın oluşturuldu ancak doğrulama e-postası gönderilemedi. E-posta servisini kontrol edip doğrulama e-postasını yeniden iste.",
-        verificationRequired: true,
-      }, { status: 502 });
+      return NextResponse.json(
+        {
+          error:
+            "Hesabın oluşturuldu ancak doğrulama e-postası gönderilemedi. E-posta servisini kontrol edip doğrulama e-postasını yeniden iste.",
+          verificationRequired: true,
+        },
+        { status: 502 },
+      );
     }
 
-    return NextResponse.json({
-      verificationRequired: true,
-      message: "Hesabın oluşturuldu. Giriş yapmadan önce e-posta adresine gönderilen doğrulama bağlantısını aç.",
-    }, { status: 201, headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(
+      {
+        verificationRequired: true,
+        message:
+          "Hesabın oluşturuldu. Giriş yapmadan önce e-posta adresine gönderilen doğrulama bağlantısını aç.",
+      },
+      { status: 201, headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     const databaseError = error as { code?: string };
     if (databaseError.code === "23505") {
-      return NextResponse.json({ error: "Bu e-posta veya oyuncu adı zaten kullanılıyor." }, { status: 409 });
+      return NextResponse.json(
+        { error: "Bu e-posta veya oyuncu adı zaten kullanılıyor." },
+        { status: 409 },
+      );
     }
     console.error("Account registration failed", error);
-    return NextResponse.json({ error: "Hesap oluşturulamadı." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Hesap oluşturulamadı." },
+      { status: 500 },
+    );
   }
 }

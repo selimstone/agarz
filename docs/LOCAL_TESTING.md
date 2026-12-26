@@ -16,6 +16,7 @@ Kurulması gerekenler:
 6. **Visual Studio Code (önerilir):** Kod ve yapılandırma dosyalarını görüntülemek için.
 
 İndirme sayfaları:
+
 - Node.js: https://nodejs.org/en/download/
 - Git for Windows: https://git-scm.com/download/win
 - Docker Desktop: https://docs.docker.com/desktop/setup/install/windows-install/
@@ -170,6 +171,7 @@ Get-Content -Raw .\packages\database\migrations\0001_initial.sql | docker compos
 Komut tamamlandığında SQL işleminin `COMMIT` ile bittiğini görmelisin. Bu SQL dosyası kullanıcı, profil, oturum, Gold cüzdanı, skin, klan, maç, rapor, ban, yönetici rolü, denetim kaydı ve API hız sınırı tablolarını oluşturur.
 
 **Migration sırası önemlidir:**
+
 - `0001_initial.sql` yalnızca boş veritabanında ilk kurulum için bir kez çalıştırılır.
 - `0002_reconcile_admin_roles_timestamp.sql`, eski `created_at` şemasını veri kaybetmeden `granted_at` ile uzlaştırır ve tekrar çalıştırılabilir.
 - `0003_skin_marketplace.sql`, skin fiyatı ve satın alma geçmişi tablosunu ekler.
@@ -200,7 +202,6 @@ Tabloları kontrol etmek için:
 docker compose exec postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\\dt"'
 ```
 
-
 ### E-posta doğrulama, parola kurtarma ve Gold ödemeleri
 
 - Yeni hesap kaydı için Resend yapılandırılmalıdır: `RESEND_API_KEY`, `AUTH_EMAIL_FROM` ve doğrulama linklerinin kök adresi olan `NEXT_PUBLIC_APP_URL`.
@@ -228,18 +229,18 @@ Bu komut aynı anda Next.js web uygulamasını ve WebSocket oyun sunucusunu baş
 
 Yerel adresler:
 
-| Bölüm | Adres |
-|---|---|
-| Ana sayfa | http://localhost:3000 |
-| Hesap ekranı | http://localhost:3000/account |
-| Oyun | http://localhost:3000/play |
-| Turnuvalar | http://localhost:3000/tournaments |
-| Replay | http://localhost:3000/replays |
-| Global leaderboard | http://localhost:3000/leaderboard |
-| Maç geçmişim | http://localhost:3000/history |
-| Sağlık ekranı (admin) | http://localhost:3000/health |
-| Admin paneli | http://localhost:3000/admin |
-| Oyun sunucusu sağlık kontrolü | http://localhost:4000/health |
+| Bölüm                         | Adres                             |
+| ----------------------------- | --------------------------------- |
+| Ana sayfa                     | http://localhost:3000             |
+| Hesap ekranı                  | http://localhost:3000/account     |
+| Oyun                          | http://localhost:3000/play        |
+| Turnuvalar                    | http://localhost:3000/tournaments |
+| Replay                        | http://localhost:3000/replays     |
+| Global leaderboard            | http://localhost:3000/leaderboard |
+| Maç geçmişim                  | http://localhost:3000/history     |
+| Sağlık ekranı (admin)         | http://localhost:3000/health      |
+| Admin paneli                  | http://localhost:3000/admin       |
+| Oyun sunucusu sağlık kontrolü | http://localhost:4000/health      |
 
 Yeni bir PowerShell penceresi açarak sağlık kontrolünü yap:
 
@@ -287,12 +288,12 @@ Kayıt endpoint'i IP başına saatte en fazla 5 kayıt isteğine izin verir. Bu 
 
 Önerilen yerel test hesapları:
 
-| Amaç | Oyuncu adı | E-posta örneği |
-|---|---|---|
-| Ana yönetici | `OwnerTest` | `agarz-owner-test@example.com` |
-| Moderator | `ModeratorTest` | `agarz-moderator-test@example.com` |
-| Auditor | `AuditorTest` | `agarz-auditor-test@example.com` |
-| Normal oyuncu | `PlayerTest` | `agarz-player-test@example.com` |
+| Amaç          | Oyuncu adı      | E-posta örneği                     |
+| ------------- | --------------- | ---------------------------------- |
+| Ana yönetici  | `OwnerTest`     | `agarz-owner-test@example.com`     |
+| Moderator     | `ModeratorTest` | `agarz-moderator-test@example.com` |
+| Auditor       | `AuditorTest`   | `agarz-auditor-test@example.com`   |
+| Normal oyuncu | `PlayerTest`    | `agarz-player-test@example.com`    |
 
 Owner hesabından çıkış yapmadan önce diğer hesapları ayrı bir tarayıcı profili veya gizli pencere kullanarak oluştur. Böylece owner oturumu kaybolmaz.
 
@@ -352,17 +353,18 @@ Beklenen: Ban ve unban işlemleri başarılı olmalı ve yönetici işlem geçmi
 
 Kontroller:
 
-| Kontrol | İşlev |
-|---|---|
-| Mouse hareketi | Hücreyi hedefe yönlendirir |
-| Mouse tekerleği | Kamerayı yakınlaştırır/uzaklaştırır |
-| Space | Hücreyi böler |
-| W | Bir kez kütle fırlatır |
-| E tuşunu basılı tutma | Sürekli kütle fırlatır |
-| Mobil ekrandaki Bölün | Hücreyi böler |
-| Mobil ekrandaki Yem at | Kütle fırlatır |
+| Kontrol                | İşlev                               |
+| ---------------------- | ----------------------------------- |
+| Mouse hareketi         | Hücreyi hedefe yönlendirir          |
+| Mouse tekerleği        | Kamerayı yakınlaştırır/uzaklaştırır |
+| Space                  | Hücreyi böler                       |
+| W                      | Bir kez kütle fırlatır              |
+| E tuşunu basılı tutma  | Sürekli kütle fırlatır              |
+| Mobil ekrandaki Bölün  | Hücreyi böler                       |
+| Mobil ekrandaki Yem at | Kütle fırlatır                      |
 
 Oyun kurallarındaki başlangıç eşikleri:
+
 - Başlangıç kütlesi: 30.
 - Split için hücre kütlesi en az 70 olmalı.
 - Eject için hücre kütlesi en az 35 olmalı; her eject 15 kütle harcar.
@@ -500,6 +502,7 @@ Yerel `.env` dosyan Git tarafından yok sayılır ve güncelleme sırasında gö
 Kod tarafında Resend/iyzico bağlantıları, e-posta doğrulama/parola sıfırlama, Team sistemi, turnuva özel odaları ve Redis oda lease sahipliği vardır. Bunların gerçek sağlayıcı/çoklu instance uçtan uca testi için ilgili merchant anahtarları, doğrulanmış e-posta domain'i, HTTPS callback ve ikinci game-server instance gerekir. Bu bilgiler yoksa sahte başarı/ödeme üretme; ilgili testleri harici erişim eksik olarak işaretle.
 
 Yerel iki tarayıcı profili, gerçek Docker/PostgreSQL/Redis, AuditorTest izinleri ve oyun mekaniği elle doğrulanmalıdır; GitHub CI bu testlerin yerine geçmez.
+
 ## 20. Test sonuçlarını iletme
 
 Hata oluşursa şunları gönder:

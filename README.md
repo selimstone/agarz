@@ -82,27 +82,28 @@ docs/
 
 ## Yerel adresler
 
-| Bölüm | URL |
-|---|---|
-| Ana sayfa | http://localhost:3000 |
-| Hesap | http://localhost:3000/account |
-| Oyun / İzleyici | http://localhost:3000/play |
-| Klanlar | http://localhost:3000/clans |
-| Teams | http://localhost:3000/teams |
-| Profil | http://localhost:3000/profile |
-| Gold yükleme | http://localhost:3000/wallet/topup |
-| Skin Market | http://localhost:3000/market |
-| Global leaderboard | http://localhost:3000/leaderboard |
-| Maç geçmişi | http://localhost:3000/history |
-| Replay | http://localhost:3000/replays |
-| Turnuvalar | http://localhost:3000/tournaments |
-| Yönetim paneli | http://localhost:3000/admin |
-| Sağlık ekranı (admin) | http://localhost:3000/health |
-| Oyun sunucusu health | http://localhost:4000/health |
+| Bölüm                 | URL                                |
+| --------------------- | ---------------------------------- |
+| Ana sayfa             | http://localhost:3000              |
+| Hesap                 | http://localhost:3000/account      |
+| Oyun / İzleyici       | http://localhost:3000/play         |
+| Klanlar               | http://localhost:3000/clans        |
+| Teams                 | http://localhost:3000/teams        |
+| Profil                | http://localhost:3000/profile      |
+| Gold yükleme          | http://localhost:3000/wallet/topup |
+| Skin Market           | http://localhost:3000/market       |
+| Global leaderboard    | http://localhost:3000/leaderboard  |
+| Maç geçmişi           | http://localhost:3000/history      |
+| Replay                | http://localhost:3000/replays      |
+| Turnuvalar            | http://localhost:3000/tournaments  |
+| Yönetim paneli        | http://localhost:3000/admin        |
+| Sağlık ekranı (admin) | http://localhost:3000/health       |
+| Oyun sunucusu health  | http://localhost:4000/health       |
 
 ## Kontroller
 
 Repository kökünde:
+
 ```powershell
 pnpm typecheck
 pnpm test
@@ -110,6 +111,7 @@ pnpm build
 ```
 
 İki ayrı guest WebSocket istemcisiyle temel multiplayer smoke testi:
+
 ```powershell
 pnpm --filter @agarz/game-server smoke:multiplayer
 ```
@@ -132,4 +134,3 @@ Bu smoke testi iki oyuncunun aynı FFA odasına bağlanmasını, genel sohbet da
 - Moderasyon, rol, Gold ve yönetim işlemleri sunucu tarafında doğrulanır ve denetim kaydına yazılır.
 - Docker veritabanı ve Redis portları varsayılan olarak yalnızca `127.0.0.1` adresine açılır.
 - Migration'lar eklemeli olacak şekilde tasarlanır; yerel veritabanı volume'unu silmek kurulum adımı değildir.
-

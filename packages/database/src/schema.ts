@@ -14,19 +14,63 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
-const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
-const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
+const createdAt = () =>
+  timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () =>
+  timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
 
-export const userStatusEnum = pgEnum("user_status", ["active", "suspended", "deleted"]);
-export const walletCurrencyEnum = pgEnum("wallet_currency", ["gold", "bonus_gold"]);
-export const walletEntryTypeEnum = pgEnum("wallet_entry_type", ["credit", "debit", "transfer", "adjustment"]);
-export const skinVisibilityEnum = pgEnum("skin_visibility", ["private", "public"]);
-export const moderationStatusEnum = pgEnum("moderation_status", ["pending", "approved", "rejected"]);
-export const clanRoleEnum = pgEnum("clan_role", ["leader", "officer", "member"]);
-export const reportStatusEnum = pgEnum("report_status", ["open", "reviewing", "resolved", "dismissed"]);
-export const adminRoleEnum = pgEnum("admin_role", ["owner", "administrator", "moderator", "support", "auditor"]);
-export const tournamentStatusEnum = pgEnum("tournament_status", ["registration", "running", "completed", "cancelled"]);
-export const tournamentGameStatusEnum = pgEnum("tournament_game_status", ["pending", "completed"]);
+export const userStatusEnum = pgEnum("user_status", [
+  "active",
+  "suspended",
+  "deleted",
+]);
+export const walletCurrencyEnum = pgEnum("wallet_currency", [
+  "gold",
+  "bonus_gold",
+]);
+export const walletEntryTypeEnum = pgEnum("wallet_entry_type", [
+  "credit",
+  "debit",
+  "transfer",
+  "adjustment",
+]);
+export const skinVisibilityEnum = pgEnum("skin_visibility", [
+  "private",
+  "public",
+]);
+export const moderationStatusEnum = pgEnum("moderation_status", [
+  "pending",
+  "approved",
+  "rejected",
+]);
+export const clanRoleEnum = pgEnum("clan_role", [
+  "leader",
+  "officer",
+  "member",
+]);
+export const reportStatusEnum = pgEnum("report_status", [
+  "open",
+  "reviewing",
+  "resolved",
+  "dismissed",
+]);
+export const adminRoleEnum = pgEnum("admin_role", [
+  "owner",
+  "administrator",
+  "moderator",
+  "support",
+  "auditor",
+]);
+export const tournamentStatusEnum = pgEnum("tournament_status", [
+  "registration",
+  "running",
+  "completed",
+  "cancelled",
+]);
+export const tournamentGameStatusEnum = pgEnum("tournament_game_status", [
+  "pending",
+  "completed",
+]);
 
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -39,7 +83,9 @@ export const users = pgTable("users", {
 });
 
 export const playerProfiles = pgTable("player_profiles", {
-  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
   publicName: varchar("public_name", { length: 24 }).notNull().unique(),
   bio: varchar("bio", { length: 500 }),
   avatarUrl: varchar("avatar_url", { length: 2_048 }),
@@ -48,291 +94,491 @@ export const playerProfiles = pgTable("player_profiles", {
   updatedAt: updatedAt(),
 });
 
-export const walletBalances = pgTable("wallet_balances", {
-  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
-  gold: bigint("gold", { mode: "number" }).notNull().default(0),
-  bonusGold: bigint("bonus_gold", { mode: "number" }).notNull().default(0),
-  updatedAt: updatedAt(),
-}, (table) => [
-  check("wallet_gold_nonnegative", sql`${table.gold} >= 0`),
-  check("wallet_bonus_gold_nonnegative", sql`${table.bonusGold} >= 0`),
-]);
+export const walletBalances = pgTable(
+  "wallet_balances",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    gold: bigint("gold", { mode: "number" }).notNull().default(0),
+    bonusGold: bigint("bonus_gold", { mode: "number" }).notNull().default(0),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    check("wallet_gold_nonnegative", sql`${table.gold} >= 0`),
+    check("wallet_bonus_gold_nonnegative", sql`${table.bonusGold} >= 0`),
+  ],
+);
 
-export const walletLedger = pgTable("wallet_ledger", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  actorUserId: uuid("actor_user_id").references(() => users.id, { onDelete: "set null" }),
-  currency: walletCurrencyEnum("currency").notNull(),
-  entryType: walletEntryTypeEnum("entry_type").notNull(),
-  amount: bigint("amount", { mode: "number" }).notNull(),
-  balanceAfter: bigint("balance_after", { mode: "number" }).notNull(),
-  reason: varchar("reason", { length: 240 }).notNull(),
-  referenceId: varchar("reference_id", { length: 120 }),
-  metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
-  createdAt: createdAt(),
-}, (table) => [
-  check("wallet_ledger_amount_positive", sql`${table.amount} > 0`),
-  check("wallet_ledger_balance_nonnegative", sql`${table.balanceAfter} >= 0`),
-  index("wallet_ledger_user_created_idx").on(table.userId, table.createdAt),
-]);
+export const walletLedger = pgTable(
+  "wallet_ledger",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    actorUserId: uuid("actor_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    currency: walletCurrencyEnum("currency").notNull(),
+    entryType: walletEntryTypeEnum("entry_type").notNull(),
+    amount: bigint("amount", { mode: "number" }).notNull(),
+    balanceAfter: bigint("balance_after", { mode: "number" }).notNull(),
+    reason: varchar("reason", { length: 240 }).notNull(),
+    referenceId: varchar("reference_id", { length: 120 }),
+    metadata: jsonb("metadata")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check("wallet_ledger_amount_positive", sql`${table.amount} > 0`),
+    check("wallet_ledger_balance_nonnegative", sql`${table.balanceAfter} >= 0`),
+    index("wallet_ledger_user_created_idx").on(table.userId, table.createdAt),
+  ],
+);
 
-export const goldPayments = pgTable("gold_payments", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  bundleId: varchar("bundle_id", { length: 64 }).notNull(),
-  goldAmount: bigint("gold_amount", { mode: "number" }).notNull(),
-  amountKurus: integer("amount_kurus").notNull(),
-  currency: varchar("currency", { length: 3 }).notNull().default("TRY"),
-  conversationId: varchar("conversation_id", { length: 80 }).notNull().unique(),
-  providerToken: varchar("provider_token", { length: 128 }).unique(),
-  providerPaymentId: varchar("provider_payment_id", { length: 80 }).unique(),
-  status: varchar("status", { length: 20 }).notNull().default("pending"),
-  failureReason: varchar("failure_reason", { length: 500 }),
-  createdAt: createdAt(),
-  paidAt: timestamp("paid_at", { withTimezone: true }),
-}, (table) => [
-  check("gold_payments_gold_positive", sql`${table.goldAmount} > 0`),
-  check("gold_payments_amount_positive", sql`${table.amountKurus} > 0`),
-  check("gold_payments_status_valid", sql`${table.status} IN ('pending', 'reviewing', 'paid', 'failed')`),
-  index("gold_payments_user_created_idx").on(table.userId, table.createdAt),
-]);
+export const goldPayments = pgTable(
+  "gold_payments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    bundleId: varchar("bundle_id", { length: 64 }).notNull(),
+    goldAmount: bigint("gold_amount", { mode: "number" }).notNull(),
+    amountKurus: integer("amount_kurus").notNull(),
+    currency: varchar("currency", { length: 3 }).notNull().default("TRY"),
+    conversationId: varchar("conversation_id", { length: 80 })
+      .notNull()
+      .unique(),
+    providerToken: varchar("provider_token", { length: 128 }).unique(),
+    providerPaymentId: varchar("provider_payment_id", { length: 80 }).unique(),
+    status: varchar("status", { length: 20 }).notNull().default("pending"),
+    failureReason: varchar("failure_reason", { length: 500 }),
+    createdAt: createdAt(),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+  },
+  (table) => [
+    check("gold_payments_gold_positive", sql`${table.goldAmount} > 0`),
+    check("gold_payments_amount_positive", sql`${table.amountKurus} > 0`),
+    check(
+      "gold_payments_status_valid",
+      sql`${table.status} IN ('pending', 'reviewing', 'paid', 'failed')`,
+    ),
+    index("gold_payments_user_created_idx").on(table.userId, table.createdAt),
+  ],
+);
 
-export const skins = pgTable("skins", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  ownerUserId: uuid("owner_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  name: varchar("name", { length: 48 }).notNull(),
-  imageUrl: varchar("image_url", { length: 2_048 }).notNull(),
-  visibility: skinVisibilityEnum("visibility").notNull().default("private"),
-  moderationStatus: moderationStatusEnum("moderation_status").notNull().default("pending"),
-  priceGold: bigint("price_gold", { mode: "number" }).notNull().default(0),
-  createdAt: createdAt(),
-}, (table) => [
-  index("skins_owner_created_idx").on(table.ownerUserId, table.createdAt),
-]);
+export const skins = pgTable(
+  "skins",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    ownerUserId: uuid("owner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 48 }).notNull(),
+    imageUrl: varchar("image_url", { length: 2_048 }).notNull(),
+    visibility: skinVisibilityEnum("visibility").notNull().default("private"),
+    moderationStatus: moderationStatusEnum("moderation_status")
+      .notNull()
+      .default("pending"),
+    priceGold: bigint("price_gold", { mode: "number" }).notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("skins_owner_created_idx").on(table.ownerUserId, table.createdAt),
+  ],
+);
 
-export const skinPurchases = pgTable("skin_purchases", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  skinId: uuid("skin_id").notNull().references(() => skins.id, { onDelete: "restrict" }),
-  buyerUserId: uuid("buyer_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  sellerUserId: uuid("seller_user_id").references(() => users.id, { onDelete: "set null" }),
-  priceGold: bigint("price_gold", { mode: "number" }).notNull(),
-  createdAt: createdAt(),
-}, (table) => [
-  check("skin_purchases_price_positive", sql`${table.priceGold} > 0`),
-  index("skin_purchases_buyer_created_idx").on(table.buyerUserId, table.createdAt),
-  index("skin_purchases_seller_created_idx").on(table.sellerUserId, table.createdAt),
-]);
+export const skinPurchases = pgTable(
+  "skin_purchases",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    skinId: uuid("skin_id")
+      .notNull()
+      .references(() => skins.id, { onDelete: "restrict" }),
+    buyerUserId: uuid("buyer_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    sellerUserId: uuid("seller_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    priceGold: bigint("price_gold", { mode: "number" }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check("skin_purchases_price_positive", sql`${table.priceGold} > 0`),
+    index("skin_purchases_buyer_created_idx").on(
+      table.buyerUserId,
+      table.createdAt,
+    ),
+    index("skin_purchases_seller_created_idx").on(
+      table.sellerUserId,
+      table.createdAt,
+    ),
+  ],
+);
 
-export const teams = pgTable("teams", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  code: varchar("code", { length: 8 }).notNull().unique(),
-  createdByUserId: uuid("created_by_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  createdAt: createdAt(),
-}, (table) => [
-  index("teams_expiry_idx").on(table.expiresAt),
-]);
+export const teams = pgTable(
+  "teams",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    code: varchar("code", { length: 8 }).notNull().unique(),
+    createdByUserId: uuid("created_by_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index("teams_expiry_idx").on(table.expiresAt)],
+);
 
-export const teamMembers = pgTable("team_members", {
-  teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
-  userId: uuid("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
-  joinedAt: createdAt(),
-}, (table) => [
-  primaryKey({ columns: [table.teamId, table.userId] }),
-  index("team_members_team_idx").on(table.teamId, table.joinedAt),
-]);
+export const teamMembers = pgTable(
+  "team_members",
+  {
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: "cascade" }),
+    joinedAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.teamId, table.userId] }),
+    index("team_members_team_idx").on(table.teamId, table.joinedAt),
+  ],
+);
 
 export const clans = pgTable("clans", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: varchar("name", { length: 48 }).notNull(),
   tag: varchar("tag", { length: 12 }).notNull().unique(),
-  ownerUserId: uuid("owner_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+  ownerUserId: uuid("owner_user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "restrict" }),
   createdAt: createdAt(),
 });
 
-export const clanMembers = pgTable("clan_members", {
-  clanId: uuid("clan_id").notNull().references(() => clans.id, { onDelete: "cascade" }),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  role: clanRoleEnum("role").notNull().default("member"),
-  joinedAt: createdAt(),
-}, (table) => [
-  primaryKey({ columns: [table.clanId, table.userId] }),
-  index("clan_members_user_idx").on(table.userId),
-]);
+export const clanMembers = pgTable(
+  "clan_members",
+  {
+    clanId: uuid("clan_id")
+      .notNull()
+      .references(() => clans.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: clanRoleEnum("role").notNull().default("member"),
+    joinedAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.clanId, table.userId] }),
+    index("clan_members_user_idx").on(table.userId),
+  ],
+);
 
-export const matches = pgTable("matches", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  roomId: varchar("room_id", { length: 80 }).notNull(),
-  startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
-  endedAt: timestamp("ended_at", { withTimezone: true }),
-  winnerUserId: uuid("winner_user_id").references(() => users.id, { onDelete: "set null" }),
-  result: jsonb("result").$type<Record<string, unknown>>().notNull().default({}),
-}, (table) => [
-  index("matches_room_started_idx").on(table.roomId, table.startedAt),
-]);
+export const matches = pgTable(
+  "matches",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    roomId: varchar("room_id", { length: 80 }).notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    winnerUserId: uuid("winner_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    result: jsonb("result")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+  },
+  (table) => [
+    index("matches_room_started_idx").on(table.roomId, table.startedAt),
+  ],
+);
 
-export const matchFrames = pgTable("match_frames", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  matchId: uuid("match_id").notNull().references(() => matches.id, { onDelete: "cascade" }),
-  frameNumber: integer("frame_number").notNull(),
-  capturedAt: timestamp("captured_at", { withTimezone: true }).notNull().defaultNow(),
-  state: jsonb("state").$type<Record<string, unknown>>().notNull(),
-}, (table) => [
-  check("match_frames_frame_positive", sql`${table.frameNumber} > 0`),
-  uniqueIndex("match_frames_match_frame_unique").on(table.matchId, table.frameNumber),
-  index("match_frames_match_frame_idx").on(table.matchId, table.frameNumber),
-]);
+export const matchFrames = pgTable(
+  "match_frames",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    matchId: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    frameNumber: integer("frame_number").notNull(),
+    capturedAt: timestamp("captured_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    state: jsonb("state").$type<Record<string, unknown>>().notNull(),
+  },
+  (table) => [
+    check("match_frames_frame_positive", sql`${table.frameNumber} > 0`),
+    uniqueIndex("match_frames_match_frame_unique").on(
+      table.matchId,
+      table.frameNumber,
+    ),
+    index("match_frames_match_frame_idx").on(table.matchId, table.frameNumber),
+  ],
+);
 
-export const playerRecords = pgTable("player_records", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  matchId: uuid("match_id").notNull().references(() => matches.id, { onDelete: "cascade" }),
-  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
-  playerName: varchar("player_name", { length: 24 }).notNull(),
-  roomId: varchar("room_id", { length: 80 }).notNull(),
-  score: bigint("score", { mode: "number" }).notNull(),
-  rank: integer("rank").notNull(),
-  createdAt: createdAt(),
-}, (table) => [
-  index("player_records_user_score_idx").on(table.userId, table.score),
-  index("player_records_room_created_idx").on(table.roomId, table.createdAt),
-]);
+export const playerRecords = pgTable(
+  "player_records",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    matchId: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    playerName: varchar("player_name", { length: 24 }).notNull(),
+    roomId: varchar("room_id", { length: 80 }).notNull(),
+    score: bigint("score", { mode: "number" }).notNull(),
+    rank: integer("rank").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("player_records_user_score_idx").on(table.userId, table.score),
+    index("player_records_room_created_idx").on(table.roomId, table.createdAt),
+  ],
+);
 
-export const tournaments = pgTable("tournaments", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  name: varchar("name", { length: 80 }).notNull(),
-  description: varchar("description", { length: 1_000 }).notNull().default(""),
-  status: tournamentStatusEnum("status").notNull().default("registration"),
-  capacity: integer("capacity").notNull(),
-  createdByUserId: uuid("created_by_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
-  startsAt: timestamp("starts_at", { withTimezone: true }),
-  endedAt: timestamp("ended_at", { withTimezone: true }),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-}, (table) => [
-  check("tournaments_capacity_valid", sql`${table.capacity} >= 4 AND ${table.capacity} <= 64`),
-  index("tournaments_status_created_idx").on(table.status, table.createdAt),
-]);
+export const tournaments = pgTable(
+  "tournaments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    name: varchar("name", { length: 80 }).notNull(),
+    description: varchar("description", { length: 1_000 })
+      .notNull()
+      .default(""),
+    status: tournamentStatusEnum("status").notNull().default("registration"),
+    capacity: integer("capacity").notNull(),
+    createdByUserId: uuid("created_by_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    startsAt: timestamp("starts_at", { withTimezone: true }),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    check(
+      "tournaments_capacity_valid",
+      sql`${table.capacity} >= 4 AND ${table.capacity} <= 64`,
+    ),
+    index("tournaments_status_created_idx").on(table.status, table.createdAt),
+  ],
+);
 
-export const tournamentEntrants = pgTable("tournament_entrants", {
-  tournamentId: uuid("tournament_id").notNull().references(() => tournaments.id, { onDelete: "cascade" }),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  seed: integer("seed"),
-  joinedAt: createdAt(),
-}, (table) => [
-  primaryKey({ columns: [table.tournamentId, table.userId] }),
-  index("tournament_entrants_user_idx").on(table.userId, table.joinedAt),
-]);
+export const tournamentEntrants = pgTable(
+  "tournament_entrants",
+  {
+    tournamentId: uuid("tournament_id")
+      .notNull()
+      .references(() => tournaments.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    seed: integer("seed"),
+    joinedAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tournamentId, table.userId] }),
+    index("tournament_entrants_user_idx").on(table.userId, table.joinedAt),
+  ],
+);
 
-export const tournamentGames = pgTable("tournament_games", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  tournamentId: uuid("tournament_id").notNull().references(() => tournaments.id, { onDelete: "cascade" }),
-  roundNumber: integer("round_number").notNull(),
-  matchNumber: integer("match_number").notNull(),
-  playerOneUserId: uuid("player_one_user_id").references(() => users.id, { onDelete: "set null" }),
-  playerTwoUserId: uuid("player_two_user_id").references(() => users.id, { onDelete: "set null" }),
-  winnerUserId: uuid("winner_user_id").references(() => users.id, { onDelete: "set null" }),
-  roomId: varchar("room_id", { length: 80 }).unique(),
-  matchId: uuid("match_id").references(() => matches.id, { onDelete: "set null" }),
-  status: tournamentGameStatusEnum("status").notNull().default("pending"),
-  playedAt: timestamp("played_at", { withTimezone: true }),
-  createdAt: createdAt(),
-}, (table) => [
-  check("tournament_games_round_positive", sql`${table.roundNumber} > 0`),
-  check("tournament_games_match_positive", sql`${table.matchNumber} > 0`),
-  index("tournament_games_tournament_round_idx").on(table.tournamentId, table.roundNumber, table.matchNumber),
-]);
+export const tournamentGames = pgTable(
+  "tournament_games",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    tournamentId: uuid("tournament_id")
+      .notNull()
+      .references(() => tournaments.id, { onDelete: "cascade" }),
+    roundNumber: integer("round_number").notNull(),
+    matchNumber: integer("match_number").notNull(),
+    playerOneUserId: uuid("player_one_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    playerTwoUserId: uuid("player_two_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    winnerUserId: uuid("winner_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    roomId: varchar("room_id", { length: 80 }).unique(),
+    matchId: uuid("match_id").references(() => matches.id, {
+      onDelete: "set null",
+    }),
+    status: tournamentGameStatusEnum("status").notNull().default("pending"),
+    playedAt: timestamp("played_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check("tournament_games_round_positive", sql`${table.roundNumber} > 0`),
+    check("tournament_games_match_positive", sql`${table.matchNumber} > 0`),
+    index("tournament_games_tournament_round_idx").on(
+      table.tournamentId,
+      table.roundNumber,
+      table.matchNumber,
+    ),
+  ],
+);
 
-export const bans = pgTable("bans", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  actorUserId: uuid("actor_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
-  reason: varchar("reason", { length: 500 }).notNull(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }),
-  revokedAt: timestamp("revoked_at", { withTimezone: true }),
-  createdAt: createdAt(),
-}, (table) => [
-  index("bans_user_active_idx").on(table.userId, table.revokedAt, table.expiresAt),
-]);
+export const bans = pgTable(
+  "bans",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    actorUserId: uuid("actor_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    reason: varchar("reason", { length: 500 }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("bans_user_active_idx").on(
+      table.userId,
+      table.revokedAt,
+      table.expiresAt,
+    ),
+  ],
+);
 
-export const reports = pgTable("reports", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  reporterUserId: uuid("reporter_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  targetUserId: uuid("target_user_id").references(() => users.id, { onDelete: "set null" }),
-  category: varchar("category", { length: 48 }).notNull(),
-  details: varchar("details", { length: 2_000 }).notNull(),
-  status: reportStatusEnum("status").notNull().default("open"),
-  resolvedByUserId: uuid("resolved_by_user_id").references(() => users.id, { onDelete: "set null" }),
-  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
-  createdAt: createdAt(),
-}, (table) => [
-  index("reports_status_created_idx").on(table.status, table.createdAt),
-]);
+export const reports = pgTable(
+  "reports",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    reporterUserId: uuid("reporter_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    targetUserId: uuid("target_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    category: varchar("category", { length: 48 }).notNull(),
+    details: varchar("details", { length: 2_000 }).notNull(),
+    status: reportStatusEnum("status").notNull().default("open"),
+    resolvedByUserId: uuid("resolved_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("reports_status_created_idx").on(table.status, table.createdAt),
+  ],
+);
 
-export const adminRoles = pgTable("admin_roles", {
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  role: adminRoleEnum("role").notNull(),
-  grantedByUserId: uuid("granted_by_user_id").references(() => users.id, { onDelete: "set null" }),
-  grantedAt: timestamp("granted_at", { withTimezone: true }).notNull().defaultNow(),
-}, (table) => [
-  primaryKey({ columns: [table.userId, table.role] }),
-]);
+export const adminRoles = pgTable(
+  "admin_roles",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: adminRoleEnum("role").notNull(),
+    grantedByUserId: uuid("granted_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    grantedAt: timestamp("granted_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.role] })],
+);
 
-export const adminAuditLog = pgTable("admin_audit_log", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  actorUserId: uuid("actor_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
-  action: varchar("action", { length: 100 }).notNull(),
-  targetType: varchar("target_type", { length: 64 }).notNull(),
-  targetId: varchar("target_id", { length: 120 }),
-  reason: varchar("reason", { length: 500 }),
-  beforeState: jsonb("before_state").$type<Record<string, unknown>>(),
-  afterState: jsonb("after_state").$type<Record<string, unknown>>(),
-  createdAt: createdAt(),
-}, (table) => [
-  index("admin_audit_actor_created_idx").on(table.actorUserId, table.createdAt),
-  index("admin_audit_target_idx").on(table.targetType, table.targetId),
-]);
+export const adminAuditLog = pgTable(
+  "admin_audit_log",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    actorUserId: uuid("actor_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    action: varchar("action", { length: 100 }).notNull(),
+    targetType: varchar("target_type", { length: 64 }).notNull(),
+    targetId: varchar("target_id", { length: 120 }),
+    reason: varchar("reason", { length: 500 }),
+    beforeState: jsonb("before_state").$type<Record<string, unknown>>(),
+    afterState: jsonb("after_state").$type<Record<string, unknown>>(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("admin_audit_actor_created_idx").on(
+      table.actorUserId,
+      table.createdAt,
+    ),
+    index("admin_audit_target_idx").on(table.targetType, table.targetId),
+  ],
+);
 
+export const authTokens = pgTable(
+  "auth_tokens",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
+    tokenType: varchar("token_type", { length: 32 }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("auth_tokens_user_type_idx").on(
+      table.userId,
+      table.tokenType,
+      table.createdAt,
+    ),
+    index("auth_tokens_expiry_idx").on(table.expiresAt),
+  ],
+);
 
-
-export const authTokens = pgTable("auth_tokens", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
-  tokenType: varchar("token_type", { length: 32 }).notNull(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  consumedAt: timestamp("consumed_at", { withTimezone: true }),
-  createdAt: createdAt(),
-}, (table) => [
-  index("auth_tokens_user_type_idx").on(table.userId, table.tokenType, table.createdAt),
-  index("auth_tokens_expiry_idx").on(table.expiresAt),
-]);
-
-export const userSessions = pgTable("user_sessions", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
-  userAgent: varchar("user_agent", { length: 512 }),
-  createdAt: createdAt(),
-}, (table) => [
-  index("user_sessions_user_idx").on(table.userId),
-  index("user_sessions_expiry_idx").on(table.expiresAt),
-]);
-
+export const userSessions = pgTable(
+  "user_sessions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    userAgent: varchar("user_agent", { length: 512 }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("user_sessions_user_idx").on(table.userId),
+    index("user_sessions_expiry_idx").on(table.expiresAt),
+  ],
+);
 
 export const appSettings = pgTable("app_settings", {
   key: varchar("key", { length: 96 }).primaryKey(),
   value: jsonb("value").$type<Record<string, unknown>>().notNull(),
-  updatedByUserId: uuid("updated_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  updatedByUserId: uuid("updated_by_user_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
   updatedAt: updatedAt(),
 });
 
-export const apiRateLimits = pgTable("api_rate_limits", {
-  keyHash: varchar("key_hash", { length: 64 }).primaryKey(),
-  requestCount: integer("request_count").notNull().default(0),
-  windowStartedAt: timestamp("window_started_at", { withTimezone: true }).notNull(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-}, (table) => [
-  index("api_rate_limits_expiry_idx").on(table.expiresAt),
-]);
+export const apiRateLimits = pgTable(
+  "api_rate_limits",
+  {
+    keyHash: varchar("key_hash", { length: 64 }).primaryKey(),
+    requestCount: integer("request_count").notNull().default(0),
+    windowStartedAt: timestamp("window_started_at", {
+      withTimezone: true,
+    }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("api_rate_limits_expiry_idx").on(table.expiresAt)],
+);

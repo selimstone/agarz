@@ -5,6 +5,7 @@
 AGARZ REPLICA is an independent implementation of a browser-based cell arena. It may reproduce publicly observable interaction patterns, but it must use original branding, artwork, UI assets and independently written code.
 
 Primary goals:
+
 1. Server-authoritative real-time multiplayer.
 2. Responsive Canvas client with low-latency input.
 3. Modular web/account/admin systems separated from simulation.
@@ -14,18 +15,23 @@ Primary goals:
 ## Workspace boundaries
 
 ### apps/web
+
 Next.js application for landing pages, authentication UI, game shell, profile, market, rankings and admin console. The browser renders the world and sends player intent; it never decides authoritative game outcomes.
 
 ### apps/game-server
+
 Long-lived Node.js process using WebSocket. Owns room lifecycle, input validation, simulation scheduling, collision resolution, player lifecycle and state replication. It is not deployed as a serverless request handler.
 
 ### packages/game-core
+
 Pure TypeScript domain logic: entities, movement, mass/radius conversion, food, viruses, split/eject, merge, collision and scoring. Keep core simulation independent of transport, database and UI.
 
 ### packages/protocol
+
 Versioned, runtime-validated messages. Client messages express intent (aim angle, split, eject); server messages contain snapshots/events and acknowledgements. Reject unknown versions, malformed payloads, oversized messages and impossible input rates.
 
 ### packages/database
+
 PostgreSQL schema, migrations and repositories for users, profiles, balances/ledger, skins, clans, reports, bans, match records, admin roles and audit events.
 
 ## Runtime flow
@@ -42,6 +48,7 @@ PostgreSQL schema, migrations and repositories for users, profiles, balances/led
 ## Initial simulation/network targets
 
 These are starting engineering targets, not claims about AgarZ internals:
+
 - Simulation: fixed 30 Hz initially; benchmark before increasing.
 - Snapshot: 15–20 Hz initially, with interest management.
 - Client rendering: requestAnimationFrame, independent from server tick.

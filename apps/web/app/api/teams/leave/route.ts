@@ -8,15 +8,22 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
-  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
+  if (!isSameOriginRequest(request))
+    return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
   const user = await getRequestUser(request);
-  if (!user) return NextResponse.json({ error: "Giriş yapmalısın." }, { status: 401 });
+  if (!user)
+    return NextResponse.json({ error: "Giriş yapmalısın." }, { status: 401 });
   try {
-    const [deleted] = await db.delete(teamMembers).where(eq(teamMembers.userId, user.id))
+    const [deleted] = await db
+      .delete(teamMembers)
+      .where(eq(teamMembers.userId, user.id))
       .returning({ teamId: teamMembers.teamId });
     return NextResponse.json({ success: true, leftTeam: Boolean(deleted) });
   } catch (error) {
     console.error("Team leave failed", error);
-    return NextResponse.json({ error: "Takımdan ayrılamadın." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Takımdan ayrılamadın." },
+      { status: 503 },
+    );
   }
 }

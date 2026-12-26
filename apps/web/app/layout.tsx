@@ -6,7 +6,9 @@ export const metadata: Metadata = {
   description: "A real-time multiplayer cell arena.",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="tr">
       <body>{children}</body>

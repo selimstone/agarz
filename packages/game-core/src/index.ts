@@ -61,33 +61,56 @@ export function radiusFromMass(mass: number): number {
   return Math.sqrt(Math.max(0, mass) * 100);
 }
 
-export function clampToWorld(position: Vec2, radius: number, world: Pick<World, "width" | "height">): Vec2 {
+export function clampToWorld(
+  position: Vec2,
+  radius: number,
+  world: Pick<World, "width" | "height">,
+): Vec2 {
   return {
     x: Math.min(world.width - radius, Math.max(radius, position.x)),
     y: Math.min(world.height - radius, Math.max(radius, position.y)),
   };
 }
 
-export function movePlayer(player: Player, deltaMs: number, world: World): void {
+export function movePlayer(
+  player: Player,
+  deltaMs: number,
+  world: World,
+): void {
   const dt = Math.min(Math.max(deltaMs, 0), 50) / 1000;
   for (const cell of player.cells) {
     const dx = player.target.x - cell.position.x;
     const dy = player.target.y - cell.position.y;
     const distance = Math.hypot(dx, dy);
-    const speed = GAME_RULES.playerSpeedFactor * 100 / Math.pow(Math.max(cell.mass, 1), 0.22);
+    const speed =
+      (GAME_RULES.playerSpeedFactor * 100) /
+      Math.pow(Math.max(cell.mass, 1), 0.22);
     const step = distance < 1 ? 0 : Math.min(distance, speed * dt * 60);
     const directionX = distance < 1 ? 0 : dx / distance;
     const directionY = distance < 1 ? 0 : dy / distance;
-    cell.position = clampToWorld({
-      x: cell.position.x + directionX * step + cell.velocity.x * dt,
-      y: cell.position.y + directionY * step + cell.velocity.y * dt,
-    }, radiusFromMass(cell.mass), world);
+    cell.position = clampToWorld(
+      {
+        x: cell.position.x + directionX * step + cell.velocity.x * dt,
+        y: cell.position.y + directionY * step + cell.velocity.y * dt,
+      },
+      radiusFromMass(cell.mass),
+      world,
+    );
     cell.velocity.x *= Math.pow(0.08, dt);
     cell.velocity.y *= Math.pow(0.08, dt);
   }
 }
 
-export function createPlayer(id: string, name: string, position: Vec2, accountId?: string, clanTag?: string, skinUrl?: string, teamId?: string, teamCode?: string): Player {
+export function createPlayer(
+  id: string,
+  name: string,
+  position: Vec2,
+  accountId?: string,
+  clanTag?: string,
+  skinUrl?: string,
+  teamId?: string,
+  teamCode?: string,
+): Player {
   return {
     id,
     name: name.slice(0, 24),
@@ -98,7 +121,15 @@ export function createPlayer(id: string, name: string, position: Vec2, accountId
     teamId,
     teamCode,
     skinUrl,
-    cells: [{ id: `${id}:0`, ownerId: id, position: { ...position }, mass: GAME_RULES.startMass, velocity: { x: 0, y: 0 } }],
+    cells: [
+      {
+        id: `${id}:0`,
+        ownerId: id,
+        position: { ...position },
+        mass: GAME_RULES.startMass,
+        velocity: { x: 0, y: 0 },
+      },
+    ],
   };
 }
 
@@ -110,7 +141,10 @@ export function splitPlayer(player: Player): void {
   for (const cell of player.cells) {
     if (player.cells.length + additions.length >= GAME_RULES.maxCells) break;
     if (cell.mass < GAME_RULES.minSplitMass) continue;
-    const angle = Math.atan2(player.target.y - cell.position.y, player.target.x - cell.position.x);
+    const angle = Math.atan2(
+      player.target.y - cell.position.y,
+      player.target.x - cell.position.x,
+    );
     const childMass = cell.mass / 2;
     const mergeAt = Date.now() + GAME_RULES.mergeDelayMs;
     cell.mass = childMass;
@@ -119,10 +153,14 @@ export function splitPlayer(player: Player): void {
       id: `${cell.id}:s${++nextCellSequence}`,
       ownerId: player.id,
       mass: childMass,
-      position: clampToWorld({
-        x: cell.position.x + Math.cos(angle) * radiusFromMass(childMass),
-        y: cell.position.y + Math.sin(angle) * radiusFromMass(childMass),
-      }, radiusFromMass(childMass), { width: GAME_RULES.worldWidth, height: GAME_RULES.worldHeight }),
+      position: clampToWorld(
+        {
+          x: cell.position.x + Math.cos(angle) * radiusFromMass(childMass),
+          y: cell.position.y + Math.sin(angle) * radiusFromMass(childMass),
+        },
+        radiusFromMass(childMass),
+        { width: GAME_RULES.worldWidth, height: GAME_RULES.worldHeight },
+      ),
       velocity: { x: Math.cos(angle) * 18, y: Math.sin(angle) * 18 },
       mergeAt,
     });
@@ -130,16 +168,30 @@ export function splitPlayer(player: Player): void {
   player.cells.push(...additions);
 }
 
-export function ejectMass(player: Player, createFood: (food: Omit<Food, "id">) => void): void {
+export function ejectMass(
+  player: Player,
+  createFood: (food: Omit<Food, "id">) => void,
+): void {
   for (const cell of player.cells) {
     if (cell.mass < GAME_RULES.minEjectMass) continue;
-    const angle = Math.atan2(player.target.y - cell.position.y, player.target.x - cell.position.x);
+    const angle = Math.atan2(
+      player.target.y - cell.position.y,
+      player.target.x - cell.position.x,
+    );
     cell.mass -= GAME_RULES.ejectMass;
     createFood({
-      position: clampToWorld({
-        x: cell.position.x + Math.cos(angle) * (radiusFromMass(cell.mass) + 12),
-        y: cell.position.y + Math.sin(angle) * (radiusFromMass(cell.mass) + 12),
-      }, 4, { width: GAME_RULES.worldWidth, height: GAME_RULES.worldHeight }),
+      position: clampToWorld(
+        {
+          x:
+            cell.position.x +
+            Math.cos(angle) * (radiusFromMass(cell.mass) + 12),
+          y:
+            cell.position.y +
+            Math.sin(angle) * (radiusFromMass(cell.mass) + 12),
+        },
+        4,
+        { width: GAME_RULES.worldWidth, height: GAME_RULES.worldHeight },
+      ),
       mass: GAME_RULES.ejectMass,
       color: "#f4d35e",
     });
@@ -184,13 +236,25 @@ function querySpatialHash<T>(
 
 export function resolveFoodConsumption(world: World): void {
   const cellSize = 180;
-  const foodGrid = createSpatialHash(world.food.values(), cellSize, (food) => food.position);
+  const foodGrid = createSpatialHash(
+    world.food.values(),
+    cellSize,
+    (food) => food.position,
+  );
   for (const player of world.players.values()) {
     for (const cell of player.cells) {
-      const candidates = querySpatialHash(foodGrid, cell.position, radiusFromMass(cell.mass), cellSize);
+      const candidates = querySpatialHash(
+        foodGrid,
+        cell.position,
+        radiusFromMass(cell.mass),
+        cellSize,
+      );
       for (const food of candidates) {
         if (!world.food.has(food.id)) continue;
-        const distance = Math.hypot(cell.position.x - food.position.x, cell.position.y - food.position.y);
+        const distance = Math.hypot(
+          cell.position.x - food.position.x,
+          cell.position.y - food.position.y,
+        );
         if (distance <= radiusFromMass(cell.mass)) {
           cell.mass += food.mass;
           world.food.delete(food.id);
@@ -199,7 +263,6 @@ export function resolveFoodConsumption(world: World): void {
     }
   }
 }
-
 
 export function resolvePlayerConsumption(world: World): void {
   type CellRef = { player: Player; cell: Cell };
@@ -210,8 +273,14 @@ export function resolvePlayerConsumption(world: World): void {
   if (cellRefs.length === 0) return;
 
   const cellSize = 320;
-  const grid = createSpatialHash(cellRefs, cellSize, (entry) => entry.cell.position);
-  const maxRadius = Math.max(...cellRefs.map((entry) => radiusFromMass(entry.cell.mass)));
+  const grid = createSpatialHash(
+    cellRefs,
+    cellSize,
+    (entry) => entry.cell.position,
+  );
+  const maxRadius = Math.max(
+    ...cellRefs.map((entry) => radiusFromMass(entry.cell.mass)),
+  );
   const consumed = new Set<string>();
 
   for (const hunter of world.players.values()) {
@@ -227,14 +296,23 @@ export function resolvePlayerConsumption(world: World): void {
       for (const candidate of candidates) {
         const victim = candidate.player;
         const victimCell = candidate.cell;
-        if (victim.id === hunter.id || !victim.alive || consumed.has(victimCell.id)) continue;
+        if (
+          victim.id === hunter.id ||
+          !victim.alive ||
+          consumed.has(victimCell.id)
+        )
+          continue;
         const hunterRadius = radiusFromMass(hunterCell.mass);
         const victimRadius = radiusFromMass(victimCell.mass);
         const distance = Math.hypot(
           hunterCell.position.x - victimCell.position.x,
           hunterCell.position.y - victimCell.position.y,
         );
-        if (hunterCell.mass < victimCell.mass * 1.25 || distance >= hunterRadius - victimRadius * 0.35) continue;
+        if (
+          hunterCell.mass < victimCell.mass * 1.25 ||
+          distance >= hunterRadius - victimRadius * 0.35
+        )
+          continue;
 
         consumed.add(victimCell.id);
         victim.cells = victim.cells.filter((cell) => cell.id !== victimCell.id);
@@ -258,8 +336,14 @@ export function resolveCellMerging(player: Player, now = Date.now()): void {
       const second = cells[j]!;
       if (removed.has(second.id)) continue;
       if (now < (first.mergeAt ?? 0) || now < (second.mergeAt ?? 0)) continue;
-      const distance = Math.hypot(first.position.x - second.position.x, first.position.y - second.position.y);
-      if (distance <= Math.max(radiusFromMass(first.mass), radiusFromMass(second.mass)) * 0.8) {
+      const distance = Math.hypot(
+        first.position.x - second.position.x,
+        first.position.y - second.position.y,
+      );
+      if (
+        distance <=
+        Math.max(radiusFromMass(first.mass), radiusFromMass(second.mass)) * 0.8
+      ) {
         first.mass += second.mass;
         removed.add(second.id);
       }
@@ -274,16 +358,26 @@ export function resolveVirusCollisions(world: World): void {
     if (!player.alive) continue;
     for (const cell of [...player.cells]) {
       for (const [virusId, virus] of world.viruses) {
-        const distance = Math.hypot(cell.position.x - virus.position.x, cell.position.y - virus.position.y);
+        const distance = Math.hypot(
+          cell.position.x - virus.position.x,
+          cell.position.y - virus.position.y,
+        );
         const cellRadius = radiusFromMass(cell.mass);
         const virusRadius = radiusFromMass(virus.mass);
-        if (cell.mass < virus.mass * 1.5 || distance > cellRadius + virusRadius * 0.35) continue;
+        if (
+          cell.mass < virus.mass * 1.5 ||
+          distance > cellRadius + virusRadius * 0.35
+        )
+          continue;
 
         const slots = GAME_RULES.maxCells - player.cells.length;
         if (slots < 1) continue;
         const fragmentCount = Math.min(slots + 1, 8);
         const fragmentMass = cell.mass / fragmentCount;
-        const baseAngle = Math.atan2(cell.position.y - virus.position.y, cell.position.x - virus.position.x);
+        const baseAngle = Math.atan2(
+          cell.position.y - virus.position.y,
+          cell.position.x - virus.position.x,
+        );
         const fragments: Cell[] = [];
         for (let index = 0; index < fragmentCount; index += 1) {
           const angle = baseAngle + (Math.PI * 2 * index) / fragmentCount;
@@ -291,15 +385,21 @@ export function resolveVirusCollisions(world: World): void {
             id: `${cell.id}:v${++nextCellSequence}`,
             ownerId: player.id,
             mass: fragmentMass,
-            position: clampToWorld({
-              x: cell.position.x + Math.cos(angle) * (virusRadius + 8),
-              y: cell.position.y + Math.sin(angle) * (virusRadius + 8),
-            }, radiusFromMass(fragmentMass), world),
+            position: clampToWorld(
+              {
+                x: cell.position.x + Math.cos(angle) * (virusRadius + 8),
+                y: cell.position.y + Math.sin(angle) * (virusRadius + 8),
+              },
+              radiusFromMass(fragmentMass),
+              world,
+            ),
             velocity: { x: Math.cos(angle) * 22, y: Math.sin(angle) * 22 },
             mergeAt: Date.now() + GAME_RULES.mergeDelayMs,
           });
         }
-        player.cells = player.cells.filter((candidate) => candidate.id !== cell.id);
+        player.cells = player.cells.filter(
+          (candidate) => candidate.id !== cell.id,
+        );
         player.cells.push(...fragments);
         world.viruses.delete(virusId);
         break;

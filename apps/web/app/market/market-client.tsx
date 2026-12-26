@@ -50,17 +50,21 @@ export default function MarketClient() {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const [marketResponse, walletResponse, skinsResponse] = await Promise.all([
-        fetch("/api/market/skins", { cache: "no-store" }),
-        fetch("/api/wallet", { cache: "no-store" }),
-        fetch("/api/skins", { cache: "no-store" }),
-      ]);
+      const [marketResponse, walletResponse, skinsResponse] = await Promise.all(
+        [
+          fetch("/api/market/skins", { cache: "no-store" }),
+          fetch("/api/wallet", { cache: "no-store" }),
+          fetch("/api/skins", { cache: "no-store" }),
+        ],
+      );
       if (walletResponse.status === 401 || skinsResponse.status === 401) {
         setSignedIn(false);
         setListings([]);
         setOwned([]);
         setLedger([]);
-        setMessage("Market alışverişi ve skin listelemek için hesabına giriş yap.");
+        setMessage(
+          "Market alışverişi ve skin listelemek için hesabına giriş yap.",
+        );
         return;
       }
       const [marketData, walletData, skinsData] = await Promise.all([
@@ -68,9 +72,12 @@ export default function MarketClient() {
         walletResponse.json().catch(() => null),
         skinsResponse.json().catch(() => null),
       ]);
-      if (!marketResponse.ok) throw new Error(marketData?.error ?? "Market yüklenemedi.");
-      if (!walletResponse.ok) throw new Error(walletData?.error ?? "Cüzdan yüklenemedi.");
-      if (!skinsResponse.ok) throw new Error(skinsData?.error ?? "Skin listen yüklenemedi.");
+      if (!marketResponse.ok)
+        throw new Error(marketData?.error ?? "Market yüklenemedi.");
+      if (!walletResponse.ok)
+        throw new Error(walletData?.error ?? "Cüzdan yüklenemedi.");
+      if (!skinsResponse.ok)
+        throw new Error(skinsData?.error ?? "Skin listen yüklenemedi.");
       setSignedIn(true);
       setListings(marketData.listings ?? []);
       setGold(walletData.balance?.gold ?? 0);
@@ -80,13 +87,17 @@ export default function MarketClient() {
       setEquippedSkinId(skinsData.equippedSkinId ?? null);
       setMessage("");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Market bilgileri alınamadı.");
+      setMessage(
+        error instanceof Error ? error.message : "Market bilgileri alınamadı.",
+      );
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   async function submitListing(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -103,10 +114,14 @@ export default function MarketClient() {
       setName("");
       setImageUrl("");
       setPriceGold("100");
-      setMessage("Skin incelemeye gönderildi. Onaylandığında markette listelenecek.");
+      setMessage(
+        "Skin incelemeye gönderildi. Onaylandığında markette listelenecek.",
+      );
       await refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Skin gönderilemedi.");
+      setMessage(
+        error instanceof Error ? error.message : "Skin gönderilemedi.",
+      );
     } finally {
       setSaving(false);
     }
@@ -116,15 +131,24 @@ export default function MarketClient() {
     setBusyId(skin.id);
     try {
       const response = await fetch(
-        equippedSkinId === skin.id ? `/api/skins/${skin.id}/equip` : `/api/skins/${skin.id}/equip`,
+        equippedSkinId === skin.id
+          ? `/api/skins/${skin.id}/equip`
+          : `/api/skins/${skin.id}/equip`,
         { method: equippedSkinId === skin.id ? "DELETE" : "PATCH" },
       );
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.error ?? "Skin durumu güncellenemedi.");
+      if (!response.ok)
+        throw new Error(data?.error ?? "Skin durumu güncellenemedi.");
       setEquippedSkinId(data.equippedSkinId ?? null);
-      setMessage(data.equippedSkinId ? skin.name + " kuşanıldı. Arenaya yeniden bağlandığında görünür." : "Skin çıkarıldı.");
+      setMessage(
+        data.equippedSkinId
+          ? skin.name + " kuşanıldı. Arenaya yeniden bağlandığında görünür."
+          : "Skin çıkarıldı.",
+      );
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Skin durumu güncellenemedi.");
+      setMessage(
+        error instanceof Error ? error.message : "Skin durumu güncellenemedi.",
+      );
     } finally {
       setBusyId(null);
     }
@@ -134,13 +158,19 @@ export default function MarketClient() {
     setBusyId(listing.id);
     setMessage(listing.name + " satın alınıyor...");
     try {
-      const response = await fetch(`/api/market/skins/${listing.id}/purchase`, { method: "POST" });
+      const response = await fetch(`/api/market/skins/${listing.id}/purchase`, {
+        method: "POST",
+      });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Satın alma başarısız.");
-      setMessage(`${data.skinName} satın alındı. Yeni bakiyen: ${data.balance.toLocaleString("tr-TR")} Gold.`);
+      setMessage(
+        `${data.skinName} satın alındı. Yeni bakiyen: ${data.balance.toLocaleString("tr-TR")} Gold.`,
+      );
       await refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Satın alma başarısız.");
+      setMessage(
+        error instanceof Error ? error.message : "Satın alma başarısız.",
+      );
     } finally {
       setBusyId(null);
     }
@@ -149,44 +179,159 @@ export default function MarketClient() {
   return (
     <main className="market-shell">
       <header className="market-topbar">
-        <Link href="/" className="market-brand"><span>A</span> AGARZ <small>MARKET</small></Link>
-        <nav><Link href="/play">Arena</Link><Link href="/teams">Teams</Link><Link href="/account">Hesap</Link><Link href="/">Ana sayfa</Link></nav>
+        <Link href="/" className="market-brand">
+          <span>A</span> AGARZ <small>MARKET</small>
+        </Link>
+        <nav>
+          <Link href="/play">Arena</Link>
+          <Link href="/teams">Teams</Link>
+          <Link href="/account">Hesap</Link>
+          <Link href="/">Ana sayfa</Link>
+        </nav>
       </header>
       <section className="market-hero">
         <p className="market-kicker">PLAYER ECONOMY</p>
         <h1>Skin Market</h1>
-        <p>Topluluk tasarımlarını keşfet, Gold ile satın al ve kendi tasarımını incelemeye gönder.</p><div className="market-hero-links"><Link href="/wallet/topup">Gold yükle ↗</Link><Link href="/profile">Oyuncu profili ↗</Link></div>
-        {signedIn && <div className="market-wallet"><span>Gold bakiyesi <strong>{gold.toLocaleString("tr-TR")}</strong></span><span>Bonus Gold <strong>{bonusGold.toLocaleString("tr-TR")}</strong></span></div>}
+        <p>
+          Topluluk tasarımlarını keşfet, Gold ile satın al ve kendi tasarımını
+          incelemeye gönder.
+        </p>
+        <div className="market-hero-links">
+          <Link href="/wallet/topup">Gold yükle ↗</Link>
+          <Link href="/profile">Oyuncu profili ↗</Link>
+        </div>
+        {signedIn && (
+          <div className="market-wallet">
+            <span>
+              Gold bakiyesi <strong>{gold.toLocaleString("tr-TR")}</strong>
+            </span>
+            <span>
+              Bonus Gold <strong>{bonusGold.toLocaleString("tr-TR")}</strong>
+            </span>
+          </div>
+        )}
       </section>
-      {message && <p className="market-message" role="status">{message}{!signedIn && <Link href="/account">Giriş yap →</Link>}</p>}
+      {message && (
+        <p className="market-message" role="status">
+          {message}
+          {!signedIn && <Link href="/account">Giriş yap →</Link>}
+        </p>
+      )}
       {signedIn && (
         <>
           <section className="market-listings">
-            <div className="market-section-heading"><div><h2>Öne çıkan skinler</h2><p>Yalnızca moderasyon tarafından onaylanan ilanlar gösterilir.</p></div><button type="button" onClick={() => void refresh()} disabled={loading}>Yenile</button></div>
+            <div className="market-section-heading">
+              <div>
+                <h2>Öne çıkan skinler</h2>
+                <p>
+                  Yalnızca moderasyon tarafından onaylanan ilanlar gösterilir.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void refresh()}
+                disabled={loading}
+              >
+                Yenile
+              </button>
+            </div>
             <div className="market-grid">
               {listings.map((item) => (
                 <article className="market-card" key={item.id}>
                   <img src={item.imageUrl} alt={item.name} loading="lazy" />
-                  <div className="market-card-body"><div><h3>{item.name}</h3><span>Satıcı: {item.sellerName}</span></div><strong>{item.priceGold.toLocaleString("tr-TR")} G</strong></div>
-                  <button type="button" onClick={() => void purchase(item)} disabled={busyId === item.id || loading}>{busyId === item.id ? "Satın alınıyor..." : "Satın al"}</button>
+                  <div className="market-card-body">
+                    <div>
+                      <h3>{item.name}</h3>
+                      <span>Satıcı: {item.sellerName}</span>
+                    </div>
+                    <strong>{item.priceGold.toLocaleString("tr-TR")} G</strong>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void purchase(item)}
+                    disabled={busyId === item.id || loading}
+                  >
+                    {busyId === item.id ? "Satın alınıyor..." : "Satın al"}
+                  </button>
                 </article>
               ))}
-              {!listings.length && !loading && <p className="market-empty">Henüz onaylanmış ilan bulunmuyor. Kendi skinini listeleyebilirsin.</p>}
+              {!listings.length && !loading && (
+                <p className="market-empty">
+                  Henüz onaylanmış ilan bulunmuyor. Kendi skinini
+                  listeleyebilirsin.
+                </p>
+              )}
             </div>
           </section>
           <section className="market-lower">
             <div className="market-panel">
               <h2>Skinini listele</h2>
-              <p>Görsel adresi HTTPS olmalı. Her ilan moderasyon incelemesine alınır.</p>
+              <p>
+                Görsel adresi HTTPS olmalı. Her ilan moderasyon incelemesine
+                alınır.
+              </p>
               <form onSubmit={submitListing}>
-                <label htmlFor="skin-name">Skin adı</label><input id="skin-name" minLength={2} maxLength={48} required value={name} onChange={(event) => setName(event.target.value)} placeholder="Örn. Neon Orbit" />
-                <label htmlFor="skin-image">HTTPS görsel URL</label><input id="skin-image" type="url" required value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} placeholder="https://..." />
-                <label htmlFor="skin-price">Fiyat (Gold)</label><input id="skin-price" type="number" min="1" max="1000000" required value={priceGold} onChange={(event) => setPriceGold(event.target.value)} />
-                <button type="submit" disabled={saving}>{saving ? "Gönderiliyor..." : "İncelemeye gönder"}</button>
+                <label htmlFor="skin-name">Skin adı</label>
+                <input
+                  id="skin-name"
+                  minLength={2}
+                  maxLength={48}
+                  required
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="Örn. Neon Orbit"
+                />
+                <label htmlFor="skin-image">HTTPS görsel URL</label>
+                <input
+                  id="skin-image"
+                  type="url"
+                  required
+                  value={imageUrl}
+                  onChange={(event) => setImageUrl(event.target.value)}
+                  placeholder="https://..."
+                />
+                <label htmlFor="skin-price">Fiyat (Gold)</label>
+                <input
+                  id="skin-price"
+                  type="number"
+                  min="1"
+                  max="1000000"
+                  required
+                  value={priceGold}
+                  onChange={(event) => setPriceGold(event.target.value)}
+                />
+                <button type="submit" disabled={saving}>
+                  {saving ? "Gönderiliyor..." : "İncelemeye gönder"}
+                </button>
               </form>
               <div className="market-owned">
                 <h3>Skin envanterim</h3>
-                {owned.map((skin) => <div key={skin.id}><span>{skin.name}<small>{skin.moderationStatus === "pending" ? "İncelemede" : skin.moderationStatus === "approved" ? "Onaylandı" : "Reddedildi"} · {skin.priceGold} G</small></span>{skin.moderationStatus === "approved" && <button type="button" onClick={() => void toggleEquip(skin)} disabled={busyId === skin.id}>{equippedSkinId === skin.id ? "Kuşanıldı · Çıkar" : "Kuşan"}</button>}</div>)}
+                {owned.map((skin) => (
+                  <div key={skin.id}>
+                    <span>
+                      {skin.name}
+                      <small>
+                        {skin.moderationStatus === "pending"
+                          ? "İncelemede"
+                          : skin.moderationStatus === "approved"
+                            ? "Onaylandı"
+                            : "Reddedildi"}{" "}
+                        · {skin.priceGold} G
+                      </small>
+                    </span>
+                    {skin.moderationStatus === "approved" && (
+                      <button
+                        type="button"
+                        onClick={() => void toggleEquip(skin)}
+                        disabled={busyId === skin.id}
+                      >
+                        {equippedSkinId === skin.id
+                          ? "Kuşanıldı · Çıkar"
+                          : "Kuşan"}
+                      </button>
+                    )}
+                  </div>
+                ))}
                 {!owned.length && <small>Henüz skin listen yok.</small>}
               </div>
             </div>
@@ -194,14 +339,33 @@ export default function MarketClient() {
               <h2>Cüzdan hareketleri</h2>
               <p>Gold giriş ve çıkışlarının son 30 kaydı.</p>
               <div className="market-ledger">
-                {ledger.map((entry) => <div key={entry.id}><div><strong>{entry.reason}</strong><small>{new Date(entry.createdAt).toLocaleString("tr-TR")}</small></div><b className={entry.entryType === "debit" ? "negative" : "positive"}>{entry.entryType === "debit" ? "−" : "+"}{entry.amount.toLocaleString("tr-TR")} G</b></div>)}
+                {ledger.map((entry) => (
+                  <div key={entry.id}>
+                    <div>
+                      <strong>{entry.reason}</strong>
+                      <small>
+                        {new Date(entry.createdAt).toLocaleString("tr-TR")}
+                      </small>
+                    </div>
+                    <b
+                      className={
+                        entry.entryType === "debit" ? "negative" : "positive"
+                      }
+                    >
+                      {entry.entryType === "debit" ? "−" : "+"}
+                      {entry.amount.toLocaleString("tr-TR")} G
+                    </b>
+                  </div>
+                ))}
                 {!ledger.length && <p>Henüz cüzdan hareketi yok.</p>}
               </div>
             </div>
           </section>
         </>
       )}
-      <footer className="market-footer">AGARZ REPLICA · Topluluk pazarı · Resmî AgarZ ürünü değildir.</footer>
+      <footer className="market-footer">
+        AGARZ REPLICA · Topluluk pazarı · Resmî AgarZ ürünü değildir.
+      </footer>
     </main>
   );
 }

@@ -7,7 +7,13 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const access = await requireAdmin(request, ["owner", "administrator", "moderator", "support", "auditor"]);
+  const access = await requireAdmin(request, [
+    "owner",
+    "administrator",
+    "moderator",
+    "support",
+    "auditor",
+  ]);
   if (!access.ok) return access.response;
   const checkedAt = new Date().toISOString();
   let database: "ok" | "error" = "ok";
@@ -21,8 +27,12 @@ export async function GET(request: NextRequest) {
     console.error("Health check: PostgreSQL unavailable", error);
   }
 
-  const configuredWsUrl = process.env.GAME_SERVER_PUBLIC_URL ?? "ws://localhost:4000";
-  const gameHttpUrl = configuredWsUrl.replace(/^wss:/, "https:").replace(/^ws:/, "http:").replace(/\/$/, "");
+  const configuredWsUrl =
+    process.env.GAME_SERVER_PUBLIC_URL ?? "ws://localhost:4000";
+  const gameHttpUrl = configuredWsUrl
+    .replace(/^wss:/, "https:")
+    .replace(/^ws:/, "http:")
+    .replace(/\/$/, "");
   try {
     const response = await fetch(gameHttpUrl + "/health", {
       cache: "no-store",
@@ -37,13 +47,24 @@ export async function GET(request: NextRequest) {
   }
 
   const redis = process.env.REDIS_URL
-    ? (gameDetails && typeof gameDetails === "object" && "redis" in gameDetails && (gameDetails as { redis?: string }).redis === "ok" ? "ok" : "unavailable")
+    ? gameDetails &&
+      typeof gameDetails === "object" &&
+      "redis" in gameDetails &&
+      (gameDetails as { redis?: string }).redis === "ok"
+      ? "ok"
+      : "unavailable"
     : "not-configured";
-  const healthy = database === "ok" && gameServer === "ok" && (!process.env.REDIS_URL || redis === "ok");
-  return NextResponse.json({
-    status: healthy ? "ok" : "degraded",
-    checkedAt,
-    services: { database, gameServer, redis },
-    gameDetails,
-  }, { status: healthy ? 200 : 503, headers: { "Cache-Control": "no-store" } });
+  const healthy =
+    database === "ok" &&
+    gameServer === "ok" &&
+    (!process.env.REDIS_URL || redis === "ok");
+  return NextResponse.json(
+    {
+      status: healthy ? "ok" : "degraded",
+      checkedAt,
+      services: { database, gameServer, redis },
+      gameDetails,
+    },
+    { status: healthy ? 200 : 503, headers: { "Cache-Control": "no-store" } },
+  );
 }

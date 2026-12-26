@@ -2,58 +2,104 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { adminAuditLog, playerProfiles, walletBalances, walletLedger } from "@agarz/database/schema";
+import {
+  adminAuditLog,
+  playerProfiles,
+  walletBalances,
+  walletLedger,
+} from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const schema = z.object({
-  operation: z.enum(["credit", "debit"]),
-  amount: z.number().int().min(1).max(1_000_000),
-  reason: z.string().trim().min(5).max(240),
-}).strict();
+const schema = z
+  .object({
+    operation: z.enum(["credit", "debit"]),
+    amount: z.number().int().min(1).max(1_000_000),
+    reason: z.string().trim().min(5).max(240),
+  })
+  .strict();
 
-export async function PATCH(request: NextRequest, context: { params: Promise<{ userId: string }> }) {
-  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ userId: string }> },
+) {
+  if (!isSameOriginRequest(request))
+    return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
   const access = await requireAdmin(request, ["owner", "administrator"]);
   if (!access.ok) return access.response;
 
   const { userId } = await context.params;
-  if (!z.string().uuid().safeParse(userId).success) return NextResponse.json({ error: "Geçersiz kullanıcı kimliği." }, { status: 400 });
+  if (!z.string().uuid().safeParse(userId).success)
+    return NextResponse.json(
+      { error: "Geçersiz kullanıcı kimliği." },
+      { status: 400 },
+    );
   const parsed = schema.safeParse(await readJsonBody(request));
-  if (!parsed.success) return NextResponse.json({ error: "İşlem, 1–1.000.000 arası tutar ve en az 5 karakterlik gerekçe gerekli." }, { status: 400 });
+  if (!parsed.success)
+    return NextResponse.json(
+      {
+        error:
+          "İşlem, 1–1.000.000 arası tutar ve en az 5 karakterlik gerekçe gerekli.",
+      },
+      { status: 400 },
+    );
 
   try {
     const result = await db.transaction(async (tx) => {
-      const [profile] = await tx.select({ userId: playerProfiles.userId, publicName: playerProfiles.publicName })
-        .from(playerProfiles).where(eq(playerProfiles.userId, userId)).limit(1);
+      const [profile] = await tx
+        .select({
+          userId: playerProfiles.userId,
+          publicName: playerProfiles.publicName,
+        })
+        .from(playerProfiles)
+        .where(eq(playerProfiles.userId, userId))
+        .limit(1);
       if (!profile) return { error: "not-found" as const };
 
       await tx.insert(walletBalances).values({ userId }).onConflictDoNothing();
-      const [wallet] = await tx.select().from(walletBalances)
-        .where(eq(walletBalances.userId, userId)).for("update").limit(1);
+      const [wallet] = await tx
+        .select()
+        .from(walletBalances)
+        .where(eq(walletBalances.userId, userId))
+        .for("update")
+        .limit(1);
       if (!wallet) throw new Error("Wallet row could not be locked");
 
-      if (parsed.data.operation === "debit" && wallet.gold < parsed.data.amount) {
+      if (
+        parsed.data.operation === "debit" &&
+        wallet.gold < parsed.data.amount
+      ) {
         return { error: "insufficient" as const, balance: wallet.gold };
       }
 
-      const balanceAfter = parsed.data.operation === "credit"
-        ? wallet.gold + parsed.data.amount
-        : wallet.gold - parsed.data.amount;
+      const balanceAfter =
+        parsed.data.operation === "credit"
+          ? wallet.gold + parsed.data.amount
+          : wallet.gold - parsed.data.amount;
 
-      const [updated] = await tx.update(walletBalances).set({
-        gold: parsed.data.operation === "credit"
-          ? sql`${walletBalances.gold} + ${parsed.data.amount}`
-          : sql`${walletBalances.gold} - ${parsed.data.amount}`,
-        updatedAt: new Date(),
-      }).where(and(
-        eq(walletBalances.userId, userId),
-        ...(parsed.data.operation === "debit" ? [gte(walletBalances.gold, parsed.data.amount)] : []),
-      )).returning({ gold: walletBalances.gold });
-      if (!updated) return { error: "insufficient" as const, balance: wallet.gold };
+      const [updated] = await tx
+        .update(walletBalances)
+        .set({
+          gold:
+            parsed.data.operation === "credit"
+              ? sql`${walletBalances.gold} + ${parsed.data.amount}`
+              : sql`${walletBalances.gold} - ${parsed.data.amount}`,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(walletBalances.userId, userId),
+            ...(parsed.data.operation === "debit"
+              ? [gte(walletBalances.gold, parsed.data.amount)]
+              : []),
+          ),
+        )
+        .returning({ gold: walletBalances.gold });
+      if (!updated)
+        return { error: "insufficient" as const, balance: wallet.gold };
 
       await tx.insert(walletLedger).values({
         userId,
@@ -72,17 +118,40 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ u
         targetId: userId,
         reason: parsed.data.reason,
         beforeState: { gold: wallet.gold },
-        afterState: { gold: updated.gold, amount: parsed.data.amount, operation: parsed.data.operation },
+        afterState: {
+          gold: updated.gold,
+          amount: parsed.data.amount,
+          operation: parsed.data.operation,
+        },
       });
 
-      return { error: null as null, balance: updated.gold, publicName: profile.publicName };
+      return {
+        error: null as null,
+        balance: updated.gold,
+        publicName: profile.publicName,
+      };
     });
 
-    if (result.error === "not-found") return NextResponse.json({ error: "Kullanıcı bulunamadı." }, { status: 404 });
-    if (result.error === "insufficient") return NextResponse.json({ error: "Oyuncunun Gold bakiyesi bu işlem için yetersiz." }, { status: 409 });
-    return NextResponse.json({ success: true, balance: result.balance, publicName: result.publicName });
+    if (result.error === "not-found")
+      return NextResponse.json(
+        { error: "Kullanıcı bulunamadı." },
+        { status: 404 },
+      );
+    if (result.error === "insufficient")
+      return NextResponse.json(
+        { error: "Oyuncunun Gold bakiyesi bu işlem için yetersiz." },
+        { status: 409 },
+      );
+    return NextResponse.json({
+      success: true,
+      balance: result.balance,
+      publicName: result.publicName,
+    });
   } catch (error) {
     console.error("Admin Gold adjustment failed", error);
-    return NextResponse.json({ error: "Gold bakiyesi güncellenemedi." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Gold bakiyesi güncellenemedi." },
+      { status: 503 },
+    );
   }
 }
