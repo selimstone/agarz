@@ -8,7 +8,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "node --test",
-    "lint": "prettier --check ."
+    "lint": "prettier --check .",
+    "predev": "pnpm --filter @agarz/database build"
   },
   "dependencies": {
     "@agarz/database": "workspace:*",
