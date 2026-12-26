@@ -59,3 +59,74 @@
 .admin-settings-form>button{justify-self:start;border:0;border-radius:8px;background:#78a6ff;color:#07111e;padding:10px 14px;font-size:10px;font-weight:700;cursor:pointer}
 .admin-settings-form>button:disabled{opacity:.55;cursor:wait}
 @media(max-width:700px){.admin-settings-form{grid-template-columns:1fr}}
+
+/* Administration uses the same restrained light UI as the public game surfaces. */
+.admin-shell{background:#eef1f5!important;color:#29384d!important;font-family:Arial,Helvetica,sans-serif}
+.admin-topbar{background:#fff!important;border-bottom:1px solid #d7dfe8!important;box-shadow:0 2px 8px #24364d08}
+.admin-brand{color:#263950!important}
+.admin-brand span{background:#263b5b!important;color:#fff!important}
+.admin-brand small{color:#8793a3!important}
+.admin-top-actions{color:#728095!important}
+.admin-top-actions button,.admin-top-actions a{background:#f7f9fb!important;border-color:#d6dee8!important;color:#526b87!important}
+.admin-content{max-width:1160px;padding-top:38px}
+.admin-heading h1{color:#2a3a51!important;font-family:Arial,Helvetica,sans-serif!important;letter-spacing:-.7px}
+.admin-heading p:last-child{color:#7b8999!important}
+.admin-kicker{color:#d96b5e!important}
+.admin-heading>svg{color:#758fae!important}
+.admin-message{background:#f0f5fb!important;border-color:#d6e1ee!important;color:#4e6989!important}
+.admin-message.denied{background:#fff3f0!important;border-color:#edc9c2!important;color:#a74f43!important}
+.admin-action-link{color:#426e9e!important}
+.admin-muted{color:#7e8b9a!important}
+.admin-stats article{background:#fff!important;border-color:#d8e0e8!important;box-shadow:0 6px 18px #293b5308}
+.admin-stats svg{color:#7994b5!important}
+.admin-stats span{color:#8995a4!important}
+.admin-stats strong{color:#33465f!important}
+.admin-section{background:#fff!important;border-color:#d8e0e8!important;box-shadow:0 7px 22px #293b5308}
+.admin-section-title h2{color:#34475f!important;font-family:Arial,Helvetica,sans-serif!important}
+.admin-section-title p{color:#8793a1!important}
+.admin-search{background:#fbfcfd!important;border-color:#d6dee8!important;color:#8895a5!important}
+.admin-search input{color:#34465d!important}
+.admin-search button{background:#df6558!important;color:#fff!important}
+.admin-user{border-color:#edf0f4!important}
+.admin-user-avatar{background:#eaf0f6!important;color:#3e5d7f!important}
+.admin-user-info strong{color:#354961!important}
+.admin-user-info span,.admin-user-info small,.admin-user-state{color:#8592a2!important}
+.admin-user-state b{color:#c46d5d!important}
+.ban-button,.admin-skin-actions button+button{background:#fff4f2!important;border-color:#e6c1bb!important;color:#a94d45!important}
+.unban-button,.admin-skin-actions button{background:#eff8f4!important;border-color:#c8e4d7!important;color:#387d67!important}
+.admin-audit-list article{border-color:#edf0f4!important}
+.admin-audit-list strong{color:#465970!important}
+.admin-audit-list span,.admin-audit-list small,.admin-audit-list time{color:#8a96a4!important}
+.admin-empty{color:#8793a2!important}
+.admin-role-controls select,.admin-role-controls button{background:#f8fafc!important;border-color:#d6dee8!important;color:#536983!important}
+.ban-modal-backdrop{background:#202b3c77!important}
+.ban-modal{background:#fff!important;border-color:#d4dce6!important;box-shadow:0 28px 90px #1b2a3e35!important}
+.ban-modal-heading h2{color:#2d4058!important}
+.ban-modal-heading>button{background:#f6f8fa!important;border-color:#d5dee8!important;color:#60728a!important}
+.ban-modal form label{color:#65758a!important}
+.ban-modal input,.ban-modal select,.ban-modal textarea{background:#fbfcfd!important;border-color:#d6dee8!important;color:#2c3d53!important}
+.ban-permanent-note{background:#fff6e7!important;border-color:#ead9b5!important;color:#896a2f!important}
+.ban-modal-actions button{background:#f5f8fa!important;border-color:#d6dee8!important;color:#596f8a!important}
+.ban-modal-actions button[type=submit]{background:#df6558!important;border-color:#df6558!important;color:#fff!important}
+.admin-report-filter{background:#f8fafc!important;border-color:#d6dee8!important;color:#576e89!important}
+.admin-report{background:#fafbfd!important;border-color:#e2e8ef!important}
+.admin-report-meta strong{color:#456c97!important}
+.admin-report-meta span{background:#eef3f8!important;color:#617895!important}
+.admin-report-meta time,.admin-report-main small{color:#8a97a5!important}
+.admin-report-main p{color:#4d5f76!important}
+.admin-report-actions button{background:#f5f8fb!important;border-color:#d7e0e9!important;color:#526d8c!important}
+.admin-pending-count{background:#f1f5f9!important;border-color:#d7e0e9!important;color:#526b89!important}
+.admin-skin-row{background:#fafbfd!important;border-color:#e1e7ee!important}
+.admin-skin-row strong{color:#40556e!important}
+.admin-skin-row span,.admin-skin-row small{color:#8795a4!important}
+.admin-settings-form>label:not(.admin-setting-toggle){color:#68788d!important}
+.admin-settings-form input[type=number]{background:#fbfcfd!important;border-color:#d6dee8!important;color:#2e4057!important}
+.admin-setting-toggle{background:#fafbfd!important;border-color:#e0e6ed!important}
+.admin-setting-toggle strong{color:#3d516a!important}
+.admin-setting-toggle small{color:#8995a3!important}
+.admin-setting-toggle input{accent-color:#df6558}
+.admin-settings-form>button{background:#df6558!important;color:#fff!important}
+.ban-history-list article{background:#fafbfd!important;border-color:#e1e7ee!important}
+.ban-history-list article p{color:#4e6077!important}
+.ban-history-list article small,.ban-history-meta time{color:#8c98a6!important}
+.ban-history-meta strong{color:#506f93!important}
