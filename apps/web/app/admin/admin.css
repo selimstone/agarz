@@ -1110,3 +1110,19 @@
 @media(max-width:700px){.profile-code-button{width:100%;margin-left:47px}}
 .profile-privacy-toggle { display:flex; align-items:center; gap:9px; color:#555; font-size:12px; }
 .profile-privacy-toggle input { width:auto; }
+
+.admin-server-section .admin-section-title>button { display:flex;align-items:center;gap:7px;border:1px solid #444;border-radius:7px;background:#202020;color:#ddd;padding:8px 11px;font-size:11px;cursor:pointer; }
+.admin-server-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px; }
+.admin-server-card { padding:16px;border:1px solid #353535;border-radius:8px;background:#0b0b0b; }
+.admin-server-heading { display:flex;align-items:center;gap:9px;min-width:0;color:#8bb7d4; }
+.admin-server-heading strong { flex:1;overflow-wrap:anywhere;font-size:11px;color:#ddd; }
+.admin-server-state { padding:4px 7px;border-radius:4px;font-size:9px;font-weight:800; }
+.admin-server-state.online { color:#7ee0ae;background:#143023; }
+.admin-server-state.degraded { color:#ffd27a;background:#382c12; }
+.admin-server-state.offline { color:#ff9999;background:#391919; }
+.admin-server-metrics { display:grid;grid-template-columns:repeat(2,1fr);gap:13px;margin:18px 0; }
+.admin-server-metrics div { display:grid;gap:4px; }
+.admin-server-metrics b { color:#eee;font-size:17px; }
+.admin-server-metrics small,.admin-server-foot,.admin-server-checked { color:#858585;font-size:10px; }
+.admin-server-foot { display:block;line-height:1.6; }
+.admin-server-checked { margin:12px 0 0;text-align:right; }
