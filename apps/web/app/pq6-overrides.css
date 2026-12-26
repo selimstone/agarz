@@ -77,7 +77,6 @@
 .agarz-reference-left {
   gap: 14px;
 }
-.agarz-reference-login,
 .agarz-reference-selected-room,
 .agarz-reference-play-card > .agarz-reference-field:first-of-type {
   display: none !important;
