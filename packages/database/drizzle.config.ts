@@ -1,6 +1,7 @@
 import { defineConfig } from "drizzle-kit";
 
-const databaseUrl = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
+const databaseUrl =
+  process.env.DIRECT_URL?.trim() || process.env.DATABASE_URL?.trim();
 
 if (!databaseUrl) {
   throw new Error(
