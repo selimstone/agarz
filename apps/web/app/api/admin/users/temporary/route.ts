@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { createAccount, db } from "@agarz/database";
-import { adminAuditLog } from "@agarz/database/schema";
+import { createAccount } from "@agarz/database";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 import { requireAdmin } from "@/lib/admin-access";
 
@@ -54,21 +53,7 @@ export async function POST(request: NextRequest) {
       publicName: parsed.data.publicName,
       temporaryExpiresAt: expiresAt,
       markEmailVerified: true,
-    });
-
-    await db.transaction(async (tx) => {
-      await tx.insert(adminAuditLog).values({
-        actorUserId: access.user.id,
-        action: "temporary_account.create",
-        targetType: "user",
-        targetId: account.id,
-        reason: "Admin panel temporary account creation",
-        afterState: {
-          email: account.email,
-          publicName: account.publicName,
-          temporaryExpiresAt: expiresAt.toISOString(),
-        },
-      });
+      createdByUserId: access.user.id,
     });
 
     return NextResponse.json(
