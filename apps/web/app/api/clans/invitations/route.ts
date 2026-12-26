@@ -9,6 +9,7 @@ import {
   clans,
   playerProfiles,
   users,
+  userNotifications,
 } from "@agarz/database/schema";
 import {
   getRequestUser,
@@ -111,6 +112,7 @@ export async function POST(request: NextRequest) {
         .select({
           userId: playerProfiles.userId,
           publicName: playerProfiles.publicName,
+          membershipNumber: playerProfiles.membershipNumber,
         })
         .from(playerProfiles)
         .where(
@@ -161,6 +163,21 @@ export async function POST(request: NextRequest) {
           status: "pending",
         })
         .returning({ id: clanInvitations.id });
+
+      const [sender] = await tx
+        .select({ publicName: playerProfiles.publicName })
+        .from(playerProfiles)
+        .where(eq(playerProfiles.userId, user.id))
+        .limit(1);
+
+      await tx.insert(userNotifications).values({
+        userId: target.userId,
+        kind: "clan_invitation",
+        title: "Yeni klan daveti",
+        body: (sender?.publicName ?? "Bir oyuncu") + " seni [" + clan.tag + "] " + clan.name + " klanına davet etti.",
+        href: "/home/" + target.membershipNumber + "/clans",
+        data: { invitationId: created.id, clanNumber: clan.clanNumber },
+      });
 
       await tx.insert(accountActivityLogs).values({
         actorUserId: user.id,
