@@ -152,7 +152,7 @@ export default function MatchHistoryClient() {
         <nav>
           <Link href="/">Lobby</Link>
           <Link href="/bestplayers">En iyi oyuncular</Link>
-          <Link href="/profile">Profilim</Link>
+          <Link href="/profile">Sayfam</Link>
         </nav>
       </header>
       <section className="records-hero">
