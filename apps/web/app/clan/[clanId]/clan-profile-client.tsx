@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 
 type Win = {
@@ -30,6 +30,7 @@ type ClanData = {
 
 export default function ClanProfileClient({ clanId }: { clanId: string }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [data, setData] = useState<ClanData | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -45,8 +46,8 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
         if (!response.ok) throw new Error(result?.error ?? "Klan bulunamadı.");
         if (active) {
           setData(result);
-          if (String(result.clan.clanNumber) !== clanId)
-            router.replace("/tr/clans/" + result.clan.clanNumber);
+          const canonicalPath = "/tr/clans/" + result.clan.clanNumber;
+          if (pathname !== canonicalPath) router.replace(canonicalPath);
         }
       })
       .catch((reason) => {
@@ -61,7 +62,7 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
     return () => {
       active = false;
     };
-  }, [clanId, router]);
+  }, [clanId, pathname, router]);
 
   async function uploadClanImage(file?: File) {
     if (!file) return;
