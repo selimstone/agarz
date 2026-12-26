@@ -2,7 +2,7 @@
 
 Bu rehber Windows 11 ve PowerShell içindir. Komutları sırayla uygula. İlk kez kurulum yaparken herhangi bir adımı atlama.
 
-> **Durum notu:** Rehber mevcut kod ve GitHub Actions doğrulama akışını esas alır. Henüz harici ödeme, kullanıcıya açık parola kurtarma, otomatik turnuva-oyun odası bağlantısı ve çoklu sunucu oda sahipliği tamamlanmış kabul edilmez. Yerel Docker ve gerçek tarayıcı profili kontrolleri bu rehberle yapılır.
+> **Durum notu:** Rehber mevcut geliştirme dalındaki kodu ve CI kontrollerini esas alır. E-posta/iyzico gibi dış servislerin gerçek teslimat/ödeme testleri ilgili sağlayıcı hesap anahtarları olmadan yapılamaz. Oda sahipliği Redis lease ile uygulanmıştır; production ağ bölünmesi ve yük/failover testleri ayrıca gereklidir.
 
 ## 1. Gerekli programlar
 
@@ -182,7 +182,7 @@ Komut tamamlandığında SQL işleminin `COMMIT` ile bittiğini görmelisin. Bu 
 - `0010_gold_payments.sql`, iyzico Gold ödeme siparişlerini ve idempotent ödeme kimliklerini saklar.
 - `0011_tournament_game_rooms.sql`, her turnuva maçına özel oda ve maç referansını ekler.
 
-İlk kurulumda 0001 tamamlandıktan sonra 0002, 0003, 0004, 0005, 0006, 0007, 0008, 0009, 0010 ve 0011 dosyalarını sırayla çalıştır. Mevcut veritabanında 0001'i yeniden çalıştırma; yalnızca henüz uygulanmamış sonraki migration dosyalarını sırayla uygula:
+İlk kurulumda 0001 tamamlandıktan sonra 0002–0011 migration dosyalarını artan sırayla çalıştır. Mevcut veritabanında 0001'i yeniden çalıştırma; yalnızca henüz uygulanmamış sonraki migration dosyalarını sırayla uygula:
 
 ```powershell
 Get-Content -Raw .\packages\database\migrations\0002_reconcile_admin_roles_timestamp.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
@@ -207,6 +207,13 @@ docker compose exec postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.
 - Gold paketleri `GOLD_PACKAGES_JSON` ile yalnızca sunucuda tanımlanır. Örnek biçim: `[{"id":"small","name":"Small pack","gold":1000,"amountKurus":4990}]`. Bu sadece biçim örneğidir; gerçek fiyat ve Gold miktarlarını kendi ticari kararınla belirle.
 - Ödeme callback'i iyzico detail API'sinden başarı, TRY para birimi, tam tutar, conversation id, payment id ve `fraudStatus=1` doğrulaması olmadan Gold kredisi vermez. `fraudStatus=0` beklemede kalır. Gerçek ödeme yalnızca iyzico hesabının merchant anahtarları/HTTPS callback adresi tanımlandığında denenebilir.
 - Kimlik ve fatura bilgileri ödeme başlatılırken doğrudan iyzico'ya gönderilir; AGARZ ödeme tablosunda saklanmaz. Kart bilgileri hosted Checkout Form üzerinde girilir.
+
+### E-posta, ödeme ve çoklu sunucu yapılandırması
+
+- Resend: RESEND_API_KEY, AUTH_EMAIL_FROM, NEXT_PUBLIC_APP_URL. Gönderen adresin Resend hesabında doğrulanmış olmalı.
+- iyzico: IYZICO_API_KEY, IYZICO_SECRET_KEY, IYZICO_BASE_URL, HTTPS IYZICO_CALLBACK_URL, sunucuya özel GOLD_PACKAGES_JSON. Sandbox testinde https://sandbox-api.iyzipay.com; canlı ortamda iyzico tarafından verilen production anahtar ve base URL gerekir. Kart bilgileri AGARZ'ta tutulmaz.
+- Gold paketleri için örnek JSON biçimi: [{"id":"small","name":"Small","gold":1000,"amountKurus":4990}]. Fiyatları istemci değil, yalnızca sunucu ortamı belirler.
+- Birden çok game-server instance çalıştırılacaksa her instance için farklı GAME_SERVER_INSTANCE_ID, birbirinden ayrılmış GAME_SERVER_ROOMS ve o instance'a erişilebilir GAME_SERVER_PUBLIC_URL=wss://... ayarla. Bütün instance'lar aynı Redis'i kullanmalıdır. Yerel tek instance için örnek env dosyasındaki ayarlar yeterlidir.
 
 ## 7. Web sitesini ve oyun sunucusunu başlatma
 
@@ -257,13 +264,13 @@ cd C:\Projeler\agarz
 pnpm admin:bootstrap
 ```
 
-Beklenen çıktı, owner rolünün e-posta hesabına verildiğini söylemelidir. Bu işlem yalnızca henüz owner yoksa ilk owner rolünü verir.
+Beklenen çıktı, owner rolünün e-posta hesabına verildiğini söylemelidir. Yeni kayıtlar Resend doğrulaması gerektirir; ilk Owner hesabını oluşturmadan önce .env içine geçerli RESEND_API_KEY, doğrulanmış AUTH_EMAIL_FROM ve NEXT_PUBLIC_APP_URL gir. Yerel doğrulama için localhost URL'si kullanılabilir. Bu işlem yalnızca henüz owner yoksa ilk owner rolünü verir.
 
 Şimdi tarayıcıda http://localhost:3000/admin adresini aç veya yenile. Yönetim paneline erişebilmelisin.
 
 ### Owner parolası unutulursa (yerel geliştirme)
 
-Web arayüzünde henüz parola sıfırlama/e-posta akışı yoktur. Yerel geliştirme ortamında mevcut Owner hesabının parolasını güvenli biçimde yenilemek için repository kökünde şu komutu çalıştır:
+E-posta doğrulaması yapılmış hesaplar /account ekranındaki Parolamı unuttum bağlantısıyla tek kullanımlık sıfırlama e-postası isteyebilir. Yerel geliştirme ortamında Resend yapılandırılmamışsa Owner parolasını CLI üzerinden de güvenli biçimde yenileyebilirsin:
 
 ```powershell
 pnpm admin:reset-password
@@ -473,29 +480,25 @@ pnpm install
 
 Yerel `.env` dosyan Git tarafından yok sayılır ve güncelleme sırasında gönderilmez.
 
-## 18. Yeni özellik kontrolleri
+## 18. Özellik uçtan uca kontrolleri
 
-- `/clans`: iki ayrı hesapla klan kur, etiketle katıl, üyelik ve liderlik devrini dene. Lider doğrudan ayrılamaz; liderliği devretmeli veya klanı dağıtmalıdır.
-- `/market`: cüzdanı ve ledger geçmişini görüntüle. Skin ilanı aç; pending ilan markette görünmemeli. Admin onayından sonra markette görünür. Satın alma için test hesaplarına Owner tarafından güvenli şekilde Gold kredisi verilmiş olmalıdır.
-- `/play`: skor tablosundaki oyuncuya tıklayarak rapor gönder. Admin panelinde raporu incelemeye al, çöz veya reddet. Support/Auditor yalnızca okuyabilmelidir.
-- Oyun içi sohbet: Herkes kanalını genel odada test et; Takım/Klan kanalları aynı klan etiketindeki oyunculara gitmeli. Sohbet 200 karakterle sınırlıdır ve hızlı mesajları sınırlar.
-- /play: giriş ekranında İzle modunu seç; FFA odasına bağlan; skor tablosundan farklı oyuncuları seçerek kamera takibini doğrula. İzleyicinin hareket, bölünme, rapor ve mesaj gönderme kontrolleri olmamalıdır.
-- /leaderboard ve /history: tamamlanan maç sonrasında global toplam skorları ve hesap maç geçmişini doğrula. Maçlar varsayılan 10 dakika; test ayarı ile süre 5 dakikaya düşürülebilir.
-- /health: Owner/Administrator/Moderator/Support/Auditor ile açılabildiğini, anonim kullanıcının 401/403 aldığını ve PostgreSQL/Game server/Redis durumlarını kontrol et.
-- Admin paneli: Oyun ayarlarında bakım modu, sohbet, oda oyuncu limiti ve maç süresini düzenle. Owner/Administrator yazabilir; diğer roller salt okunur görmelidir.
-- /market: Owner/Administrator admin kullanıcı bölümünden test hesabına Gold kredisi tanımladıktan sonra market satın alımını iki hesapla dene; satın alma alıcının bakiyesini azaltmalı, satıcıya aktarmalı ve iki ledger kaydı oluşturmalıdır.
+- **Oyun motoru:** İki oyuncu ile mouse takip/hassasiyet, kamera easing, Space ile 1→2→4→8→16 hücre bölünmesi, W tek yem, E tutunca seri yem, R hızlı yem, 10.000×10.000 sınır, yem/virus yoğunluğu ve yeşil virüs görünümünü doğrula. White/Black tema arasında geçiş yap.
+- **Team:** İki ayrı tarayıcı profili ve iki doğrulanmış hesap kullan. Birinci profilde Team oluştur ve 6 karakterli kodu paylaş; ikinci profilde kodla katıl. İki oyuncu aynı odaya girdiğinde hücre kenarları sarı, minimap’te yalnızca kendisi ve Team üyeleri isimleriyle görünmeli. Normal rakip minimap’te görünmemeli.
+- **Clan:** Farklı hesaplarla clan oluştur/katıl; clan arkadaşları koyu mavi görünmeli. Team ve Clan aynı anda varsa renk önceliği Team olarak uygulanır.
+- **Sohbet:** Everyone, Team ve Clan kanallarının birbirinden bağımsız kapsamını doğrula. Team mesajını Clan üyesi ama başka Team’de olan hesap almamalı.
+- **Rapor ve moderasyon:** Oyuncu skor tablosundan rapor aç. Moderator/Administrator raporu inceleyebilmeli ve ban verebilmeli; Support/Auditor yalnızca görebilmeli. AuditorTest hesabına auditor rolü Owner tarafından atanmalı ve ban/rol/Gold/ayar API çağrıları 403 dönmeli. Ban nedeni, süre, aktif/süresi dolmuş/kaldırılmış durum ve işlemi yapan kişi ban geçmişinde görünmeli.
+- **Gold/skin:** İki hesapla admin Gold ayarlaması, ilan onayı, satın alım, alıcı/satıcı ledger, kuşanma ve satış sonrası eski sahibin skinini otomatik çıkarma akışını doğrula.
+- **Ödeme:** iyzico sandbox merchant credentials ve HTTPS callback gerekir. Sandbox checkout tamamla; SUCCESS + fraudStatus=1 sonrası Gold'un bir kez eklendiğini, callback tekrarında ikinci kredi verilmediğini ve tutar/currency uyuşmazlığında verilmediğini kontrol et.
+- **E-posta:** Resend test hesabı ve doğrulanmış sender gerekir. Yeni kayıt doğrulama olmadan oturum açamamalı; link tek kullanımlı olmalı; parola reset sonrası eski oturumlar kapatılmalı.
+- **Turnuva:** Owner/Administrator 4/8/16/... katılımcılı turnuva oluştursun. İki katılımcı özel maç odasına bağlansın; iki oyuncu gelmeden süre başlamasın. Maç tamamlanınca skor/winner otomatik kaydedilsin, bracket sonraki turu açsın; finalde turnuva tamamlanmalı.
+- **Observer/Replay:** İzleyici hareket gönderememeli; 1/Q/2 hedef geçişi çalışmalı. Replay tamamlanmış maçları listelemeli, abandoned/yarıda kesilmiş maçları göstermemeli.
+- **Çoklu sunucu:** İki game-server instance farklı GAME_SERVER_ROOMS ve benzersiz instance ID ile aynı Redis'e bağlanmalı. Room owner lease ve API ticket routing doğru instance'a gitmeli. Redis kesilince odaya yeni girişler engellenmeli ve mevcut maç abandoned olarak işaretlenmeli.
 
-## 19. Henüz tamamlanmamış veya harici gereksinimli özellikler
+## 19. Dış erişim ve production doğrulaması
 
-Aşağıdaki özellikler henüz tamamlanmış bir kullanıcı arayüzü veya iş akışı olarak mevcut değildir; bu nedenle şu an test adımı yoktur:
+Kod tarafında Resend/iyzico bağlantıları, e-posta doğrulama/parola sıfırlama, Team sistemi, turnuva özel odaları ve Redis oda lease sahipliği vardır. Bunların gerçek sağlayıcı/çoklu instance uçtan uca testi için ilgili merchant anahtarları, doğrulanmış e-posta domain'i, HTTPS callback ve ikinci game-server instance gerekir. Bu bilgiler yoksa sahte başarı/ödeme üretme; ilgili testleri harici erişim eksik olarak işaretle.
 
-- E-posta doğrulaması ve kullanıcıya açık parola sıfırlama (owner parolası yerel CLI üzerinden yenilenebilir).
-- Gerçek oyun odasına otomatik turnuva eşlemesi ve maç sonucunun oyun sunucusundan otomatik alınması (bracket yönetimi ve yetkili sonuç kaydı hazırdır).
-- Takım sohbetinin klan sohbetinden ayrı, geçici takım/party üyeliğiyle çalışması. Şu an Takım ve Klan kanalları üyelik/klan etiketi bazında aynı kapsama sahiptir.
-- Çoklu sunucu oda sahipliği Redis lease ile tekilleştirilir; ancak production ölçeğinde yük testi, ağ bölünmesi/failover ve çoklu instance soak testi yerel/production altyapıda ayrıca yapılmalıdır.
-
-Bu işlevler tamamlandığında rehber güncellenecektir.
-
+Yerel iki tarayıcı profili, gerçek Docker/PostgreSQL/Redis, AuditorTest izinleri ve oyun mekaniği elle doğrulanmalıdır; GitHub CI bu testlerin yerine geçmez.
 ## 20. Test sonuçlarını iletme
 
 Hata oluşursa şunları gönder:
