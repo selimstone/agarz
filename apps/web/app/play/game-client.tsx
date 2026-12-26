@@ -123,6 +123,7 @@ export default function GameClient() {
   );
   const [chatText, setChatText] = useState("");
   const [chatOpen, setChatOpen] = useState(true);
+  const chatMessagesRef = useRef<HTMLDivElement | null>(null);
   const [reportTarget, setReportTarget] = useState<{
     id: string;
     accountId?: string | null;
@@ -132,6 +133,12 @@ export default function GameClient() {
   const [reportDetails, setReportDetails] = useState("");
   const [reportSending, setReportSending] = useState(false);
   const [reportNotice, setReportNotice] = useState("");
+
+  useEffect(() => {
+    if (!chatOpen) return;
+    const container = chatMessagesRef.current;
+    if (container) container.scrollTop = container.scrollHeight;
+  }, [chatMessages, chatOpen]);
 
   const connect = useCallback(async () => {
     if (socketRef.current && socketRef.current.readyState <= WebSocket.OPEN)
@@ -1332,7 +1339,12 @@ export default function GameClient() {
                 Clan
               </button>
             </div>
-            <div className="game-chat-messages">
+            <div
+              className="game-chat-messages"
+              ref={chatMessagesRef}
+              aria-live="polite"
+              aria-relevant="additions"
+            >
               {chatMessages.slice(-30).map((item) => (
                 <p key={item.id}>
                   <small>{item.channel.toUpperCase()}</small>
