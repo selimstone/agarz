@@ -450,6 +450,9 @@ export default function HomeProfileClient({
                       ? "Profilin herkese açık."
                       : "Profilin diğer ziyaretçilere gizli."}
                   </small>
+                  <a className="ui-button ui-button--secondary" href="/api/account/export">
+                    Hesap verilerimi indir
+                  </a>
                 </div>
               )}
               {isOwner && editing && (
