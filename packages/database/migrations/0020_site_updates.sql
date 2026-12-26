@@ -27,4 +27,37 @@ BEGIN
 END
 $roles$;
 
+INSERT INTO public.site_updates (title, content, published_at, is_published)
+SELECT
+  'Profil, klan ve isim sahipliği sistemleri',
+  'Üyelik numarasıyla profil sayfaları, kayıtlı isim sahipliği, klan üyelikleri ve profil görseli yönetimi eklendi.',
+  now(),
+  true
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.site_updates
+  WHERE title = 'Profil, klan ve isim sahipliği sistemleri'
+);
+
+INSERT INTO public.site_updates (title, content, published_at, is_published)
+SELECT
+  'Gerçek galibiyet ve FFA rekor kayıtları',
+  'En iyi oyuncular, en iyi klanlar ve FFA oda rekorları tamamlanmış maçlardan alınan gerçek galibiyet ve skor kayıtlarıyla çalışacak şekilde geliştirildi.',
+  now(),
+  true
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.site_updates
+  WHERE title = 'Gerçek galibiyet ve FFA rekor kayıtları'
+);
+
+INSERT INTO public.site_updates (title, content, published_at, is_published)
+SELECT
+  'Oyun sunucusu ve hesap güvenliği iyileştirmeleri',
+  'Oyun bağlantısı yeniden kurma desteği, isim sahipliği doğrulaması, onaylı skin erişimi ve yönetim API rol kontrolleri güçlendirildi.',
+  now(),
+  true
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.site_updates
+  WHERE title = 'Oyun sunucusu ve hesap güvenliği iyileştirmeleri'
+);
+
 COMMIT;
