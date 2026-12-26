@@ -59,8 +59,13 @@ export async function GET(request: NextRequest) {
       .select({
         ownerUserId: nameOwnerships.ownerUserId,
         reserved: nameOwnerships.reserved,
+        ownerMembershipNumber: playerProfiles.membershipNumber,
       })
       .from(nameOwnerships)
+      .leftJoin(
+        playerProfiles,
+        eq(playerProfiles.userId, nameOwnerships.ownerUserId),
+      )
       .where(eq(nameOwnerships.nameKey, nameKey))
       .limit(1);
     return NextResponse.json(
@@ -69,6 +74,7 @@ export async function GET(request: NextRequest) {
         available: !ownership,
         reserved: ownership?.reserved ?? false,
         ownedByMe: Boolean(viewerId && ownership?.ownerUserId === viewerId),
+        ownerMembershipNumber: ownership?.ownerMembershipNumber ?? null,
         priceGold: purchasePrice(),
       },
       { headers: { "Cache-Control": "no-store" } },
