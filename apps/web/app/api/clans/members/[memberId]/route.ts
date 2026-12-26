@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { clanMembers, users } from "@agarz/database/schema";
+import { accountActivityLogs, clanMembers, clans, users } from "@agarz/database/schema";
 import {
   getRequestUser,
   isSameOriginRequest,
@@ -66,6 +66,11 @@ export async function PATCH(
       .limit(1);
     if (!targetMember || targetMember.role === "leader")
       return { error: "missing" as const };
+    const [clan] = await tx
+      .select({ clanNumber: clans.clanNumber })
+      .from(clans)
+      .where(eq(clans.id, actor.clanId))
+      .limit(1);
     await tx
       .update(clanMembers)
       .set({ role: parsed.data.role })
@@ -75,6 +80,16 @@ export async function PATCH(
           eq(clanMembers.userId, memberId),
         ),
       );
+    await tx.insert(accountActivityLogs).values({
+      actorUserId: user.id,
+      subjectUserId: memberId,
+      action: "clan.member.role.update",
+      targetType: "clan",
+      targetId: String(clan?.clanNumber ?? actor.clanId),
+      source: "clan_management",
+      beforeState: { role: targetMember.role },
+      afterState: { role: parsed.data.role },
+    });
     return { error: null as null };
   });
   if (result.error === "forbidden")
@@ -138,6 +153,11 @@ export async function DELETE(
       (actor.role === "officer" && target.role !== "member")
     )
       return { error: "missing" as const };
+    const [clan] = await tx
+      .select({ clanNumber: clans.clanNumber })
+      .from(clans)
+      .where(eq(clans.id, actor.clanId))
+      .limit(1);
     await tx
       .delete(clanMembers)
       .where(
@@ -146,6 +166,16 @@ export async function DELETE(
           eq(clanMembers.userId, memberId),
         ),
       );
+    await tx.insert(accountActivityLogs).values({
+      actorUserId: user.id,
+      subjectUserId: memberId,
+      action: "clan.member.remove",
+      targetType: "clan",
+      targetId: String(clan?.clanNumber ?? actor.clanId),
+      source: "clan_management",
+      beforeState: { role: target.role },
+      afterState: { membership: "removed" },
+    });
     return { error: null as null };
   });
   if (result.error === "forbidden")
