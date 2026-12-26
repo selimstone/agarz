@@ -275,7 +275,7 @@ export const clanMembers = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     role: clanRoleEnum("role").notNull().default("member"),
-    joinedAt: createdAt(),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     primaryKey({ columns: [table.clanId, table.userId] }),
