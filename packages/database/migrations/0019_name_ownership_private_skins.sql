@@ -24,7 +24,17 @@ VALUES ('Guest', 'guest', NULL, true)
 ON CONFLICT (name_key) DO UPDATE SET name='Guest', owner_user_id=NULL, reserved=true;
 
 ALTER TABLE public.name_ownerships ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public.name_ownerships FROM anon, authenticated;
+
+DO $roles$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL ON TABLE public.name_ownerships FROM anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'REVOKE ALL ON TABLE public.name_ownerships FROM authenticated';
+  END IF;
+END
+$roles$;
 
 DO $storage$
 BEGIN
