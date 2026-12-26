@@ -20,14 +20,21 @@ export default function AdminUpdatesClient() {
   const [message, setMessage] = useState("");
 
   const refresh = useCallback(async () => {
-    const response = await fetch("/api/admin/lastupdates", { cache: "no-store" });
+    const response = await fetch("/api/admin/lastupdates", {
+      cache: "no-store",
+    });
     const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(data?.error ?? "Güncellemeler alınamadı.");
+    if (!response.ok)
+      throw new Error(data?.error ?? "Güncellemeler alınamadı.");
     setRows(data.updates ?? []);
   }, []);
 
   useEffect(() => {
-    void refresh().catch((error) => setMessage(error instanceof Error ? error.message : "Güncellemeler alınamadı."));
+    void refresh().catch((error) =>
+      setMessage(
+        error instanceof Error ? error.message : "Güncellemeler alınamadı.",
+      ),
+    );
   }, [refresh]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -46,7 +53,8 @@ export default function AdminUpdatesClient() {
         }),
       });
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.error ?? "Güncelleme kaydedilemedi.");
+      if (!response.ok)
+        throw new Error(data?.error ?? "Güncelleme kaydedilemedi.");
       setTitle("");
       setContent("");
       setEditingId(null);
@@ -69,7 +77,8 @@ export default function AdminUpdatesClient() {
         body: JSON.stringify({ id }),
       });
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.error ?? "Güncelleme silinemedi.");
+      if (!response.ok)
+        throw new Error(data?.error ?? "Güncelleme silinemedi.");
       await refresh();
       setMessage("Güncelleme silindi.");
     } catch (error) {
@@ -82,16 +91,55 @@ export default function AdminUpdatesClient() {
   return (
     <main className="pq6-admin-updates">
       <div className="pq6-admin-updates-top">
-        <div><p>AGARZ YÖNETİM</p><h1>Son Güncellemeler</h1></div>
+        <div>
+          <p>AGARZ YÖNETİM</p>
+          <h1>Son Güncellemeler</h1>
+        </div>
         <Link href="/admin">Yönetim paneline dön</Link>
       </div>
       <form onSubmit={submit} className="pq6-admin-updates-form">
         <h2>{editingId ? "Güncellemeyi düzenle" : "Yeni güncelleme ekle"}</h2>
-        <label>Başlık<input value={title} onChange={(event) => setTitle(event.target.value)} minLength={3} maxLength={160} required /></label>
-        <label>Güncelleme içeriği<textarea value={content} onChange={(event) => setContent(event.target.value)} minLength={3} maxLength={8000} rows={6} required /></label>
+        <label>
+          Başlık
+          <input
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            minLength={3}
+            maxLength={160}
+            required
+          />
+        </label>
+        <label>
+          Güncelleme içeriği
+          <textarea
+            value={content}
+            onChange={(event) => setContent(event.target.value)}
+            minLength={3}
+            maxLength={8000}
+            rows={6}
+            required
+          />
+        </label>
         <div>
-          <button type="submit" disabled={busy}>{busy ? "Kaydediliyor..." : editingId ? "Değişiklikleri kaydet" : "Güncelleme ekle"}</button>
-          {editingId && <button type="button" onClick={() => { setEditingId(null); setTitle(""); setContent(""); }}>Vazgeç</button>}
+          <button type="submit" disabled={busy}>
+            {busy
+              ? "Kaydediliyor..."
+              : editingId
+                ? "Değişiklikleri kaydet"
+                : "Güncelleme ekle"}
+          </button>
+          {editingId && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditingId(null);
+                setTitle("");
+                setContent("");
+              }}
+            >
+              Vazgeç
+            </button>
+          )}
         </div>
       </form>
       {message && <p role="status">{message}</p>}
@@ -99,10 +147,29 @@ export default function AdminUpdatesClient() {
         <h2>Yayınlanan ve taslak güncellemeler</h2>
         {rows.map((row) => (
           <article key={row.id}>
-            <div><strong>{row.title}</strong><time>{new Date(row.publishedAt).toLocaleString("tr-TR")}</time><p>{row.content}</p></div>
             <div>
-              <button type="button" onClick={() => { setEditingId(row.id); setTitle(row.title); setContent(row.content); }}>Düzenle</button>
-              <button type="button" disabled={busy} onClick={() => void remove(row.id)}>Sil</button>
+              <strong>{row.title}</strong>
+              <time>{new Date(row.publishedAt).toLocaleString("tr-TR")}</time>
+              <p>{row.content}</p>
+            </div>
+            <div>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingId(row.id);
+                  setTitle(row.title);
+                  setContent(row.content);
+                }}
+              >
+                Düzenle
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void remove(row.id)}
+              >
+                Sil
+              </button>
             </div>
           </article>
         ))}

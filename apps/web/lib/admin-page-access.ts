@@ -26,7 +26,13 @@ export async function requireAdminPageAccess() {
   } catch {
     redirect("/admin/giris");
   }
-  if (!assignments.some((item) => ["owner", "administrator", "moderator", "support", "auditor"].includes(item.role))) {
+  if (
+    !assignments.some((item) =>
+      ["owner", "administrator", "moderator", "support", "auditor"].includes(
+        item.role,
+      ),
+    )
+  ) {
     redirect("/admin/giris");
   }
 }
