@@ -5,7 +5,6 @@ import { createClient } from "redis";
 import { jwtVerify } from "jose";
 import { db, isAccountAllowedToPlay } from "@agarz/database";
 import {
-  accountActivityLogs,
   adminAuditLog,
   appSettings,
   clanMembers,
@@ -1103,8 +1102,378 @@ function send(socket: WebSocket, payload: unknown): void {
   }
 }
 
-const server = createServer((request, response) => {
-  if (request.url === "/health") {
+function writeJson(
+  response: import("node:http").ServerResponse,
+  status: number,
+  value: unknown,
+): void {
+  response.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+  });
+  response.end(JSON.stringify(value));
+}
+
+function internalAdminAuthorized(
+  request: import("node:http").IncomingMessage,
+): boolean {
+  const expected = process.env.GAME_SERVER_ADMIN_TOKEN;
+  const suppliedHeader = request.headers["x-agarz-admin-token"];
+  const supplied = Array.isArray(suppliedHeader)
+    ? suppliedHeader[0]
+    : suppliedHeader;
+  if (!expected || expected.length < 32 || !supplied) return false;
+  const expectedBytes = Buffer.from(expected);
+  const suppliedBytes = Buffer.from(supplied);
+  return (
+    expectedBytes.length === suppliedBytes.length &&
+    timingSafeEqual(expectedBytes, suppliedBytes)
+  );
+}
+
+async function readInternalJson(
+  request: import("node:http").IncomingMessage,
+): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = [];
+  let totalBytes = 0;
+  for await (const chunk of request) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    totalBytes += buffer.length;
+    if (totalBytes > 16_384) throw new Error("Request body too large");
+    chunks.push(buffer);
+  }
+  const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+    throw new Error("JSON object required");
+  return parsed as Record<string, unknown>;
+}
+
+async function handleInternalAdminRequest(
+  request: import("node:http").IncomingMessage,
+  response: import("node:http").ServerResponse,
+  pathname: string,
+): Promise<boolean> {
+  if (!pathname.startsWith("/admin/")) return false;
+  if (!internalAdminAuthorized(request)) {
+    writeJson(response, 401, { error: "Unauthorized" });
+    return true;
+  }
+
+  if (pathname === "/admin/state" && request.method === "GET") {
+    const localRoomIds = redisClient
+      ? [...ownedRooms.keys()]
+      : [...configuredRooms];
+    const localRooms = localRoomIds.map((roomId) => getRoom(roomId));
+    await Promise.all(localRooms.map((room) => ensureMatchRecord(room)));
+
+    const players = localRooms.flatMap((room) =>
+      [...room.world.players.values()].map((player) => ({
+        roomId: room.id,
+        playerId: player.id,
+        accountId: player.accountId ?? null,
+        membershipNumber: player.membershipNumber ?? null,
+        name: player.name,
+        score: Math.max(
+          0,
+          Math.floor(
+            player.cells.reduce((total, cell) => total + cell.mass, 0),
+          ),
+        ),
+        cells: player.cells.length,
+        alive: player.alive,
+      })),
+    );
+    const accountIds = [
+      ...new Set(
+        players
+          .map((player) => player.accountId)
+          .filter((value): value is string => Boolean(value)),
+      ),
+    ];
+    const wallets = accountIds.length
+      ? await db
+          .select({
+            userId: walletBalances.userId,
+            gold: walletBalances.gold,
+          })
+          .from(walletBalances)
+          .where(inArray(walletBalances.userId, accountIds))
+      : [];
+    const walletByUser = new Map(wallets.map((wallet) => [wallet.userId, wallet.gold]));
+
+    writeJson(response, 200, {
+      status: redisClient && !redisReady ? "degraded" : "ok",
+      instanceId: gameServerInstanceId,
+      ownedRooms: [...ownedRooms.keys()],
+      rooms: localRooms.map((room) => ({
+        roomId: room.id,
+        enabled: room.settings.enabled && runtimeSettings.ffaEnabled,
+        durationMinutes: room.settings.durationMinutes,
+        maxPlayers: room.settings.maxPlayers,
+        startingMass: room.settings.startingMass,
+        foodTargetCount: room.settings.foodTargetCount,
+        virusTargetCount: room.settings.virusTargetCount,
+        goldBoostSmallCost: room.settings.goldBoostSmallCost,
+        goldBoostSmallMass: room.settings.goldBoostSmallMass,
+        goldBoostLargeCost: room.settings.goldBoostLargeCost,
+        goldBoostLargeMass: room.settings.goldBoostLargeMass,
+        remainingSeconds: Math.max(
+          0,
+          Math.ceil(
+            (room.matchStartedAt.getTime() +
+              room.settings.durationMinutes * 60_000 -
+              Date.now()) /
+              1_000,
+          ),
+        ),
+        matchId: room.matchId,
+        players: [...room.world.players.values()].map((player) => ({
+          playerId: player.id,
+          accountId: player.accountId ?? null,
+          membershipNumber: player.membershipNumber ?? null,
+          name: player.name,
+          score: Math.max(
+            0,
+            Math.floor(
+              player.cells.reduce((total, cell) => total + cell.mass, 0),
+            ),
+          ),
+          cells: player.cells.length,
+          alive: player.alive,
+          gold: player.accountId
+            ? (walletByUser.get(player.accountId) ?? 0)
+            : null,
+        })),
+      })),
+      checkedAt: new Date().toISOString(),
+    });
+    return true;
+  }
+
+  if (pathname === "/admin/reload" && request.method === "POST") {
+    await refreshRuntimeSettings();
+    writeJson(response, 200, {
+      success: true,
+      instanceId: gameServerInstanceId,
+      rooms: [...roomRuntimeSettings.entries()].map(([roomId, settings]) => ({
+        roomId,
+        ...settings,
+      })),
+    });
+    return true;
+  }
+
+  if (pathname === "/admin/room-action" && request.method === "POST") {
+    try {
+      const body = await readInternalJson(request);
+      const roomId = body.roomId;
+      const action = body.action;
+      if (
+        typeof roomId !== "string" ||
+        !/^ffa-[1-5]$/.test(roomId) ||
+        !configuredRooms.has(roomId) ||
+        action !== "end"
+      ) {
+        writeJson(response, 400, { error: "Invalid room action" });
+        return true;
+      }
+      const room = rooms.get(roomId);
+      if (!room) {
+        writeJson(response, 409, {
+          error: "This instance does not currently own the selected room.",
+        });
+        return true;
+      }
+      await persistMatchAndRotate(room);
+      writeJson(response, 200, {
+        success: true,
+        roomId,
+        action: "end",
+        nextMatchId: room.matchId,
+      });
+    } catch (error) {
+      writeJson(response, 400, {
+        error: error instanceof Error ? error.message : "Invalid request",
+      });
+    }
+    return true;
+  }
+
+  if (pathname === "/admin/player-adjust" && request.method === "POST") {
+    try {
+      const body = await readInternalJson(request);
+      const roomId = body.roomId;
+      const accountId = body.accountId;
+      const actorUserId = body.actorUserId;
+      const reason =
+        typeof body.reason === "string" && body.reason.trim()
+          ? body.reason.trim().slice(0, 240)
+          : "Admin FFA player adjustment";
+      const scoreDelta =
+        typeof body.scoreDelta === "number" ? body.scoreDelta : 0;
+      const goldDelta =
+        typeof body.goldDelta === "number" ? body.goldDelta : 0;
+      if (
+        typeof roomId !== "string" ||
+        !/^ffa-[1-5]$/.test(roomId) ||
+        typeof accountId !== "string" ||
+        !/^[0-9a-f-]{36}$/i.test(accountId) ||
+        typeof actorUserId !== "string" ||
+        !/^[0-9a-f-]{36}$/i.test(actorUserId) ||
+        !Number.isSafeInteger(scoreDelta) ||
+        !Number.isSafeInteger(goldDelta) ||
+        scoreDelta < 0 ||
+        scoreDelta > 100_000 ||
+        goldDelta < 0 ||
+        goldDelta > 1_000_000 ||
+        (scoreDelta === 0 && goldDelta === 0)
+      ) {
+        writeJson(response, 400, { error: "Invalid player adjustment" });
+        return true;
+      }
+      const room = rooms.get(roomId);
+      const player = room
+        ? [...room.world.players.values()].find(
+            (candidate) => candidate.accountId === accountId,
+          )
+        : undefined;
+      if (!room || !player || !player.alive) {
+        writeJson(response, 404, {
+          error: "The selected account is not alive in this room on this server.",
+        });
+        return true;
+      }
+
+      if (scoreDelta > 0) {
+        await ensureMatchRecord(room);
+        if (!room.matchId) {
+          writeJson(response, 503, { error: "Active match is unavailable." });
+          return true;
+        }
+      }
+
+      const previousScore = Math.max(
+        0,
+        Math.floor(
+          player.cells.reduce((total, cell) => total + cell.mass, 0),
+        ),
+      );
+      let newGold: number | null = null;
+      await db.transaction(async (tx) => {
+        if (scoreDelta > 0 && room.matchId) {
+          await tx.insert(gameScoreAdjustments).values({
+            matchId: room.matchId,
+            roomId,
+            userId: accountId,
+            actorUserId,
+            scoreDelta,
+            reason,
+          });
+          await tx.insert(adminAuditLog).values({
+            actorUserId,
+            action: "game.score.adjusted",
+            targetType: "player",
+            targetId: accountId,
+            reason,
+            beforeState: { roomId, score: previousScore },
+            afterState: {
+              roomId,
+              score: previousScore + scoreDelta,
+              scoreDelta,
+              matchId: room.matchId,
+            },
+          });
+        }
+
+        if (goldDelta > 0) {
+          await tx
+            .insert(walletBalances)
+            .values({ userId: accountId })
+            .onConflictDoNothing();
+          const [wallet] = await tx
+            .select({ gold: walletBalances.gold })
+            .from(walletBalances)
+            .where(eq(walletBalances.userId, accountId))
+            .for("update")
+            .limit(1);
+          if (!wallet) throw new Error("Wallet not found");
+          newGold = wallet.gold + goldDelta;
+          await tx
+            .update(walletBalances)
+            .set({ gold: newGold, updatedAt: new Date() })
+            .where(eq(walletBalances.userId, accountId));
+          await tx.insert(walletLedger).values({
+            userId: accountId,
+            actorUserId,
+            currency: "gold",
+            entryType: "adjustment",
+            amount: goldDelta,
+            balanceAfter: newGold,
+            reason,
+            metadata: { roomId, source: "admin_ffa_system" },
+          });
+          await tx.insert(adminAuditLog).values({
+            actorUserId,
+            action: "game.gold.adjusted",
+            targetType: "player",
+            targetId: accountId,
+            reason,
+            beforeState: { roomId, gold: wallet.gold },
+            afterState: { roomId, gold: newGold, goldDelta },
+          });
+        }
+      });
+
+      if (scoreDelta > 0) {
+        const largestCell = [...player.cells].sort(
+          (a, b) => b.mass - a.mass,
+        )[0];
+        if (largestCell) largestCell.mass += scoreDelta;
+        rememberMatchParticipant(room, player);
+      }
+
+      const currentScore = Math.max(
+        0,
+        Math.floor(
+          player.cells.reduce((total, cell) => total + cell.mass, 0),
+        ),
+      );
+      writeJson(response, 200, {
+        success: true,
+        roomId,
+        accountId,
+        score: currentScore,
+        scoreDelta,
+        gold: newGold,
+        goldDelta,
+      });
+    } catch (error) {
+      process.stderr.write(
+        `Admin FFA player adjustment failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+      );
+      writeJson(response, 503, {
+        error: error instanceof Error ? error.message : "Player adjustment failed",
+      });
+    }
+    return true;
+  }
+
+  writeJson(response, 404, { error: "Not found" });
+  return true;
+}
+
+const server = createServer(async (request, response) => {
+  const pathname = new URL(
+    request.url ?? "/",
+    "http://localhost",
+  ).pathname;
+
+  if (pathname.startsWith("/admin/")) {
+    await handleInternalAdminRequest(request, response, pathname);
+    return;
+  }
+
+  if (pathname === "/health") {
     // Materialize every room owned by this instance so an empty room can still
     // be observed and its server-side match timer remains authoritative.
     const localRoomIds = redisClient
@@ -1116,80 +1485,71 @@ const server = createServer((request, response) => {
       0,
     );
     const healthReady = !redisClient || (redisReady && ownedRooms.size > 0);
-    response.writeHead(healthReady ? 200 : 503, {
-      "content-type": "application/json",
-    });
-    response.end(
-      JSON.stringify({
-        status: healthReady ? "ok" : "degraded",
-        uptimeSeconds: Math.floor(process.uptime()),
-        startedAt: new Date(Date.now() - process.uptime() * 1000).toISOString(),
-        rooms: rooms.size,
-        players: playerCount,
+    writeJson(response, healthReady ? 200 : 503, {
+      status: healthReady ? "ok" : "degraded",
+      uptimeSeconds: Math.floor(process.uptime()),
+      startedAt: new Date(Date.now() - process.uptime() * 1000).toISOString(),
+      rooms: rooms.size,
+      players: playerCount,
+      ffaEnabled: runtimeSettings.ffaEnabled,
+      availableRooms: [...configuredRooms],
+      roomStats: [
+        ...new Set([
+          ...configuredRooms,
+          ...ownedRooms.keys(),
+          ...rooms.keys(),
+        ]),
+      ]
+        .sort()
+        .map((roomId) => {
+          const room = rooms.get(roomId);
+          const settings = room?.settings ?? getRoomRuntimeSettings(roomId);
+          return {
+            roomId,
+            status:
+              !runtimeSettings.ffaEnabled || !settings.enabled
+                ? "disabled"
+                : room &&
+                    (room.world.players.size > 0 || room.observers.size > 0)
+                  ? "active"
+                  : "idle",
+            players: room?.world.players.size ?? 0,
+            observers: room?.observers.size ?? 0,
+            remainingSeconds: room
+              ? Math.max(
+                  0,
+                  Math.ceil(
+                    (room.matchStartedAt.getTime() +
+                      settings.durationMinutes * 60_000 -
+                      Date.now()) /
+                      1_000,
+                  ),
+                )
+              : null,
+            durationMinutes: settings.durationMinutes,
+            enabled: settings.enabled,
+            maxPlayers: settings.maxPlayers,
+          };
+        }),
+      settings: {
+        maintenanceMode: runtimeSettings.maintenanceMode,
+        chatEnabled: runtimeSettings.chatEnabled,
         ffaEnabled: runtimeSettings.ffaEnabled,
-        availableRooms: [...configuredRooms],
-        roomStats: [
-          ...new Set([
-            ...configuredRooms,
-            ...ownedRooms.keys(),
-            ...rooms.keys(),
-          ]),
-        ]
-          .sort()
-          .map((roomId) => {
-            const room = rooms.get(roomId);
-            return {
-              roomId,
-              status:
-                !runtimeSettings.ffaEnabled ||
-                !getRoomRuntimeSettings(roomId).enabled
-                  ? "disabled"
-                  : room &&
-                      (room.world.players.size > 0 || room.observers.size > 0)
-                    ? "active"
-                    : "idle",
-              players: room?.world.players.size ?? 0,
-              observers: room?.observers.size ?? 0,
-              remainingSeconds: room
-                ? Math.max(
-                    0,
-                    Math.ceil(
-                      (room.matchStartedAt.getTime() +
-                        room.settings.durationMinutes * 60_000 -
-                        Date.now()) /
-                        1_000,
-                    ),
-                  )
-                : null,
-              durationMinutes:
-                room?.settings.durationMinutes ??
-                getRoomRuntimeSettings(roomId).durationMinutes,
-              enabled: getRoomRuntimeSettings(roomId).enabled,
-              maxPlayers:
-                room?.settings.maxPlayers ??
-                getRoomRuntimeSettings(roomId).maxPlayers,
-            };
-          }),
-        settings: {
-          maintenanceMode: runtimeSettings.maintenanceMode,
-          chatEnabled: runtimeSettings.chatEnabled,
-          ffaEnabled: runtimeSettings.ffaEnabled,
-          maxPlayersPerRoom,
-          matchDurationMinutes: runtimeSettings.matchDurationMinutes,
-        },
-        redis: redisReady
-          ? "ok"
-          : process.env.REDIS_URL
-            ? "unavailable"
-            : "not-configured",
-        instanceId: gameServerInstanceId,
-        ownedRooms: [...ownedRooms.keys()],
-      }),
-    );
+        maxPlayersPerRoom,
+        matchDurationMinutes: runtimeSettings.matchDurationMinutes,
+      },
+      redis: redisReady
+        ? "ok"
+        : process.env.REDIS_URL
+          ? "unavailable"
+          : "not-configured",
+      instanceId: gameServerInstanceId,
+      ownedRooms: [...ownedRooms.keys()],
+    });
     return;
   }
-  response.writeHead(404);
-  response.end();
+
+  writeJson(response, 404, { error: "Not found" });
 });
 
 const wss = new WebSocketServer({
