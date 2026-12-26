@@ -82,36 +82,39 @@ export default function LeaderboardClient() {
           <>
             <div className="agarz-winners-podium">
               {rows.slice(0, 3).map((e) => (
-                <Link
+                <div
                   key={e.userId}
-                  href={"/home/" + e.membershipNumber}
                   className={"agarz-podium-card rank-" + e.rank}
                 >
                   <span className="agarz-podium-rank">{e.rank}. sıra</span>
                   <Avatar entry={e} large />
-                  <strong>{e.playerName}</strong>
+                  <strong>
+                    <Link href={"/home/" + e.membershipNumber}>
+                      {e.playerName}
+                    </Link>
+                  </strong>
                   <small>Üye #{e.membershipNumber}</small>
                   <b>{e.wins.toLocaleString("tr-TR")} galibiyet</b>
-                </Link>
+                </div>
               ))}
             </div>
             <div className="agarz-wins-list">
               {rows.slice(3).map((e) => (
-                <Link
-                  key={e.userId}
-                  href={"/home/" + e.membershipNumber}
-                  className="agarz-wins-row"
-                >
+                <div key={e.userId} className="agarz-wins-row">
                   <b className="agarz-wins-rank">{e.rank}</b>
                   <Avatar entry={e} />
                   <span className="agarz-wins-player">
-                    <strong>{e.playerName}</strong>
+                    <strong>
+                      <Link href={"/home/" + e.membershipNumber}>
+                        {e.playerName}
+                      </Link>
+                    </strong>
                     <small>Üye #{e.membershipNumber}</small>
                   </span>
                   <b className="agarz-wins-total">
                     {e.wins.toLocaleString("tr-TR")} galibiyet
                   </b>
-                </Link>
+                </div>
               ))}
             </div>
           </>
