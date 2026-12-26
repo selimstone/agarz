@@ -115,7 +115,9 @@ export async function PATCH(request: NextRequest) {
         ...(parsed.data.bio !== undefined
           ? { bio: parsed.data.bio || null }
           : {}),
-        ...(parsed.data.isPublic !== undefined ? { isPublic: parsed.data.isPublic } : {}),
+        ...(parsed.data.isPublic !== undefined
+          ? { isPublic: parsed.data.isPublic }
+          : {}),
         ...(parsed.data.avatarUrl !== undefined
           ? { avatarUrl: parsed.data.avatarUrl || null }
           : {}),

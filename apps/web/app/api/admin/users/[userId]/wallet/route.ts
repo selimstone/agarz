@@ -22,24 +22,51 @@ const schema = z
   })
   .strict();
 
-export async function GET(request: NextRequest, context: { params: Promise<{ userId: string }> }) {
+export async function GET(
+  request: NextRequest,
+  context: { params: Promise<{ userId: string }> },
+) {
   const access = await requireAdmin(request, ["owner", "administrator"]);
   if (!access.ok) return access.response;
   const { userId } = await context.params;
-  if (!z.string().uuid().safeParse(userId).success) return NextResponse.json({ error: "Geçersiz kullanıcı kimliği." }, { status: 400 });
+  if (!z.string().uuid().safeParse(userId).success)
+    return NextResponse.json(
+      { error: "Geçersiz kullanıcı kimliği." },
+      { status: 400 },
+    );
   try {
-    const [wallet] = await db.select({ gold: walletBalances.gold, bonusGold: walletBalances.bonusGold })
-      .from(walletBalances).where(eq(walletBalances.userId, userId)).limit(1);
-    const history = await db.select({
-      id: walletLedger.id, entryType: walletLedger.entryType, amount: walletLedger.amount,
-      balanceAfter: walletLedger.balanceAfter, reason: walletLedger.reason,
-      actorUserId: walletLedger.actorUserId, createdAt: walletLedger.createdAt,
-    }).from(walletLedger).where(eq(walletLedger.userId, userId))
-      .orderBy(sql`${walletLedger.createdAt} DESC`).limit(50);
-    return NextResponse.json({ balance: wallet ?? { gold: 0, bonusGold: 0 }, history }, { headers: { "Cache-Control": "no-store" } });
+    const [wallet] = await db
+      .select({
+        gold: walletBalances.gold,
+        bonusGold: walletBalances.bonusGold,
+      })
+      .from(walletBalances)
+      .where(eq(walletBalances.userId, userId))
+      .limit(1);
+    const history = await db
+      .select({
+        id: walletLedger.id,
+        entryType: walletLedger.entryType,
+        amount: walletLedger.amount,
+        balanceAfter: walletLedger.balanceAfter,
+        reason: walletLedger.reason,
+        actorUserId: walletLedger.actorUserId,
+        createdAt: walletLedger.createdAt,
+      })
+      .from(walletLedger)
+      .where(eq(walletLedger.userId, userId))
+      .orderBy(sql`${walletLedger.createdAt} DESC`)
+      .limit(50);
+    return NextResponse.json(
+      { balance: wallet ?? { gold: 0, bonusGold: 0 }, history },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     console.error("Admin wallet history lookup failed", error);
-    return NextResponse.json({ error: "Gold geçmişi alınamadı." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Gold geçmişi alınamadı." },
+      { status: 503 },
+    );
   }
 }
 

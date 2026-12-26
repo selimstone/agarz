@@ -156,7 +156,13 @@ export default function ProfileClient() {
               <div>
                 <small>PLAYER PROFILE</small>
                 <h1>{profile.publicName}</h1>
-                <p>{profile.email}</p>\n                <small>Üye #{profile.membershipNumber} · <Link href={"/home/" + profile.profileCode}>Açık profil bağlantısı ↗</Link></small>
+                <p>{profile.email}</p>\n{" "}
+                <small>
+                  Üye #{profile.membershipNumber} ·{" "}
+                  <Link href={"/home/" + profile.profileCode}>
+                    Açık profil bağlantısı ↗
+                  </Link>
+                </small>
                 <span
                   className={
                     verified ? "profile-verified" : "profile-unverified"

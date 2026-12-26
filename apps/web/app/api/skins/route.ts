@@ -51,10 +51,19 @@ export async function GET(request: NextRequest) {
       .where(eq(skins.ownerUserId, user.id))
       .orderBy(desc(skins.createdAt))
       .limit(50);
-    const [catalogRole] = await db.select({ role: adminRoles.role }).from(adminRoles).where(eq(adminRoles.userId, user.id)).limit(1);
-    const canManageCatalog = catalogRole?.role === "owner" || catalogRole?.role === "administrator";
+    const [catalogRole] = await db
+      .select({ role: adminRoles.role })
+      .from(adminRoles)
+      .where(eq(adminRoles.userId, user.id))
+      .limit(1);
+    const canManageCatalog =
+      catalogRole?.role === "owner" || catalogRole?.role === "administrator";
     return NextResponse.json(
-      { skins: owned, equippedSkinId: profile?.equippedSkinId ?? null, canManageCatalog },
+      {
+        skins: owned,
+        equippedSkinId: profile?.equippedSkinId ?? null,
+        canManageCatalog,
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {

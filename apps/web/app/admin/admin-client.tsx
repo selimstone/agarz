@@ -64,7 +64,15 @@ type GameSettings = {
   maxPlayersPerRoom: number;
   matchDurationMinutes: number;
 };
-type WalletHistoryEntry = { id:string; entryType:string; amount:number; balanceAfter:number; reason:string; actorUserId:string|null; createdAt:string };
+type WalletHistoryEntry = {
+  id: string;
+  entryType: string;
+  amount: number;
+  balanceAfter: number;
+  reason: string;
+  actorUserId: string | null;
+  createdAt: string;
+};
 type BanRecord = {
   id: string;
   reason: string;
@@ -339,21 +347,41 @@ export default function AdminClient() {
   }
 
   async function changeProfileCode(user: AdminUser) {
-    const profileCode = window.prompt("Yeni profil kodu (1–32 harf, rakam veya tire):", user.profileCode);
+    const profileCode = window.prompt(
+      "Yeni profil kodu (1–32 harf, rakam veya tire):",
+      user.profileCode,
+    );
     if (!profileCode || profileCode === user.profileCode) return;
-    const reason = window.prompt("Değişiklik gerekçesi (en az 5 karakter):", "Yönetici profil kodu düzenlemesi");
-    if (!reason || reason.trim().length < 5) { setStatus("Profil kodu değişikliği için gerekçe gerekli."); return; }
+    const reason = window.prompt(
+      "Değişiklik gerekçesi (en az 5 karakter):",
+      "Yönetici profil kodu düzenlemesi",
+    );
+    if (!reason || reason.trim().length < 5) {
+      setStatus("Profil kodu değişikliği için gerekçe gerekli.");
+      return;
+    }
     setStatus("Profil kodu güncelleniyor...");
     try {
       const response = await fetch(`/api/admin/users/${user.id}/profile-code`, {
-        method: "PATCH", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profileCode: profileCode.trim(), reason: reason.trim() }),
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          profileCode: profileCode.trim(),
+          reason: reason.trim(),
+        }),
       });
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.error ?? "Profil kodu değiştirilemedi.");
-      setStatus(`${user.publicName} profil bağlantısı /home/${data.profileCode} olarak güncellendi. Üyelik numarası #${data.membershipNumber} değişmedi.`);
+      if (!response.ok)
+        throw new Error(data?.error ?? "Profil kodu değiştirilemedi.");
+      setStatus(
+        `${user.publicName} profil bağlantısı /home/${data.profileCode} olarak güncellendi. Üyelik numarası #${data.membershipNumber} değişmedi.`,
+      );
       await searchUsers();
-    } catch (error) { setStatus(error instanceof Error ? error.message : "Profil kodu değiştirilemedi."); }
+    } catch (error) {
+      setStatus(
+        error instanceof Error ? error.message : "Profil kodu değiştirilemedi.",
+      );
+    }
   }
 
   async function submitGoldAdjustment(event: FormEvent<HTMLFormElement>) {
@@ -566,9 +594,9 @@ export default function AdminClient() {
               </div>
 
               <AdminServers />
-            <AdminClans />
+              <AdminClans />
 
-            <section className="admin-section" id="users">
+              <section className="admin-section" id="users">
                 <div className="admin-section-title">
                   <div>
                     <h2>Oyuncu yönetimi</h2>
@@ -686,9 +714,30 @@ export default function AdminClient() {
                               setGoldReason("Yönetici Gold düzenlemesi");
                               setGoldHistory([]);
                               setGoldHistoryLoading(true);
-                              void fetch("/api/admin/users/" + user.id + "/wallet", { cache: "no-store" })
-                                .then(async response => { const data = await response.json().catch(() => null); if (!response.ok) throw new Error(data?.error ?? "Gold geçmişi alınamadı."); setGoldBalance(Number(data.balance?.gold ?? 0)); setGoldHistory(data.history ?? []); })
-                                .catch(error => setStatus(error instanceof Error ? error.message : "Gold geçmişi alınamadı."))
+                              void fetch(
+                                "/api/admin/users/" + user.id + "/wallet",
+                                { cache: "no-store" },
+                              )
+                                .then(async (response) => {
+                                  const data = await response
+                                    .json()
+                                    .catch(() => null);
+                                  if (!response.ok)
+                                    throw new Error(
+                                      data?.error ?? "Gold geçmişi alınamadı.",
+                                    );
+                                  setGoldBalance(
+                                    Number(data.balance?.gold ?? 0),
+                                  );
+                                  setGoldHistory(data.history ?? []);
+                                })
+                                .catch((error) =>
+                                  setStatus(
+                                    error instanceof Error
+                                      ? error.message
+                                      : "Gold geçmişi alınamadı.",
+                                  ),
+                                )
                                 .finally(() => setGoldHistoryLoading(false));
                             }}
                           >
@@ -1120,12 +1169,26 @@ export default function AdminClient() {
                   </button>
                 </div>
                 <div className="admin-gold-history">
-                <strong>Mevcut bakiye: {goldBalance.toLocaleString("tr-TR")} Gold</strong>
-                <span>{goldHistoryLoading ? "Geçmiş yükleniyor..." : "Son cüzdan işlemleri"}</span>
-                {goldHistory.slice(0, 8).map(entry => <small key={entry.id}>{new Date(entry.createdAt).toLocaleString("tr-TR")} · {entry.reason} · {entry.entryType === "debit" ? "−" : "+"}{entry.amount.toLocaleString("tr-TR")} G</small>)}
-                {!goldHistoryLoading && !goldHistory.length && <small>Henüz işlem kaydı yok.</small>}
-              </div>
-              <form onSubmit={submitGoldAdjustment}>
+                  <strong>
+                    Mevcut bakiye: {goldBalance.toLocaleString("tr-TR")} Gold
+                  </strong>
+                  <span>
+                    {goldHistoryLoading
+                      ? "Geçmiş yükleniyor..."
+                      : "Son cüzdan işlemleri"}
+                  </span>
+                  {goldHistory.slice(0, 8).map((entry) => (
+                    <small key={entry.id}>
+                      {new Date(entry.createdAt).toLocaleString("tr-TR")} ·{" "}
+                      {entry.reason} · {entry.entryType === "debit" ? "−" : "+"}
+                      {entry.amount.toLocaleString("tr-TR")} G
+                    </small>
+                  ))}
+                  {!goldHistoryLoading && !goldHistory.length && (
+                    <small>Henüz işlem kaydı yok.</small>
+                  )}
+                </div>
+                <form onSubmit={submitGoldAdjustment}>
                   <label>
                     İşlem
                     <select

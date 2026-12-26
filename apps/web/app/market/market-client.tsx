@@ -63,9 +63,7 @@ export default function MarketClient() {
         setListings([]);
         setOwned([]);
         setLedger([]);
-        setMessage(
-          "Skin galerisi ve envanterin için hesabına giriş yap.",
-        );
+        setMessage("Skin galerisi ve envanterin için hesabına giriş yap.");
         return;
       }
       const [marketData, walletData, skinsData] = await Promise.all([
@@ -272,40 +270,42 @@ export default function MarketClient() {
                 Görsel adresi HTTPS olmalı. Her ilan moderasyon incelemesine
                 alınır.
               </p>
-              {canManageCatalog && <form onSubmit={submitListing}>
-                <label htmlFor="skin-name">Skin adı</label>
-                <input
-                  id="skin-name"
-                  minLength={2}
-                  maxLength={48}
-                  required
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder="Örn. Neon Orbit"
-                />
-                <label htmlFor="skin-image">HTTPS görsel URL</label>
-                <input
-                  id="skin-image"
-                  type="url"
-                  required
-                  value={imageUrl}
-                  onChange={(event) => setImageUrl(event.target.value)}
-                  placeholder="https://..."
-                />
-                <label htmlFor="skin-price">Gold bedeli</label>
-                <input
-                  id="skin-price"
-                  type="number"
-                  min="1"
-                  max="1000000"
-                  required
-                  value={priceGold}
-                  onChange={(event) => setPriceGold(event.target.value)}
-                />
-                <button type="submit" disabled={saving}>
-                  {saving ? "Kaydediliyor..." : "Kataloğa gönder"}
-                </button>
-              </form>}
+              {canManageCatalog && (
+                <form onSubmit={submitListing}>
+                  <label htmlFor="skin-name">Skin adı</label>
+                  <input
+                    id="skin-name"
+                    minLength={2}
+                    maxLength={48}
+                    required
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="Örn. Neon Orbit"
+                  />
+                  <label htmlFor="skin-image">HTTPS görsel URL</label>
+                  <input
+                    id="skin-image"
+                    type="url"
+                    required
+                    value={imageUrl}
+                    onChange={(event) => setImageUrl(event.target.value)}
+                    placeholder="https://..."
+                  />
+                  <label htmlFor="skin-price">Gold bedeli</label>
+                  <input
+                    id="skin-price"
+                    type="number"
+                    min="1"
+                    max="1000000"
+                    required
+                    value={priceGold}
+                    onChange={(event) => setPriceGold(event.target.value)}
+                  />
+                  <button type="submit" disabled={saving}>
+                    {saving ? "Kaydediliyor..." : "Kataloğa gönder"}
+                  </button>
+                </form>
+              )}
               <div className="market-owned">
                 <h3>Skin envanterim</h3>
                 {owned.map((skin) => (
