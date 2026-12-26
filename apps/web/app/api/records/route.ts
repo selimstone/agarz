@@ -45,6 +45,7 @@ export async function GET(_request: NextRequest) {
     const records = await Promise.all(
       rows.map(async (row) => {
         const visible = row.isPublic === true && row.membershipNumber !== null;
+        if (!visible) return null;
         return {
           roomId: row.roomId,
           score: row.score,
@@ -57,8 +58,9 @@ export async function GET(_request: NextRequest) {
       }),
     );
 
+    const publicRecords = records.filter((record) => record !== null);
     return NextResponse.json(
-      { records },
+      { records: publicRecords },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
