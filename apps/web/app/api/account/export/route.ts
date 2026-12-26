@@ -352,7 +352,6 @@ export async function GET(request: NextRequest) {
       skins: ownedSkins,
       skinPurchases: purchases,
       playerRecords: records,
-      teamMemberships,
       teamMemberships: memberships,
       createdTeams,
       clanMemberships,
