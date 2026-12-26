@@ -72,7 +72,7 @@ Exact numeric balance values remain configurable and should be tuned from contro
 
 ## Persistence and coordination
 
-PostgreSQL is the durable source of truth for accounts, profiles, balances, skins metadata, clans, moderation, records and audit logs. The initial Drizzle schema lives in `packages/database`; wallet debit/credit operations use database transactions and an append-only ledger. The schema is not yet migrated or wired into the game-server runtime. Redis is for ephemeral presence, rate-limit counters, matchmaking/room discovery and cross-process coordination. A room's live physics state remains in the game process; Redis is not queried per entity per tick.
+PostgreSQL is the durable source of truth for accounts, profiles, balances, skins metadata, clans, moderation, records, replay frames and audit logs. The Drizzle schema lives in `packages/database/src/schema.ts`; versioned SQL migrations live in `packages/database/migrations`. The web API and game server both use the shared database package: the game server persists matches, replay frames, player records, tournament results and account-linked game actions. Wallet debit/credit operations use database transactions and an append-only ledger. A deployment is ready only when every required migration is applied to its target database. Redis is for ephemeral presence, rate-limit counters, matchmaking/room discovery and cross-process coordination. A room's live physics state remains in the game process; Redis is not queried per entity per tick.
 
 ## Admin and security
 
