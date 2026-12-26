@@ -56,9 +56,15 @@ export async function POST(request: NextRequest) {
   try {
     user = await getRequestUser(request);
   } catch (error) {
-    console.error("Avatar session validation could not reach the database", error);
+    console.error(
+      "Avatar session validation could not reach the database",
+      error,
+    );
     return NextResponse.json(
-      { error: "Oturum doğrulaması için veritabanına ulaşılamıyor. Bağlantı yeniden kurulduğunda tekrar dene." },
+      {
+        error:
+          "Oturum doğrulaması için veritabanına ulaşılamıyor. Bağlantı yeniden kurulduğunda tekrar dene.",
+      },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }

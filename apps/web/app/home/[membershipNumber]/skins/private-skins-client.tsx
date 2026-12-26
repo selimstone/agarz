@@ -69,7 +69,10 @@ export default function PrivateSkinsClient({
       const form = new FormData();
       form.set("name", skinName.trim());
       form.set("skin", skinFile);
-      const response = await fetch("/api/skins/upload", { method: "POST", body: form });
+      const response = await fetch("/api/skins/upload", {
+        method: "POST",
+        body: form,
+      });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Skin yüklenemedi.");
       setSkinFile(null);
@@ -92,7 +95,9 @@ export default function PrivateSkinsClient({
     if (!window.confirm(skin.name + " adlı skin silinsin mi?")) return;
     setBusy(skin.id);
     try {
-      const response = await fetch("/api/skins/" + skin.id, { method: "DELETE" });
+      const response = await fetch("/api/skins/" + skin.id, {
+        method: "DELETE",
+      });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Skin silinemedi.");
       setSkins((current) => current.filter((item) => item.id !== skin.id));
@@ -147,13 +152,23 @@ export default function PrivateSkinsClient({
         <form className="agarz-profile-edit" onSubmit={uploadSkin}>
           <label>
             Skin adı
-            <input value={skinName} onChange={(event) => setSkinName(event.target.value)}
-              minLength={2} maxLength={48} placeholder="Özel skininin adı" required />
+            <input
+              value={skinName}
+              onChange={(event) => setSkinName(event.target.value)}
+              minLength={2}
+              maxLength={48}
+              placeholder="Özel skininin adı"
+              required
+            />
           </label>
           <label>
             Skin görseli (JPG, PNG veya WebP · en fazla 5 MB)
-            <input type="file" accept="image/jpeg,image/png,image/webp"
-              onChange={(event) => setSkinFile(event.target.files?.[0] ?? null)} required />
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(event) => setSkinFile(event.target.files?.[0] ?? null)}
+              required
+            />
           </label>
           <button type="submit" disabled={uploading || !skinFile}>
             {uploading ? "Yükleniyor..." : "Özel skin yükle"}
@@ -187,8 +202,12 @@ export default function PrivateSkinsClient({
                     : "Kuşan"}
               </button>
               {s.visibility === "private" && (
-                <button type="button" className="secondary" disabled={busy === s.id}
-                  onClick={() => void deleteSkin(s)}>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy === s.id}
+                  onClick={() => void deleteSkin(s)}
+                >
                   Sil
                 </button>
               )}

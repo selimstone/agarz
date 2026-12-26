@@ -78,14 +78,27 @@ export default function SitePage({ kind }: { kind: PageKind }) {
     setNameBusy(true);
     setMessage("");
     try {
-      const response = await fetch("/api/names?q=" + encodeURIComponent(requestedName), { cache: "no-store" });
+      const response = await fetch(
+        "/api/names?q=" + encodeURIComponent(requestedName),
+        { cache: "no-store" },
+      );
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "İsim sorgulanamadı.");
       setNameResult(data as NameSearchResult);
-      setMessage(data.ownedByMe ? "Bu isim zaten hesabına ait." : data.reserved ? "Bu isim sistem tarafından korunuyor." : data.available ? "Bu isim satın alınabilir." : "Bu isim başka bir oyuncuya ait.");
+      setMessage(
+        data.ownedByMe
+          ? "Bu isim zaten hesabına ait."
+          : data.reserved
+            ? "Bu isim sistem tarafından korunuyor."
+            : data.available
+              ? "Bu isim satın alınabilir."
+              : "Bu isim başka bir oyuncuya ait.",
+      );
     } catch (error) {
       setNameResult(null);
-      setMessage(error instanceof Error ? error.message : "İsim sorgulanamadı.");
+      setMessage(
+        error instanceof Error ? error.message : "İsim sorgulanamadı.",
+      );
     } finally {
       setNameBusy(false);
     }
@@ -106,7 +119,9 @@ export default function SitePage({ kind }: { kind: PageKind }) {
       setNameResult({ ...nameResult, available: false, ownedByMe: true });
       setMessage(nameResult.name + " artık hesabına ait. Profilinde etkin.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "İsim satın alınamadı.");
+      setMessage(
+        error instanceof Error ? error.message : "İsim satın alınamadı.",
+      );
     } finally {
       setNameBusy(false);
     }
@@ -196,7 +211,9 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                   maxLength={24}
                   placeholder="Kontrol etmek istediğin ismi yaz"
                 />
-                <button type="submit" disabled={nameBusy}>{nameBusy ? "Sorgulanıyor..." : "İsim Ara"}</button>
+                <button type="submit" disabled={nameBusy}>
+                  {nameBusy ? "Sorgulanıyor..." : "İsim Ara"}
+                </button>
               </div>
             </form>
             {message && (
@@ -208,18 +225,35 @@ export default function SitePage({ kind }: { kind: PageKind }) {
               <div className="site-info-note">
                 <strong>{nameResult.name}</strong>
                 <p>
-                  {nameResult.ownedByMe ? "Bu isim hesabına kayıtlı." : nameResult.reserved ? "Sistem tarafından ayrılmış isim." : nameResult.available ? "Satın alma bedeli: " + nameResult.priceGold.toLocaleString("tr-TR") + " Gold" : "İsim daha önce satın alınmış."}
+                  {nameResult.ownedByMe
+                    ? "Bu isim hesabına kayıtlı."
+                    : nameResult.reserved
+                      ? "Sistem tarafından ayrılmış isim."
+                      : nameResult.available
+                        ? "Satın alma bedeli: " +
+                          nameResult.priceGold.toLocaleString("tr-TR") +
+                          " Gold"
+                        : "İsim daha önce satın alınmış."}
                 </p>
                 {nameResult.available && (
-                  <button type="button" onClick={() => void purchaseName()} disabled={nameBusy}>
+                  <button
+                    type="button"
+                    onClick={() => void purchaseName()}
+                    disabled={nameBusy}
+                  >
                     {nameBusy ? "İşleniyor..." : "Gold ile satın al"}
                   </button>
                 )}
-                {nameResult.available && <p className="site-muted">Satın alma için hesabına giriş yapmış olmalısın.</p>}
+                {nameResult.available && (
+                  <p className="site-muted">
+                    Satın alma için hesabına giriş yapmış olmalısın.
+                  </p>
+                )}
               </div>
             )}
             <p className="site-muted">
-              Satın alınan isimler hesabınla kalıcı olarak eşleştirilir ve FFA sunucularında da sahiplik kontrolünden geçirilir.
+              Satın alınan isimler hesabınla kalıcı olarak eşleştirilir ve FFA
+              sunucularında da sahiplik kontrolünden geçirilir.
             </p>
           </section>
         ) : kind === "updates" ? (

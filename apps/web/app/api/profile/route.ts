@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, count, desc, eq, max } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { nameOwnerships, playerProfiles, playerRecords, users } from "@agarz/database/schema";
+import {
+  nameOwnerships,
+  playerProfiles,
+  playerRecords,
+  users,
+} from "@agarz/database/schema";
 import { signAvatarUrl } from "@/lib/avatar-storage";
 import {
   getRequestUser,
@@ -140,7 +145,9 @@ export async function PATCH(request: NextRequest) {
         .limit(1);
       if (!ownedName)
         return NextResponse.json(
-          { error: "Bu oyuncu adını kullanmak için önce ismi satın almalısın." },
+          {
+            error: "Bu oyuncu adını kullanmak için önce ismi satın almalısın.",
+          },
           { status: 403 },
         );
     }

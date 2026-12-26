@@ -2,7 +2,12 @@ import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { SignJWT } from "jose";
 import { consumeApiRateLimit, db, getSession } from "@agarz/database";
-import { nameOwnerships, skins, tournamentGames, tournaments } from "@agarz/database/schema";
+import {
+  nameOwnerships,
+  skins,
+  tournamentGames,
+  tournaments,
+} from "@agarz/database/schema";
 import { and, eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
@@ -105,7 +110,11 @@ export async function POST(request: NextRequest) {
       .where(eq(nameOwnerships.nameKey, nameKey))
       .limit(1);
     if (account) {
-      if (!ownership || ownership.ownerUserId !== account.id || ownership.reserved)
+      if (
+        !ownership ||
+        ownership.ownerUserId !== account.id ||
+        ownership.reserved
+      )
         name = "Guest";
     } else if (ownership) {
       name = "Guest";
@@ -269,10 +278,7 @@ export async function POST(request: NextRequest) {
         and(
           eq(skins.id, skinId),
           eq(skins.moderationStatus, "approved"),
-          or(
-            eq(skins.ownerUserId, account.id),
-            eq(skins.visibility, "public"),
-          ),
+          or(eq(skins.ownerUserId, account.id), eq(skins.visibility, "public")),
         ),
       )
       .limit(1);

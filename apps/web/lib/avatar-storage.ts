@@ -108,7 +108,6 @@ export async function deleteAvatarObject(value: string | null | undefined) {
   }).catch(() => undefined);
 }
 
-
 const PRIVATE_SKIN_BUCKET = "private-skins";
 
 export async function signPrivateSkinUrl(value: string | null | undefined) {
@@ -122,7 +121,11 @@ export async function signPrivateSkinUrl(value: string | null | undefined) {
   if (!path || path.includes("..")) return null;
   try {
     const response = await fetch(
-      config.baseUrl + "/storage/v1/object/sign/" + PRIVATE_SKIN_BUCKET + "/" + encodeObjectPath(path),
+      config.baseUrl +
+        "/storage/v1/object/sign/" +
+        PRIVATE_SKIN_BUCKET +
+        "/" +
+        encodeObjectPath(path),
       {
         method: "POST",
         headers: {
@@ -138,7 +141,9 @@ export async function signPrivateSkinUrl(value: string | null | undefined) {
     if (!data.signedURL) return null;
     return data.signedURL.startsWith("http")
       ? data.signedURL
-      : config.baseUrl + (data.signedURL.startsWith("/") ? "" : "/") + data.signedURL;
+      : config.baseUrl +
+          (data.signedURL.startsWith("/") ? "" : "/") +
+          data.signedURL;
   } catch {
     return null;
   }
@@ -158,7 +163,11 @@ export async function uploadPrivateSkinObject(
   }
   const path = userId + "/" + objectName;
   const response = await fetch(
-    config.baseUrl + "/storage/v1/object/" + PRIVATE_SKIN_BUCKET + "/" + encodeObjectPath(path),
+    config.baseUrl +
+      "/storage/v1/object/" +
+      PRIVATE_SKIN_BUCKET +
+      "/" +
+      encodeObjectPath(path),
     {
       method: "POST",
       headers: {
@@ -178,7 +187,9 @@ export async function uploadPrivateSkinObject(
   return PRIVATE_SKIN_BUCKET + "/" + path;
 }
 
-export async function deletePrivateSkinObject(value: string | null | undefined) {
+export async function deletePrivateSkinObject(
+  value: string | null | undefined,
+) {
   if (!value) return;
   const config = storageConfig();
   if (!config) return;
@@ -186,16 +197,13 @@ export async function deletePrivateSkinObject(value: string | null | undefined) 
   if (!normalized.startsWith(PRIVATE_SKIN_BUCKET + "/")) return;
   const path = normalized.slice(PRIVATE_SKIN_BUCKET.length + 1);
   if (!path || path.includes("..")) return;
-  await fetch(
-    config.baseUrl + "/storage/v1/object/" + PRIVATE_SKIN_BUCKET,
-    {
-      method: "DELETE",
-      headers: {
-        ...authHeaders(config.serviceKey),
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ prefixes: [path] }),
-      cache: "no-store",
+  await fetch(config.baseUrl + "/storage/v1/object/" + PRIVATE_SKIN_BUCKET, {
+    method: "DELETE",
+    headers: {
+      ...authHeaders(config.serviceKey),
+      "Content-Type": "application/json",
     },
-  ).catch(() => undefined);
+    body: JSON.stringify({ prefixes: [path] }),
+    cache: "no-store",
+  }).catch(() => undefined);
 }

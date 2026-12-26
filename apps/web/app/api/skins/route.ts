@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
       owned.map(async (skin) => ({
         ...skin,
         imageUrl: skin.imageUrl.startsWith("private-skins/")
-          ? (await signPrivateSkinUrl(skin.imageUrl)) ?? ""
+          ? ((await signPrivateSkinUrl(skin.imageUrl)) ?? "")
           : skin.imageUrl,
       })),
     );

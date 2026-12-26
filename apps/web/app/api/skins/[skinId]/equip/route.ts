@@ -29,10 +29,7 @@ export async function PATCH(
         and(
           eq(skins.id, skinId),
           eq(skins.moderationStatus, "approved"),
-          or(
-            eq(skins.ownerUserId, user.id),
-            eq(skins.visibility, "public"),
-          ),
+          or(eq(skins.ownerUserId, user.id), eq(skins.visibility, "public")),
         ),
       )
       .limit(1);
