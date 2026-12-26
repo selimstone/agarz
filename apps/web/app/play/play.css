@@ -242,3 +242,105 @@
     text-align: center;
   }
 }
+
+/* FFA-only overlays: kept in the play route stylesheet to avoid site-wide UI changes. */
+.agarz-gold-widget,
+.agarz-last-winner,
+.agarz-record-widget {
+  position: absolute;
+  z-index: 8;
+  display: grid;
+  gap: 4px;
+  min-width: 142px;
+  padding: 10px 12px;
+  border: 1px solid #cdd6e1;
+  border-radius: 7px;
+  background: #ffffffed;
+  color: #304157;
+  box-shadow: 0 6px 24px #1d2c3d19;
+  backdrop-filter: blur(7px);
+}
+.agarz-gold-widget {
+  top: 66px;
+  left: 14px;
+}
+.agarz-last-winner {
+  top: 66px;
+  right: 14px;
+  min-width: 205px;
+}
+.agarz-record-widget {
+  top: 132px;
+  left: 14px;
+}
+.agarz-gold-widget span,
+.agarz-last-winner span,
+.agarz-record-widget span {
+  color: #8492a4;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+.agarz-gold-widget strong {
+  color: #a77916;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.agarz-last-winner strong,
+.agarz-record-widget strong {
+  overflow: hidden;
+  color: #304c70;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agarz-last-winner b,
+.agarz-record-widget b {
+  color: #6582a7;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.agarz-record-widget small {
+  color: #9aa5b3;
+  font-size: 9px;
+}
+.agarz-arena-badges {
+  top: 208px;
+}
+.agarz-leaderboard {
+  top: 142px;
+}
+@media (max-width: 760px) {
+  .agarz-gold-widget {
+    top: 62px;
+    left: 8px;
+    min-width: 112px;
+    padding: 7px 9px;
+  }
+  .agarz-gold-widget strong {
+    font-size: 14px;
+  }
+  .agarz-last-winner {
+    top: 62px;
+    right: 8px;
+    min-width: 145px;
+    max-width: 46vw;
+    padding: 7px 9px;
+  }
+  .agarz-record-widget {
+    top: 118px;
+    left: 8px;
+    min-width: 112px;
+    padding: 7px 9px;
+  }
+  .agarz-arena-badges {
+    top: 192px;
+    left: 8px;
+  }
+  .agarz-leaderboard {
+    top: 128px;
+    right: 8px;
+    width: 150px;
+  }
+}
+
