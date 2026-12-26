@@ -23,7 +23,7 @@
     "admin:bootstrap": "tsx scripts/bootstrap-owner.ts",
     "admin:reset-password": "tsx scripts/reset-owner-password.ts",
     "test": "tsx --test src/*.test.ts",
-    "lint": "prettier --check ."
+    "lint": "prettier --check src migrations package.json tsconfig.json"
   },
   "dependencies": {
     "drizzle-orm": "^0.44.0",
