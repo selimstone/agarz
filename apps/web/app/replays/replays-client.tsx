@@ -149,7 +149,7 @@ export default function ReplaysClient() {
   const frame = frames[currentFrame];
   const leaders = frame ? [...frame.state.players].sort((a, b) => b.mass - a.mass).slice(0, 8) : [];
 
-  return <main className="records-shell"><header className="records-topbar"><Link href="/" className="market-brand"><span>A</span> AGARZ <small>REPLAY</small></Link><nav><Link href="/play">Arena</Link><Link href="/leaderboard">Sıralama</Link><Link href="/history">Maçlarım</Link></nav></header>
+  return <main className="records-shell"><header className="records-topbar"><Link href="/" className="market-brand"><span>A</span> AGARZ <small>REPLAY</small></Link><nav><Link href="/play">Arena</Link><Link href="/leaderboard">Sıralama</Link><Link href="/teams">Teams</Link><Link href="/history">Maçlarım</Link></nav></header>
     <section className="records-hero"><p className="market-kicker">MATCH REWIND</p><h1>Maç tekrarları</h1><p>Kaydedilmiş arena anlarını kare kare izle.</p></section>
     <section className="replay-layout">
       <aside className="replay-list"><div className="replay-list-heading"><h2>Son maçlar</h2><button type="button" onClick={() => void loadCatalog()} disabled={loading}>Yenile</button></div>
