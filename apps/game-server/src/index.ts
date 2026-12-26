@@ -1338,9 +1338,6 @@ async function handleInternalAdminRequest(
             : null,
         })),
       })),
-      instanceId: gameServerInstanceId,
-      region: gameServerRegion,
-      ownedRooms: [...ownedRooms.keys()],
       metrics: {
         activeWebSockets: wss.clients.size,
         processRssMb: Math.round(process.memoryUsage().rss / 1_048_576),
