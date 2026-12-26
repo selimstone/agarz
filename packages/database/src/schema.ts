@@ -172,6 +172,7 @@ export const walletLedger = pgTable(
     check("wallet_ledger_amount_positive", sql`${table.amount} > 0`),
     check("wallet_ledger_balance_nonnegative", sql`${table.balanceAfter} >= 0`),
     index("wallet_ledger_user_created_idx").on(table.userId, table.createdAt),
+    index("wallet_ledger_actor_user_idx").on(table.actorUserId),
   ],
 );
 
@@ -306,7 +307,10 @@ export const clans = pgTable(
     imageUrl: varchar("image_url", { length: 2_048 }),
     createdAt: createdAt(),
   },
-  (table) => [uniqueIndex("clans_clan_number_uidx").on(table.clanNumber)],
+  (table) => [
+    uniqueIndex("clans_clan_number_uidx").on(table.clanNumber),
+    index("clans_owner_user_id_idx").on(table.ownerUserId),
+  ],
 );
 
 export const clanMembers = pgTable(
