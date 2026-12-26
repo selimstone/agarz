@@ -12,6 +12,7 @@ import { recordAccountActivity } from "@/lib/activity-log";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const MAX_SKIN_BYTES = 5 * 1024 * 1024;
+const MAX_SKIN_REQUEST_BYTES = MAX_SKIN_BYTES + 64 * 1024;
 
 function imageType(
   bytes: Uint8Array,
@@ -47,20 +48,31 @@ function imageType(
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request))
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
+
   let user: Awaited<ReturnType<typeof getRequestUser>>;
   try {
     user = await getRequestUser(request);
   } catch (error) {
     console.error("Private skin session lookup failed", error);
     return NextResponse.json(
-      { error: "Oturum doğrulanamadı." },
-      { status: 503 },
+      { error: "Oturum doğrulanamadı. Lütfen tekrar giriş yap." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }
   if (!user)
     return NextResponse.json(
       { error: "Özel skin yüklemek için giriş yapmalısın." },
       { status: 401 },
+    );
+
+  const contentLength = Number(request.headers.get("content-length") ?? "0");
+  if (
+    Number.isFinite(contentLength) &&
+    contentLength > MAX_SKIN_REQUEST_BYTES
+  )
+    return NextResponse.json(
+      { error: "Skin görseli en fazla 5 MB olabilir." },
+      { status: 413 },
     );
 
   let form: FormData;
@@ -72,6 +84,7 @@ export async function POST(request: NextRequest) {
       { status: 400 },
     );
   }
+
   const name = String(form.get("name") ?? "").trim();
   const file = form.get("skin");
   if (name.length < 2 || name.length > 48)
@@ -92,7 +105,7 @@ export async function POST(request: NextRequest) {
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const contentType = imageType(bytes);
-  if (!contentType || file.type !== contentType)
+  if (!contentType || (file.type && file.type !== contentType))
     return NextResponse.json(
       {
         error:
@@ -100,13 +113,16 @@ export async function POST(request: NextRequest) {
       },
       { status: 415 },
     );
+
   const extension =
     contentType === "image/jpeg"
       ? "jpg"
       : contentType === "image/png"
         ? "png"
         : "webp";
+
   let objectPath: string | null = null;
+  let skinRecordCreated = false;
   try {
     objectPath = await uploadPrivateSkinObject(
       user.id,
@@ -114,6 +130,7 @@ export async function POST(request: NextRequest) {
       bytes,
       contentType,
     );
+
     const [created] = await db
       .insert(skins)
       .values({
@@ -126,15 +143,30 @@ export async function POST(request: NextRequest) {
         priceGold: 0,
       })
       .returning({ id: skins.id, name: skins.name });
-    await recordAccountActivity({
-      actorUserId: user.id,
-      subjectUserId: user.id,
-      action: "skin.upload",
-      targetType: "skin",
-      targetId: created.id,
-      source: "private_skins",
-      afterState: { name, imageUrl: objectPath, moderationStatus: "pending" },
-    });
+
+    skinRecordCreated = true;
+    if (!created) throw new Error("Skin kaydı veritabanına yazılamadı.");
+
+    // Audit logging is best-effort after the durable skin record is created.
+    // A logging outage must not delete the uploaded image or report a false failure.
+    try {
+      await recordAccountActivity({
+        actorUserId: user.id,
+        subjectUserId: user.id,
+        action: "skin.upload",
+        targetType: "skin",
+        targetId: created.id,
+        source: "private_skins",
+        afterState: {
+          name,
+          imageUrl: objectPath,
+          moderationStatus: "pending",
+        },
+      });
+    } catch (activityError) {
+      console.error("Skin upload activity logging failed", activityError);
+    }
+
     return NextResponse.json(
       {
         success: true,
@@ -142,17 +174,23 @@ export async function POST(request: NextRequest) {
         message:
           "Skin yöneticinin onayına gönderildi. Onaylanana kadar genel galeride görünmez.",
       },
-      { status: 201 },
+      { status: 201, headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    if (objectPath) await deletePrivateSkinObject(objectPath);
+    if (objectPath && !skinRecordCreated) {
+      try {
+        await deletePrivateSkinObject(objectPath);
+      } catch (cleanupError) {
+        console.error("Failed to clean up an orphan private skin", cleanupError);
+      }
+    }
     console.error("Private skin upload failed", error);
     return NextResponse.json(
       {
         error:
           error instanceof Error ? error.message : "Özel skin yüklenemedi.",
       },
-      { status: 503 },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }
 }
