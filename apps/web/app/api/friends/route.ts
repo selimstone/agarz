@@ -273,7 +273,7 @@ export async function POST(request: NextRequest) {
         href: "/friends",
         data: {
           requestId,
-          membershipNumber: user.id === target.userId ? null : undefined,
+          membershipNumber: sender?.membershipNumber ?? null,
         },
       });
       return { error: null as null, requestId, publicName: target.publicName };
