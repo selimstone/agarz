@@ -2,7 +2,7 @@
 
 AGARZ; özgün kod ve marka varlıklarıyla geliştirilen, gerçek zamanlı ve sunucu-otoriteli hücre tabanlı çok oyunculu bir web oyunudur. Proje; Lobby, FFA oyun sunucusu, oyuncu hesapları, profiller, Skin Galerisi, sıralama ve rol tabanlı yönetim panelini tek bir uygulamada birleştirir.
 
-> **Proje durumu:** GitHub Actions CI kontrolleri başarılıdır. 
+> **Proje durumu:** GitHub Actions CI kontrolleri başarılıdır.
 
 ### FFA oyun sunucusu
 
@@ -12,7 +12,6 @@ AGARZ; özgün kod ve marka varlıklarıyla geliştirilen, gerçek zamanlı ve s
 - Yeni oyuncu ve izleyici bağlantılarının sunucu tarafında doğrulanması.
 - Redis ile geçici durum ve oda sahipliği koordinasyonu.
 - Birden fazla sunucu örneği için ayrı örnek kimliği ve oda listesi tanımlayabilen yapı.
-
 
 ## Teknoloji altyapısı
 
@@ -47,8 +46,6 @@ docs/
   LOCAL_TESTING.md  Windows yerel test rehberi
 ```
 
-
-
 ### 1. Depoyu klonla
 
 ```powershell
@@ -65,7 +62,6 @@ pnpm --version
 ```
 
 Çıktının 9.15.0 olduğunu doğrula.
-
 
 ```powershell
 node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
@@ -150,7 +146,7 @@ pnpm build
 
 - E-posta doğrulama ve parola kurtarma için Resend hesabının yapılandırılması gerekir. RESEND_API_KEY ve AUTH_EMAIL_FROM olmadan gerçek e-posta teslimatı doğrulanamaz.
 - FFA yönetim anahtarı yeni bağlantı girişlerini kontrol eder; oyun sunucusu sürecini kapatmaz ve açık oturumları zorla sonlandırmaz.
-- Lobby seçenekleri oyun görünümü ve kullanıcı arayüzü tercihlerini yönetir. 
+- Lobby seçenekleri oyun görünümü ve kullanıcı arayüzü tercihlerini yönetir.
 
 ## Güvenlik ve veri
 
