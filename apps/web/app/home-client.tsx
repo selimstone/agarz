@@ -36,7 +36,7 @@ type Launch = {
 };
 
 const defaultPreferences: GamePreferences = {
-  theme: "dark",
+  theme: "light",
   showNames: true,
   showSkins: true,
   showLeaderboard: true,
