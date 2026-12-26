@@ -420,7 +420,9 @@ export default function GameClient({
         } else if (data.type === "gold:balance") {
           setGoldBalance(Number(data.balance ?? 0));
           setStatus(
-            `+${data.massGain ?? 0} mass · ${Number(data.balance ?? 0).toLocaleString("tr-TR")} Gold remaining`,
+            typeof data.rewardAmount === "number" && data.rewardAmount > 0
+              ? `FFA birincilik ödülü: +${data.rewardAmount.toLocaleString("tr-TR")} Gold`
+              : `+${data.massGain ?? 0} mass · ${Number(data.balance ?? 0).toLocaleString("tr-TR")} Gold remaining`,
           );
         } else if (data.type === "gold:error") {
           if (typeof data.balance === "number") setGoldBalance(data.balance);
