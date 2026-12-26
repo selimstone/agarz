@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, count, desc, eq } from "drizzle-orm";
 import { db } from "@agarz/database";
+import { getRequestUser } from "@/lib/auth-session";
 import {
   clanMembers,
   clans,
@@ -18,9 +19,10 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ clanId: string }> },
 ) {
+  const user = await getRequestUser(request).catch(() => null);
   const { clanId } = await context.params;
   const numericClanNumber = /^\d{1,18}$/.test(clanId) ? Number(clanId) : null;
   const isUuid = /^[0-9a-f-]{36}$/i.test(clanId);
@@ -64,7 +66,7 @@ export async function GET(
     if (!clan)
       return NextResponse.json({ error: "Klan bulunamadı." }, { status: 404 });
 
-    const [members, wins] = await Promise.all([
+    const [members, wins, leaderMembership] = await Promise.all([
       db
         .select({
           userId: playerProfiles.userId,
@@ -99,6 +101,18 @@ export async function GET(
         .where(and(eq(clanMembers.clanId, clan.id), eq(playerRecords.rank, 1)))
         .orderBy(desc(playerRecords.createdAt))
         .limit(30),
+      user
+        ? db
+            .select({ role: clanMembers.role })
+            .from(clanMembers)
+            .where(
+              and(
+                eq(clanMembers.clanId, clan.id),
+                eq(clanMembers.userId, user.id),
+              ),
+            )
+            .limit(1)
+        : Promise.resolve([]),
     ]);
 
     const [winsCount] = await db
@@ -123,6 +137,7 @@ export async function GET(
               : clan.leaderIsPublic
                 ? await signAvatarUrl(clan.leaderAvatarPath)
                 : null,
+          isLeader: leaderMembership[0]?.role === "leader",
         },
         members: members.map((member) => ({
           publicName: member.isPublic ? member.publicName : "Gizli oyuncu",
