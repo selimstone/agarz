@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import AdminServers from "./admin-servers";
 import {
   Activity,
   Ban,
@@ -494,6 +495,7 @@ export default function AdminClient() {
         <aside className="admin-sidebar">
           <span className="admin-sidebar-label">YÖNETİM</span>
           <a href="#overview">Genel Bakış</a>
+          <a href="#servers">Sunucu Durumları</a>
           <a href="#users">Üye / Gold / Ban</a>
           <a href="#reports">Moderasyon ve Raporlar</a>
           <a href="#skins">Skin Yönetimi</a>
@@ -556,7 +558,9 @@ export default function AdminClient() {
                 </article>
               </div>
 
-              <section className="admin-section" id="users">
+              <AdminServers />
+
+            <section className="admin-section" id="users">
                 <div className="admin-section-title">
                   <div>
                     <h2>Oyuncu yönetimi</h2>
