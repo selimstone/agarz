@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import AdminServers from "./admin-servers";
 import AdminSeo from "./admin-seo";
+import { useAdminTheme } from "./admin-theme-provider";
 import {
   Activity,
   Ban,
@@ -119,6 +120,7 @@ export default function AdminClient({
 }: {
   initialSection?: string;
 }) {
+  const { theme, toggleTheme } = useAdminTheme();
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [reports, setReports] = useState<AdminReport[]>([]);
@@ -748,6 +750,14 @@ export default function AdminClient({
               {overview.currentUser.publicName} · {overview.roles.join(", ")}
             </span>
           )}
+          <button
+            className="admin-theme-toggle"
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
+          >
+            {theme === "dark" ? "☀ Açık tema" : "◐ Koyu tema"}
+          </button>
           <button type="button" onClick={refresh} disabled={loading}>
             <RefreshCw size={15} /> Yenile
           </button>
@@ -774,8 +784,8 @@ export default function AdminClient({
             )) && <Link href="/admin/reports">Raporlar</Link>}
           {(isOwner ||
             overview?.roles.some((role) =>
-              ["administrator", "moderator"].includes(role),
-            )) || overview?.roles.includes("support")) && <Link href="/admin/skins">Skinler</Link>}
+              ["administrator", "moderator", "support"].includes(role),
+            )) && <Link href="/admin/skins">Skinler</Link>}
           {isOwner && <Link href="/admin/seo">SEO Yönetimi</Link>}
           {isOwner && <Link href="/admin/settings">Sistem Ayarları</Link>}
           {isOwner && <Link href="/admin/audit">İşlem Geçmişi</Link>}
