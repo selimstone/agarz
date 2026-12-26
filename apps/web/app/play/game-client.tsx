@@ -1773,7 +1773,6 @@ export default function GameClient({
       >
         <div className="agarz-side-heading">
           <strong>LAST WINNER</strong>
-          <span>{room.toUpperCase()}</span>
         </div>
         {lastWinners.slice(0, 20).map((winner, index) => (
           <div
