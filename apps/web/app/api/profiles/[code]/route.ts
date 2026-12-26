@@ -1,12 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, count, desc, eq, max, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
-import {
-  clans,
-  clanMembers,
-  playerProfiles,
-  playerRecords,
-} from "@agarz/database/schema";
+import { clans, clanMembers, playerProfiles, playerRecords } from "@agarz/database/schema";
 import { signAvatarUrl } from "@/lib/avatar-storage";
 import { getRequestUser } from "@/lib/auth-session";
 
@@ -78,12 +73,10 @@ export async function GET(
           ),
         )
         .orderBy(desc(playerRecords.createdAt)),
-      db
-        .select({
-          name: clans.name,
-          tag: clans.tag,
-        })
-        .from(clanMembers)
+      db.select({
+        name: clans.name,
+        tag: clans.tag,
+      }).from(clanMembers)
         .innerJoin(clans, eq(clans.id, clanMembers.clanId))
         .where(eq(clanMembers.userId, profile.userId))
         .limit(1),
@@ -97,6 +90,7 @@ export async function GET(
           membershipNumber: profile.membershipNumber,
           profileCode: profile.profileCode,
           publicName: profile.publicName,
+          clan: clan ?? null,
           bio: profile.bio,
           avatarUrl: await signAvatarUrl(profile.avatarPath),
           isPublic: profile.isPublic,

@@ -371,3 +371,10 @@
     height: 118px;
   }
 }
+
+
+.agarz-game-chat.is-transparent {
+  background: rgba(7, 16, 29, 0.62) !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  backdrop-filter: blur(8px);
+}
