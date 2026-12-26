@@ -162,7 +162,7 @@ export const clanMembers = pgTable("clan_members", {
 
 export const matches = pgTable("matches", {
   id: uuid("id").defaultRandom().primaryKey(),
-  roomId: varchar("room_id", { length: 32 }).notNull(),
+  roomId: varchar("room_id", { length: 80 }).notNull(),
   startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
   endedAt: timestamp("ended_at", { withTimezone: true }),
   winnerUserId: uuid("winner_user_id").references(() => users.id, { onDelete: "set null" }),
