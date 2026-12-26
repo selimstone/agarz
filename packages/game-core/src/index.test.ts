@@ -102,7 +102,11 @@ test("movement uses seconds rather than multiplying every tick by 60", () => {
 
 
 test("ejected mass receives an impulse and moves in the authoritative world", () => {
-  const player = createPlayer("eject-motion", "Eject Motion", { x: 5_000, y: 5_000 });
+  const player = createPlayer(
+    "eject-motion",
+    "Eject Motion",
+    { x: 5_000, y: 5_000 },
+  );
   player.cells[0]!.mass = 100;
   player.target = { x: 9_000, y: 5_000 };
   const world: import("./index.js").World = {
@@ -127,7 +131,11 @@ test("ejected mass receives an impulse and moves in the authoritative world", ()
 });
 
 test("split cells receive a meaningful server-side launch impulse", () => {
-  const player = createPlayer("split-motion", "Split Motion", { x: 5_000, y: 5_000 });
+  const player = createPlayer(
+    "split-motion",
+    "Split Motion",
+    { x: 5_000, y: 5_000 },
+  );
   player.cells[0]!.mass = 160;
   player.target = { x: 9_000, y: 5_000 };
 
