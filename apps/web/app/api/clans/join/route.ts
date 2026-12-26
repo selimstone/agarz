@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
 import {
+  accountActivityLogs,
   clanJoinRequests,
   clanMembers,
   clans,
@@ -81,6 +82,24 @@ export async function POST(request: NextRequest) {
           status: "pending",
         })
         .returning({ id: clanJoinRequests.id });
+      const [clanNumber] = await tx
+        .select({ value: clans.clanNumber })
+        .from(clans)
+        .where(eq(clans.id, clan.id))
+        .limit(1);
+      await tx.insert(accountActivityLogs).values({
+        actorUserId: user.id,
+        subjectUserId: user.id,
+        action: "clan.join_request",
+        targetType: "clan",
+        targetId: String(clanNumber?.value ?? clan.id),
+        source: "clan_management",
+        afterState: {
+          requestId: created?.id ?? null,
+          clanName: clan.name,
+          tag: clan.tag,
+        },
+      });
       return { error: null as null, clan, requestId: created?.id };
     });
     if (result.error === "membership")
