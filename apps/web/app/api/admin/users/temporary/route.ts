@@ -92,7 +92,36 @@ export async function POST(request: NextRequest) {
         },
         { status: 409 },
       );
-    if (errorCode === "23505")
+    if (errorCode === "23505") {
+      const constraint = String(
+        (error as { constraint?: string; constraint_name?: string })?.constraint ??
+          (error as { constraint_name?: string })?.constraint_name ??
+          "",
+      );
+      if (
+        constraint === "name_ownerships_name_key_uidx" ||
+        constraint.includes("public_name")
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              "Bu oyuncu adı başka bir hesaba ait. Farklı bir isim seçip tekrar dene.",
+            field: "publicName",
+            code: "NAME_TAKEN",
+          },
+          { status: 409 },
+        );
+      }
+      if (constraint.includes("email")) {
+        return NextResponse.json(
+          {
+            error: "Bu e-posta adresi başka bir hesaba ait.",
+            field: "email",
+            code: "EMAIL_TAKEN",
+          },
+          { status: 409 },
+        );
+      }
       return NextResponse.json(
         {
           error:
@@ -101,6 +130,7 @@ export async function POST(request: NextRequest) {
         },
         { status: 409 },
       );
+    }
     console.error("Temporary account creation failed", error);
     return NextResponse.json(
       { error: "Geçici hesap oluşturulamadı." },
