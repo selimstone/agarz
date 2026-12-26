@@ -22,6 +22,9 @@ export async function createAccount(input: {
   email: string;
   password: string;
   publicName: string;
+  /** Admin-only account creation may mark the account verified and temporary. */
+  temporaryExpiresAt?: Date;
+  markEmailVerified?: boolean;
 }): Promise<PublicAccount> {
   const email = input.email.trim().toLowerCase();
   const publicName = input.publicName.trim().normalize("NFKC");
@@ -30,9 +33,22 @@ export async function createAccount(input: {
   const passwordHash = await hashPassword(input.password);
 
   return db.transaction(async (tx) => {
+    if (
+      input.temporaryExpiresAt &&
+      input.temporaryExpiresAt.getTime() <= Date.now()
+    ) {
+      throw new Error("Temporary account expiry must be in the future");
+    }
+
     const [user] = await tx
       .insert(users)
-      .values({ email, passwordHash })
+      .values({
+        email,
+        passwordHash,
+        emailVerifiedAt: input.markEmailVerified ? new Date() : null,
+        isTemporary: Boolean(input.temporaryExpiresAt),
+        temporaryExpiresAt: input.temporaryExpiresAt ?? null,
+      })
       .returning({ id: users.id });
     if (!user) throw new Error("Account could not be created");
 
@@ -64,6 +80,8 @@ export async function authenticateAccount(
       passwordHash: users.passwordHash,
       status: users.status,
       emailVerifiedAt: users.emailVerifiedAt,
+      isTemporary: users.isTemporary,
+      temporaryExpiresAt: users.temporaryExpiresAt,
       publicName: playerProfiles.publicName,
     })
     .from(users)
@@ -76,7 +94,10 @@ export async function authenticateAccount(
     record.status !== "active" ||
     !record.email ||
     !record.passwordHash ||
-    !record.emailVerifiedAt
+    !record.emailVerifiedAt ||
+    (record.isTemporary &&
+      (!record.temporaryExpiresAt ||
+        record.temporaryExpiresAt.getTime() <= Date.now()))
   )
     return null;
   if (!(await verifyPassword(password, record.passwordHash))) return null;
@@ -123,6 +144,8 @@ export async function getSession(token: string): Promise<PublicAccount | null> {
       expiresAt: userSessions.expiresAt,
       status: users.status,
       emailVerifiedAt: users.emailVerifiedAt,
+      isTemporary: users.isTemporary,
+      temporaryExpiresAt: users.temporaryExpiresAt,
       lastSeenAt: userSessions.lastSeenAt,
     })
     .from(userSessions)
@@ -133,6 +156,7 @@ export async function getSession(token: string): Promise<PublicAccount | null> {
         eq(userSessions.tokenHash, tokenHash),
         gt(userSessions.expiresAt, new Date()),
         eq(users.status, "active"),
+        or(eq(users.isTemporary, false), gt(users.temporaryExpiresAt, new Date())),
         notExists(
           db
             .select({ id: bans.id })
@@ -276,11 +300,22 @@ export async function revokeSession(token: string): Promise<void> {
 
 export async function isAccountAllowedToPlay(userId: string): Promise<boolean> {
   const [account] = await db
-    .select({ status: users.status })
+    .select({
+      status: users.status,
+      isTemporary: users.isTemporary,
+      temporaryExpiresAt: users.temporaryExpiresAt,
+    })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
-  if (!account || account.status !== "active") return false;
+  if (
+    !account ||
+    account.status !== "active" ||
+    (account.isTemporary &&
+      (!account.temporaryExpiresAt ||
+        account.temporaryExpiresAt.getTime() <= Date.now()))
+  )
+    return false;
 
   const [activeBan] = await db
     .select({ id: bans.id })
