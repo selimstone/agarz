@@ -19,8 +19,10 @@ type JoinRequest = {
 };
 type Clan = {
   id: string;
+  clanNumber: string;
   name: string;
   tag: string;
+  imageUrl: string | null;
   ownerUserId: string;
   ownerName: string;
   members: Member[];
@@ -44,6 +46,8 @@ export default function ClansManagementClient({
   const [name, setName] = useState("");
   const [tag, setTag] = useState("");
   const [joinTag, setJoinTag] = useState("");
+  const [editClanName, setEditClanName] = useState("");
+  const [imageUploading, setImageUploading] = useState(false);
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -69,6 +73,7 @@ export default function ClansManagementClient({
       if (!response.ok)
         throw new Error(result?.error ?? "Klan verileri alınamadı.");
       setData(result);
+      setEditClanName(result.clans?.[0]?.name ?? "");
       setNotice("");
     } catch (error) {
       setNotice(
@@ -82,6 +87,55 @@ export default function ClansManagementClient({
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  async function updateClanName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy("edit-clan");
+    setNotice("");
+    try {
+      const response = await fetch("/api/clans", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: editClanName }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(result?.error ?? "Klan adı güncellenemedi.");
+      await refresh();
+      setNotice("Klan adı güncellendi.");
+    } catch (error) {
+      setNotice(
+        error instanceof Error ? error.message : "Klan adı güncellenemedi.",
+      );
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function uploadClanImage(file?: File) {
+    if (!file) return;
+    setImageUploading(true);
+    setNotice("");
+    try {
+      const form = new FormData();
+      form.append("image", file);
+      const response = await fetch("/api/clans/image", {
+        method: "POST",
+        body: form,
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(result?.error ?? "Klan görseli yüklenemedi.");
+      await refresh();
+      setNotice("Klan kapak görseli güncellendi.");
+    } catch (error) {
+      setNotice(
+        error instanceof Error ? error.message : "Klan görseli yüklenemedi.",
+      );
+    } finally {
+      setImageUploading(false);
+    }
+  }
 
   async function submit(
     event: FormEvent<HTMLFormElement>,
@@ -329,11 +383,51 @@ export default function ClansManagementClient({
         {clan && (
           <div className="agarz-clan-manager">
             <section className="agarz-clan-summary">
-              <span>KLAN · TAG {clan.tag}</span>
+              <span>KLAN · #{clan.clanNumber} · TAG {clan.tag}</span>
+              {clan.imageUrl && (
+                <img
+                  className="agarz-clan-cover"
+                  src={clan.imageUrl}
+                  alt={clan.name + " klan görseli"}
+                />
+              )}
               <h2>{clan.name}</h2>
               <p>
                 Klan lideri: {clan.ownerName} · {clan.memberCount}/50 üye
               </p>
+              <p>
+                <Link href={"/clan/" + clan.clanNumber}>Klan profilini görüntüle</Link>
+              </p>
+              {isLeader && (
+                <div className="agarz-clan-edit-tools">
+                  <form onSubmit={(event) => void updateClanName(event)}>
+                    <label>
+                      Klan adını düzenle
+                      <input
+                        value={editClanName}
+                        onChange={(event) => setEditClanName(event.target.value)}
+                        minLength={3}
+                        maxLength={48}
+                        required
+                      />
+                    </label>
+                    <button type="submit" disabled={busy === "edit-clan"}>
+                      {busy === "edit-clan" ? "Kaydediliyor..." : "Adı kaydet"}
+                    </button>
+                  </form>
+                  <label>
+                    Klan kapak görseli
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={imageUploading}
+                      onChange={(event) =>
+                        void uploadClanImage(event.target.files?.[0])
+                      }
+                    />
+                  </label>
+                </div>
+              )}
               <div className="agarz-clan-actions">
                 {role !== "leader" && (
                   <button
