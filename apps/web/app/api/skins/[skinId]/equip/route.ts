@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
 import { playerProfiles, skins } from "@agarz/database/schema";
@@ -28,8 +28,11 @@ export async function PATCH(
       .where(
         and(
           eq(skins.id, skinId),
-          eq(skins.ownerUserId, user.id),
           eq(skins.moderationStatus, "approved"),
+          or(
+            eq(skins.ownerUserId, user.id),
+            eq(skins.visibility, "public"),
+          ),
         ),
       )
       .limit(1);

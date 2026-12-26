@@ -229,9 +229,11 @@ export default function HomeProfileClient({
                   <p>{profile.bio || "Bu oyuncu henüz biyografi eklemedi."}</p>
                 </div>
                 <div className="agarz-profile-actions">
-                  <Link href={"/home/" + profile.membershipNumber + "/skins"}>
-                    Özel skinler
-                  </Link>
+                  {isOwner && (
+                    <Link href={"/home/" + profile.membershipNumber + "/skins"}>
+                      Özel skinler
+                    </Link>
+                  )}
                   {isOwner && (
                     <button type="button" onClick={() => setEditing((v) => !v)}>
                       {editing ? "Düzenlemeyi kapat" : "Profili düzenle"}

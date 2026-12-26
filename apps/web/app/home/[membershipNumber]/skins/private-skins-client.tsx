@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 type Skin = {
@@ -21,6 +21,9 @@ export default function PrivateSkinsClient({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
+  const [skinName, setSkinName] = useState("");
+  const [skinFile, setSkinFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
   useEffect(() => {
     let active = true;
     (async () => {
@@ -54,6 +57,54 @@ export default function PrivateSkinsClient({
       active = false;
     };
   }, [membershipNumber, router]);
+  async function uploadSkin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!skinFile || !skinName.trim()) {
+      setNotice("Skin adı ve görsel dosyası gerekli.");
+      return;
+    }
+    setUploading(true);
+    setNotice("");
+    try {
+      const form = new FormData();
+      form.set("name", skinName.trim());
+      form.set("skin", skinFile);
+      const response = await fetch("/api/skins/upload", { method: "POST", body: form });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Skin yüklenemedi.");
+      setSkinFile(null);
+      setSkinName("");
+      const refresh = await fetch("/api/skins", { cache: "no-store" });
+      const refreshed = await refresh.json().catch(() => null);
+      if (refresh.ok) {
+        setSkins(refreshed.skins ?? []);
+        setEquipped(refreshed.equippedSkinId ?? null);
+      }
+      setNotice("Özel skinin yüklendi ve koleksiyonuna eklendi.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Skin yüklenemedi.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function deleteSkin(skin: Skin) {
+    if (!window.confirm(skin.name + " adlı skin silinsin mi?")) return;
+    setBusy(skin.id);
+    try {
+      const response = await fetch("/api/skins/" + skin.id, { method: "DELETE" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Skin silinemedi.");
+      setSkins((current) => current.filter((item) => item.id !== skin.id));
+      if (equipped === skin.id) setEquipped(null);
+      setNotice("Skin koleksiyonundan kaldırıldı.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Skin silinemedi.");
+    } finally {
+      setBusy("");
+    }
+  }
+
   async function equip(skin: Skin) {
     setBusy(skin.id);
     try {
@@ -93,6 +144,21 @@ export default function PrivateSkinsClient({
           </span>
         </div>
         {notice && <p className="agarz-white-state">{notice}</p>}
+        <form className="agarz-profile-edit" onSubmit={uploadSkin}>
+          <label>
+            Skin adı
+            <input value={skinName} onChange={(event) => setSkinName(event.target.value)}
+              minLength={2} maxLength={48} placeholder="Özel skininin adı" required />
+          </label>
+          <label>
+            Skin görseli (JPG, PNG veya WebP · en fazla 5 MB)
+            <input type="file" accept="image/jpeg,image/png,image/webp"
+              onChange={(event) => setSkinFile(event.target.files?.[0] ?? null)} required />
+          </label>
+          <button type="submit" disabled={uploading || !skinFile}>
+            {uploading ? "Yükleniyor..." : "Özel skin yükle"}
+          </button>
+        </form>
         {loading && (
           <p className="agarz-white-state">Skinlerin yükleniyor...</p>
         )}
@@ -120,6 +186,12 @@ export default function PrivateSkinsClient({
                     ? "Skin'i çıkar"
                     : "Kuşan"}
               </button>
+              {s.visibility === "private" && (
+                <button type="button" className="secondary" disabled={busy === s.id}
+                  onClick={() => void deleteSkin(s)}>
+                  Sil
+                </button>
+              )}
             </article>
           ))}
           {!loading && !skins.length && (

@@ -3,6 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
 import { adminRoles, playerProfiles, skins } from "@agarz/database/schema";
+import { signPrivateSkinUrl } from "@/lib/avatar-storage";
 import {
   getRequestUser,
   isSameOriginRequest,
@@ -51,6 +52,14 @@ export async function GET(request: NextRequest) {
       .where(eq(skins.ownerUserId, user.id))
       .orderBy(desc(skins.createdAt))
       .limit(50);
+    const skinsWithSignedImages = await Promise.all(
+      owned.map(async (skin) => ({
+        ...skin,
+        imageUrl: skin.imageUrl.startsWith("private-skins/")
+          ? (await signPrivateSkinUrl(skin.imageUrl)) ?? ""
+          : skin.imageUrl,
+      })),
+    );
     const [catalogRole] = await db
       .select({ role: adminRoles.role })
       .from(adminRoles)
@@ -60,7 +69,7 @@ export async function GET(request: NextRequest) {
       catalogRole?.role === "owner" || catalogRole?.role === "administrator";
     return NextResponse.json(
       {
-        skins: owned,
+        skins: skinsWithSignedImages,
         equippedSkinId: profile?.equippedSkinId ?? null,
         canManageCatalog,
       },
