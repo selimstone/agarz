@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, asc, eq, gt, isNull, lte, or } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lte, or } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { gameAnnouncements } from "@agarz/database/schema";
 
@@ -25,7 +25,7 @@ export async function GET(_request: NextRequest) {
           or(isNull(gameAnnouncements.endsAt), gt(gameAnnouncements.endsAt, now)),
         ),
       )
-      .orderBy(asc(gameAnnouncements.createdAt))
+      .orderBy(desc(gameAnnouncements.createdAt))
       .limit(3);
     return NextResponse.json(
       { announcements },
