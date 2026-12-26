@@ -773,7 +773,7 @@ export default function AdminClient({
             <span>
               {overview.currentUser.publicName} ·{" "}
               {overview.roles
-.map((role) => ADMIN_ROLE_LABELS[role] ?? role)
+                .map((role) => ADMIN_ROLE_LABELS[role] ?? role)
                 .join(", ")}
             </span>
           )}
@@ -1034,7 +1034,7 @@ export default function AdminClient({
                         {user.isBanned && <b>YASAKLI</b>}
                         {user.roles.map((role) => (
                           <small key={role}>
-{ADMIN_ROLE_LABELS[role] ?? role}
+                            {ADMIN_ROLE_LABELS[role] ?? role}
                           </small>
                         ))}
                       </div>
