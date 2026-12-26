@@ -149,6 +149,9 @@ export default function GameClient({
   const [joined, setJoined] = useState(false);
   const [score, setScore] = useState(0);
   const [goldBalance, setGoldBalance] = useState(0);
+  const [adminRole, setAdminRole] = useState<
+    "owner" | "administrator" | "moderator" | "support" | "auditor" | null
+  >(null);
   const [leaders, setLeaders] = useState<Player[]>([]);
   const [lastWinner, setLastWinner] = useState<RoomHighlight | null>(null);
   const [roomRecord, setRoomRecord] = useState<RoomHighlight | null>(null);
@@ -500,6 +503,24 @@ export default function GameClient({
     }
   }, []);
 
+  const refreshAdminRole = useCallback(async () => {
+    try {
+      const response = await fetch("/api/auth/me", { cache: "no-store" });
+      const data = await response.json().catch(() => null);
+      const role = data?.adminRole;
+      if (
+        response.ok &&
+        ["owner", "administrator", "moderator", "support", "auditor"].includes(role)
+      ) {
+        setAdminRole(role);
+      } else {
+        setAdminRole(null);
+      }
+    } catch {
+      setAdminRole(null);
+    }
+  }, []);
+
   const refreshTeam = useCallback(async () => {
     try {
       const response = await fetch("/api/teams", { cache: "no-store" });
@@ -530,7 +551,8 @@ export default function GameClient({
     void refreshTeam();
     void refreshSkins();
     void refreshWallet();
-  }, [refreshTeam, refreshSkins, refreshWallet]);
+    void refreshAdminRole();
+  }, [refreshTeam, refreshSkins, refreshWallet, refreshAdminRole]);
 
   useEffect(() => {
     window.localStorage.setItem("agarz-game-theme", theme);
@@ -1519,7 +1541,17 @@ export default function GameClient({
         </div>
       )}
       <aside className="agarz-gold-widget" aria-label="Gold balance">
-        <span>GOLD BALANCE</span>
+        {adminRole && (
+          <span>
+            {{
+              owner: "ANA YÖNETİCİ",
+              administrator: "YÖNETİCİ",
+              moderator: "MODERATÖR",
+              support: "DESTEK",
+              auditor: "DENETÇİ",
+            }[adminRole]}
+          </span>
+        )}
         <strong>{goldBalance.toLocaleString("tr-TR")}</strong>
       </aside>
       {lastWinner && (
