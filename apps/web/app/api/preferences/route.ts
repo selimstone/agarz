@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { eq, sql } from "drizzle-orm";
-import { db } from "@agarz/database";
+import { consumeApiRateLimit, db } from "@agarz/database";
 import { userPreferences } from "@agarz/database/schema";
 import {
   getRequestUser,
@@ -67,6 +67,17 @@ export async function GET(request: NextRequest) {
     );
 
   try {
+    const allowed = await consumeApiRateLimit(
+      "preferences-read:" + user.id,
+      120,
+      60_000,
+    );
+    if (!allowed)
+      return NextResponse.json(
+        { error: "Tercihleri çok sık yeniliyorsun. Biraz bekleyip tekrar dene." },
+        { status: 429 },
+      );
+
     const [stored] = await db
       .select({
         preferences: userPreferences.preferences,
@@ -113,6 +124,17 @@ export async function PATCH(request: NextRequest) {
     );
 
   try {
+    const allowed = await consumeApiRateLimit(
+      "preferences-write:" + user.id,
+      30,
+      60_000,
+    );
+    if (!allowed)
+      return NextResponse.json(
+        { error: "Tercihlerini çok sık kaydediyorsun. Biraz bekleyip tekrar dene." },
+        { status: 429 },
+      );
+
     await db
       .insert(userPreferences)
       .values({
