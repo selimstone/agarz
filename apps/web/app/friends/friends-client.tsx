@@ -3,8 +3,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
+  Alert,
+  Avatar,
   Badge,
   Button,
+  EmptyState,
+  Skeleton,
   Card,
   CardDescription,
   CardHeader,
@@ -213,9 +217,7 @@ export default function FriendsClient() {
             </Button>
           </form>
           {notice ? (
-            <p className="ui-inline-notice" data-tone={tone} role="status">
-              {notice}
-            </p>
+            <Alert tone={tone === "error" ? "danger" : "success"}>{notice}</Alert>
           ) : null}
         </Card>
 
@@ -235,7 +237,10 @@ export default function FriendsClient() {
               </Badge>
             </CardHeader>
             {loading ? (
-              <div className="ui-empty-state">İstekler yükleniyor...</div>
+              <div className="ui-skeleton-group" aria-label="İstekler yükleniyor">
+                <Skeleton height={52} />
+                <Skeleton height={52} />
+              </div>
             ) : data.incomingRequests.length ? (
               <div className="ui-list">
                 {data.incomingRequests.map((item) => (
@@ -313,6 +318,11 @@ export default function FriendsClient() {
             <div className="ui-list">
               {data.friends.map((friend) => (
                 <div className="ui-list-item" key={friend.id}>
+                  <Avatar
+                    alt={friend.publicName}
+                    fallback={friend.publicName}
+                    size="md"
+                  />
                   <div className="ui-list-item__identity">
                     <strong>{friend.publicName}</strong>
                     <small>
@@ -339,10 +349,10 @@ export default function FriendsClient() {
               ))}
             </div>
           ) : (
-            <div className="ui-empty-state">
-              Henüz arkadaşın yok. Üyelik numarasıyla ilk isteğini
-              gönderebilirsin.
-            </div>
+            <EmptyState
+              title="Henüz arkadaşın yok"
+              description="Üyelik numarasıyla ilk isteğini gönderebilirsin."
+            />
           )}
         </Card>
       </section>
