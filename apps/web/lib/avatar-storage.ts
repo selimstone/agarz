@@ -1,16 +1,45 @@
 const AVATAR_BUCKET = "profile-avatars";
 const SIGNED_URL_TTL_SECONDS = 600;
 
+function isLegacyServiceRoleKey(value: string) {
+  const payload = value.split(".")[1];
+  if (!payload) return false;
+
+  try {
+    const claims = JSON.parse(
+      Buffer.from(payload, "base64url").toString("utf8"),
+    ) as { role?: string };
+    return claims.role === "service_role";
+  } catch {
+    return false;
+  }
+}
+
 function storageConfig() {
   const baseUrl = (
     process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
   )?.replace(/\/$/, "");
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  // Supabase's current key name is SUPABASE_SECRET_KEY. Keep the legacy
+  // variable as a fallback so existing deployments continue to work.
+  const serviceKey =
+    process.env.SUPABASE_SECRET_KEY?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+
   if (!baseUrl || !serviceKey) return null;
+
+  const isSecretKey = serviceKey.startsWith("sb_secret_");
+  if (!isSecretKey && !isLegacyServiceRoleKey(serviceKey)) {
+    throw new Error(
+      "Storage için SUPABASE_SECRET_KEY (sb_secret_...) veya eski service_role anahtarı gerekli. Publishable/anon anahtarı kullanılamaz.",
+    );
+  }
+
   return { baseUrl, serviceKey };
 }
 
 function authHeaders(serviceKey: string): Record<string, string> {
+  // New Supabase secret keys are opaque API keys, not JWTs. They must be sent
+  // on apikey only; legacy service_role keys are JWTs and use both headers.
   if (serviceKey.startsWith("sb_secret_")) return { apikey: serviceKey };
   return {
     apikey: serviceKey,
@@ -64,7 +93,7 @@ export async function uploadAvatarObject(
   const config = storageConfig();
   if (!config) {
     throw new Error(
-      "Profil fotoğrafı için SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY yapılandırılmalı.",
+      "Profil fotoğrafı için SUPABASE_URL ve SUPABASE_SECRET_KEY yapılandırılmalı.",
     );
   }
   const objectPath = `${userId}/${objectName}`;
@@ -158,7 +187,7 @@ export async function uploadPrivateSkinObject(
   const config = storageConfig();
   if (!config) {
     throw new Error(
-      "Özel skin yüklemek için SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY yapılandırılmalı.",
+      "Özel skin yüklemek için SUPABASE_URL ve SUPABASE_SECRET_KEY yapılandırılmalı.",
     );
   }
   const path = userId + "/" + objectName;
