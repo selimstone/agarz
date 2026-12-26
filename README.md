@@ -2,34 +2,7 @@
 
 AGARZ; özgün kod ve marka varlıklarıyla geliştirilen, gerçek zamanlı ve sunucu-otoriteli hücre tabanlı çok oyunculu bir web oyunudur. Proje; Lobby, FFA oyun sunucusu, oyuncu hesapları, profiller, Skin Galerisi, sıralama ve rol tabanlı yönetim panelini tek bir uygulamada birleştirir.
 
-> **Proje durumu:** GitHub Actions CI kontrolleri başarılıdır. Yerel tarayıcı, iki oyunculu gerçek oyun akışı, e-posta teslimatı ve production yük testleri ayrıca doğrulanmalıdır. CI başarısı bu manuel testlerin yerine geçmez.
-
-## İçindekiler
-
-- [Öne çıkan özellikler](#öne-çıkan-özellikler)
-- [Teknoloji altyapısı](#teknoloji-altyapısı)
-- [Depo yapısı](#depo-yapısı)
-- [Gereksinimler](#gereksinimler)
-- [Windows üzerinde yerel kurulum](#windows-üzerinde-yerel-kurulum)
-- [Ortam değişkenleri](#ortam-değişkenleri)
-- [Uygulamayı çalıştırma](#uygulamayı-çalıştırma)
-- [Yönetim paneli](#yönetim-paneli)
-- [Test ve doğrulama](#test-ve-doğrulama)
-- [Manuel test kontrol listesi](#manuel-test-kontrol-listesi)
-- [Bilinen sınırlar](#bilinen-sınırlar)
-- [Güvenlik ve veri](#güvenlik-ve-veri)
-
-## Öne çıkan özellikler
-
-### Lobby ve oyun akışı
-
-- Ana sayfada yenilenen, duyarlı Lobby arayüzü.
-- **Oyna** ve **İzle** işlemleri sayfa değiştirmeden seçili FFA odasında oyun istemcisini açar.
-- Lobby; oyun sunucusunun sağlık, FFA erişimi ve oda durumunu gerçek sağlık yanıtından alır.
-- Oyun bağlantısı öncesinde sunucu durumu, FFA anahtarı ve oda uygunluğu doğrulanır.
-- İzleyici bağlantısı, oyuncu bulunan aktif bir oda gerektirir.
-- Oyun görünümü seçenekleri: skinleri gösterme, oyuncu isimleri, skor tablosu ve sohbet görünümü; koyu tema ve tam ekran tercihleri.
-- Skin Galerisi, oyuncunun kendi skinlerini görüntülemesine ve uygun durumdaki skinleri kuşanıp çıkarmasına imkân verir.
+> **Proje durumu:** GitHub Actions CI kontrolleri başarılıdır. 
 
 ### FFA oyun sunucusu
 
@@ -40,24 +13,6 @@ AGARZ; özgün kod ve marka varlıklarıyla geliştirilen, gerçek zamanlı ve s
 - Redis ile geçici durum ve oda sahipliği koordinasyonu.
 - Birden fazla sunucu örneği için ayrı örnek kimliği ve oda listesi tanımlayabilen yapı.
 
-### Hesaplar, profiller ve sıralama
-
-- Ana Lobby üzerinde açılan giriş, kayıt ve parola kurtarma pencereleri.
-- Oyuncu profillerinde benzersiz üyelik numarası; herkese açık profil adresi /profile/üyelik-numarası biçimindedir.
-- Profil gizlilik tercihleri API tarafında uygulanır.
-- Klan görünümü ve üyelik yönetimi oyuncunun kendi hesabına bağlıdır; klan işlemleri oturum açmış kullanıcı gerektirir.
-- En İyi Oyuncular sıralaması gerçek tamamlanmış maç kayıtlarından hesaplanan galibiyetlere dayanır; demo oyuncu veya test verisi eklenmez.
-- Skin Galerisi oyuncunun sahip olduğu skinleri ve kuşanma durumunu gösterir.
-
-### Yönetim paneli
-
-- /admin adresinde rol kontrollü yönetim paneli.
-- Genel Bakış ekranı korunmuştur.
-- Gerçek oyun sunucusu sağlık bilgileri, oda sayıları ve FFA durumu görüntülenir.
-- FFA anahtarı yeni oyuncu/izleyici bağlantılarını açıp kapatır.
-- SEO başlığı, açıklaması ve indekslenebilirlik ayarları yönetilebilir; ayarlar mevcut app_settings tablosunda saklanır.
-- Yönetici API'leri sunucu tarafında rol kontrolü uygular; yönetim işlemleri denetim kayıtlarına yazılır.
-- Yönetim paneli normal oyuncu gezinme menüsünde gösterilmez.
 
 ## Teknoloji altyapısı
 
@@ -92,19 +47,7 @@ docs/
   LOCAL_TESTING.md  Windows yerel test rehberi
 ```
 
-## Gereksinimler
 
-- Windows 10/11 veya uyumlu geliştirme ortamı.
-- Node.js 22 veya üzeri. CI doğrulaması Node.js 22 üzerinde yapılır; geliştirme için Node.js 22 LTS önerilir.
-- pnpm 9.15.0.
-- Git.
-- Redis. Yerel geliştirmede Docker Compose ile çalıştırılabilir.
-- PostgreSQL: Supabase PostgreSQL veya yerel Docker PostgreSQL.
-- İsteğe bağlı: Docker Desktop, Visual Studio Code ve GitHub Desktop.
-
-## Windows üzerinde yerel kurulum
-
-Aşağıdaki komutlar Windows PowerShell içindir. Komutları depo kökünde, C:\Projeler\agarz klasöründe çalıştır.
 
 ### 1. Depoyu klonla
 
@@ -231,16 +174,6 @@ pnpm admin:bootstrap
 
 Bootstrap komutu yalnızca sistemde henüz Owner rolü bulunmuyorsa ilk Owner rolünü atar. Var olan Owner rolünü başka hesaba taşımaz.
 
-## Yönetim paneli
-
-Yönetim paneli /admin adresindedir ve yalnızca yetkili hesaplar tarafından kullanılabilir. Genel oyuncu menüsünde yönetim bağlantısı bulunmaz.
-
-- **Genel Bakış:** Yönetim özetini gösterir.
-- **Sunucular / FFA:** Oyun sunucusu sağlık durumunu, odaları ve FFA erişimini gösterir. FFA anahtarı kapatıldığında yeni oyuncu ve izleyici bağlantıları reddedilir; çalışan sunucu süreci durdurulmaz ve mevcut oturumlar zorla sonlandırılmaz.
-- **SEO:** Desteklenen sayfaların başlık, açıklama ve indekslenebilirlik ayarlarını mevcut app_settings tablosuna kaydeder.
-- **Oyuncu ve rol yönetimi:** Mevcut Owner/Administrator/Moderator/Support/Auditor yetkileri API tarafında kontrol edilir. Alt rollerin görebileceği ve değiştirebileceği alanlar rolüne göre sınırlıdır.
-- **Denetim:** Yönetim işlemleri denetim kayıtlarıyla izlenir.
-
 ## Test ve doğrulama
 
 Komutlar depo kökünde çalıştırılır:
@@ -266,75 +199,6 @@ GitHub Actions CI akışı biçim kontrolü/lint, typecheck, birim testleri, Pos
 
 Aşağıdaki kontrolleri gerçek tarayıcıda yap. Oyna/İzle gibi çok oyunculu akışlarda iki ayrı tarayıcı profili veya bir normal pencere ve bir gizli pencere kullan.
 
-### 1. Lobby ve sayfa akışı
-
-- [ ] Ana sayfa hatasız açılıyor; dar ekranlarda ve masaüstünde düzen bozulmuyor.
-- [ ] Lobby'deki FFA sunucu ve oda bilgileri /health verisiyle tutarlı.
-- [ ] **Oyna** seçilen odayı aynı sayfada başlatıyor; adres çubuğu başka oyun sayfasına gitmiyor.
-- [ ] Oyundan çıkış Lobby'ye dönüyor ve sayfa yenilemesi gerekmiyor.
-- [ ] **İzle**, oyuncu bulunan aktif oda varken kullanılabiliyor.
-- [ ] Boş veya çevrimdışı odada İzle bağlantısı engelleniyor.
-- [ ] Eski /account, /register ve parola kurtarma bağlantıları Lobby üzerindeki ilgili pencereye yönleniyor.
-- [ ] Kaldırılmış /play, /market, /teams, /clans ve /leaderboard sayfaları artık eski sayfa içeriğini göstermiyor.
-
-### 2. İki oyunculu FFA testi
-
-- [ ] İki farklı tarayıcı profiliyle aynı FFA odasına bağlanılabiliyor.
-- [ ] İki oyuncu birbirini doğru konum ve kütleyle görebiliyor.
-- [ ] Hareket, bölünme, kütle fırlatma, yem ve virüs etkileşimleri beklenen şekilde çalışıyor.
-- [ ] Oyuncu yeniden doğduğunda skor tablosu ve minimap güncelleniyor.
-- [ ] Sohbet mesajları diğer istemciye ulaşıyor; panelde son mesajlar görüntüleniyor.
-- [ ] İzleyici üçüncü pencereden bağlanıp aktif oyuncuları takip edebiliyor.
-- [ ] Oyuncu kalmayan oda izleyici bağlantısı için uygun görünmüyor.
-- [ ] Bağlantı kesilip tekrar bağlanma ve oyundan çıkma akışları kontrol ediliyor.
-
-### 3. Lobby seçenekleri ve Skin Galerisi
-
-- [ ] Skinleri gösterme, isimler, skor tablosu ve sohbet seçenekleri oyun istemcisinde etkili.
-- [ ] Koyu tema ve tam ekran seçenekleri çalışıyor.
-- [ ] Tercihler sayfa/oyun yeniden açıldığında beklenen şekilde korunuyor.
-- [ ] Skin Galerisi oyuncunun kendi skinlerini doğru listeliyor.
-- [ ] Uygun bir skin kuşanıldığında oyun görünümüne yansıyor; çıkarıldığında varsayılan görünüme dönüyor.
-
-### 4. Hesap ve profil
-
-- [ ] Kayıt formu gerekli alanları doğruluyor; Resend üzerinden doğrulama e-postası ulaşıyor.
-- [ ] Doğrulama bağlantısı hesabı etkinleştiriyor ve Lobby'ye geri getiriyor.
-- [ ] Yanlış parola ve doğrulanmamış hesap durumları uygun uyarı gösteriyor.
-- [ ] Giriş/çıkış aynı sayfada çalışıyor.
-- [ ] Parola kurtarma e-postası geliyor ve tek kullanımlık bağlantıyla yeni parola belirlenebiliyor.
-- [ ] Profil bağlantısı /profile/üyelik-numarası biçiminde açılıyor.
-- [ ] Gizlilik ayarları kapalı bilginin herkese açık profilde görünmesini engelliyor.
-- [ ] Klan görünümü yalnızca giriş yapan oyuncunun kendi hesabıyla ilişkili verileri gösteriyor.
-- [ ] Oturumsuz kullanıcı klan oluşturma/katılma gibi korumalı işlemleri gerçekleştiremiyor.
-
-### 5. En İyi Oyuncular
-
-- [ ] Liste gerçek oyuncu ve tamamlanmış maç kayıtlarından geliyor.
-- [ ] Galibiyet sayısına göre sıralama doğru.
-- [ ] Test/demo kayıtları oyuncu sıralamasına karışmıyor.
-- [ ] Yeni tamamlanmış maçtan sonra ilgili oyuncunun istatistiği beklenen biçimde güncelleniyor.
-
-### 6. Admin ve FFA yönetimi
-
-- [ ] Owner hesabı /admin sayfasına erişebiliyor.
-- [ ] Normal oyuncu ve oturumsuz kullanıcı yönetim API'lerine erişemiyor.
-- [ ] Moderator, Support ve Auditor rolleri izinleri dışındaki işlemleri yapamıyor.
-- [ ] Yönetim panelindeki sunucu durumu gerçek /health yanıtıyla uyuşuyor.
-- [ ] FFA kapatıldığında yeni oyuncu ve izleyici bağlantısı reddediliyor.
-- [ ] FFA yeniden açıldığında yeni bağlantı kabul ediliyor.
-- [ ] FFA anahtarının mevcut oyun sürecini kapatmadığı ve mevcut oturumları zorla düşürmediği doğrulanıyor.
-- [ ] SEO başlığı, açıklaması ve indekslenebilirlik ayarı kaydedildikten ve sayfa yenilendikten sonra korunuyor.
-- [ ] Yönetim işlemleri denetim kayıtlarına yansıyor.
-
-### 7. Duyarlı tasarım ve tarayıcı kontrolü
-
-- [ ] Masaüstü ve mobil genişliklerde Lobby, oyun alanı, Skin Galerisi ve admin düzeni kullanılabilir.
-- [ ] Modal pencereler ekran dışına taşmıyor; klavye ve fare etkileşimleri çalışıyor.
-- [ ] Tarayıcı konsolunda tekrarlayan kritik hata veya bağlantı hatası bulunmuyor.
-- [ ] Sayfa yenileme ve oturum süresi dolma durumlarında kullanıcıya anlaşılır geri bildirim veriliyor.
-
-Test sırasında hata görürsen sayfa adı, yaptığın işlem, beklenen sonuç, gerçekleşen sonuç ve hata metnini not et. Gizli anahtar, parola, veritabanı bağlantı adresi veya doğrulama tokenı paylaşma.
 
 ## Bilinen sınırlar
 
