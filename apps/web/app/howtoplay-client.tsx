@@ -17,6 +17,11 @@ const controls = [
     "1 birinci sıradaki oyuncuyu, 2 ikinci sıradaki oyuncuyu, Q ise sıralamadaki son oyuncuyu izler.",
     "1 · 2 · Q",
   ],
+  [
+    "Makro ve Otomatik Hareket",
+    "Z makro modunu açar, X kapatır. T ile imlecin gösterdiği yönde otomatik hareketi açıp kapatabilirsiniz.",
+    "Z · X · T",
+  ],
 ];
 export default function HowToPlayClient() {
   return (
