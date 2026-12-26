@@ -115,9 +115,9 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                 "Space tuşuna basarak hücrenizi parçalara ayırın.",
               ],
               [
-                "W",
+                "W / E / R",
                 "Yem atın",
-                "W tuşuyla tek seferlik, E tuşunu basılı tutarak sürekli yem atın.",
+                "W, E ve R tuşlarıyla oyun içi yem atma hareketlerini kullanın.",
               ],
               [
                 "A / S",
@@ -130,9 +130,19 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                 "Küçük hücreleri yiyin, büyük hücrelerden kaçın ve dikenleri dikkatli kullanın.",
               ],
               [
-                "SOHBET",
-                "Takım iletişimi",
-                "Takım mesajları için -t, klan mesajları için -c öneki kullanılır.",
+                "1 / Q / 2",
+                "İzleme modu",
+                "İzleme sırasında farklı oyuncu ve kamera görünümleri arasında geçiş yapın.",
+              ],
+              [
+                "Z / X",
+                "Makro",
+                "Makro kontrollerini açıp kapatın.",
+              ],
+              [
+                "T",
+                "Otomatik hareket",
+                "Otomatik hareket özelliğini etkinleştirin veya durdurun.",
               ],
             ].map(([key, title, description]) => (
               <article key={key}>
@@ -208,14 +218,21 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                 <span key={x}>{x}</span>
               ))}
             </div>
-            <div className="site-empty-state">
-              <strong>Veri bağlantısı bekleniyor</strong>
-              <p>
-                Bu sayfanın arayüzü hazır. Canlı sıralama, kazanan, skor ve
-                zaman bilgileri oyun sunucusu/veritabanı entegrasyonu aşamasında
-                bağlanacak.
-              </p>
-            </div>
+            {kind === "hall" ? (
+              <div className="site-server-rows">
+                {["FFA-1", "FFA-2", "FFA-3", "FFA-4", "FFA-5"].map((server) => (
+                  <div className="site-server-row" key={server}>
+                    <strong>{server}</strong><span>—</span><span>—</span><span>—</span><small>Canlı veri bekleniyor</small>
+                  </div>
+                ))}
+                <p className="site-info-note">Sunucu adları yapılandırılmış oda listesini temsil eder. Son kazanan, rekor sahibi ve kalan süre bilgileri henüz canlı maç verisine bağlı değildir.</p>
+              </div>
+            ) : (
+              <div className="site-empty-state">
+                <strong>Veri bağlantısı bekleniyor</strong>
+                <p>Bu sayfanın arayüzü hazır. Canlı sıralama, galibiyet, skor ve tarih bilgileri veritabanı entegrasyonu aşamasında bağlanacak.</p>
+              </div>
+            )}
           </section>
         )}
         <div className="site-page-links">
