@@ -10,6 +10,8 @@ export default function SkinsClient() {
   const [skins, setSkins] = useState<PublicSkin[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const [equipped, setEquipped] = useState<string | null>(null);
+  const [busy, setBusy] = useState("");
   useEffect(() => {
     let active = true;
     fetch("/api/skins/gallery", { cache: "no-store" })
@@ -18,6 +20,11 @@ export default function SkinsClient() {
         if (!r.ok)
           throw new Error(d?.error ?? "Genel skin galerisi alınamadı.");
         if (active) setSkins(d.skins ?? []);
+        const accountResponse = await fetch("/api/skins", { cache: "no-store" });
+        if (accountResponse.ok) {
+          const accountData = await accountResponse.json().catch(() => null);
+          if (active) setEquipped(accountData?.equippedSkinId ?? null);
+        }
       })
       .catch((e) => {
         if (active)
@@ -30,6 +37,34 @@ export default function SkinsClient() {
       active = false;
     };
   }, []);
+  async function equip(skin: PublicSkin) {
+    setBusy(skin.id);
+    setMessage("");
+    try {
+      const isEquipped = equipped === skin.id;
+      const response = await fetch("/api/skins/" + skin.id + "/equip", {
+        method: isEquipped ? "DELETE" : "PATCH",
+      });
+      const data = await response.json().catch(() => null);
+      if (response.status === 401) {
+        throw new Error("Bu skini kullanmak için hesabına giriş yapmalısın.");
+      }
+      if (!response.ok) {
+        throw new Error(data?.error ?? "Skin seçimi kaydedilemedi.");
+      }
+      setEquipped(data.equippedSkinId ?? null);
+      setMessage(
+        isEquipped
+          ? "Genel skin çıkarıldı."
+          : skin.name + " oyunlarda kullanılacak şekilde kuşanıldı.",
+      );
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Skin seçimi kaydedilemedi.");
+    } finally {
+      setBusy("");
+    }
+  }
+
   return (
     <main className="agarz-white-page">
       <section className="agarz-white-content">
@@ -50,6 +85,18 @@ export default function SkinsClient() {
               </div>
               <strong>{s.name}</strong>
               <small>Paylaşan: {s.ownerName}</small>
+              <button
+                type="button"
+                disabled={busy === s.id}
+                aria-pressed={equipped === s.id}
+                onClick={() => void equip(s)}
+              >
+                {busy === s.id
+                  ? "İşleniyor..."
+                  : equipped === s.id
+                    ? "Kuşanıldı · Çıkar"
+                    : "Oyunda kullan"}
+              </button>
             </article>
           ))}
           {!loading && !message && !skins.length && (
