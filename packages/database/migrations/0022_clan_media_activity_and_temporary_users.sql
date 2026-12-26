@@ -7,10 +7,16 @@ ALTER TABLE public.clans
   ADD COLUMN IF NOT EXISTS clan_number bigint,
   ADD COLUMN IF NOT EXISTS image_url varchar(2048);
 
-UPDATE public.clans
-SET clan_number = nextval('public.clans_clan_number_seq')
-WHERE clan_number IS NULL
-ORDER BY created_at, id;
+WITH numbered_clans AS (
+  SELECT id, nextval('public.clans_clan_number_seq') AS clan_number
+  FROM public.clans
+  WHERE clan_number IS NULL
+  ORDER BY created_at, id
+)
+UPDATE public.clans AS clans
+SET clan_number = numbered_clans.clan_number
+FROM numbered_clans
+WHERE clans.id = numbered_clans.id;
 
 SELECT setval(
   'public.clans_clan_number_seq',
