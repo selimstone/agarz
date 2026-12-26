@@ -3,6 +3,7 @@ import { and, eq, gt, isNull, lt, notExists, or } from "drizzle-orm";
 import { db } from "./connection.js";
 import {
   authTokens,
+  adminAuditLog,
   bans,
   playerProfiles,
   nameOwnerships,
@@ -25,6 +26,8 @@ export async function createAccount(input: {
   /** Admin-only account creation may mark the account verified and temporary. */
   temporaryExpiresAt?: Date;
   markEmailVerified?: boolean;
+  /** Admin actor for atomic audit logging of temporary account creation. */
+  createdByUserId?: string;
 }): Promise<PublicAccount> {
   const email = input.email.trim().toLowerCase();
   const publicName = input.publicName.trim().normalize("NFKC");
@@ -63,6 +66,21 @@ export async function createAccount(input: {
       reserved: false,
     });
     await tx.insert(walletBalances).values({ userId: user.id });
+
+    if (input.temporaryExpiresAt && input.createdByUserId) {
+      await tx.insert(adminAuditLog).values({
+        actorUserId: input.createdByUserId,
+        action: "temporary_account.create",
+        targetType: "user",
+        targetId: user.id,
+        reason: "Admin panel temporary account creation",
+        afterState: {
+          email,
+          publicName,
+          temporaryExpiresAt: input.temporaryExpiresAt.toISOString(),
+        },
+      });
+    }
 
     return { id: user.id, email, publicName };
   });
