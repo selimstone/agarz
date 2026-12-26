@@ -143,6 +143,14 @@ export async function GET(request: NextRequest) {
         typeof result.data?.instanceId === "string"
           ? result.data.instanceId
           : null,
+      region:
+        typeof result.data?.region === "string" ? result.data.region : "unknown",
+      metrics:
+        result.data?.metrics && typeof result.data.metrics === "object"
+          ? result.data.metrics
+          : null,
+      redis:
+        typeof result.data?.redis === "string" ? result.data.redis : "unknown",
       ownedRooms: Array.isArray(result.data?.ownedRooms)
         ? result.data.ownedRooms
         : [],
