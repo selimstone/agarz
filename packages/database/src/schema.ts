@@ -316,8 +316,15 @@ export const clanJoinRequests = pgTable(
     uniqueIndex("clan_join_requests_pending_unique_idx")
       .on(table.clanId, table.userId)
       .where(sql`${table.status} = 'pending'`),
-    index("clan_join_requests_user_created_idx").on(table.userId, table.createdAt),
-    index("clan_join_requests_clan_status_idx").on(table.clanId, table.status, table.createdAt),
+    index("clan_join_requests_user_created_idx").on(
+      table.userId,
+      table.createdAt,
+    ),
+    index("clan_join_requests_clan_status_idx").on(
+      table.clanId,
+      table.status,
+      table.createdAt,
+    ),
   ],
 );
 

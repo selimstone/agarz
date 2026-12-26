@@ -26,45 +26,57 @@ export async function GET(request: NextRequest) {
 
   try {
     const now = new Date();
-    const [[userCount], [activeSessionCount], [banCount], [reportCount], roleRows, auditRows] =
-      await Promise.all([
-        db.select({ value: count() }).from(users),
-        db.select({ value: count(sql`DISTINCT ${userSessions.userId}`) })
-          .from(userSessions)
-          .where(and(
+    const [
+      [userCount],
+      [activeSessionCount],
+      [banCount],
+      [reportCount],
+      roleRows,
+      auditRows,
+    ] = await Promise.all([
+      db.select({ value: count() }).from(users),
+      db
+        .select({ value: count(sql`DISTINCT ${userSessions.userId}`) })
+        .from(userSessions)
+        .where(
+          and(
             gt(userSessions.expiresAt, now),
-            gt(userSessions.lastSeenAt, new Date(now.getTime() - 5 * 60 * 1000)),
-          )),
-        db
-          .select({ value: count() })
-          .from(bans)
-          .where(
-            and(
-              isNull(bans.revokedAt),
-              or(isNull(bans.expiresAt), gt(bans.expiresAt, now)),
+            gt(
+              userSessions.lastSeenAt,
+              new Date(now.getTime() - 5 * 60 * 1000),
             ),
           ),
-        db
-          .select({ value: count() })
-          .from(reports)
-          .where(eq(reports.status, "open")),
-        db
-          .select({ role: adminRoles.role })
-          .from(adminRoles)
-          .where(eq(adminRoles.userId, access.user.id)),
-        db
-          .select({
-            id: adminAuditLog.id,
-            action: adminAuditLog.action,
-            targetType: adminAuditLog.targetType,
-            targetId: adminAuditLog.targetId,
-            reason: adminAuditLog.reason,
-            createdAt: adminAuditLog.createdAt,
-          })
-          .from(adminAuditLog)
-          .orderBy(desc(adminAuditLog.createdAt))
-          .limit(100),
-      ] as const);
+        ),
+      db
+        .select({ value: count() })
+        .from(bans)
+        .where(
+          and(
+            isNull(bans.revokedAt),
+            or(isNull(bans.expiresAt), gt(bans.expiresAt, now)),
+          ),
+        ),
+      db
+        .select({ value: count() })
+        .from(reports)
+        .where(eq(reports.status, "open")),
+      db
+        .select({ role: adminRoles.role })
+        .from(adminRoles)
+        .where(eq(adminRoles.userId, access.user.id)),
+      db
+        .select({
+          id: adminAuditLog.id,
+          action: adminAuditLog.action,
+          targetType: adminAuditLog.targetType,
+          targetId: adminAuditLog.targetId,
+          reason: adminAuditLog.reason,
+          createdAt: adminAuditLog.createdAt,
+        })
+        .from(adminAuditLog)
+        .orderBy(desc(adminAuditLog.createdAt))
+        .limit(100),
+    ] as const);
 
     let serverStatus: "online" | "degraded" | "offline" = "offline";
     let uptimeMinutes: number | null = null;
@@ -84,11 +96,22 @@ export async function GET(request: NextRequest) {
     }
     if (healthUrl) {
       try {
-        const response = await fetch(healthUrl, { cache: "no-store", signal: AbortSignal.timeout(3000) });
-        const health = await response.json().catch(() => null) as Record<string, unknown> | null;
-        serverStatus = response.ok && health?.status === "ok" ? "online" : "degraded";
-        uptimeMinutes = typeof health?.uptimeSeconds === "number" ? Math.floor(health.uptimeSeconds / 60) : null;
-        activePlayers = typeof health?.players === "number" ? health.players : null;
+        const response = await fetch(healthUrl, {
+          cache: "no-store",
+          signal: AbortSignal.timeout(3000),
+        });
+        const health = (await response.json().catch(() => null)) as Record<
+          string,
+          unknown
+        > | null;
+        serverStatus =
+          response.ok && health?.status === "ok" ? "online" : "degraded";
+        uptimeMinutes =
+          typeof health?.uptimeSeconds === "number"
+            ? Math.floor(health.uptimeSeconds / 60)
+            : null;
+        activePlayers =
+          typeof health?.players === "number" ? health.players : null;
       } catch {
         serverStatus = "offline";
       }

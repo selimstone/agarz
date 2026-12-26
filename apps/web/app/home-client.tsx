@@ -4,7 +4,12 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import GameClient, { type GamePreferences } from "./play/game-client";
 
-type Account = { id: string; email: string; publicName: string; membershipNumber?: number };
+type Account = {
+  id: string;
+  email: string;
+  publicName: string;
+  membershipNumber?: number;
+};
 type RoomStatus = {
   roomId: string;
   status: "active" | "idle" | "disabled";
@@ -296,7 +301,9 @@ export default function HomePage() {
       setPassword("");
       setAuthNotice("");
     } catch (error) {
-      setAuthNotice(error instanceof Error ? error.message : "Giriş yapılamadı.");
+      setAuthNotice(
+        error instanceof Error ? error.message : "Giriş yapılamadı.",
+      );
     } finally {
       setAuthBusy(false);
     }
@@ -304,10 +311,13 @@ export default function HomePage() {
 
   async function toggleFullscreen() {
     try {
-      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+      if (!document.fullscreenElement)
+        await document.documentElement.requestFullscreen();
       else await document.exitFullscreen();
     } catch {
-      setNotice("Tam ekran bu tarayıcı tarafından desteklenmiyor veya izin verilmedi.");
+      setNotice(
+        "Tam ekran bu tarayıcı tarafından desteklenmiyor veya izin verilmedi.",
+      );
     }
   }
 
@@ -336,25 +346,45 @@ export default function HomePage() {
     );
   }
 
-
   return (
     <main className="agarz-reference-lobby">
       <header className="agarz-reference-header">
-        <Link href="/" className="agarz-reference-brand">AGARZ</Link>
+        <Link href="/" className="agarz-reference-brand">
+          AGARZ
+        </Link>
         <div className="agarz-reference-header-status">
           <i className={serverOnline ? "online" : "offline"} />
-          {statusLoading ? "Sunucu kontrol ediliyor" : serverOnline ? "FFA sunucuları çevrimiçi" : "FFA sunucularına ulaşılamıyor"}
+          {statusLoading
+            ? "Sunucu kontrol ediliyor"
+            : serverOnline
+              ? "FFA sunucuları çevrimiçi"
+              : "FFA sunucularına ulaşılamıyor"}
         </div>
         <div className="agarz-reference-header-account">
           {account ? (
             <>
-              <Link href={account.membershipNumber ? "/home/" + account.membershipNumber : "/profile"} className="agarz-reference-account-name">{account.publicName}</Link>
-              <button type="button" onClick={() => void logout()}>Çıkış yap</button>
+              <Link
+                href={
+                  account.membershipNumber
+                    ? "/home/" + account.membershipNumber
+                    : "/profile"
+                }
+                className="agarz-reference-account-name"
+              >
+                {account.publicName}
+              </Link>
+              <button type="button" onClick={() => void logout()}>
+                Çıkış yap
+              </button>
             </>
           ) : (
             <>
-              <button type="button" onClick={() => setAuthMode("login")}>Giriş</button>
-              <button type="button" onClick={() => setAuthMode("register")}>Kayıt ol</button>
+              <button type="button" onClick={() => setAuthMode("login")}>
+                Giriş
+              </button>
+              <button type="button" onClick={() => setAuthMode("register")}>
+                Kayıt ol
+              </button>
             </>
           )}
         </div>
@@ -381,26 +411,85 @@ export default function HomePage() {
               {account ? (
                 <>
                   <div className="agarz-reference-login-links">
-                    <Link href={"/home/" + (account.membershipNumber ?? 1)}>Profilim</Link>
-                    <Link href={account.membershipNumber ? "/home/" + account.membershipNumber + "/skins" : "/skins"}>Özel Skinlerim</Link>
+                    <Link href={"/home/" + (account.membershipNumber ?? 1)}>
+                      Profilim
+                    </Link>
+                    <Link
+                      href={
+                        account.membershipNumber
+                          ? "/home/" + account.membershipNumber + "/skins"
+                          : "/skins"
+                      }
+                    >
+                      Özel Skinlerim
+                    </Link>
                   </div>
                   <h2>Hesabın açık</h2>
-                  <p className="agarz-reference-signed-in">{account.publicName}</p>
-                  <Link className="agarz-reference-login-button" href={"/home/" + (account.membershipNumber ?? 1)}>Profiline Git</Link>
+                  <p className="agarz-reference-signed-in">
+                    {account.publicName}
+                  </p>
+                  <Link
+                    className="agarz-reference-login-button"
+                    href={"/home/" + (account.membershipNumber ?? 1)}
+                  >
+                    Profiline Git
+                  </Link>
                 </>
               ) : (
                 <>
                   <div className="agarz-reference-login-links">
-                    <button type="button" onClick={() => { setAuthMode("register"); setAuthNotice(""); }}>Kayıt Ol</button>
-                    <button type="button" onClick={() => { setAuthMode("forgot"); setAuthNotice(""); }}>Şifre Değiştir</button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode("register");
+                        setAuthNotice("");
+                      }}
+                    >
+                      Kayıt Ol
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode("forgot");
+                        setAuthNotice("");
+                      }}
+                    >
+                      Şifre Değiştir
+                    </button>
                   </div>
                   <h2>Kullanıcı Girişi</h2>
                   <form onSubmit={loginInline}>
-                    <label>E-posta<input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
-                    <label>Parola<input type="password" value={password} onChange={e => setPassword(e.target.value)} required /></label>
-                    <button className="agarz-reference-login-button" type="submit" disabled={authBusy}>{authBusy ? "Giriş yapılıyor..." : "Giriş"}</button>
+                    <label>
+                      E-posta
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Parola
+                      <input
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                      />
+                    </label>
+                    <button
+                      className="agarz-reference-login-button"
+                      type="submit"
+                      disabled={authBusy}
+                    >
+                      {authBusy ? "Giriş yapılıyor..." : "Giriş"}
+                    </button>
                   </form>
-                  {authNotice && <p role="status" className="agarz-reference-inline-notice">{authNotice}</p>}
+                  {authNotice && (
+                    <p role="status" className="agarz-reference-inline-notice">
+                      {authNotice}
+                    </p>
+                  )}
                 </>
               )}
             </section>
@@ -414,7 +503,7 @@ export default function HomePage() {
               <span>Oyuncu Adı</span>
               <input
                 value={account?.publicName ?? name}
-                onChange={event => setName(event.target.value)}
+                onChange={(event) => setName(event.target.value)}
                 maxLength={24}
                 placeholder="Oyuncu adını yaz"
                 disabled={Boolean(account)}
@@ -423,61 +512,278 @@ export default function HomePage() {
 
             <label className="agarz-reference-field">
               <span>FFA Sunucusu</span>
-              <select value={room} onChange={event => { setRoom(event.target.value); setNotice(""); }}>
+              <select
+                value={room}
+                onChange={(event) => {
+                  setRoom(event.target.value);
+                  setNotice("");
+                }}
+              >
                 {Array.from({ length: 5 }, (_, index) => {
                   const id = "ffa-" + (index + 1);
-                  const available = Boolean(gameStatus?.availableRooms.includes(id));
-                  const stats = gameStatus?.roomStats.find(item => item.roomId === id);
-                  return <option key={id} value={id} disabled={!available}>{id.toUpperCase()} · {available ? (stats?.players ?? 0) + " oyuncu" : "Kapalı"}</option>;
+                  const available = Boolean(
+                    gameStatus?.availableRooms.includes(id),
+                  );
+                  const stats = gameStatus?.roomStats.find(
+                    (item) => item.roomId === id,
+                  );
+                  return (
+                    <option key={id} value={id} disabled={!available}>
+                      {id.toUpperCase()} ·{" "}
+                      {available ? (stats?.players ?? 0) + " oyuncu" : "Kapalı"}
+                    </option>
+                  );
                 })}
               </select>
             </label>
 
             <div className="agarz-reference-skin-row">
-              <span>{preferences.showSkins ? "Skin kullanımı açık" : "Skin görünümü kapalı"}</span>
-              <Link href={account ? "/home/" + (account.membershipNumber ?? 1) + "/skins" : "/skins"}>Skin Galerisi</Link>
+              <span>
+                {preferences.showSkins
+                  ? "Skin kullanımı açık"
+                  : "Skin görünümü kapalı"}
+              </span>
+              <Link
+                href={
+                  account
+                    ? "/home/" + (account.membershipNumber ?? 1) + "/skins"
+                    : "/skins"
+                }
+              >
+                Skin Galerisi
+              </Link>
             </div>
 
             <div className="agarz-reference-selected-room">
               <span>{room.toUpperCase()} DURUMU</span>
-              <strong>{selectedRoom?.status === "active" ? "Aktif oyun" : gameDisabled ? "Bağlantı kapalı" : "Oyuncu bekleniyor"}</strong>
-              <small>{selectedRoom?.players ?? 0} oyuncu · {selectedRoom?.observers ?? 0} izleyici</small>
+              <strong>
+                {selectedRoom?.status === "active"
+                  ? "Aktif oyun"
+                  : gameDisabled
+                    ? "Bağlantı kapalı"
+                    : "Oyuncu bekleniyor"}
+              </strong>
+              <small>
+                {selectedRoom?.players ?? 0} oyuncu ·{" "}
+                {selectedRoom?.observers ?? 0} izleyici
+              </small>
             </div>
 
             <div className="agarz-reference-play-actions">
-              <button type="button" className="primary" onClick={() => enterGame("player")} disabled={gameDisabled}>Oyna</button>
-              <button type="button" onClick={() => enterGame("observer")} disabled={gameDisabled || !selectedRoom || selectedRoom.status !== "active" || selectedRoom.players < 1}>İzle</button>
+              <button
+                type="button"
+                className="primary"
+                onClick={() => enterGame("player")}
+                disabled={gameDisabled}
+              >
+                Oyna
+              </button>
+              <button
+                type="button"
+                onClick={() => enterGame("observer")}
+                disabled={
+                  gameDisabled ||
+                  !selectedRoom ||
+                  selectedRoom.status !== "active" ||
+                  selectedRoom.players < 1
+                }
+              >
+                İzle
+              </button>
             </div>
-            {notice && <p className="agarz-reference-notice" role="status">{notice}</p>}
+            {notice && (
+              <p className="agarz-reference-notice" role="status">
+                {notice}
+              </p>
+            )}
 
             <section className="agarz-reference-settings">
               <div className="agarz-reference-settings-title">
-                <div><span>OYUN SEÇENEKLERİ</span><h2>Ayarlar</h2></div>
-                <button type="button" onClick={() => void toggleFullscreen()}>Tam Ekran ⛶</button>
+                <div>
+                  <span>OYUN SEÇENEKLERİ</span>
+                  <h2>Ayarlar</h2>
+                </div>
+                <button type="button" onClick={() => void toggleFullscreen()}>
+                  Tam Ekran ⛶
+                </button>
               </div>
               <div className="agarz-reference-options">
-                <label><input type="checkbox" checked={preferences.showSkins} onChange={e => updatePreference("showSkins", e.target.checked)} /> Skin Göster</label>
-                <label><input type="checkbox" checked={preferences.showNames} onChange={e => updatePreference("showNames", e.target.checked)} /> İsim Göster</label>
-                <label><input type="checkbox" checked={preferences.theme === "dark"} onChange={e => updatePreference("theme", e.target.checked ? "dark" : "light")} /> Karanlık</label>
-                <label><input type="checkbox" checked={preferences.transparent} onChange={e => updatePreference("transparent", e.target.checked)} /> Saydam</label>
-                <label><input type="checkbox" checked={preferences.showLeaderboard} onChange={e => updatePreference("showLeaderboard", e.target.checked)} /> Skor Göster</label>
-                <label><input type="checkbox" checked={preferences.simple} onChange={e => updatePreference("simple", e.target.checked)} /> Basit</label>
-                <label><input type="checkbox" checked={preferences.green} onChange={e => updatePreference("green", e.target.checked)} /> Yeşil</label>
-                <label><input type="checkbox" checked={preferences.macro} onChange={e => updatePreference("macro", e.target.checked)} /> Makro (R)</label>
-                <label><input type="checkbox" checked={preferences.showAround} onChange={e => updatePreference("showAround", e.target.checked)} /> Etrafı Göster</label>
-                <label><input type="checkbox" checked={preferences.showInfo} onChange={e => updatePreference("showInfo", e.target.checked)} /> Bilgileri Göster</label>
-                <label><input type="checkbox" checked={!preferences.showChat} onChange={e => updatePreference("showChat", !e.target.checked)} /> Sohbet Gizle</label>
-                <label><input type="checkbox" checked={preferences.showBorder} onChange={e => updatePreference("showBorder", e.target.checked)} /> Kenar</label>
-                <label><input type="checkbox" checked={preferences.showClan} onChange={e => updatePreference("showClan", e.target.checked)} /> Klan</label>
-                <label><input type="checkbox" checked={preferences.fastChat} onChange={e => updatePreference("fastChat", e.target.checked)} /> Hızlı Sohbet</label>
-                <label><input type="checkbox" checked={preferences.showAccountNumber} onChange={e => updatePreference("showAccountNumber", e.target.checked)} /> Sohbette Hesap No Göster</label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={preferences.showSkins}
+                    onChange={(e) =>
+                      updatePreference("showSkins", e.target.checked)
+                    }
+                  />{" "}
+                  Skin Göster
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={preferences.showNames}
+                    onChange={(e) =>
+                      updatePreference("showNames", e.target.checked)
+                    }
+                  />{" "}
+                  İsim Göster
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={preferences.theme === "dark"}
+                    onChange={(e) =>
+                      updatePreference(
+                        "theme",
+                        e.target.checked ? "dark" : "light",
+                      )
+                    }
+                  />{" "}
+                  Karanlık
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={preferences.transparent}
+                    onChange={(e) =>
+                      updatePreference("transparent", e.target.checked)
+                    }
+                  />{" "}
+                  Saydam
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={preferences.showLeaderboard}
+                    onChange={(e) =>
+                      updatePreference("showLeaderboard", e.target.checked)
+                    }
+                  />{" "}
+                  Skor Göster
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={preferences.simple}
+                    onChange={(e) =>
+                      updatePreference("simple", e.target.checked)
+                    }
+                  />{" "}
+                  Basit
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={preferences.green}
+                    onChange={(e) =>
+                      updatePreference("green", e.target.checked)
+                    }
+                  />{" "}
+                  Yeşil
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={preferences.macro}
+                    onChange={(e) =>
+                      updatePreference("macro", e.target.checked)
+                    }
+                  />{" "}
+                  Makro (R)
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={preferences.showAround}
+                    onChange={(e) =>
+                      updatePreference("showAround", e.target.checked)
+                    }
+                  />{" "}
+                  Etrafı Göster
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={preferences.showInfo}
+                    onChange={(e) =>
+                      updatePreference("showInfo", e.target.checked)
+                    }
+                  />{" "}
+                  Bilgileri Göster
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={!preferences.showChat}
+                    onChange={(e) =>
+                      updatePreference("showChat", !e.target.checked)
+                    }
+                  />{" "}
+                  Sohbet Gizle
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={preferences.showBorder}
+                    onChange={(e) =>
+                      updatePreference("showBorder", e.target.checked)
+                    }
+                  />{" "}
+                  Kenar
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={preferences.showClan}
+                    onChange={(e) =>
+                      updatePreference("showClan", e.target.checked)
+                    }
+                  />{" "}
+                  Klan
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={preferences.fastChat}
+                    onChange={(e) =>
+                      updatePreference("fastChat", e.target.checked)
+                    }
+                  />{" "}
+                  Hızlı Sohbet
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={preferences.showAccountNumber}
+                    onChange={(e) =>
+                      updatePreference("showAccountNumber", e.target.checked)
+                    }
+                  />{" "}
+                  Sohbette Hesap No Göster
+                </label>
               </div>
             </section>
 
             <section className="agarz-reference-guide">
               <h2>Kısa Bilgi</h2>
-              <p>Farenizle hareket edin, doğru zamanda bölünün ve yemlerle rakibinizi geçmeye çalışın.</p>
-              <div><span><kbd>SPACE</kbd> Bölün</span><span><kbd>W / E / R</kbd> Yem at</span><span><kbd>A / S</kbd> Gold takviyesi</span><span><kbd>1 / 2 / Q</kbd> İzleyici odağı</span></div>
+              <p>
+                Farenizle hareket edin, doğru zamanda bölünün ve yemlerle
+                rakibinizi geçmeye çalışın.
+              </p>
+              <div>
+                <span>
+                  <kbd>SPACE</kbd> Bölün
+                </span>
+                <span>
+                  <kbd>W / E / R</kbd> Yem at
+                </span>
+                <span>
+                  <kbd>A / S</kbd> Gold takviyesi
+                </span>
+                <span>
+                  <kbd>1 / 2 / Q</kbd> İzleyici odağı
+                </span>
+              </div>
               <Link href="/howtoplay">Nasıl oynanır? →</Link>
             </section>
           </section>
@@ -485,27 +791,139 @@ export default function HomePage() {
       </section>
 
       {authMode && (
-        <div className="agarz-auth-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setAuthMode(null); }}>
-          <section className="agarz-auth-card" role="dialog" aria-modal="true" aria-labelledby="agarz-auth-title">
-            <button className="agarz-auth-close" type="button" onClick={() => setAuthMode(null)} aria-label="Kapat">×</button>
+        <div
+          className="agarz-auth-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setAuthMode(null);
+          }}
+        >
+          <section
+            className="agarz-auth-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="agarz-auth-title"
+          >
+            <button
+              className="agarz-auth-close"
+              type="button"
+              onClick={() => setAuthMode(null)}
+              aria-label="Kapat"
+            >
+              ×
+            </button>
             <span className="agarz-eyebrow">AGARZ OYUNCU HESABI</span>
-            <h2 id="agarz-auth-title">{authMode === "login" ? "Tekrar hoş geldin." : authMode === "register" ? "Arenaya katıl." : "Parolanı yenile."}</h2>
-            <p>{authMode === "login" ? "Hesabına giriş yap." : authMode === "register" ? "Yeni oyuncu hesabını oluştur. E-posta doğrulaması gereklidir." : "Parola sıfırlama bağlantısını e-posta adresine iste."}</p>
+            <h2 id="agarz-auth-title">
+              {authMode === "login"
+                ? "Tekrar hoş geldin."
+                : authMode === "register"
+                  ? "Arenaya katıl."
+                  : "Parolanı yenile."}
+            </h2>
+            <p>
+              {authMode === "login"
+                ? "Hesabına giriş yap."
+                : authMode === "register"
+                  ? "Yeni oyuncu hesabını oluştur. E-posta doğrulaması gereklidir."
+                  : "Parola sıfırlama bağlantısını e-posta adresine iste."}
+            </p>
             <form onSubmit={submitAuth}>
-              {authMode === "register" && <label>Oyuncu adı<input value={publicName} onChange={event => setPublicName(event.target.value)} minLength={3} maxLength={24} required /></label>}
-              <label>E-posta<input type="email" value={email} onChange={event => setEmail(event.target.value)} required /></label>
-              {authMode !== "forgot" && <label>Parola<input type="password" value={password} onChange={event => setPassword(event.target.value)} minLength={authMode === "register" ? 10 : 1} required /></label>}
-              {authMode === "register" && <label>Parolayı tekrar gir<input type="password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} minLength={10} required /></label>}
-              <button className="agarz-reference-login-button" type="submit" disabled={authBusy}>{authBusy ? "İşleniyor..." : authMode === "login" ? "Giriş yap" : authMode === "register" ? "Hesap oluştur" : "Sıfırlama bağlantısı gönder"}</button>
+              {authMode === "register" && (
+                <label>
+                  Oyuncu adı
+                  <input
+                    value={publicName}
+                    onChange={(event) => setPublicName(event.target.value)}
+                    minLength={3}
+                    maxLength={24}
+                    required
+                  />
+                </label>
+              )}
+              <label>
+                E-posta
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  required
+                />
+              </label>
+              {authMode !== "forgot" && (
+                <label>
+                  Parola
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    minLength={authMode === "register" ? 10 : 1}
+                    required
+                  />
+                </label>
+              )}
+              {authMode === "register" && (
+                <label>
+                  Parolayı tekrar gir
+                  <input
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                    minLength={10}
+                    required
+                  />
+                </label>
+              )}
+              <button
+                className="agarz-reference-login-button"
+                type="submit"
+                disabled={authBusy}
+              >
+                {authBusy
+                  ? "İşleniyor..."
+                  : authMode === "login"
+                    ? "Giriş yap"
+                    : authMode === "register"
+                      ? "Hesap oluştur"
+                      : "Sıfırlama bağlantısı gönder"}
+              </button>
             </form>
-            {authNotice && <p className="agarz-reference-inline-notice" role="status">{authNotice}</p>}
-            <button type="button" className="agarz-auth-switch" onClick={() => { setAuthMode(authMode === "login" ? "register" : "login"); setAuthNotice(""); }}>{authMode === "login" ? "Hesabın yok mu? Kayıt ol" : "Giriş ekranına dön"}</button>
-            {authMode === "login" && <button type="button" className="agarz-auth-switch" onClick={() => { setAuthMode("forgot"); setAuthNotice(""); }}>Parolamı unuttum</button>}
+            {authNotice && (
+              <p className="agarz-reference-inline-notice" role="status">
+                {authNotice}
+              </p>
+            )}
+            <button
+              type="button"
+              className="agarz-auth-switch"
+              onClick={() => {
+                setAuthMode(authMode === "login" ? "register" : "login");
+                setAuthNotice("");
+              }}
+            >
+              {authMode === "login"
+                ? "Hesabın yok mu? Kayıt ol"
+                : "Giriş ekranına dön"}
+            </button>
+            {authMode === "login" && (
+              <button
+                type="button"
+                className="agarz-auth-switch"
+                onClick={() => {
+                  setAuthMode("forgot");
+                  setAuthNotice("");
+                }}
+              >
+                Parolamı unuttum
+              </button>
+            )}
           </section>
         </div>
       )}
 
-      <footer className="agarz-reference-footer"><span>AGARZ · FFA ARENA</span><span>© 2026 AGARZ</span></footer>
+      <footer className="agarz-reference-footer">
+        <span>AGARZ · FFA ARENA</span>
+        <span>© 2026 AGARZ</span>
+      </footer>
     </main>
   );
 }

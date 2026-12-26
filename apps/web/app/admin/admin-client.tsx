@@ -16,8 +16,12 @@ import {
 
 type Overview = {
   stats: {
-    users: number; activeBans: number; openReports: number; activeUsers: number;
-    uptimeMinutes: number | null; serverStatus: "online" | "degraded" | "offline";
+    users: number;
+    activeBans: number;
+    openReports: number;
+    activeUsers: number;
+    uptimeMinutes: number | null;
+    serverStatus: "online" | "degraded" | "offline";
     activePlayers: number | null;
   };
   roles: string[];
@@ -88,7 +92,11 @@ type BanRecord = {
   actorName: string;
 };
 
-export default function AdminClient({ initialSection = "overview" }: { initialSection?: string }) {
+export default function AdminClient({
+  initialSection = "overview",
+}: {
+  initialSection?: string;
+}) {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [reports, setReports] = useState<AdminReport[]>([]);
@@ -581,10 +589,41 @@ export default function AdminClient({ initialSection = "overview" }: { initialSe
           {access === "allowed" && overview && (
             <>
               <div className="admin-stats" id="overview">
-                <article><Activity /><span>Genel sistem durumu</span><strong className={"admin-overview-state " + overview.stats.serverStatus}>{overview.stats.serverStatus === "online" ? "Çevrimiçi" : overview.stats.serverStatus === "degraded" ? "Sorunlu" : "Çevrimdışı"}</strong></article>
-                <article><Users /><span>Aktif kullanıcılar · son 5 dk.</span><strong>{overview.stats.activeUsers}</strong></article>
-                <article><Activity /><span>Sunucu çalışma süresi</span><strong>{overview.stats.uptimeMinutes === null ? "Bilinmiyor" : overview.stats.uptimeMinutes.toLocaleString("tr-TR") + " dakika"}</strong></article>
-                <article><Users /><span>Oyundaki aktif oyuncular</span><strong>{overview.stats.activePlayers ?? "—"}</strong></article>
+                <article>
+                  <Activity />
+                  <span>Genel sistem durumu</span>
+                  <strong
+                    className={
+                      "admin-overview-state " + overview.stats.serverStatus
+                    }
+                  >
+                    {overview.stats.serverStatus === "online"
+                      ? "Çevrimiçi"
+                      : overview.stats.serverStatus === "degraded"
+                        ? "Sorunlu"
+                        : "Çevrimdışı"}
+                  </strong>
+                </article>
+                <article>
+                  <Users />
+                  <span>Aktif kullanıcılar · son 5 dk.</span>
+                  <strong>{overview.stats.activeUsers}</strong>
+                </article>
+                <article>
+                  <Activity />
+                  <span>Sunucu çalışma süresi</span>
+                  <strong>
+                    {overview.stats.uptimeMinutes === null
+                      ? "Bilinmiyor"
+                      : overview.stats.uptimeMinutes.toLocaleString("tr-TR") +
+                        " dakika"}
+                  </strong>
+                </article>
+                <article>
+                  <Users />
+                  <span>Oyundaki aktif oyuncular</span>
+                  <strong>{overview.stats.activePlayers ?? "—"}</strong>
+                </article>
               </div>
 
               <AdminServers />

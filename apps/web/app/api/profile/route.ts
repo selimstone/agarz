@@ -15,17 +15,29 @@ export const dynamic = "force-dynamic";
 
 const updateSchema = z
   .object({
-    publicName: z.string().trim().min(3).max(24).regex(/^[\p{L}\p{N}_-]+$/u).optional(),
+    publicName: z
+      .string()
+      .trim()
+      .min(3)
+      .max(24)
+      .regex(/^[\p{L}\p{N}_-]+$/u)
+      .optional(),
     bio: z.string().trim().max(500).optional(),
     isPublic: z.boolean().optional(),
   })
   .strict()
-  .refine((value) => Object.values(value).some((entry) => entry !== undefined), "En az bir profil alanı gerekli.");
+  .refine(
+    (value) => Object.values(value).some((entry) => entry !== undefined),
+    "En az bir profil alanı gerekli.",
+  );
 
 export async function GET(request: NextRequest) {
   const user = await getRequestUser(request);
   if (!user)
-    return NextResponse.json({ error: "Profilini görmek için giriş yapmalısın." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Profilini görmek için giriş yapmalısın." },
+      { status: 401 },
+    );
   try {
     const [profile] = await db
       .select({
@@ -46,39 +58,53 @@ export async function GET(request: NextRequest) {
       .where(eq(playerProfiles.userId, user.id))
       .limit(1);
     if (!profile)
-      return NextResponse.json({ error: "Profil bulunamadı." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Profil bulunamadı." },
+        { status: 404 },
+      );
 
     const [[stats], wins] = await Promise.all([
-      db.select({
-        wins: count(playerRecords.id),
-        bestScore: max(playerRecords.score),
-      }).from(playerRecords).where(and(
-        eq(playerRecords.userId, user.id),
-        eq(playerRecords.rank, 1),
-      )),
-      db.select({
-        id: playerRecords.id,
-        roomId: playerRecords.roomId,
-        score: playerRecords.score,
-        createdAt: playerRecords.createdAt,
-      }).from(playerRecords)
-        .where(and(eq(playerRecords.userId, user.id), eq(playerRecords.rank, 1)))
-        .orderBy(desc(playerRecords.createdAt))
-      ,
+      db
+        .select({
+          wins: count(playerRecords.id),
+          bestScore: max(playerRecords.score),
+        })
+        .from(playerRecords)
+        .where(
+          and(eq(playerRecords.userId, user.id), eq(playerRecords.rank, 1)),
+        ),
+      db
+        .select({
+          id: playerRecords.id,
+          roomId: playerRecords.roomId,
+          score: playerRecords.score,
+          createdAt: playerRecords.createdAt,
+        })
+        .from(playerRecords)
+        .where(
+          and(eq(playerRecords.userId, user.id), eq(playerRecords.rank, 1)),
+        )
+        .orderBy(desc(playerRecords.createdAt)),
     ]);
 
-    return NextResponse.json({
-      profile: {
-        ...profile,
-        avatarUrl: await signAvatarUrl(profile.avatarPath),
-        email: user.email,
-        stats: { wins: stats?.wins ?? 0, bestScore: stats?.bestScore ?? 0 },
-        wins,
+    return NextResponse.json(
+      {
+        profile: {
+          ...profile,
+          avatarUrl: await signAvatarUrl(profile.avatarPath),
+          email: user.email,
+          stats: { wins: stats?.wins ?? 0, bestScore: stats?.bestScore ?? 0 },
+          wins,
+        },
       },
-    }, { headers: { "Cache-Control": "no-store" } });
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     console.error("Profile lookup failed", error);
-    return NextResponse.json({ error: "Profil bilgisi alınamadı." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Profil bilgisi alınamadı." },
+      { status: 503 },
+    );
   }
 }
 
@@ -87,18 +113,30 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
   const user = await getRequestUser(request);
   if (!user)
-    return NextResponse.json({ error: "Profil düzenlemek için giriş yapmalısın." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Profil düzenlemek için giriş yapmalısın." },
+      { status: 401 },
+    );
   const parsed = updateSchema.safeParse(await readJsonBody(request));
   if (!parsed.success)
-    return NextResponse.json({ error: "Geçerli profil bilgileri gerekli." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Geçerli profil bilgileri gerekli." },
+      { status: 400 },
+    );
 
   try {
     const [updated] = await db
       .update(playerProfiles)
       .set({
-        ...(parsed.data.publicName !== undefined ? { publicName: parsed.data.publicName } : {}),
-        ...(parsed.data.bio !== undefined ? { bio: parsed.data.bio || null } : {}),
-        ...(parsed.data.isPublic !== undefined ? { isPublic: parsed.data.isPublic } : {}),
+        ...(parsed.data.publicName !== undefined
+          ? { publicName: parsed.data.publicName }
+          : {}),
+        ...(parsed.data.bio !== undefined
+          ? { bio: parsed.data.bio || null }
+          : {}),
+        ...(parsed.data.isPublic !== undefined
+          ? { isPublic: parsed.data.isPublic }
+          : {}),
         updatedAt: new Date(),
       })
       .where(eq(playerProfiles.userId, user.id))
@@ -110,12 +148,21 @@ export async function PATCH(request: NextRequest) {
         updatedAt: playerProfiles.updatedAt,
       });
     if (!updated)
-      return NextResponse.json({ error: "Profil bulunamadı." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Profil bulunamadı." },
+        { status: 404 },
+      );
     return NextResponse.json({ success: true, profile: updated });
   } catch (error) {
     if ((error as { code?: string }).code === "23505")
-      return NextResponse.json({ error: "Bu oyuncu adı zaten kullanılıyor." }, { status: 409 });
+      return NextResponse.json(
+        { error: "Bu oyuncu adı zaten kullanılıyor." },
+        { status: 409 },
+      );
     console.error("Profile update failed", error);
-    return NextResponse.json({ error: "Profil güncellenemedi." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Profil güncellenemedi." },
+      { status: 503 },
+    );
   }
 }

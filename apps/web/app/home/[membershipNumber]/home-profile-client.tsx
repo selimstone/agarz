@@ -18,7 +18,11 @@ type Profile = {
 };
 type Wallet = { balance?: { gold?: number } };
 
-export default function HomeProfileClient({ membershipNumber }: { membershipNumber: string }) {
+export default function HomeProfileClient({
+  membershipNumber,
+}: {
+  membershipNumber: string;
+}) {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [gold, setGold] = useState(0);
@@ -34,7 +38,10 @@ export default function HomeProfileClient({ membershipNumber }: { membershipNumb
   async function refresh() {
     setLoading(true);
     try {
-      const response = await fetch("/api/profiles/" + encodeURIComponent(membershipNumber), { cache: "no-store" });
+      const response = await fetch(
+        "/api/profiles/" + encodeURIComponent(membershipNumber),
+        { cache: "no-store" },
+      );
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Profil bulunamadı.");
       if (data.private) {
@@ -49,7 +56,9 @@ export default function HomeProfileClient({ membershipNumber }: { membershipNumb
       setBio(data.profile.bio ?? "");
       setNotice("");
       if (data.isOwner) {
-        const walletResponse = await fetch("/api/wallet", { cache: "no-store" });
+        const walletResponse = await fetch("/api/wallet", {
+          cache: "no-store",
+        });
         const walletData = await walletResponse.json().catch(() => null);
         setGold(walletData?.balance?.gold ?? 0);
       }
@@ -61,7 +70,9 @@ export default function HomeProfileClient({ membershipNumber }: { membershipNumb
     }
   }
 
-  useEffect(() => { void refresh(); }, [membershipNumber]);
+  useEffect(() => {
+    void refresh();
+  }, [membershipNumber]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -79,8 +90,12 @@ export default function HomeProfileClient({ membershipNumber }: { membershipNumb
       await refresh();
       setNotice("Profil bilgileri kaydedildi.");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Profil kaydedilemedi.");
-    } finally { setSaving(false); }
+      setNotice(
+        error instanceof Error ? error.message : "Profil kaydedilemedi.",
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function togglePrivacy() {
@@ -93,12 +108,23 @@ export default function HomeProfileClient({ membershipNumber }: { membershipNumb
         body: JSON.stringify({ isPublic: !profile.isPublic }),
       });
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.error ?? "Gizlilik ayarı kaydedilemedi.");
+      if (!response.ok)
+        throw new Error(data?.error ?? "Gizlilik ayarı kaydedilemedi.");
       await refresh();
-      setNotice(profile.isPublic ? "Hesabın artık gizli." : "Hesabın yeniden herkese açık.");
+      setNotice(
+        profile.isPublic
+          ? "Hesabın artık gizli."
+          : "Hesabın yeniden herkese açık.",
+      );
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Gizlilik ayarı değiştirilemedi.");
-    } finally { setSaving(false); }
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "Gizlilik ayarı değiştirilemedi.",
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function uploadAvatar(file?: File) {
@@ -108,14 +134,21 @@ export default function HomeProfileClient({ membershipNumber }: { membershipNumb
     try {
       const form = new FormData();
       form.set("avatar", file);
-      const response = await fetch("/api/profile/avatar", { method: "POST", body: form });
+      const response = await fetch("/api/profile/avatar", {
+        method: "POST",
+        body: form,
+      });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Fotoğraf yüklenemedi.");
       await refresh();
       setNotice("Profil fotoğrafın güncellendi.");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Fotoğraf yüklenemedi.");
-    } finally { setUploading(false); }
+      setNotice(
+        error instanceof Error ? error.message : "Fotoğraf yüklenemedi.",
+      );
+    } finally {
+      setUploading(false);
+    }
   }
 
   async function removeAvatar() {
@@ -123,17 +156,24 @@ export default function HomeProfileClient({ membershipNumber }: { membershipNumb
     try {
       const response = await fetch("/api/profile/avatar", { method: "DELETE" });
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.error ?? "Fotoğraf kaldırılamadı.");
+      if (!response.ok)
+        throw new Error(data?.error ?? "Fotoğraf kaldırılamadı.");
       await refresh();
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Fotoğraf kaldırılamadı.");
-    } finally { setUploading(false); }
+      setNotice(
+        error instanceof Error ? error.message : "Fotoğraf kaldırılamadı.",
+      );
+    } finally {
+      setUploading(false);
+    }
   }
 
   return (
     <main className="agarz-white-page">
       <header className="agarz-white-header">
-        <Link href="/" className="agarz-white-brand">AGARZ</Link>
+        <Link href="/" className="agarz-white-brand">
+          AGARZ
+        </Link>
         <nav>
           <Link href="/bestplayers">En İyi Oyuncular</Link>
           <Link href="/lastrecords">Son Rekorlar</Link>
@@ -144,21 +184,37 @@ export default function HomeProfileClient({ membershipNumber }: { membershipNumb
         {loading && <p className="agarz-white-state">Profil yükleniyor...</p>}
         {!loading && !profile && (
           <div className="agarz-white-heading">
-            <p>OYUNCU PROFİLİ</p><h1>Profil görüntülenemiyor</h1>
-            <span>{notice || "Bu üyelik numarasıyla eşleşen herkese açık bir profil bulunamadı."}</span>
+            <p>OYUNCU PROFİLİ</p>
+            <h1>Profil görüntülenemiyor</h1>
+            <span>
+              {notice ||
+                "Bu üyelik numarasıyla eşleşen herkese açık bir profil bulunamadı."}
+            </span>
             <Link href="/">Ana sayfaya dön</Link>
           </div>
         )}
         {profile && (
           <>
             <div className="agarz-profile-clan-top">
-              <div><span>TOPLULUK</span><strong>Klan yönetimi ve üyelik</strong></div>
-              <Link href={"/home/" + profile.membershipNumber + "/clans"}>Klanlarım ve taleplerim →</Link>
+              <div>
+                <span>TOPLULUK</span>
+                <strong>Klan yönetimi ve üyelik</strong>
+              </div>
+              <Link href={"/home/" + profile.membershipNumber + "/clans"}>
+                Klanlarım ve taleplerim →
+              </Link>
             </div>
             <section className="agarz-profile-card">
               <div className="agarz-profile-hero">
                 <div className="agarz-profile-avatar">
-                  {profile.avatarUrl ? <img src={profile.avatarUrl} alt={profile.publicName + " profil fotoğrafı"} /> : profile.publicName.slice(0,1)}
+                  {profile.avatarUrl ? (
+                    <img
+                      src={profile.avatarUrl}
+                      alt={profile.publicName + " profil fotoğrafı"}
+                    />
+                  ) : (
+                    profile.publicName.slice(0, 1)
+                  )}
                 </div>
                 <div className="agarz-profile-identity">
                   <span>ÜYE #{profile.membershipNumber}</span>
@@ -166,46 +222,142 @@ export default function HomeProfileClient({ membershipNumber }: { membershipNumb
                   <p>{profile.bio || "Bu oyuncu henüz biyografi eklemedi."}</p>
                 </div>
                 <div className="agarz-profile-actions">
-                  <Link href={"/home/" + profile.membershipNumber + "/skins"}>Özel skinler</Link>
-                  {isOwner && <button type="button" onClick={() => setEditing(v => !v)}>{editing ? "Düzenlemeyi kapat" : "Profili düzenle"}</button>}
+                  <Link href={"/home/" + profile.membershipNumber + "/skins"}>
+                    Özel skinler
+                  </Link>
+                  {isOwner && (
+                    <button type="button" onClick={() => setEditing((v) => !v)}>
+                      {editing ? "Düzenlemeyi kapat" : "Profili düzenle"}
+                    </button>
+                  )}
                 </div>
               </div>
               <div className="agarz-profile-stats">
-                <article><small>GALİBİYET</small><strong>{profile.stats.wins.toLocaleString("tr-TR")}</strong></article>
-                <article><small>KAYITLI MAÇ</small><strong>{profile.stats.records.toLocaleString("tr-TR")}</strong></article>
-                <article><small>EN YÜKSEK SKOR</small><strong>{Number(profile.stats.bestScore).toLocaleString("tr-TR")}</strong></article>
-                {isOwner && <article><small>GOLD BAKİYESİ</small><strong>{gold.toLocaleString("tr-TR")}</strong></article>}
+                <article>
+                  <small>GALİBİYET</small>
+                  <strong>{profile.stats.wins.toLocaleString("tr-TR")}</strong>
+                </article>
+                <article>
+                  <small>KAYITLI MAÇ</small>
+                  <strong>
+                    {profile.stats.records.toLocaleString("tr-TR")}
+                  </strong>
+                </article>
+                <article>
+                  <small>EN YÜKSEK SKOR</small>
+                  <strong>
+                    {Number(profile.stats.bestScore).toLocaleString("tr-TR")}
+                  </strong>
+                </article>
+                {isOwner && (
+                  <article>
+                    <small>GOLD BAKİYESİ</small>
+                    <strong>{gold.toLocaleString("tr-TR")}</strong>
+                  </article>
+                )}
               </div>
               {isOwner && (
                 <div className="agarz-profile-owner-tools">
-                  <p><strong>Gold yalnızca yönetici tarafından eklenir.</strong></p>
-                  <button type="button" disabled={saving} onClick={() => void togglePrivacy()}>
-                    {profile.isPublic ? "Hesabını Gizle" : "Hesabını Görünür Yap"}
+                  <p>
+                    <strong>Gold yalnızca yönetici tarafından eklenir.</strong>
+                  </p>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void togglePrivacy()}
+                  >
+                    {profile.isPublic
+                      ? "Hesabını Gizle"
+                      : "Hesabını Görünür Yap"}
                   </button>
-                  <small>{profile.isPublic ? "Profilin herkese açık." : "Profilin diğer ziyaretçilere gizli."}</small>
+                  <small>
+                    {profile.isPublic
+                      ? "Profilin herkese açık."
+                      : "Profilin diğer ziyaretçilere gizli."}
+                  </small>
                 </div>
               )}
               {isOwner && editing && (
                 <form className="agarz-profile-edit" onSubmit={save}>
-                  <label>Oyuncu adı<input value={name} onChange={e => setName(e.target.value)} minLength={3} maxLength={24} required /></label>
-                  <label>Biyografi<textarea value={bio} onChange={e => setBio(e.target.value)} maxLength={500} rows={3} /></label>
-                  <label>Profil fotoğrafı<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={e => void uploadAvatar(e.target.files?.[0])} /></label>
-                  <div><button type="submit" disabled={saving}>{saving ? "Kaydediliyor..." : "Kaydet"}</button><button type="button" onClick={() => void removeAvatar()} disabled={uploading || !profile.avatarUrl}>Fotoğrafı kaldır</button></div>
+                  <label>
+                    Oyuncu adı
+                    <input
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      minLength={3}
+                      maxLength={24}
+                      required
+                    />
+                  </label>
+                  <label>
+                    Biyografi
+                    <textarea
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      maxLength={500}
+                      rows={3}
+                    />
+                  </label>
+                  <label>
+                    Profil fotoğrafı
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={uploading}
+                      onChange={(e) => void uploadAvatar(e.target.files?.[0])}
+                    />
+                  </label>
+                  <div>
+                    <button type="submit" disabled={saving}>
+                      {saving ? "Kaydediliyor..." : "Kaydet"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void removeAvatar()}
+                      disabled={uploading || !profile.avatarUrl}
+                    >
+                      Fotoğrafı kaldır
+                    </button>
+                  </div>
                 </form>
               )}
             </section>
             <section className="agarz-profile-wins">
-              <div className="agarz-profile-section-heading"><h2>Galibiyet Kayıtları</h2><span>{profile.stats.wins.toLocaleString("tr-TR")} galibiyet</span></div>
-              {profile.wins.length ? profile.wins.map((win) => (
-                <article key={win.id}><strong>{win.roomId.toUpperCase()}</strong><span>{win.score.toLocaleString("tr-TR")} skor</span><time>{new Date(win.createdAt).toLocaleString("tr-TR")}</time></article>
-              )) : <p>Henüz galibiyet kaydı bulunmuyor.</p>}
-              {profile.wins.length >= 250 && <small>Son 250 galibiyet gösteriliyor.</small>}
+              <div className="agarz-profile-section-heading">
+                <h2>Galibiyet Kayıtları</h2>
+                <span>
+                  {profile.stats.wins.toLocaleString("tr-TR")} galibiyet
+                </span>
+              </div>
+              {profile.wins.length ? (
+                profile.wins.map((win) => (
+                  <article key={win.id}>
+                    <strong>{win.roomId.toUpperCase()}</strong>
+                    <span>{win.score.toLocaleString("tr-TR")} skor</span>
+                    <time>
+                      {new Date(win.createdAt).toLocaleString("tr-TR")}
+                    </time>
+                  </article>
+                ))
+              ) : (
+                <p>Henüz galibiyet kaydı bulunmuyor.</p>
+              )}
+              {profile.wins.length >= 250 && (
+                <small>Son 250 galibiyet gösteriliyor.</small>
+              )}
             </section>
           </>
         )}
-        {notice && profile && <p className="agarz-white-state" role="status">{notice}</p>}
+        {notice && profile && (
+          <p className="agarz-white-state" role="status">
+            {notice}
+          </p>
+        )}
       </section>
-      <footer className="agarz-white-footer"><span>© 2026 AGARZ</span><span>Oyuncu profili</span></footer>
+      <footer className="agarz-white-footer">
+        <span>© 2026 AGARZ</span>
+        <span>Oyuncu profili</span>
+      </footer>
     </main>
   );
 }

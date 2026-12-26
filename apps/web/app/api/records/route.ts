@@ -23,29 +23,50 @@ export async function GET(_request: NextRequest) {
       })
       .from(playerRecords)
       .leftJoin(playerProfiles, eq(playerProfiles.userId, playerRecords.userId))
-      .where(and(isNotNull(playerRecords.userId), inArray(playerRecords.roomId, ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"])))
+      .where(
+        and(
+          isNotNull(playerRecords.userId),
+          inArray(playerRecords.roomId, [
+            "ffa-1",
+            "ffa-2",
+            "ffa-3",
+            "ffa-4",
+            "ffa-5",
+          ]),
+        ),
+      )
       .orderBy(
         asc(playerRecords.roomId),
         desc(playerRecords.score),
         asc(playerRecords.createdAt),
       );
 
-    const records = await Promise.all(rows.map(async (row) => {
-      const visible = row.isPublic === true && row.membershipNumber !== null;
-      return {
-        roomId: row.roomId,
-        score: row.score,
-        createdAt: row.createdAt,
-        playerName: visible ? row.profileName ?? row.playerName : "Gizli oyuncu",
-        membershipNumber: visible ? row.membershipNumber : null,
-        avatarUrl: visible ? await signAvatarUrl(row.avatarPath) : null,
-        isPublic: visible,
-      };
-    }));
+    const records = await Promise.all(
+      rows.map(async (row) => {
+        const visible = row.isPublic === true && row.membershipNumber !== null;
+        return {
+          roomId: row.roomId,
+          score: row.score,
+          createdAt: row.createdAt,
+          playerName: visible
+            ? (row.profileName ?? row.playerName)
+            : "Gizli oyuncu",
+          membershipNumber: visible ? row.membershipNumber : null,
+          avatarUrl: visible ? await signAvatarUrl(row.avatarPath) : null,
+          isPublic: visible,
+        };
+      }),
+    );
 
-    return NextResponse.json({ records }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(
+      { records },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     console.error("Room record lookup failed", error);
-    return NextResponse.json({ error: "Son rekorlar şu anda alınamıyor." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Son rekorlar şu anda alınamıyor." },
+      { status: 503 },
+    );
   }
 }

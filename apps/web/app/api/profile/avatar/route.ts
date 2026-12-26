@@ -15,8 +15,15 @@ export const dynamic = "force-dynamic";
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 
-function imageType(bytes: Uint8Array): "image/jpeg" | "image/png" | "image/webp" | null {
-  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)
+function imageType(
+  bytes: Uint8Array,
+): "image/jpeg" | "image/png" | "image/webp" | null {
+  if (
+    bytes.length >= 3 &&
+    bytes[0] === 0xff &&
+    bytes[1] === 0xd8 &&
+    bytes[2] === 0xff
+  )
     return "image/jpeg";
   if (
     bytes.length >= 8 &&
@@ -41,33 +48,64 @@ function imageType(bytes: Uint8Array): "image/jpeg" | "image/png" | "image/webp"
 
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request))
-    return NextResponse.json({ error: "İstek kaynağına izin verilmiyor." }, { status: 403 });
+    return NextResponse.json(
+      { error: "İstek kaynağına izin verilmiyor." },
+      { status: 403 },
+    );
   const user = await getRequestUser(request);
   if (!user)
-    return NextResponse.json({ error: "Profil fotoğrafı yüklemek için giriş yapmalısın." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Profil fotoğrafı yüklemek için giriş yapmalısın." },
+      { status: 401 },
+    );
 
   let form: FormData;
   try {
     form = await request.formData();
   } catch {
-    return NextResponse.json({ error: "Geçerli bir görsel dosyası seç." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Geçerli bir görsel dosyası seç." },
+      { status: 400 },
+    );
   }
   const file = form.get("avatar");
   if (!(file instanceof File))
-    return NextResponse.json({ error: "Profil fotoğrafı dosyası bulunamadı." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Profil fotoğrafı dosyası bulunamadı." },
+      { status: 400 },
+    );
   if (file.size < 1 || file.size > MAX_AVATAR_BYTES)
-    return NextResponse.json({ error: "Görsel en fazla 5 MB olabilir." }, { status: 413 });
+    return NextResponse.json(
+      { error: "Görsel en fazla 5 MB olabilir." },
+      { status: 413 },
+    );
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const contentType = imageType(bytes);
   if (!contentType || file.type !== contentType)
-    return NextResponse.json({ error: "Yalnızca doğrulanmış JPG, PNG veya WebP görselleri yüklenebilir." }, { status: 415 });
+    return NextResponse.json(
+      {
+        error:
+          "Yalnızca doğrulanmış JPG, PNG veya WebP görselleri yüklenebilir.",
+      },
+      { status: 415 },
+    );
 
-  const extension = contentType === "image/jpeg" ? "jpg" : contentType === "image/png" ? "png" : "webp";
+  const extension =
+    contentType === "image/jpeg"
+      ? "jpg"
+      : contentType === "image/png"
+        ? "png"
+        : "webp";
   const objectName = `${randomUUID()}.${extension}`;
 
   try {
-    const objectPath = await uploadAvatarObject(user.id, objectName, bytes, contentType);
+    const objectPath = await uploadAvatarObject(
+      user.id,
+      objectName,
+      bytes,
+      contentType,
+    );
     const [previous] = await db
       .select({ avatarUrl: playerProfiles.avatarUrl })
       .from(playerProfiles)
@@ -80,7 +118,10 @@ export async function POST(request: NextRequest) {
       .returning({ avatarUrl: playerProfiles.avatarUrl });
     if (!updated) {
       await deleteAvatarObject(objectPath);
-      return NextResponse.json({ error: "Profil bulunamadı." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Profil bulunamadı." },
+        { status: 404 },
+      );
     }
     if (previous?.avatarUrl && previous.avatarUrl !== objectPath)
       await deleteAvatarObject(previous.avatarUrl);
@@ -91,7 +132,12 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Profile avatar upload failed", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Profil fotoğrafı yüklenemedi." },
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Profil fotoğrafı yüklenemedi.",
+      },
       { status: 503 },
     );
   }
@@ -99,10 +145,16 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   if (!isSameOriginRequest(request))
-    return NextResponse.json({ error: "İstek kaynağına izin verilmiyor." }, { status: 403 });
+    return NextResponse.json(
+      { error: "İstek kaynağına izin verilmiyor." },
+      { status: 403 },
+    );
   const user = await getRequestUser(request);
   if (!user)
-    return NextResponse.json({ error: "Profil fotoğrafını kaldırmak için giriş yapmalısın." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Profil fotoğrafını kaldırmak için giriş yapmalısın." },
+      { status: 401 },
+    );
   try {
     const [previous] = await db
       .select({ avatarUrl: playerProfiles.avatarUrl })
@@ -117,6 +169,9 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Profile avatar removal failed", error);
-    return NextResponse.json({ error: "Profil fotoğrafı kaldırılamadı." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Profil fotoğrafı kaldırılamadı." },
+      { status: 503 },
+    );
   }
 }

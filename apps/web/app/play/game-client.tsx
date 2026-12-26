@@ -652,8 +652,12 @@ export default function GameClient({
       const scale = (Math.min(width, height) / 1_100) * zoomRef.current;
       context.clearRect(0, 0, width, height);
       context.fillStyle = transparent
-        ? theme === "light" ? "rgba(245,247,251,.76)" : "rgba(8,13,22,.76)"
-        : theme === "light" ? "#f5f7fb" : "#080d16";
+        ? theme === "light"
+          ? "rgba(245,247,251,.76)"
+          : "rgba(8,13,22,.76)"
+        : theme === "light"
+          ? "#f5f7fb"
+          : "#080d16";
       context.fillRect(0, 0, width, height);
 
       context.save();
@@ -682,7 +686,12 @@ export default function GameClient({
       if (showBorder) {
         context.strokeStyle = theme === "light" ? "#9aa6b5" : "#40536e";
         context.lineWidth = 8 / scale;
-        context.strokeRect(0, 0, worldSizeRef.current.width, worldSizeRef.current.height);
+        context.strokeRect(
+          0,
+          0,
+          worldSizeRef.current.width,
+          worldSizeRef.current.height,
+        );
       }
 
       for (const food of state.food) {
@@ -734,7 +743,8 @@ export default function GameClient({
           const isClanmate = Boolean(
             showClan &&
             player.clanTag &&
-            (spectator ? followedPlayer?.clanTag : myClanTag) === player.clanTag,
+            (spectator ? followedPlayer?.clanTag : myClanTag) ===
+              player.clanTag,
           );
           const relationshipColor = isSelf
             ? "#3b82f6"
@@ -742,7 +752,9 @@ export default function GameClient({
               ? "#f4c542"
               : isClanmate
                 ? "#153e75"
-                : green ? "#37b978" : "#dc7474";
+                : green
+                  ? "#37b978"
+                  : "#dc7474";
           const skinImage =
             showSkins && player.skinUrl
               ? getPlayerSkinImage(player.skinUrl)
@@ -771,9 +783,16 @@ export default function GameClient({
           context.textAlign = "center";
           context.font = `${Math.max(12, radius * 0.28)}px sans-serif`;
           if (showNames) {
-            const clanLabel = showClan && player.clanTag ? `[${player.clanTag}] ` : "";
-            const teamLabel = player.teamCode ? `[${player.teamCode}] ` : clanLabel;
-            context.fillText(`${teamLabel}${player.name}`, position.x, position.y + 4);
+            const clanLabel =
+              showClan && player.clanTag ? `[${player.clanTag}] ` : "";
+            const teamLabel = player.teamCode
+              ? `[${player.teamCode}] `
+              : clanLabel;
+            context.fillText(
+              `${teamLabel}${player.name}`,
+              position.x,
+              position.y + 4,
+            );
           }
         }
       }
@@ -783,8 +802,12 @@ export default function GameClient({
       const mapX = width - mapSize - 18;
       const mapY = height - mapSize - 18;
       context.fillStyle = transparent
-        ? theme === "light" ? "rgba(255,255,255,.62)" : "rgba(7,16,29,.62)"
-        : theme === "light" ? "rgba(255,255,255,.94)" : "#07101ddd";
+        ? theme === "light"
+          ? "rgba(255,255,255,.62)"
+          : "rgba(7,16,29,.62)"
+        : theme === "light"
+          ? "rgba(255,255,255,.94)"
+          : "#07101ddd";
       context.fillRect(mapX, mapY, mapSize, mapSize);
       context.strokeStyle = theme === "light" ? "#8290a2" : "#7188a8";
       context.lineWidth = 1;
@@ -798,7 +821,10 @@ export default function GameClient({
           player.teamId && mapFocus.teamId && player.teamId === mapFocus.teamId,
         );
         const isClanmate = Boolean(
-          showClan && player.clanTag && mapFocus.clanTag && player.clanTag === mapFocus.clanTag,
+          showClan &&
+          player.clanTag &&
+          mapFocus.clanTag &&
+          player.clanTag === mapFocus.clanTag,
         );
         const isEnemy = !isSelf && !isTeammate && !isClanmate;
         if (isEnemy && !showAround) continue;
@@ -809,7 +835,13 @@ export default function GameClient({
             mapX + (position.x / worldSizeRef.current.width) * mapSize;
           const dotY =
             mapY + (position.y / worldSizeRef.current.height) * mapSize;
-          const color = isSelf ? "#3b82f6" : isTeammate ? "#f4c542" : isClanmate ? "#153e75" : "#dc7474";
+          const color = isSelf
+            ? "#3b82f6"
+            : isTeammate
+              ? "#f4c542"
+              : isClanmate
+                ? "#153e75"
+                : "#dc7474";
           context.beginPath();
           context.arc(dotX, dotY, isSelf ? 4.5 : 3.5, 0, Math.PI * 2);
           context.fillStyle = color;
@@ -838,7 +870,23 @@ export default function GameClient({
       cancelAnimationFrame(animation);
       window.removeEventListener("resize", resize);
     };
-  }, [joined, spectator, theme, myTeamId, myClanTag, showClan, showAround, showNames, showSkins, showBorder, showInfo, showAccountNumber, simple, transparent, green]);
+  }, [
+    joined,
+    spectator,
+    theme,
+    myTeamId,
+    myClanTag,
+    showClan,
+    showAround,
+    showNames,
+    showSkins,
+    showBorder,
+    showInfo,
+    showAccountNumber,
+    simple,
+    transparent,
+    green,
+  ]);
 
   useEffect(() => {
     if (!joined) return;
@@ -1301,7 +1349,9 @@ export default function GameClient({
         "game-screen",
         theme === "light" ? "theme-light" : "theme-dark",
         transparent ? "is-transparent" : "",
-      ].filter(Boolean).join(" ")}
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       {onExit && (
         <button className="game-embedded-exit" type="button" onClick={onExit}>
@@ -1314,13 +1364,21 @@ export default function GameClient({
         <strong>{goldBalance.toLocaleString("tr-TR")}</strong>
       </aside>
       {lastWinner && (
-        <aside className="agarz-last-winner" style={{ display: showInfo ? undefined : "none" }} aria-label="Son maç galibi">
+        <aside
+          className="agarz-last-winner"
+          style={{ display: showInfo ? undefined : "none" }}
+          aria-label="Son maç galibi"
+        >
           <span>LAST WINNER · {lastWinner.roomId.toUpperCase()}</span>
           <strong>{lastWinner.playerName}</strong>
           <b>{lastWinner.score.toLocaleString("tr-TR")} MASS</b>
         </aside>
       )}
-      <aside className="agarz-record-widget" style={{ display: showInfo ? undefined : "none" }} aria-label="Oda rekoru">
+      <aside
+        className="agarz-record-widget"
+        style={{ display: showInfo ? undefined : "none" }}
+        aria-label="Oda rekoru"
+      >
         <span>ROOM RECORD</span>
         {roomRecord ? (
           <>
@@ -1339,7 +1397,10 @@ export default function GameClient({
           <strong>{room.toUpperCase()}</strong>
           <span>{spectator ? "OBSERVER" : "LIVE ARENA"}</span>
         </div>
-        <div className="agarz-game-status" style={{ display: showInfo ? undefined : "none" }}>
+        <div
+          className="agarz-game-status"
+          style={{ display: showInfo ? undefined : "none" }}
+        >
           <b>{playerCount}</b>
           <span>PLAYERS</span>
           <b>{score.toLocaleString("tr-TR")}</b>
@@ -1441,7 +1502,10 @@ export default function GameClient({
         ))}
       </aside>
 
-      <div className="agarz-arena-badges" style={{ display: showInfo ? undefined : "none" }}>
+      <div
+        className="agarz-arena-badges"
+        style={{ display: showInfo ? undefined : "none" }}
+      >
         {myTeamCode && <span className="team-badge">TEAM {myTeamCode}</span>}
         {myClanTag && <span className="clan-badge">CLAN {myClanTag}</span>}
       </div>
@@ -1449,7 +1513,10 @@ export default function GameClient({
       {!spectator && !isAlive && (
         <div className="death-notice">Respawning...</div>
       )}
-      <div className="game-help agarz-game-help" style={{ display: showInfo ? undefined : "none" }}>
+      <div
+        className="game-help agarz-game-help"
+        style={{ display: showInfo ? undefined : "none" }}
+      >
         {spectator
           ? "İzleme · 1: Lider · 2: İkinci · Q: Son oyuncu"
           : "Fare: hareket · SPACE: bölün · W/E/R: yem · A/S: Gold"}
@@ -1508,7 +1575,9 @@ export default function GameClient({
                         ? "TEAM "
                         : ""}
                     {item.sender}
-                    {showAccountNumber && item.membershipNumber ? ` · #${item.membershipNumber}` : ""}
+                    {showAccountNumber && item.membershipNumber
+                      ? ` · #${item.membershipNumber}`
+                      : ""}
                   </b>{" "}
                   {item.message}
                 </p>

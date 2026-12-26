@@ -2,7 +2,9 @@ const AVATAR_BUCKET = "profile-avatars";
 const SIGNED_URL_TTL_SECONDS = 600;
 
 function storageConfig() {
-  const baseUrl = (process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL)?.replace(/\/$/, "");
+  const baseUrl = (
+    process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
+  )?.replace(/\/$/, "");
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!baseUrl || !serviceKey) return null;
   return { baseUrl, serviceKey };
@@ -94,16 +96,13 @@ export async function deleteAvatarObject(value: string | null | undefined) {
   if (!config) return;
   const objectPath = value.replace(/^\/+/, "");
   if (!objectPath || objectPath.includes("..")) return;
-  await fetch(
-    `${config.baseUrl}/storage/v1/object/${AVATAR_BUCKET}`,
-    {
-      method: "DELETE",
-      headers: {
-        ...authHeaders(config.serviceKey),
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ prefixes: [objectPath] }),
-      cache: "no-store",
+  await fetch(`${config.baseUrl}/storage/v1/object/${AVATAR_BUCKET}`, {
+    method: "DELETE",
+    headers: {
+      ...authHeaders(config.serviceKey),
+      "Content-Type": "application/json",
     },
-  ).catch(() => undefined);
+    body: JSON.stringify({ prefixes: [objectPath] }),
+    cache: "no-store",
+  }).catch(() => undefined);
 }

@@ -3,12 +3,18 @@ import { and, count, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
 import { clanJoinRequests, clanMembers, users } from "@agarz/database/schema";
-import { getRequestUser, isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
+import {
+  getRequestUser,
+  isSameOriginRequest,
+  readJsonBody,
+} from "@/lib/auth-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const decisionSchema = z.object({ decision: z.enum(["accepted", "rejected"]) }).strict();
+const decisionSchema = z
+  .object({ decision: z.enum(["accepted", "rejected"]) })
+  .strict();
 
 export async function PATCH(
   request: NextRequest,
@@ -18,16 +24,26 @@ export async function PATCH(
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
   const user = await getRequestUser(request);
   if (!user)
-    return NextResponse.json({ error: "Klan taleplerini yönetmek için giriş yapmalısın." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Klan taleplerini yönetmek için giriş yapmalısın." },
+      { status: 401 },
+    );
   const { requestId } = await context.params;
   const parsedId = z.string().uuid().safeParse(requestId);
   const parsed = decisionSchema.safeParse(await readJsonBody(request));
   if (!parsedId.success || !parsed.success)
-    return NextResponse.json({ error: "Geçersiz katılma talebi." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Geçersiz katılma talebi." },
+      { status: 400 },
+    );
 
   try {
     const outcome = await db.transaction(async (tx) => {
-      await tx.select({ id: users.id }).from(users).where(eq(users.id, user.id)).for("update");
+      await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, user.id))
+        .for("update");
       const [joinRequest] = await tx
         .select({
           id: clanJoinRequests.id,
@@ -44,7 +60,12 @@ export async function PATCH(
       const [membership] = await tx
         .select({ role: clanMembers.role })
         .from(clanMembers)
-        .where(and(eq(clanMembers.clanId, joinRequest.clanId), eq(clanMembers.userId, user.id)))
+        .where(
+          and(
+            eq(clanMembers.clanId, joinRequest.clanId),
+            eq(clanMembers.userId, user.id),
+          ),
+        )
         .limit(1);
       if (!membership || !["leader", "officer"].includes(membership.role))
         return { error: "forbidden" as const };
@@ -76,17 +97,32 @@ export async function PATCH(
     });
 
     if (outcome.error === "forbidden")
-      return NextResponse.json({ error: "Bu talebi yalnızca klan lideri veya yetkilisi yönetebilir." }, { status: 403 });
+      return NextResponse.json(
+        { error: "Bu talebi yalnızca klan lideri veya yetkilisi yönetebilir." },
+        { status: 403 },
+      );
     if (outcome.error === "missing")
-      return NextResponse.json({ error: "Bekleyen talep bulunamadı." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Bekleyen talep bulunamadı." },
+        { status: 404 },
+      );
     if (outcome.error === "already-member")
-      return NextResponse.json({ error: "Oyuncu zaten bir klanın üyesi." }, { status: 409 });
+      return NextResponse.json(
+        { error: "Oyuncu zaten bir klanın üyesi." },
+        { status: 409 },
+      );
     if (outcome.error === "full")
-      return NextResponse.json({ error: "Klan 50 üyelik sınırına ulaştı." }, { status: 409 });
+      return NextResponse.json(
+        { error: "Klan 50 üyelik sınırına ulaştı." },
+        { status: 409 },
+      );
     return NextResponse.json({ success: true, status: parsed.data.decision });
   } catch (error) {
     console.error("Clan request decision failed", error);
-    return NextResponse.json({ error: "Katılma talebi işlenemedi." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Katılma talebi işlenemedi." },
+      { status: 503 },
+    );
   }
 }
 
@@ -98,20 +134,31 @@ export async function DELETE(
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
   const user = await getRequestUser(request);
   if (!user)
-    return NextResponse.json({ error: "Talebi iptal etmek için giriş yapmalısın." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Talebi iptal etmek için giriş yapmalısın." },
+      { status: 401 },
+    );
   const { requestId } = await context.params;
   if (!z.string().uuid().safeParse(requestId).success)
-    return NextResponse.json({ error: "Geçersiz katılma talebi." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Geçersiz katılma talebi." },
+      { status: 400 },
+    );
   const [cancelled] = await db
     .update(clanJoinRequests)
     .set({ status: "cancelled", resolvedAt: new Date() })
-    .where(and(
-      eq(clanJoinRequests.id, requestId),
-      eq(clanJoinRequests.userId, user.id),
-      eq(clanJoinRequests.status, "pending"),
-    ))
+    .where(
+      and(
+        eq(clanJoinRequests.id, requestId),
+        eq(clanJoinRequests.userId, user.id),
+        eq(clanJoinRequests.status, "pending"),
+      ),
+    )
     .returning({ id: clanJoinRequests.id });
   if (!cancelled)
-    return NextResponse.json({ error: "İptal edilebilecek bekleyen talep bulunamadı." }, { status: 404 });
+    return NextResponse.json(
+      { error: "İptal edilebilecek bekleyen talep bulunamadı." },
+      { status: 404 },
+    );
   return NextResponse.json({ success: true });
 }
