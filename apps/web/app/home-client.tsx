@@ -71,7 +71,6 @@ export default function HomePage() {
   const [launch, setLaunch] = useState<Launch | null>(null);
   const [preferences, setPreferences] =
     useState<GamePreferences>(defaultPreferences);
-  const [localThemeAllowed] = useState(true);
   const [authMode, setAuthMode] = useState<
     "login" | "register" | "forgot" | null
   >(null);
