@@ -23,13 +23,13 @@ Durum anahtarı:
 | 10 | Maç Geçmişi ve Replay Sistemi | Kod mevcut | Match, replay frame, listeleme ve oynatma API/UI var; restart ve uzun maç replay testi gerekli. |
 | 11 | Oyuncu İstatistikleri ve Gelişmiş Sıralamalar | Kod mevcut | Profil istatistikleri, rekorlar ve sıralamalar var; veri tutarlılığı ve yoğun sorgu testi gerekli. |
 | 12 | Klan Sistemi ve Sosyal Topluluk Özellikleri | Kod mevcut | Klan oluşturma, üyelik, profil, medya ve davet akışları var; gerçek hesaplarla kabul/ret/izin testleri gerekli. |
-| 13 | Takım ve Arkadaş Sistemi | Geliştirildi | Team altyapısına kalıcı arkadaş istekleri, kabul/ret, kaldırma ve arkadaş listesi eklendi; iki hesapla uçtan uca test gerekli. |
+| 13 | Takım ve Arkadaş Sistemi | Geliştirildi | Team altyapısına kalıcı arkadaş istekleri, kabul/ret, kaldırma, arkadaş listesi ve yalnızca arkadaşlara açık özel mesajlaşma eklendi; iki hesapla uçtan uca test gerekli. |
 | 14 | Turnuva ve Rekabetçi Lig Sistemi | Kod mevcut | Turnuva, bracket, oyun odaları ve sonuç yazımı var; çok katılımcılı gerçek maç testi gerekli. |
 | 15 | Gold Ekonomisi ve Gelişmiş Cüzdan Sistemi | Kod mevcut | Transactional wallet/ledger, Gold boost ve admin ayarlama var; ödeme/ödül istismarı testleri gerekli. |
 | 16 | Skin Mağazası ve Kişiselleştirme Merkezi | Kod mevcut | Galeri, katalog, satın alma, kuşanma ve özel koleksiyon var; iki hesapla satış/kenar durum testleri gerekli. |
 | 17 | Skin Yükleme ve Moderasyon Sistemi | Geliştirildi | Private upload, MIME/size doğrulama, pending moderation ve admin onay akışı var; gerçek Storage yetkileri ve moderasyon E2E testi gerekli. |
-| 18 | Canlı Sohbet ve Mesajlaşma Sistemi | Kod mevcut | Global/team/clan WebSocket kanalları ve Redis pub/sub var; spam, rapor, disconnect ve çoklu sunucu fan-out testi gerekli. |
-| 19 | Bildirim ve Etkinlik Merkezi | Geliştirildi | Kalıcı bildirim tablosu/API/UI, okundu durumu, arkadaşlık ve klan daveti olayları eklendi; migration 0029 hedef veritabanına uygulanmalı. |
+| 18 | Canlı Sohbet ve Mesajlaşma Sistemi | Geliştirildi | Global/team/clan WebSocket sohbetine ek olarak kalıcı özel arkadaş mesajları, okundu durumu, mesaj bildirimleri ve hız limiti eklendi; chat moderasyonu ve spam/rapor uçtan uca testleri sürüyor. |
+| 19 | Bildirim ve Etkinlik Merkezi | Geliştirildi | Kalıcı bildirim tablosu/API/UI, okundu durumu, arkadaşlık, klan daveti ve özel mesaj olayları eklendi; migration 0029 hedef veritabanına uygulanmalı. |
 | 20 | Oyuncu Raporlama ve Moderasyon Sistemi | Kod mevcut | Rapor API/queue, ban/unban ve moderation rolleri var; moderatör iş akışı gerçek hesaplarla doğrulanmalı. |
 | 21 | Gelişmiş Anti-Cheat ve Hile Tespit Sistemi | Geliştirildi | Bilet tek kullanımlılığı, input sınırları/rate limit ve tekrar protokol ihlallerinde strike/disconnect eklendi; oyun davranışı temelli hile tespit modeli kapsam dışında. |
 | 22 | Kapsamlı Yönetim Paneli Yenilemesi | Kod mevcut | Admin dashboard, kullanıcı, rapor, skin, sistem, FFA ve sunucu yönetimi var; görsel kabul testi ve rol bazlı uçtan uca test gerekli. |
@@ -39,16 +39,16 @@ Durum anahtarı:
 | 26 | Çoklu Tema ve Görünüm Sistemi | Geliştirildi | Dört tema (açık, koyu, gece mavisi, orman yeşili) tüm hostlarda kullanılabilir, oyuna uygulanır ve hesapta saklanır; görsel kabul testi gerekli. |
 | 27 | Mobil ve Tablet Deneyiminin İyileştirilmesi | Kod mevcut | Responsive stiller ve dokunmatik oyun kontrolleri var; fiziksel iOS/Android/tablet matrisiyle test edilmeli. |
 | 28 | Performans ve Bellek Optimizasyonu | Geliştirildi | Spatial hash ve RSS/tick/lag/WebSocket metrikleri var; gerçek load/soak sonuçları alınmalı. |
-| 29 | Veritabanı ve Veri Tutarlılığı İyileştirmeleri | Geliştirildi | Migration envanteri, RLS sınırları, unique index'ler ve sosyal/tercih tabloları eklendi; 0029–0030 hedef veritabanına henüz uygulanmadı. |
+| 29 | Veritabanı ve Veri Tutarlılığı İyileştirmeleri | Geliştirildi | Migration envanteri, RLS sınırları, unique index'ler, arkadaş/bildirim/tercih/özel mesaj tabloları eklendi; 0029–0031 hedef veritabanına henüz uygulanmadı. |
 | 30 | WebSocket ve Redis Altyapısının Güçlendirilmesi | Kod mevcut | Ticket replay protection, Redis room lease, pub/sub ve reconnect var; Redis kesinti/failover testi gerekli. |
 | 31 | API Güvenliği ve İstek Sınırlandırma Sistemi | Kod mevcut | Zod schema, origin kontrolü, body/size limitleri ve API rate limitleri var; per-route abuse test matrisi gerekli. |
 | 32 | Otomatik Test ve Hata Tespit Altyapısı | Kod mevcut | Workspace lint/typecheck/test/build ve PostgreSQL migration CI var; browser E2E testleri genişletilmeli. |
-| 33 | Yük ve Dayanıklılık Testleri | Geliştirildi | Ayarlanabilir WebSocket yük testi CI'da 20 sanal istemciyle çalıştırılıyor; bu CI yükü production kapasite testi yerine geçmez. |
+| 33 | Yük ve Dayanıklılık Testleri | Geliştirildi | CI'da 20 sanal istemcili yük/soak kontrolü ve iki sunuculu oda sahipliği/yönlendirme smoke testi geçiyor; bu CI yükü production kapasite testi yerine geçmez. |
 | 34 | Sistem İzleme ve Operasyonel Durum Merkezi | Geliştirildi | Admin server listesi, fleet health, region, RSS/tick/security metrikleri eklendi; alarm, yedek/geri yükleme ve geçmiş metrik depolama eksik. |
 | 35 | SEO ve Platform Tanıtım Sayfalarının Geliştirilmesi | Kod mevcut | Metadata/SEO helper, sayfa açıklamaları ve tanıtım sayfaları var; Search Console ve gerçek index durumu ayrıca doğrulanmalı. |
 | 36 | Gelişmiş CI/CD ve Sürüm Yönetimi | Geliştirildi | PR CI; lint/typecheck/test/migration/build ve canlı WS/load smoke testlerini çalıştırıyor. v* etiketleri için doğrulamalı GitHub Release + migration bundle var; gerçek host deployment/rollback host seçimine bağlı. |
-| 37 | Teknik Dokümantasyon ve Geliştirici Deneyimi | Geliştirildi | README, mimari, yerel test ve Supabase migration belgeleri var; bu PR'daki arkadaş/bildirim ve load test adımları ekleniyor. |
-| 38 | AGARZ Tasarım Sistemi ve Bileşen Kütüphanesi | Geliştirildi | Ortak Button/Card/Badge/Field primitive'leri ve stil tokenları eklendi; mevcut tüm ekranların ortak bileşenlere taşınması kısmi. |
+| 37 | Teknik Dokümantasyon ve Geliştirici Deneyimi | Geliştirildi | README, mimari, yerel test, özel mesajlaşma, çoklu sunucu, load test, veri dışa aktarma ve Supabase migration belgeleri güncel tutuluyor. |
+| 38 | AGARZ Tasarım Sistemi ve Bileşen Kütüphanesi | Geliştirildi | Button, Card, Badge, Field, TextareaField, Avatar, Alert, EmptyState ve Skeleton primitive'leri, tema tokenları ve erişilebilir durum stilleri eklendi; eski ekranların tamamının ortak bileşenlere taşınması sürüyor. |
 
 ## Bu PR'daki yeni teknik değişiklikler
 
@@ -56,6 +56,7 @@ Durum anahtarı:
 - Arkadaşlık isteği gönderme/kabul/ret/kaldırma akışı.
 - Kalıcı bildirim kutusu ve okundu işaretleme API/UI.
 - Klan davetleri gönderildiğinde ve kabul edildiğinde bildirim üretimi.
+- Kabul edilmiş arkadaşlar arasında kalıcı özel mesajlaşma, konuşma ekranı, okundu durumu ve mesaj bildirimleri.
 - Lobby'de otomatik, en az dolu FFA odası seçimi.
 - Çoklu health URL'sinden sunucu/oda yükü birleştirme ve Redis lease ile doğru instance'a yönlendirme.
 - Bölge bilgisi, WebSocket, RSS, tick lag ve güvenlik sayaçlarının sağlık ekranında gösterilmesi.
