@@ -12,7 +12,7 @@ This document records the external references reviewed while rebuilding AGARZ's 
 
 The accessible official instructions confirm these AGARZ-specific behaviors:
 
-- Mouse movement, Space split, W single eject, and E continuous eject.
+- Mouse movement, Space split, W single eject, E continuous eject, and the game-entry page also lists R as an eject control.
 - Green virus/farming interactions are part of the intended gameplay.
 - A and S spend Gold for score boosts.
 - The round winner is the highest scorer when the timer ends; the winner is announced across all rooms and shown above the next round's leaderboard.
