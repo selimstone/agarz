@@ -2,9 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useAdminTheme } from "../admin-theme-provider";
 
 export default function AdminLoginClient() {
   const router = useRouter();
+  const { theme, toggleTheme } = useAdminTheme();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -45,7 +47,18 @@ export default function AdminLoginClient() {
 
   return (
     <main className="pq6-account-page">
-      <section className="pq6-account-card">
+      <section className="pq6-account-card admin-login-card">
+        <div className="admin-login-toolbar">
+          <span>AGARZ CONTROL</span>
+          <button
+            type="button"
+            className="admin-theme-toggle"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
+          >
+            {theme === "dark" ? "☀ Açık tema" : "◐ Koyu tema"}
+          </button>
+        </div>
         <h1>Admin Girişi</h1>
         <p>Yönetim paneline yalnızca yetkili hesaplar erişebilir.</p>
         <form onSubmit={submit}>
