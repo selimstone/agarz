@@ -150,7 +150,7 @@ export default function GameClient({
   const [score, setScore] = useState(0);
   const [goldBalance, setGoldBalance] = useState(0);
   const [adminRole, setAdminRole] = useState<
-    "owner" | "administrator" | "moderator" | "support" | "auditor" | null
+    "owner" | "administrator" | "moderator" | "support" | null
   >(null);
   const [leaders, setLeaders] = useState<Player[]>([]);
   const [lastWinner, setLastWinner] = useState<RoomHighlight | null>(null);
@@ -510,7 +510,7 @@ export default function GameClient({
       const role = data?.adminRole;
       if (
         response.ok &&
-        ["owner", "administrator", "moderator", "support", "auditor"].includes(role)
+        ["owner", "administrator", "moderator", "support"].includes(role)
       ) {
         setAdminRole(role);
       } else {
@@ -1548,7 +1548,6 @@ export default function GameClient({
               administrator: "YÖNETİCİ",
               moderator: "MODERATÖR",
               support: "DESTEK",
-              auditor: "DENETÇİ",
             }[adminRole]}
           </span>
         )}
