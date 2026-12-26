@@ -217,9 +217,7 @@ export const skins = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     name: varchar("name", { length: 48 }).notNull(),
     imageUrl: varchar("image_url", { length: 2_048 }).notNull(),
-    source: varchar("source", { length: 24 })
-      .notNull()
-      .default("user_upload"),
+    source: varchar("source", { length: 24 }).notNull().default("user_upload"),
     visibility: skinVisibilityEnum("visibility").notNull().default("private"),
     moderationStatus: moderationStatusEnum("moderation_status")
       .notNull()

@@ -30,7 +30,9 @@ export default function RecordsClient() {
       .catch((reason) => {
         if (active)
           setError(
-            reason instanceof Error ? reason.message : "Son rekorlar alınamadı.",
+            reason instanceof Error
+              ? reason.message
+              : "Son rekorlar alınamadı.",
           );
       })
       .finally(() => {
@@ -57,7 +59,9 @@ export default function RecordsClient() {
         <div className="agarz-white-heading">
           <p>FFA SUNUCULARININ TARİHİ REKORLARI</p>
           <h1>Son Rekorlar</h1>
-          <span>Her oyun modunun güncel rekoru ve onu elinde tutan oyuncu.</span>
+          <span>
+            Her oyun modunun güncel rekoru ve onu elinde tutan oyuncu.
+          </span>
         </div>
         {error && <p className="agarz-white-state error">{error}</p>}
         <div className="agarz-record-list">

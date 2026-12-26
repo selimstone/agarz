@@ -3,7 +3,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@agarz/database";
 import { accountActivityLogs, playerRecords } from "@agarz/database/schema";
-import { getRequestUser, isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
+import {
+  getRequestUser,
+  isSameOriginRequest,
+  readJsonBody,
+} from "@/lib/auth-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,7 +33,10 @@ export async function PATCH(
 
   const { recordId } = await context.params;
   if (!z.string().uuid().safeParse(recordId).success)
-    return NextResponse.json({ error: "Geçersiz rekor kimliği." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Geçersiz rekor kimliği." },
+      { status: 400 },
+    );
   const parsed = schema.safeParse(await readJsonBody(request, 4_096));
   if (!parsed.success)
     return NextResponse.json(
@@ -63,7 +70,11 @@ export async function PATCH(
         })
         .from(playerRecords)
         .where(eq(playerRecords.roomId, target.roomId))
-        .orderBy(desc(playerRecords.score), desc(playerRecords.createdAt), desc(playerRecords.id))
+        .orderBy(
+          desc(playerRecords.score),
+          desc(playerRecords.createdAt),
+          desc(playerRecords.id),
+        )
         .limit(1);
       if (currentHolder?.id !== target.id)
         return { error: "not-current" as const };
@@ -71,7 +82,12 @@ export async function PATCH(
       const [updated] = await tx
         .update(playerRecords)
         .set({ recordTitle: parsed.data.recordTitle })
-        .where(and(eq(playerRecords.id, recordId), eq(playerRecords.userId, user.id)))
+        .where(
+          and(
+            eq(playerRecords.id, recordId),
+            eq(playerRecords.userId, user.id),
+          ),
+        )
         .returning({
           id: playerRecords.id,
           roomId: playerRecords.roomId,
@@ -87,8 +103,16 @@ export async function PATCH(
         targetType: "player_record",
         targetId: recordId,
         source: "home_profile",
-        beforeState: { recordTitle: target.recordTitle, roomId: target.roomId, score: target.score },
-        afterState: { recordTitle: updated.recordTitle, roomId: updated.roomId, score: updated.score },
+        beforeState: {
+          recordTitle: target.recordTitle,
+          roomId: target.roomId,
+          score: target.score,
+        },
+        afterState: {
+          recordTitle: updated.recordTitle,
+          roomId: updated.roomId,
+          score: updated.score,
+        },
       });
       return { error: null as null, record: updated };
     });
@@ -100,7 +124,10 @@ export async function PATCH(
       );
     if (result.error === "not-current")
       return NextResponse.json(
-        { error: "Yalnızca o oyun modunun güncel rekor sahibi rekor adını değiştirebilir." },
+        {
+          error:
+            "Yalnızca o oyun modunun güncel rekor sahibi rekor adını değiştirebilir.",
+        },
         { status: 409 },
       );
     return NextResponse.json({ success: true, record: result.record });

@@ -168,7 +168,9 @@ export default function HomeProfileClient({
   }
 
   async function saveRecordTitle(recordId: string) {
-    const record = profile?.recordOwnerships.find((item) => item.id === recordId);
+    const record = profile?.recordOwnerships.find(
+      (item) => item.id === recordId,
+    );
     if (!record) return;
     const recordTitle = (recordTitles[recordId] ?? record.recordTitle).trim();
     if (recordTitle.length < 2 || recordTitle.length > 48) {
@@ -334,7 +336,9 @@ export default function HomeProfileClient({
                     {isOwner ? (
                       <div className="pq6-record-title-editor">
                         <input
-                          aria-label={record.roomId.toUpperCase() + " rekor ismi"}
+                          aria-label={
+                            record.roomId.toUpperCase() + " rekor ismi"
+                          }
                           value={recordTitles[record.id] ?? record.recordTitle}
                           minLength={2}
                           maxLength={48}
@@ -349,11 +353,15 @@ export default function HomeProfileClient({
                           type="button"
                           disabled={
                             recordSavingId === record.id ||
-                            (recordTitles[record.id] ?? record.recordTitle).trim().length < 2
+                            (
+                              recordTitles[record.id] ?? record.recordTitle
+                            ).trim().length < 2
                           }
                           onClick={() => void saveRecordTitle(record.id)}
                         >
-                          {recordSavingId === record.id ? "Kaydediliyor..." : "Rekor adını kaydet"}
+                          {recordSavingId === record.id
+                            ? "Kaydediliyor..."
+                            : "Rekor adını kaydet"}
                         </button>
                       </div>
                     ) : (
