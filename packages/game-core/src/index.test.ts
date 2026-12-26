@@ -7,6 +7,7 @@ import {
   ejectMass,
   radiusFromMass,
   splitPlayer,
+  movePlayer,
 } from "./index.js";
 
 test("radius is derived from non-negative mass", () => {
@@ -73,4 +74,27 @@ test("world dimensions and clamping support the expanded 10,000-unit arena", () 
   );
   assert.equal(GAME_RULES.foodTargetCount, 1_450);
   assert.equal(GAME_RULES.virusTargetCount, 42);
+});
+
+
+test("movement uses seconds rather than multiplying every tick by 60", () => {
+  const player = createPlayer("slow-start", "Slow Start", { x: 500, y: 500 });
+  player.target = { x: 9_000, y: 500 };
+  const world: import("./index.js").World = {
+    width: GAME_RULES.worldWidth,
+    height: GAME_RULES.worldHeight,
+    players: new Map([[player.id, player]]),
+    food: new Map(),
+    viruses: new Map(),
+    tick: 1,
+  };
+
+  movePlayer(player, 1_000 / 30, world);
+
+  const travelled = player.cells[0]!.position.x - 500;
+  assert.ok(travelled > 0, "the cell should move toward its target");
+  assert.ok(
+    travelled < 12,
+    `a 30 Hz tick should move a starter cell only a few world units, got ${travelled}`,
+  );
 });
