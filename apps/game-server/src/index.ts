@@ -2472,20 +2472,6 @@ setInterval(() => {
         );
         if (respawned.cells[0]) {
           respawned.cells[0].mass = room.settings.startingMass;
-          if (player.accountId && room.matchId) {
-            const [adjustments] = await db
-              .select({
-                total: sql<number>`coalesce(sum(${gameScoreAdjustments.scoreDelta}), 0)`,
-              })
-              .from(gameScoreAdjustments)
-              .where(
-                and(
-                  eq(gameScoreAdjustments.matchId, room.matchId),
-                  eq(gameScoreAdjustments.userId, player.accountId),
-                ),
-              );
-            respawned.cells[0].mass += Number(adjustments?.total ?? 0);
-          }
         }
         player.cells = respawned.cells;
         player.target = spawn;
