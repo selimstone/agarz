@@ -213,7 +213,9 @@ export async function uploadClanImageObject(
   );
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
-    throw new Error(detail.slice(0, 300) || "Klan görseli Storage'a yüklenemedi.");
+    throw new Error(
+      detail.slice(0, 300) || "Klan görseli Storage'a yüklenemedi.",
+    );
   }
   return CLAN_MEDIA_BUCKET + "/" + path;
 }
@@ -227,18 +229,15 @@ export async function deleteClanImageObject(value: string | null | undefined) {
   if (!normalized.startsWith(prefix)) return;
   const path = normalized.slice(prefix.length);
   if (!path || path.includes("..")) return;
-  await fetch(
-    config.baseUrl + "/storage/v1/object/" + CLAN_MEDIA_BUCKET,
-    {
-      method: "DELETE",
-      headers: {
-        ...authHeaders(config.serviceKey),
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ prefixes: [path] }),
-      cache: "no-store",
+  await fetch(config.baseUrl + "/storage/v1/object/" + CLAN_MEDIA_BUCKET, {
+    method: "DELETE",
+    headers: {
+      ...authHeaders(config.serviceKey),
+      "Content-Type": "application/json",
     },
-  ).catch(() => undefined);
+    body: JSON.stringify({ prefixes: [path] }),
+    cache: "no-store",
+  }).catch(() => undefined);
 }
 
 const PRIVATE_SKIN_BUCKET = "private-skins";

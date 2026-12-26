@@ -8,10 +8,7 @@ import {
   signClanImageUrl,
   uploadClanImageObject,
 } from "@/lib/avatar-storage";
-import {
-  getRequestUser,
-  isSameOriginRequest,
-} from "@/lib/auth-session";
+import { getRequestUser, isSameOriginRequest } from "@/lib/auth-session";
 import { recordAccountActivity } from "@/lib/activity-log";
 
 export const runtime = "nodejs";
@@ -164,9 +161,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          error instanceof Error
-            ? error.message
-            : "Klan görseli yüklenemedi.",
+          error instanceof Error ? error.message : "Klan görseli yüklenemedi.",
       },
       { status: 503 },
     );

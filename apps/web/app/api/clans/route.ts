@@ -180,7 +180,6 @@ export async function GET(request: NextRequest) {
   }
 }
 
-
 const updateClanSchema = z
   .object({
     name: z.string().trim().min(3).max(48),
@@ -230,7 +229,10 @@ export async function PATCH(request: NextRequest) {
       .where(eq(clans.id, membership.clanId))
       .returning({ name: clans.name, clanNumber: clans.clanNumber });
     if (!updated)
-      return NextResponse.json({ error: "Klan güncellenemedi." }, { status: 503 });
+      return NextResponse.json(
+        { error: "Klan güncellenemedi." },
+        { status: 503 },
+      );
 
     await recordAccountActivity({
       actorUserId: user.id,
