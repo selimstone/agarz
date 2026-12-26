@@ -6,6 +6,7 @@ import {
   bans,
   playerProfiles,
   users,
+  walletBalances,
 } from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
 
@@ -41,10 +42,12 @@ export async function GET(request: NextRequest) {
         membershipNumber: playerProfiles.membershipNumber,
         profileCode: playerProfiles.profileCode,
         isPublic: playerProfiles.isPublic,
+        goldBalance: walletBalances.gold,
         createdAt: users.createdAt,
       })
       .from(users)
       .innerJoin(playerProfiles, eq(playerProfiles.userId, users.id))
+      .leftJoin(walletBalances, eq(walletBalances.userId, users.id))
       .where(where)
       .orderBy(desc(users.createdAt))
       .limit(50);
