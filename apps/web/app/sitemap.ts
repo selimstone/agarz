@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { playerProfiles } from "@agarz/database/schema";
 
@@ -46,8 +46,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       })
       .from(playerProfiles)
       .where(eq(playerProfiles.isPublic, true))
-      .orderBy(playerProfiles.updatedAt)
-      .limit(2_000);
+      .orderBy(desc(playerProfiles.updatedAt))
+      .limit(40_000);
 
     const profilePages: MetadataRoute.Sitemap = publicProfiles.map((profile) => ({
       url: siteUrl("/home/" + profile.membershipNumber),
