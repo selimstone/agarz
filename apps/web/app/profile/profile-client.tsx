@@ -159,8 +159,8 @@ export default function ProfileClient() {
                 <p>{profile.email}</p>
                 <small>
                   Üye #{profile.membershipNumber} ·{" "}
-                  <Link href={"/home/" + profile.profileCode}>
-                    Açık profil bağlantısı ↗
+                  <Link href={"/profile/" + profile.membershipNumber}>
+                    Profil sayfam ↗
                   </Link>
                 </small>
                 <span
