@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "@agarz/database";
 import {
-  accountActivityLogs,
   adminAuditLog,
   userSessions,
   users,
@@ -54,20 +53,6 @@ export async function PATCH(
         .where(and(eq(users.id, userId), eq(users.isTemporary, true)));
       await tx.delete(userSessions).where(eq(userSessions.userId, userId));
 
-      await tx.insert(accountActivityLogs).values({
-        actorUserId: access.user.id,
-        subjectUserId: userId,
-        action: "account.temporary.disable",
-        targetType: "user",
-        targetId: userId,
-        outcome: "success",
-        source: "admin_panel",
-        beforeState: {
-          status: target.status,
-          temporaryExpiresAt: target.temporaryExpiresAt?.toISOString() ?? null,
-        },
-        afterState: { status: "suspended" },
-      });
       await tx.insert(adminAuditLog).values({
         actorUserId: access.user.id,
         action: "temporary_account.disable",
