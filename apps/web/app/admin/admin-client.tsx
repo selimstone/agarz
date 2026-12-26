@@ -21,7 +21,7 @@ type Overview = {
     openReports: number;
     activeUsers: number;
     uptimeMinutes: number | null;
-    serverStatus: "online" | "degraded" | "offline";
+    serverStatus: "online" | "degraded" | "offline" | null;
     activePlayers: number | null;
   };
   roles: string[];
@@ -53,11 +53,14 @@ type AdminUser = {
 };
 type AdminReport = {
   id: string;
+  targetUserId: string | null;
   category: string;
   details: string;
   status: "open" | "reviewing" | "resolved" | "dismissed";
   reporterName: string;
   targetName: string | null;
+  chatMuted: boolean;
+  chatMuteExpiresAt: string | null;
   createdAt: string;
 };
 type AdminSkin = {
@@ -414,6 +417,59 @@ export default function AdminClient({
     }
   }
 
+  async function updateReportChatMute(report: AdminReport) {
+    if (!report.targetUserId) return;
+    let payload: { action: "mute"; reason: string; durationHours: number } | { action: "unmute" };
+    if (report.chatMuted) {
+      payload = { action: "unmute" };
+    } else {
+      const reason = window.prompt(
+        "Sohbet yasağı gerekçesi:",
+        "Oyuncu bildirimi: " + report.category,
+      );
+      if (!reason || reason.trim().length < 5) {
+        setStatus("Sohbet yasağı için en az 5 karakterlik gerekçe gerekli.");
+        return;
+      }
+      const rawHours = window.prompt("Sohbet yasağı süresi (1–720 saat):", "24");
+      if (rawHours === null) return;
+      const durationHours = Number(rawHours);
+      if (!Number.isInteger(durationHours) || durationHours < 1 || durationHours > 720) {
+        setStatus("Sohbet yasağı süresi 1–720 saat arasında olmalı.");
+        return;
+      }
+      payload = { action: "mute", reason: reason.trim(), durationHours };
+    }
+
+    setReportBusyId(report.id);
+    setStatus(report.chatMuted ? "Sohbet yasağı kaldırılıyor..." : "Sohbet yasağı uygulanıyor...");
+    try {
+      const response = await fetch(
+        "/api/admin/users/" + report.targetUserId + "/chat-mute",
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+      );
+      const data = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(data?.error ?? "Sohbet yasağı güncellenemedi.");
+      await loadReports();
+      setStatus(
+        report.chatMuted
+          ? "Oyuncunun sohbet yasağı kaldırıldı."
+          : "Oyuncunun sohbeti " + new Date(data.expiresAt).toLocaleString("tr-TR") + " tarihine kadar yasaklandı.",
+      );
+    } catch (error) {
+      setStatus(
+        error instanceof Error ? error.message : "Sohbet yasağı güncellenemedi.",
+      );
+    } finally {
+      setReportBusyId(null);
+    }
+  }
+
   async function saveGameSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!gameSettings) return;
@@ -706,15 +762,24 @@ export default function AdminClient({
         <aside className="admin-sidebar">
           <span className="admin-sidebar-label">YÖNETİM</span>
           <Link href="/admin#overview">Genel Bakış</Link>
-          <Link href="/admin/servers">Sunucular</Link>
-          <Link href="/admin/system">FFA System</Link>
-          <Link href="/admin/users">Kullanıcılar</Link>
-          <Link href="/admin/reports">Raporlar</Link>
-          <Link href="/admin/skins">Skinler</Link>
-          <Link href="/admin/seo">SEO Yönetimi</Link>
-          <Link href="/admin/settings">Sistem Ayarları</Link>
-          <Link href="/admin/audit">İşlem Geçmişi</Link>
-          <Link href="/admin/lastupdates">Son Güncellemeler</Link>
+          {isOwner && <Link href="/admin/servers">Sunucular</Link>}
+          {isOwner && <Link href="/admin/system">FFA System</Link>}
+          {(isOwner ||
+            overview?.roles.some((role) =>
+              ["administrator", "moderator"].includes(role),
+            )) && <Link href="/admin/users">Kullanıcılar</Link>}
+          {(isOwner ||
+            overview?.roles.some((role) =>
+              ["administrator", "moderator", "support"].includes(role),
+            )) && <Link href="/admin/reports">Raporlar</Link>}
+          {(isOwner ||
+            overview?.roles.some((role) =>
+              ["administrator", "moderator"].includes(role),
+            )) && <Link href="/admin/skins">Skinler</Link>}
+          {isOwner && <Link href="/admin/seo">SEO Yönetimi</Link>}
+          {isOwner && <Link href="/admin/settings">Sistem Ayarları</Link>}
+          {isOwner && <Link href="/admin/audit">İşlem Geçmişi</Link>}
+          {isOwner && <Link href="/admin/lastupdates">Son Güncellemeler</Link>}
           <div className="admin-sidebar-bottom">
             <span>Güvenli yönetim alanı</span>
             <small>Yetki kontrolü sunucu tarafında</small>
@@ -755,47 +820,55 @@ export default function AdminClient({
           {access === "allowed" && overview && (
             <>
               <div className="admin-stats" id="overview">
-                <article>
-                  <Activity />
-                  <span>Genel sistem durumu</span>
-                  <strong
-                    className={
-                      "admin-overview-state " + overview.stats.serverStatus
-                    }
-                  >
-                    {overview.stats.serverStatus === "online"
-                      ? "Çevrimiçi"
-                      : overview.stats.serverStatus === "degraded"
-                        ? "Sorunlu"
-                        : "Çevrimdışı"}
-                  </strong>
-                </article>
+                {isOwner && (
+                  <>
+                    <article>
+                      <Activity />
+                      <span>Genel sistem durumu</span>
+                      <strong
+                        className={
+                          "admin-overview-state " + (overview.stats.serverStatus ?? "offline")
+                        }
+                      >
+                        {overview.stats.serverStatus === "online"
+                          ? "Çevrimiçi"
+                          : overview.stats.serverStatus === "degraded"
+                            ? "Sorunlu"
+                            : "Çevrimdışı"}
+                      </strong>
+                    </article>
+                  </>
+                )}
                 <article>
                   <Users />
                   <span>Aktif kullanıcılar · son 5 dk.</span>
                   <strong>{overview.stats.activeUsers}</strong>
                 </article>
-                <article>
-                  <Activity />
-                  <span>Sunucu çalışma süresi</span>
-                  <strong>
-                    {overview.stats.uptimeMinutes === null
-                      ? "Bilinmiyor"
-                      : overview.stats.uptimeMinutes.toLocaleString("tr-TR") +
-                        " dakika"}
-                  </strong>
-                </article>
-                <article>
-                  <Users />
-                  <span>Oyundaki aktif oyuncular</span>
-                  <strong>{overview.stats.activePlayers ?? "—"}</strong>
-                </article>
+                {isOwner && (
+                  <>
+                    <article>
+                      <Activity />
+                      <span>Sunucu çalışma süresi</span>
+                      <strong>
+                        {overview.stats.uptimeMinutes === null
+                          ? "Bilinmiyor"
+                          : overview.stats.uptimeMinutes.toLocaleString("tr-TR") +
+                            " dakika"}
+                      </strong>
+                    </article>
+                    <article>
+                      <Users />
+                      <span>Oyundaki aktif oyuncular</span>
+                      <strong>{overview.stats.activePlayers ?? "—"}</strong>
+                    </article>
+                  </>
+                )}
               </div>
 
               {initialSection === "servers" && <AdminServers />}
               {initialSection === "seo" && (
                 <AdminSeo
-                  canEdit={isOwner || overview.roles.includes("administrator")}
+                  canEdit={isOwner}
                 />
               )}
 
@@ -823,7 +896,7 @@ export default function AdminClient({
                     {searching ? "Aranıyor..." : "Ara"}
                   </button>
                 </form>
-                {(isOwner || overview.roles.includes("administrator")) && (
+                {isOwner && (
                   <form
                     className="admin-temporary-account-form"
                     onSubmit={(event) => void createTemporaryAccount(event)}
@@ -985,8 +1058,7 @@ export default function AdminClient({
                       </button>
                       {user.isTemporary &&
                         user.status === "active" &&
-                        (isOwner ||
-                          overview.roles.includes("administrator")) && (
+                        isOwner && (
                           <button
                             className="ban-button"
                             type="button"
@@ -1004,31 +1076,36 @@ export default function AdminClient({
                             setGoldOperation("credit");
                             setGoldAmount("100");
                             setGoldReason("Yönetici Gold düzenlemesi");
+                            setGoldBalance(user.goldBalance);
                             setGoldHistory([]);
-                            setGoldHistoryLoading(true);
-                            void fetch(
-                              "/api/admin/users/" + user.id + "/wallet",
-                              { cache: "no-store" },
-                            )
-                              .then(async (response) => {
-                                const data = await response
-                                  .json()
-                                  .catch(() => null);
-                                if (!response.ok)
-                                  throw new Error(
-                                    data?.error ?? "Gold geçmişi alınamadı.",
-                                  );
-                                setGoldBalance(Number(data.balance?.gold ?? 0));
-                                setGoldHistory(data.history ?? []);
-                              })
-                              .catch((error) =>
-                                setStatus(
-                                  error instanceof Error
-                                    ? error.message
-                                    : "Gold geçmişi alınamadı.",
-                                ),
+                            if (isOwner) {
+                              setGoldHistoryLoading(true);
+                              void fetch(
+                                "/api/admin/users/" + user.id + "/wallet",
+                                { cache: "no-store" },
                               )
-                              .finally(() => setGoldHistoryLoading(false));
+                                .then(async (response) => {
+                                  const data = await response
+                                    .json()
+                                    .catch(() => null);
+                                  if (!response.ok)
+                                    throw new Error(
+                                      data?.error ?? "Gold geçmişi alınamadı.",
+                                    );
+                                  setGoldBalance(Number(data.balance?.gold ?? user.goldBalance));
+                                  setGoldHistory(data.history ?? []);
+                                })
+                                .catch((error) =>
+                                  setStatus(
+                                    error instanceof Error
+                                      ? error.message
+                                      : "Gold geçmişi alınamadı.",
+                                  ),
+                                )
+                                .finally(() => setGoldHistoryLoading(false));
+                            } else {
+                              setGoldHistoryLoading(false);
+                            }
                           }}
                         >
                           Gold düzenle
@@ -1117,10 +1194,23 @@ export default function AdminClient({
                             : ""}
                         </small>
                       </div>
-                      {canResolveReports &&
-                        report.status !== "resolved" &&
-                        report.status !== "dismissed" && (
-                          <div className="admin-report-actions">
+                      {(canResolveReports || report.targetUserId) &&
+                        <div className="admin-report-actions">
+                          {report.targetUserId && (
+                            <button
+                              type="button"
+                              disabled={reportBusyId === report.id}
+                              onClick={() => void updateReportChatMute(report)}
+                            >
+                              {report.chatMuted
+                                ? "Sohbet yasağını kaldır"
+                                : "Sohbeti yasakla"}
+                            </button>
+                          )}
+                          {canResolveReports &&
+                            report.status !== "resolved" &&
+                            report.status !== "dismissed" && (
+                              <>
                             {report.status === "open" && (
                               <button
                                 type="button"
@@ -1150,8 +1240,10 @@ export default function AdminClient({
                             >
                               Reddet
                             </button>
-                          </div>
-                        )}
+                              </>
+                            )}
+                        </div>
+                      }
                     </article>
                   ))}
                   {!reports.length && (
@@ -1160,8 +1252,7 @@ export default function AdminClient({
                 </div>
                 {!canResolveReports && (
                   <p className="admin-muted">
-                    Salt okunur rol: raporları görüntüleyebilirsin, durumlarını
-                    değiştiremezsin.
+                    Support rolü bildirimleri görüntüleyebilir ve hedef oyuncunun sohbet yasağını yönetebilir; rapor durumunu değiştiremez.
                   </p>
                 )}
               </section>
@@ -1489,34 +1580,38 @@ export default function AdminClient({
                     </div>
                   </div>
                 )}
-                <div className="admin-section-title">
-                  <div>
-                    <h2>Yönetici işlem geçmişi</h2>
-                    <p>Son kaydedilen hassas işlemler.</p>
-                  </div>
-                  <Crown size={18} />
-                </div>
-                <div className="admin-audit-list">
-                  {overview.audit.map((item) => (
-                    <article key={item.id}>
+                {isOwner && (
+                  <>
+                    <div className="admin-section-title">
                       <div>
-                        <strong>{item.action}</strong>
-                        <span>
-                          {item.targetType} · {item.targetId ?? "—"}
-                        </span>
-                        {item.reason && <small>{item.reason}</small>}
+                        <h2>Yönetici işlem geçmişi</h2>
+                        <p>Son kaydedilen hassas işlemler.</p>
                       </div>
-                      <time>
-                        {new Date(item.createdAt).toLocaleString("tr-TR")}
-                      </time>
-                    </article>
-                  ))}
-                  {!overview.audit.length && (
-                    <p className="admin-empty">
-                      Henüz yönetici işlemi kaydedilmedi.
-                    </p>
-                  )}
-                </div>
+                      <Crown size={18} />
+                    </div>
+                    <div className="admin-audit-list">
+                      {overview.audit.map((item) => (
+                        <article key={item.id}>
+                          <div>
+                            <strong>{item.action}</strong>
+                            <span>
+                              {item.targetType} · {item.targetId ?? "—"}
+                            </span>
+                            {item.reason && <small>{item.reason}</small>}
+                          </div>
+                          <time>
+                            {new Date(item.createdAt).toLocaleString("tr-TR")}
+                          </time>
+                        </article>
+                      ))}
+                      {!overview.audit.length && (
+                        <p className="admin-empty">
+                          Henüz yönetici işlemi kaydedilmedi.
+                        </p>
+                      )}
+                    </div>
+                  </>
+                )}
               </section>
             </>
           )}
@@ -1627,20 +1722,24 @@ export default function AdminClient({
                   <strong>
                     Mevcut bakiye: {goldBalance.toLocaleString("tr-TR")} Gold
                   </strong>
-                  <span>
-                    {goldHistoryLoading
-                      ? "Geçmiş yükleniyor..."
-                      : "Son cüzdan işlemleri"}
-                  </span>
-                  {goldHistory.slice(0, 8).map((entry) => (
-                    <small key={entry.id}>
-                      {new Date(entry.createdAt).toLocaleString("tr-TR")} ·{" "}
-                      {entry.reason} · {entry.entryType === "debit" ? "−" : "+"}
-                      {entry.amount.toLocaleString("tr-TR")} G
-                    </small>
-                  ))}
-                  {!goldHistoryLoading && !goldHistory.length && (
-                    <small>Henüz işlem kaydı yok.</small>
+                  {isOwner && (
+                    <>
+                      <span>
+                        {goldHistoryLoading
+                          ? "Geçmiş yükleniyor..."
+                          : "Son cüzdan işlemleri"}
+                      </span>
+                      {goldHistory.slice(0, 8).map((entry) => (
+                        <small key={entry.id}>
+                          {new Date(entry.createdAt).toLocaleString("tr-TR")} ·{" "}
+                          {entry.reason} · {entry.entryType === "debit" ? "−" : "+"}
+                          {entry.amount.toLocaleString("tr-TR")} G
+                        </small>
+                      ))}
+                      {!goldHistoryLoading && !goldHistory.length && (
+                        <small>Henüz işlem kaydı yok.</small>
+                      )}
+                    </>
                   )}
                 </div>
                 <form onSubmit={submitGoldAdjustment}>
