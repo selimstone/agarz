@@ -193,16 +193,18 @@ export default function AdminSystemClient() {
   }
 
   async function sendCommand(
-    action: "end-match" | "score-add" | "gold-add",
+    action: "start-match" | "end-match" | "score-add" | "gold-add",
     roomId: RoomId,
     player?: LivePlayer,
   ) {
-    if (action !== "end-match" && (!player?.accountId || !player.alive)) {
+    const isMatchAction =
+      action === "start-match" || action === "end-match";
+    if (!isMatchAction && (!player?.accountId || !player.alive)) {
       setMessage("İşlem için o odada canlı ve hesaba bağlı bir oyuncu seç.");
       return;
     }
     let amount: number | undefined;
-    if (action !== "end-match") {
+    if (!isMatchAction) {
       const raw = window.prompt(
         action === "score-add"
           ? player!.name + " için eklenecek skor miktarı:"
@@ -217,8 +219,11 @@ export default function AdminSystemClient() {
       }
     } else if (
       !window.confirm(
-        roomId.toUpperCase() +
-          " maçını bitirip sonuçları kaydetmek istiyor musun?",
+        action === "end-match"
+          ? roomId.toUpperCase() +
+              " maçını bitirip sonuçları kaydetmek ve yeni tur açmak istiyor musun?"
+          : roomId.toUpperCase() +
+              " maçının sayacını şimdi başlatmak / sıfırlamak istiyor musun?",
       )
     ) {
       return;
@@ -227,7 +232,9 @@ export default function AdminSystemClient() {
       "İşlem gerekçesi (en az 5 karakter):",
       action === "end-match"
         ? "Admin tarafından maç sonlandırıldı."
-        : "Admin FFA oyuncu düzeltmesi",
+        : action === "start-match"
+          ? "Admin FFA maç zamanlayıcısını başlattı."
+          : "Admin FFA oyuncu düzeltmesi",
     );
     if (!reason || reason.trim().length < 5) {
       setMessage("İşlem gerekçesi en az 5 karakter olmalı.");
@@ -254,8 +261,11 @@ export default function AdminSystemClient() {
       setMessage(
         action === "end-match"
           ? roomId.toUpperCase() +
-              " maçı sonlandırıldı ve sonuçları kaydedildi."
-          : player!.name +
+            " maçı kaydedildi ve yeni tur açıldı."
+          : action === "start-match"
+            ? roomId.toUpperCase() +
+              " maç sayacı sunucuda sıfırlandı."
+            : player!.name +
               " için değişiklik canlı oyuna ve veritabanına uygulandı.",
       );
       await refresh();
@@ -446,12 +456,25 @@ export default function AdminSystemClient() {
                       type="button"
                       disabled={
                         !canEdit ||
+                        !serverAdminConfigured ||
+                        !liveRoom ||
+                        busyCommand === roomId + ":start-match"
+                      }
+                      onClick={() => void sendCommand("start-match", roomId)}
+                    >
+                      Süreyi başlat / sıfırla
+                    </button>
+                    <button
+                      type="button"
+                      disabled={
+                        !canEdit ||
+                        !serverAdminConfigured ||
                         !liveRoom ||
                         busyCommand === roomId + ":end-match"
                       }
                       onClick={() => void sendCommand("end-match", roomId)}
                     >
-                      Maçı bitir
+                      Maçı bitir ve yeni tur aç
                     </button>
                   </div>
                   <div className="admin-ffa-player-list">
