@@ -26,7 +26,6 @@ export async function PATCH(
     "owner",
     "administrator",
     "moderator",
-    "support",
   ]);
   if (!access.ok) return access.response;
 
