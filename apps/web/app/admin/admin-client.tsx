@@ -227,16 +227,17 @@ export default function AdminClient({
     setLoading(true);
     try {
       await loadOverview();
-      await searchUsers("");
-      await loadReports();
-      await loadPendingSkins();
-      await loadGameSettings();
+      if (initialSection === "users") await searchUsers("");
+      if (initialSection === "reports") await loadReports();
+      if (initialSection === "skins") await loadPendingSkins();
+      if (initialSection === "settings") await loadGameSettings();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Panel yüklenemedi.");
     } finally {
       setLoading(false);
     }
   }, [
+    initialSection,
     loadGameSettings,
     loadOverview,
     loadPendingSkins,
@@ -626,10 +627,12 @@ export default function AdminClient({
                 </article>
               </div>
 
-              <AdminServers />
-              <AdminSeo
-                canEdit={isOwner || overview.roles.includes("administrator")}
-              />
+              {initialSection === "servers" && <AdminServers />}
+              {initialSection === "seo" && (
+                <AdminSeo
+                  canEdit={isOwner || overview.roles.includes("administrator")}
+                />
+              )}
 
               <section className="admin-section" id="users">
                 <div className="admin-section-title">

@@ -1259,3 +1259,30 @@
     flex-wrap: wrap;
   }
 }
+
+
+.agarz-clan-emblem {
+  display: grid;
+  place-items: center;
+  min-width: 70px;
+  min-height: 60px;
+  padding: 10px 14px;
+  border: 1px solid #e1e7ed;
+  border-radius: 12px;
+  background: #f6f8fa;
+  color: #33465a;
+  font-weight: 900;
+  font-size: 21px;
+  letter-spacing: -0.5px;
+}
+.agarz-clan-emblem.rank-1 {
+  border-color: #e5cf92;
+  background: #fffcf4;
+  color: #9a741e;
+  font-size: 24px;
+}
+.agarz-clan-tag {
+  color: #64758a;
+  font-weight: 800;
+  min-width: 52px;
+}
