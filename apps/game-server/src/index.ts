@@ -1210,7 +1210,11 @@ async function loadRoomHighlights(room: RoomState): Promise<void> {
       })
       .from(playerRecords)
       .where(eq(playerRecords.roomId, room.id))
-      .orderBy(desc(playerRecords.score), desc(playerRecords.createdAt))
+      .orderBy(
+        desc(playerRecords.score),
+        desc(playerRecords.createdAt),
+        desc(playerRecords.id),
+      )
       .limit(1);
     if (recordHolder) room.roomRecord = recordHolder;
     room.lastRecordRefreshAt = Date.now();
