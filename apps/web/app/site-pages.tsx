@@ -57,6 +57,7 @@ type NameSearchResult = {
   available: boolean;
   reserved: boolean;
   ownedByMe: boolean;
+  ownerMembershipNumber?: number | null;
   priceGold: number;
 };
 
@@ -91,7 +92,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
           : data.reserved
             ? "Bu isim sistem tarafından korunuyor."
             : data.available
-              ? "Bu isim satın alınabilir."
+              ? "Bu isim kayıtlı değil. Kaydetmek için profilinizden isim sahipliği işlemini gerçekleştirebilirsiniz."
               : "Bu isim başka bir oyuncuya ait.",
       );
     } catch (error) {
@@ -244,9 +245,16 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                     {nameBusy ? "İşleniyor..." : "Gold ile satın al"}
                   </button>
                 )}
+                {nameResult.ownerMembershipNumber && !nameResult.reserved && (
+                  <p>
+                    <Link href={"/home/" + nameResult.ownerMembershipNumber}>
+                      Sahibinin profiline git
+                    </Link>
+                  </p>
+                )}
                 {nameResult.available && (
                   <p className="site-muted">
-                    Satın alma için hesabına giriş yapmış olmalısın.
+                    Kaydetmek için profilinden isim sahipliği işlemini kullanabilirsin.
                   </p>
                 )}
               </div>
