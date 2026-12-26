@@ -23,11 +23,22 @@ type Player = {
 };
 type Food = { id: string; x: number; y: number; mass: number; color: string };
 type Virus = { id: string; x: number; y: number; mass: number };
-type RoomHighlight = { playerName: string; score: number; roomId: string };
+type RoomHighlight = {
+  playerName: string;
+  score: number;
+  roomId: string;
+  recordTitle?: string | null;
+};
+type PlayerAnnouncement = { id: string; title: string; message: string };
 type Snapshot = {
   type: "snapshot";
   lastWinner?: RoomHighlight | null;
+  lastWinners?: RoomHighlight[];
   roomRecord?: RoomHighlight | null;
+  remainingSeconds?: number;
+  winnerRewardGold?: number;
+  observerCount?: number;
+  virusCount?: number;
   tick: number;
   players: Player[];
   food: Food[];
@@ -148,11 +159,20 @@ export default function GameClient({
   const [status, setStatus] = useState("Bağlantı bekleniyor");
   const [joined, setJoined] = useState(false);
   const [score, setScore] = useState(0);
+  const [maxScore, setMaxScore] = useState(0);
+  const [partsCount, setPartsCount] = useState(0);
+  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
+  const [winnerRewardGold, setWinnerRewardGold] = useState(50_000);
+  const [visibleVirusCount, setVisibleVirusCount] = useState(0);
+  const [spectatorCount, setSpectatorCount] = useState(0);
+  const [pingMs, setPingMs] = useState<number | null>(null);
+  const [fps, setFps] = useState(0);
+  const [announcement, setAnnouncement] = useState<PlayerAnnouncement | null>(null);
   const [goldBalance, setGoldBalance] = useState(0);
   const [adminRole, setAdminRole] = useState<
     "owner" | "administrator" | "moderator" | "support" | null
   >(null);
-  const [leaders, setLeaders] = useState<Player[]>([]);
+  const [lastWinners, setLastWinners] = useState<RoomHighlight[]>([]);
   const [lastWinner, setLastWinner] = useState<RoomHighlight | null>(null);
   const [roomRecord, setRoomRecord] = useState<RoomHighlight | null>(null);
   const [playerCount, setPlayerCount] = useState(0);
@@ -359,29 +379,45 @@ export default function GameClient({
           const me = data.players.find(
             (player: Player) => player.id === playerIdRef.current,
           );
-          setScore(
-            me
-              ? Math.floor(
-                  me.cells.reduce(
-                    (sum: number, cell: Cell) => sum + cell.mass,
-                    0,
-                  ),
-                )
-              : 0,
-          );
+          const currentScore = me
+            ? Math.floor(
+                me.cells.reduce(
+                  (sum: number, cell: Cell) => sum + cell.mass,
+                  0,
+                ),
+              )
+            : 0;
+          setScore(currentScore);
+          setMaxScore((previousMax) => Math.max(previousMax, currentScore));
+          setPartsCount(me?.cells.length ?? 0);
           setIsAlive(mode === "observer" || Boolean(me?.cells.length));
           setPlayerCount(data.players.length);
           setLastWinner(data.lastWinner ?? null);
+          setLastWinners(
+            Array.isArray(data.lastWinners)
+              ? data.lastWinners.slice(0, 20)
+              : data.lastWinner
+                ? [data.lastWinner]
+                : [],
+          );
           setRoomRecord(data.roomRecord ?? null);
-          setLeaders(
-            data.players
-              .filter((player: Player) => player.cells.length > 0)
-              .sort(
-                (a: Player, b: Player) =>
-                  b.cells.reduce((sum, cell) => sum + cell.mass, 0) -
-                  a.cells.reduce((sum, cell) => sum + cell.mass, 0),
-              )
-              .slice(0, 10),
+          setRemainingSeconds(
+            typeof data.remainingSeconds === "number"
+              ? Math.max(0, data.remainingSeconds)
+              : null,
+          );
+          setWinnerRewardGold(
+            typeof data.winnerRewardGold === "number"
+              ? Math.max(0, data.winnerRewardGold)
+              : 50_000,
+          );
+          setVisibleVirusCount(
+            typeof data.virusCount === "number"
+              ? data.virusCount
+              : data.viruses?.length ?? 0,
+          );
+          setSpectatorCount(
+            typeof data.observerCount === "number" ? data.observerCount : 0,
           );
         } else if (data.type === "gold:balance") {
           setGoldBalance(Number(data.balance ?? 0));
@@ -399,7 +435,8 @@ export default function GameClient({
         } else if (data.type === "chat:error") {
           setStatus(data.message ?? "Sohbet mesajı gönderilemedi.");
         } else if (data.type === "pong") {
-          // Latency samples will be displayed when the network HUD is added.
+          if (typeof data.sentAt === "number")
+            setPingMs(Math.max(0, Date.now() - data.sentAt));
         }
       });
       socket.addEventListener("close", (event) => {
@@ -688,6 +725,38 @@ export default function GameClient({
     setChatText("");
   }
 
+  useEffect(() => {
+    if (!connected) return;
+    const pingTimer = window.setInterval(() => {
+      const socket = socketRef.current;
+      if (socket?.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ type: "ping", sentAt: Date.now() }));
+      }
+    }, 1_000);
+    return () => window.clearInterval(pingTimer);
+  }, [connected]);
+
+  useEffect(() => {
+    let active = true;
+    const refreshAnnouncement = async () => {
+      try {
+        const response = await fetch("/api/announcements", { cache: "no-store" });
+        const data = await response.json().catch(() => null);
+        if (active && response.ok) {
+          setAnnouncement(data.announcements?.[0] ?? null);
+        }
+      } catch {
+        // Keep the last successful announcement visible during transient network errors.
+      }
+    };
+    void refreshAnnouncement();
+    const interval = window.setInterval(refreshAnnouncement, 20_000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, []);
+
   useEffect(
     () => () => {
       // Prevent the closing socket from scheduling a reconnect after unmount.
@@ -710,7 +779,8 @@ export default function GameClient({
     if (!canvas) return;
     const context = canvas.getContext("2d");
     if (!context) return;
-    let frame = 0;
+    let fpsFrames = 0;
+    let fpsWindowStartedAt = performance.now();
     let animation = 0;
     let lastDrawAt = performance.now();
 
@@ -934,16 +1004,23 @@ export default function GameClient({
             context.fillText(
               `${teamLabel}${player.name}`,
               position.x,
-              position.y + 4,
+              position.y - 3,
             );
           }
+          context.fillStyle = "#f7f9ff";
+          context.font = "bold 10px sans-serif";
+          context.fillText(
+            Math.floor(cell.mass).toLocaleString("tr-TR"),
+            position.x,
+            position.y + 14,
+          );
         }
       }
       context.restore();
 
-      const mapSize = Math.min(196, width * 0.36);
-      const mapX = width - mapSize - 18;
-      const mapY = height - mapSize - 18;
+      const mapSize = Math.min(150, width * 0.3);
+      const mapX = 18;
+      const mapY = 18;
       context.fillStyle = transparent
         ? theme === "light"
           ? "rgba(255,255,255,.62)"
@@ -1005,7 +1082,13 @@ export default function GameClient({
         context.textAlign = "left";
         context.fillText(`TICK ${state.tick}`, 18, 24);
       }
-      frame += 1;
+      fpsFrames += 1;
+      const fpsElapsed = now - fpsWindowStartedAt;
+      if (fpsElapsed >= 1_000) {
+        setFps(Math.round((fpsFrames * 1_000) / fpsElapsed));
+        fpsFrames = 0;
+        fpsWindowStartedAt = now;
+      }
       animation = requestAnimationFrame(draw);
     };
     animation = requestAnimationFrame(draw);
@@ -1540,9 +1623,9 @@ export default function GameClient({
           </button>
         </div>
       )}
-      <aside className="agarz-gold-widget" aria-label="Gold balance">
+      <aside className="agarz-gold-widget" aria-label="Gold and FFA prize">
         {adminRole && (
-          <span>
+          <span className="agarz-admin-role-label">
             {{
               owner: "ANA YÖNETİCİ",
               administrator: "YÖNETİCİ",
@@ -1551,33 +1634,32 @@ export default function GameClient({
             }[adminRole]}
           </span>
         )}
-        <strong>{goldBalance.toLocaleString("tr-TR")}</strong>
+        <strong>Gold: {goldBalance.toLocaleString("tr-TR")}</strong>
+        <small>Ödül: {winnerRewardGold.toLocaleString("tr-TR")} Gold</small>
       </aside>
-      {lastWinner && (
-        <aside
-          className="agarz-last-winner"
-          style={{ display: showInfo ? undefined : "none" }}
-          aria-label="Son maç galibi"
-        >
-          <span>LAST WINNER · {lastWinner.roomId.toUpperCase()}</span>
-          <strong>{lastWinner.playerName}</strong>
-          <b>{lastWinner.score.toLocaleString("tr-TR")} MASS</b>
+      <aside className="agarz-player-hud" aria-label="Oyuncu skor bilgileri">
+        <strong>Skor: {score.toLocaleString("tr-TR")}</strong>
+        <span>Maks.: {maxScore.toLocaleString("tr-TR")}</span>
+        <span>Parçalar: {partsCount}/25</span>
+      </aside>
+      <section className="agarz-ffa-center-hud" aria-live="polite">
+        <strong>{room.toUpperCase()} [{remainingSeconds === null ? "--:--" : `${Math.floor(remainingSeconds / 60).toString().padStart(2, "0")}:${(remainingSeconds % 60).toString().padStart(2, "0")}`}]</strong>
+        <span>{roomRecord?.recordTitle || roomRecord?.playerName || "Rekor henüz oluşmadı"}</span>
+      </section>
+      {announcement && (
+        <aside className="agarz-announcement-banner" aria-live="polite">
+          <strong>{announcement.title}</strong>
+          <span>{announcement.message}</span>
         </aside>
       )}
-      <aside
-        className="agarz-record-widget"
-        style={{ display: showInfo ? undefined : "none" }}
-        aria-label="Oda rekoru"
-      >
-        <span>ROOM RECORD</span>
-        {roomRecord ? (
-          <>
-            <strong>{roomRecord.playerName}</strong>
-            <b>{roomRecord.score.toLocaleString("tr-TR")}</b>
-          </>
-        ) : (
-          <small>No record yet</small>
-        )}
+      <aside className="agarz-ffa-stats" aria-label="Canlı oyun istatistikleri">
+        <span>Ping: {pingMs === null ? "—" : pingMs + " ms"}</span>
+        <span>FPS: {fps || "—"}</span>
+        <span>Parça boyutu: {score.toLocaleString("tr-TR")}</span>
+        <span>Parça sayısı: {partsCount}</span>
+        <span>Maksimum parça: 25</span>
+        <span>Diken: {visibleVirusCount}</span>
+        <span>İzleyici sayısı: {spectatorCount}</span>
       </aside>
       <header className="agarz-game-topbar">
         <Link href="/" className="agarz-game-logo">
@@ -1642,50 +1724,19 @@ export default function GameClient({
       <aside
         className="game-leaderboard agarz-leaderboard"
         style={{ display: showLeaderboard ? undefined : "none" }}
+        aria-label="Last Winner sıralaması"
       >
         <div className="agarz-side-heading">
-          <strong>TOP PLAYERS</strong>
+          <strong>LAST WINNER</strong>
           <span>{room.toUpperCase()}</span>
         </div>
-        {leaders.map((player, index) => (
-          <button
-            className="game-leaderboard-player"
-            type="button"
-            key={player.id}
-            onClick={() => {
-              if (spectator) {
-                observedPlayerIdRef.current = player.id;
-                setStatus(`Following ${player.name}.`);
-              } else {
-                setReportTarget({
-                  id: player.id,
-                  accountId: player.accountId,
-                  name: player.name,
-                });
-                setReportNotice("");
-                setReportDetails("");
-              }
-            }}
-            title={
-              spectator ? `Follow ${player.name}` : `Report ${player.name}`
-            }
-          >
-            <span>
-              <i>{index + 1}</i>
-              {player.teamCode ? (
-                <em className="team-name">[{player.teamCode}]</em>
-              ) : player.clanTag ? (
-                <em className="clan-name">[{player.clanTag}]</em>
-              ) : null}
-              {player.name}
-            </span>
-            <strong>
-              {Math.floor(
-                player.cells.reduce((sum, cell) => sum + cell.mass, 0),
-              ).toLocaleString("tr-TR")}
-            </strong>
-          </button>
+        {lastWinners.slice(0, 20).map((winner, index) => (
+          <div className="agarz-last-winner-row" key={winner.roomId + winner.playerName + index}>
+            <i>{index + 1}.</i>
+            <span>{winner.playerName}</span>
+          </div>
         ))}
+        {!lastWinners.length && <small className="agarz-empty-winners">Henüz kazanan kaydı yok.</small>}
       </aside>
 
       <div
