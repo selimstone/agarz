@@ -614,3 +614,20 @@ Etiket numarasını yayınlanmış bir sürümle çakıştırma. Bu workflow dep
 `/messages` sayfasında kabul edilmiş arkadaşlarınla özel mesajlaşabilirsin. Mesajlar metin olarak saklanır; her konuşma en son 100 mesajı görüntüler. Yeni mesajlar üç saniyede bir yenilenir. Özel mesaj API'si yalnızca onaylanmış arkadaşlık ilişkisine izin verir ve kullanıcı başına dakikada 30 mesajla sınırlandırılmıştır. Alıcıya okunmamış bildirim eklenir; konuşma açıldığında mesaj ve ilgili mesaj bildirimleri okunmuş işaretlenir.
 
 Bu akış için `packages/database/migrations/0031_direct_messages.sql` hedef PostgreSQL veritabanına uygulanmış olmalıdır. 0029 ve 0030 migration'ları da arkadaşlık, bildirim ve kalıcı hesap tercihleri için gereklidir. Bu dosyaları production'a otomatik uygulama; önce migration geçmişini doğrula, yedekle ve yalnızca eksik olan migration'ları planlı şekilde uygula.
+
+
+## 28. Özel mesaj uçtan uca smoke testi
+
+CI, PostgreSQL ve çalışan Next.js sunucusuna bağlı olarak üç geçici doğrulanmış hesap oluşturur. İki hesap arasında kabul edilmiş arkadaşlık kurar ve şunları gerçek HTTP/API çağrılarıyla doğrular:
+
+- Arkadaş olan iki hesabın özel mesaj gönderebilmesi ve alabilmesi.
+- Konuşma açılınca mesajın ve özel mesaj bildiriminin okundu işaretlenmesi.
+- Arkadaş olmayan üçüncü hesabın özel mesaj gönderememesi (403).
+
+Test sonunda yalnızca kendi oluşturduğu üç geçici hesabı siler. Yerel ortamda çalıştırmak için önce iki uygulama sunucusunu, PostgreSQL ve Redis'i başlat:
+
+```powershell
+pnpm --filter @agarz/game-server smoke:direct-messages
+```
+
+Bu testin kullanacağı veritabanı yalnızca yerel test veritabanı olmalıdır; production veritabanında çalıştırma çünkü test hesapları ve ilişkileri oluşturur/siler.
