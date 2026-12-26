@@ -5,6 +5,7 @@ import Link from "next/link";
 
 type ClanEntry = {
   id: string;
+  clanNumber: string;
   name: string;
   tag: string;
   members: number;
@@ -89,7 +90,7 @@ export default function BestClansClient() {
                     )}
                   </span>
                   <strong>
-                    <Link href={"/clan/" + clan.id}>{clan.name}</Link>
+                    <Link href={"/clan/" + clan.clanNumber}>{clan.name}</Link>
                   </strong>
                   <small>{clan.members.toLocaleString("tr-TR")} üye</small>
                   <b>{clan.wins.toLocaleString("tr-TR")} galibiyet</b>
@@ -103,7 +104,7 @@ export default function BestClansClient() {
                   <span className="agarz-clan-tag">[{clan.tag}]</span>
                   <span className="agarz-wins-player">
                     <strong>
-                      <Link href={"/clan/" + clan.id}>{clan.name}</Link>
+                      <Link href={"/clan/" + clan.clanNumber}>{clan.name}</Link>
                     </strong>
                     <small>{clan.members.toLocaleString("tr-TR")} üye</small>
                   </span>
