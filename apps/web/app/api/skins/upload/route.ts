@@ -120,8 +120,9 @@ export async function POST(request: NextRequest) {
         ownerUserId: user.id,
         name,
         imageUrl: objectPath,
+        source: "user_upload",
         visibility: "private",
-        moderationStatus: "approved",
+        moderationStatus: "pending",
         priceGold: 0,
       })
       .returning({ id: skins.id, name: skins.name });
@@ -132,9 +133,16 @@ export async function POST(request: NextRequest) {
       targetType: "skin",
       targetId: created.id,
       source: "private_skins",
-      afterState: { name, imageUrl: objectPath },
+      afterState: { name, imageUrl: objectPath, moderationStatus: "pending" },
     });
-    return NextResponse.json({ success: true, skin: created }, { status: 201 });
+    return NextResponse.json(
+      {
+        success: true,
+        skin: created,
+        message: "Skin yöneticinin onayına gönderildi. Onaylanana kadar genel galeride görünmez.",
+      },
+      { status: 201 },
+    );
   } catch (error) {
     if (objectPath) await deletePrivateSkinObject(objectPath);
     console.error("Private skin upload failed", error);
