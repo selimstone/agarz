@@ -23,6 +23,23 @@ export default function HomePage() {
   const [teamCode, setTeamCode] = useState("");
   const [skin, setSkin] = useState("");
   const [notice, setNotice] = useState("");
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [loginNotice, setLoginNotice] = useState("");
+
+  async function login(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoginBusy(true);
+    setLoginNotice("");
+    try {
+      const response = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: loginEmail, password: loginPassword }) });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Giriş yapılamadı.");
+      router.push("/play");
+    } catch (error) { setLoginNotice(error instanceof Error ? error.message : "Giriş yapılamadı."); }
+    finally { setLoginBusy(false); }
+  }
 
   function launch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -74,9 +91,12 @@ export default function HomePage() {
               <Link href="/resetpass">Şifre Değiştir</Link>
             </div>
             <strong>Kullanıcı Girişi</strong>
-            <Link href="/account" className="lobby-login-button">
-              Hesabına giriş yap
-            </Link>
+            <form onSubmit={login}>
+              <label>E-posta<input type="email" value={loginEmail} onChange={(event) => setLoginEmail(event.target.value)} required placeholder="ornek@eposta.com" /></label>
+              <label>Parola<input type="password" value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} required placeholder="Parolan" /></label>
+              <button className="lobby-login-button" type="submit" disabled={loginBusy}>{loginBusy ? "Giriş yapılıyor..." : "Giriş"}</button>
+            </form>
+            {loginNotice && <small role="status">{loginNotice}</small>}
           </section>
         </aside>
 
