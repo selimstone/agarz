@@ -343,3 +343,32 @@
     width: 150px;
   }
 }
+
+/* Compact live chat: readable names and messages without taking over the arena. */
+.agarz-game-chat {
+  width: min(286px, calc(100vw - 28px));
+  overflow: hidden;
+}
+.agarz-game-chat .game-chat-messages {
+  height: 142px;
+  padding: 8px 10px;
+}
+.agarz-game-chat .game-chat-messages p {
+  font-size: 10px;
+  line-height: 1.45;
+}
+.agarz-game-chat form input {
+  min-width: 0;
+  font-size: 10px;
+}
+@media (max-width: 760px) {
+  .agarz-game-chat {
+    left: 8px;
+    bottom: 50px;
+    width: min(260px, calc(100vw - 16px));
+  }
+  .agarz-game-chat .game-chat-messages {
+    height: 118px;
+  }
+}
+
