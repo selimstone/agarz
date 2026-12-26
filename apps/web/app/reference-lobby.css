@@ -562,6 +562,21 @@
 .agarz-podium-card.rank-3 {
   padding-top: 18px;
 }
+.agarz-podium-card.rank-1 .agarz-record-avatar.large {
+  width: 92px;
+  height: 92px;
+  flex-basis: 92px;
+}
+.agarz-podium-card.rank-2 .agarz-record-avatar.large {
+  width: 74px;
+  height: 74px;
+  flex-basis: 74px;
+}
+.agarz-podium-card.rank-3 .agarz-record-avatar.large {
+  width: 62px;
+  height: 62px;
+  flex-basis: 62px;
+}
 .agarz-podium-rank {
   font-size: 11px;
   color: #8c97a5;
@@ -1177,6 +1192,21 @@
     width: 58px;
     height: 58px;
     flex-basis: 58px;
+  }
+  .agarz-podium-card.rank-1 .agarz-record-avatar.large {
+    width: 70px;
+    height: 70px;
+    flex-basis: 70px;
+  }
+  .agarz-podium-card.rank-2 .agarz-record-avatar.large {
+    width: 58px;
+    height: 58px;
+    flex-basis: 58px;
+  }
+  .agarz-podium-card.rank-3 .agarz-record-avatar.large {
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
   }
   .agarz-podium-card > strong {
     font-size: 12px;

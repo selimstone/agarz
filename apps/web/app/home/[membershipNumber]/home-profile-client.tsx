@@ -9,6 +9,7 @@ type Profile = {
   membershipNumber: number;
   profileCode: string;
   publicName: string;
+  clan: { name: string; tag: string } | null;
   bio: string | null;
   avatarUrl: string | null;
   isPublic: boolean;
@@ -197,12 +198,18 @@ export default function HomeProfileClient({
           <>
             <div className="agarz-profile-clan-top">
               <div>
-                <span>TOPLULUK</span>
-                <strong>Klan yönetimi ve üyelik</strong>
+                <span>OYUNCU KLANI</span>
+                <strong>
+                  {profile.clan
+                    ? `[${profile.clan.tag}] ${profile.clan.name}`
+                    : "Henüz bir klana katılmamış"}
+                </strong>
               </div>
-              <Link href={"/home/" + profile.membershipNumber + "/clans"}>
-                Klanlarım ve taleplerim →
-              </Link>
+              {isOwner && (
+                <Link href={"/home/" + profile.membershipNumber + "/clans"}>
+                  Klanımı Yönet →
+                </Link>
+              )}
             </div>
             <section className="agarz-profile-card">
               <div className="agarz-profile-hero">

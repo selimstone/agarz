@@ -337,6 +337,7 @@ async function connectRedis(): Promise<void> {
           id: string;
           channel: "everyone" | "team" | "clan";
           sender: string;
+          membershipNumber: number | null;
           clanTag: string | null;
           teamId: string | null;
           message: string;

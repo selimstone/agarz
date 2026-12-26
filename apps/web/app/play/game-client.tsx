@@ -1523,7 +1523,7 @@ export default function GameClient({
       </div>
 
       <aside
-        className="game-chat agarz-game-chat"
+        className={`game-chat agarz-game-chat ${transparent ? "is-transparent" : ""}`}
         style={{ display: showChat ? undefined : "none" }}
       >
         <header>
