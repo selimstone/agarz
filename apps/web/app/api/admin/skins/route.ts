@@ -13,8 +13,6 @@ export async function GET(request: NextRequest) {
     "owner",
     "administrator",
     "moderator",
-    "support",
-    "auditor",
   ]);
   if (!access.ok) return access.response;
   try {
