@@ -1338,6 +1338,22 @@ async function handleInternalAdminRequest(
             : null,
         })),
       })),
+      instanceId: gameServerInstanceId,
+      region: gameServerRegion,
+      ownedRooms: [...ownedRooms.keys()],
+      metrics: {
+        activeWebSockets: wss.clients.size,
+        processRssMb: Math.round(process.memoryUsage().rss / 1_048_576),
+        tick: {
+          targetRate: 30,
+          totalTicks: totalServerTicks,
+          latestProcessingMs: Number(latestTickDurationMs.toFixed(2)),
+          maxProcessingMs: Number(maxTickDurationMs.toFixed(2)),
+          latestLagMs: Number(latestTickLagMs.toFixed(2)),
+        },
+        security: { ...securityMetrics },
+      },
+      redis: redisReady ? "ok" : "unavailable",
       checkedAt: new Date().toISOString(),
     });
     return true;
