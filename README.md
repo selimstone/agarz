@@ -10,10 +10,10 @@ AgarZ tarzı hücre tabanlı gerçek zamanlı çok oyunculu oyun deneyimini teme
 - **İzleyici ve replay:** Salt okunur izleyici bağlantısı, oyuncu takip kamerası, periyodik maç kareleri ve replay oynatıcı.
 - **Hesap ve moderasyon:** Kayıt/giriş, oturumlar, oyun bileti doğrulaması, ban/suspension kontrolleri, oyuncu raporları ve denetim kayıtları.
 - **Yetkili paneli:** Owner, Administrator, Moderator, Support ve Auditor rollerine göre kısıtlanan kullanıcı/rapor/skin yönetimi; Owner/Administrator için Gold bakiyesi ve oyun ayarları.
-- **Klanlar ve sohbet:** Klan kurma/katılma, liderlik devri, klan etiketi ve oda içi herkes/takım/klan sohbeti.
+- **Team ve Clan:** Ayrı 12 saatlik Team kodu, 8 kişilik Team, Clan oluşturma/katılma/liderlik; Team oyuncuları sarı, Clan arkadaşları koyu mavi gösterilir. Everyone/Team/Clan sohbet kanalları bağımsızdır.
 - **Gold ve skin pazarı:** Cüzdan defteri, admin kontrollü bakiye ayarlaması, moderasyon onaylı skin ilanı, atomik Gold transferi ve oyun hücresinde skin gösterimi.
 - **Kalıcı maç verileri:** Zamanlı maçlar, oyuncuların maç içindeki en yüksek puanları, global sıralama ve kişisel maç geçmişi.
-- **Turnuvalar:** Kayıt, tek eleme bracket üretimi, yetkili maç sonucu kaydı ve otomatik tur ilerlemesi.
+- **Turnuvalar:** Kayıt, her eşleşme için özel WebSocket odası, oyun sunucusundan otomatik sonuç ve tek eleme bracket ilerlemesi.
 - **Sağlık ve ayarlar:** Yetkilendirilmiş sistem sağlık ekranı, PostgreSQL/oyun sunucusu/Redis durumu ve veritabanında saklanan canlı oyun ayarları.
 
 ## Teknoloji
@@ -69,7 +69,7 @@ docs/
    docker compose up -d postgres redis
    docker compose ps
    ```
-5. Veritabanı migration'larını **sırasıyla** uygula. İlk kurulumda boş veritabanı için `0001_initial.sql` dosyasını; ardından `0002`–`0007` dosyalarını çalıştır. Mevcut veritabanında `0001_initial.sql` dosyasını tekrar çalıştırma. Tam PowerShell komutları ve migration notları için [Yerel test rehberini](docs/LOCAL_TESTING.md) kullan.
+5. Veritabanı migration'larını **sırasıyla** uygula. İlk kurulumda boş veritabanı için `0001_initial.sql` dosyasını; ardından `0002`–`0011` dosyalarını çalıştır. Mevcut veritabanında `0001_initial.sql` dosyasını tekrar çalıştırma. Tam PowerShell komutları ve migration notları için [Yerel test rehberini](docs/LOCAL_TESTING.md) kullan.
 6. Owner hesabını kaydet ve rolü ata:
    ```powershell
    pnpm admin:bootstrap
@@ -88,6 +88,9 @@ docs/
 | Hesap | http://localhost:3000/account |
 | Oyun / İzleyici | http://localhost:3000/play |
 | Klanlar | http://localhost:3000/clans |
+| Teams | http://localhost:3000/teams |
+| Profil | http://localhost:3000/profile |
+| Gold yükleme | http://localhost:3000/wallet/topup |
 | Skin Market | http://localhost:3000/market |
 | Global leaderboard | http://localhost:3000/leaderboard |
 | Maç geçmişi | http://localhost:3000/history |
@@ -118,7 +121,7 @@ Bu smoke testi iki oyuncunun aynı FFA odasına bağlanmasını, genel sohbet da
 - Gerçek Gold yükleme iyzico Checkout Form üzerinden hazırdır; `IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, HTTPS callback ve `GOLD_PACKAGES_JSON` yapılandırılmadan gerçek ödeme başlatılmaz.
 - E-posta doğrulaması ve tek kullanımlık parola kurtarma Resend üzerinden çalışır; `RESEND_API_KEY` ve `AUTH_EMAIL_FROM` gerekir.
 - Turnuva maçları özel WebSocket odalarına yönlendirilir; süre tamamlandığında oyun sunucusu sonucu kaydeder ve sonraki turu üretir.
-- Takım ve klan kanalları şu anda klan kapsamını paylaşır; geçici bağımsız takım/party sistemi yoktur.
+- Takım ve klan üyelikleri ayrıdır; oyuncu Team ve Clan ilişkisini ayrı hücre/minimap/sohbet kapsamıyla görür.
 - Redis, ticket tekilleştirme, chat yayını ve tekil oda lease sahipliği için entegredir. Production failover/soak testleri ayrıca çalıştırılmalıdır.
 - Replay, beş saniyede bir alınan sınırlı durum karelerini oynatır; tam video kaydı değildir.
 
