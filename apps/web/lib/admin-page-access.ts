@@ -4,7 +4,15 @@ import { eq } from "drizzle-orm";
 import { db, getSession } from "@agarz/database";
 import { adminRoles } from "@agarz/database/schema";
 
-export async function requireAdminPageAccess() {
+export async function requireAdminPageAccess(
+  allowedRoles: readonly string[] = [
+    "owner",
+    "administrator",
+    "moderator",
+    "support",
+    "auditor",
+  ],
+) {
   const cookieStore = await cookies();
   const token = cookieStore.get("agarz_session")?.value;
   if (!token) redirect("/admin/giris");
@@ -26,13 +34,7 @@ export async function requireAdminPageAccess() {
   } catch {
     redirect("/admin/giris");
   }
-  if (
-    !assignments.some((item) =>
-      ["owner", "administrator", "moderator", "support", "auditor"].includes(
-        item.role,
-      ),
-    )
-  ) {
+  if (!assignments.some((item) => allowedRoles.includes(item.role))) {
     redirect("/admin/giris");
   }
 }
