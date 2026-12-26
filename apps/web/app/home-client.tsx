@@ -472,7 +472,13 @@ export default function HomePage() {
                     {account.publicName}
                   </p>
                   <div className="agarz-reference-login-links agarz-account-menu-actions">
-                    <Link href={"/home/" + (account.membershipNumber ?? 1)}>
+                    <Link
+                      href={
+                        account.membershipNumber
+                          ? "/home/" + account.membershipNumber
+                          : "/profile"
+                      }
+                    >
                       Sayfam
                     </Link>
                     <button type="button" onClick={() => void logout()}>
