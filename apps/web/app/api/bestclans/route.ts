@@ -13,7 +13,7 @@ export async function GET() {
         id: clans.id,
         name: clans.name,
         tag: clans.tag,
-        members: count(sql\`DISTINCT \${clanMembers.userId}\`),
+        members: count(sql`DISTINCT ${clanMembers.userId}`),
         wins: count(playerRecords.id),
       })
       .from(clans)
@@ -26,7 +26,7 @@ export async function GET() {
         ),
       )
       .groupBy(clans.id, clans.name, clans.tag)
-      .orderBy(desc(count(playerRecords.id)), desc(count(sql\`DISTINCT \${clanMembers.userId}\`)), desc(clans.createdAt))
+      .orderBy(desc(count(playerRecords.id)), desc(count(sql`DISTINCT ${clanMembers.userId}`)), desc(clans.createdAt))
       .limit(100);
 
     return NextResponse.json(
