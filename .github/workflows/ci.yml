@@ -179,5 +179,6 @@ jobs:
           fi
 
           pnpm --filter @agarz/game-server smoke:multiplayer
+          pnpm --filter @agarz/game-server smoke:direct-messages
           pnpm --filter @agarz/game-server smoke:multiserver
           pnpm --filter @agarz/game-server load:test
