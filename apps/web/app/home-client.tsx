@@ -246,8 +246,16 @@ export default function HomePage() {
       setNotice("FFA sunucusu yönetim tarafından geçici olarak kapatılmış.");
       return false;
     }
-    if (!gameStatus.availableRooms.includes(room)) {
-      setNotice(room.toUpperCase() + " şu anda kullanılamıyor.");
+    if (
+      room === "auto"
+        ? gameStatus.availableRooms.length === 0
+        : !gameStatus.availableRooms.includes(room)
+    ) {
+      setNotice(
+        room === "auto"
+          ? "Otomatik eşleştirme için uygun oda bulunamadı."
+          : room.toUpperCase() + " şu anda kullanılamıyor.",
+      );
       return false;
     }
     setNotice("");
@@ -556,6 +564,7 @@ export default function HomePage() {
                   setNotice("");
                 }}
               >
+                <option value="auto">OTOMATİK EŞLEŞTİR</option>
                 {Array.from({ length: 5 }, (_, index) => {
                   const id = "ffa-" + (index + 1);
                   return (
