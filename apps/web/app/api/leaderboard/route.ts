@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, count, desc, eq, isNotNull } from "drizzle-orm";
+import { and, count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { playerProfiles, playerRecords } from "@agarz/database/schema";
 import { signAvatarUrl } from "@/lib/avatar-storage";
@@ -12,7 +12,7 @@ export async function GET(_request: NextRequest) {
     const rows = await db
       .select({
         userId: playerRecords.userId,
-        playerName: playerProfiles.publicName,
+        playerName: sql<string>`(SELECT latest.player_name FROM player_records AS latest WHERE latest.user_id = ${playerRecords.userId} ORDER BY latest.created_at DESC, latest.id DESC LIMIT 1)`,
         membershipNumber: playerProfiles.membershipNumber,
         avatarPath: playerProfiles.avatarUrl,
         wins: count(playerRecords.id),
@@ -31,7 +31,6 @@ export async function GET(_request: NextRequest) {
       )
       .groupBy(
         playerRecords.userId,
-        playerProfiles.publicName,
         playerProfiles.membershipNumber,
         playerProfiles.avatarUrl,
       )
@@ -46,7 +45,7 @@ export async function GET(_request: NextRequest) {
         rank: index + 1,
         userId: row.userId,
         membershipNumber: row.membershipNumber,
-        playerName: row.playerName,
+        playerName: row.playerName || "Oyuncu",
         avatarUrl: await signAvatarUrl(row.avatarPath),
         wins: row.wins,
       })),
