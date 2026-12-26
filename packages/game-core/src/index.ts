@@ -302,12 +302,27 @@ export function moveEjectedFood(world: World, deltaMs: number): void {
 
 export function resolveVirusFeeding(world: World): void {
   const viruses = world.viruses;
-  if (!viruses) return;
+  if (!viruses || viruses.size === 0) return;
   const spawned: Virus[] = [];
+  const cellSize = 320;
+  const virusGrid = createSpatialHash(
+    viruses.values(),
+    cellSize,
+    (virus) => virus.position,
+  );
+  const maxVirusRadius = Math.max(
+    ...[...viruses.values()].map((virus) => radiusFromMass(virus.mass)),
+  );
 
-  for (const virus of viruses.values()) {
-    for (const food of [...world.food.values()]) {
-      if (!food.isEjected) continue;
+  for (const food of world.food.values()) {
+    if (!food.isEjected) continue;
+    const candidates = querySpatialHash(
+      virusGrid,
+      food.position,
+      maxVirusRadius + 4,
+      cellSize,
+    );
+    for (const virus of candidates) {
       const distance = Math.hypot(
         virus.position.x - food.position.x,
         virus.position.y - food.position.y,
@@ -316,35 +331,36 @@ export function resolveVirusFeeding(world: World): void {
 
       world.food.delete(food.id);
       virus.feedCount = (virus.feedCount ?? 0) + 1;
-      if (virus.feedCount < GAME_RULES.virusFeedsToSplit) continue;
-
-      const direction = food.velocity ?? {
-        x: food.position.x - virus.position.x,
-        y: food.position.y - virus.position.y,
-      };
-      const angle =
-        Math.hypot(direction.x, direction.y) > 0
-          ? Math.atan2(direction.y, direction.x)
-          : 0;
-      const radius = radiusFromMass(virus.mass);
-      spawned.push({
-        id: `${virus.id}:f${++nextVirusSequence}`,
-        position: clampToWorld(
-          {
-            x: virus.position.x + Math.cos(angle) * (radius + 8),
-            y: virus.position.y + Math.sin(angle) * (radius + 8),
+      if (virus.feedCount >= GAME_RULES.virusFeedsToSplit) {
+        const direction = food.velocity ?? {
+          x: food.position.x - virus.position.x,
+          y: food.position.y - virus.position.y,
+        };
+        const angle =
+          Math.hypot(direction.x, direction.y) > 0
+            ? Math.atan2(direction.y, direction.x)
+            : 0;
+        const radius = radiusFromMass(virus.mass);
+        spawned.push({
+          id: `${virus.id}:f${++nextVirusSequence}`,
+          position: clampToWorld(
+            {
+              x: virus.position.x + Math.cos(angle) * (radius + 8),
+              y: virus.position.y + Math.sin(angle) * (radius + 8),
+            },
+            radius,
+            world,
+          ),
+          mass: virus.mass,
+          velocity: {
+            x: Math.cos(angle) * GAME_RULES.virusSplitImpulseSpeed,
+            y: Math.sin(angle) * GAME_RULES.virusSplitImpulseSpeed,
           },
-          radius,
-          world,
-        ),
-        mass: virus.mass,
-        velocity: {
-          x: Math.cos(angle) * GAME_RULES.virusSplitImpulseSpeed,
-          y: Math.sin(angle) * GAME_RULES.virusSplitImpulseSpeed,
-        },
-        feedCount: 0,
-      });
-      virus.feedCount = 0;
+          feedCount: 0,
+        });
+        virus.feedCount = 0;
+      }
+      break;
     }
   }
 
