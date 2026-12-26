@@ -517,11 +517,24 @@ export default function GameClient() {
               a.cells.reduce((sum, cell) => sum + cell.mass, 0),
           )[0])
         : me;
-      const mainCell = followedPlayer?.cells[0];
       const cameraPosition =
-        mainCell && followedPlayer
-          ? interpolatedPosition(followedPlayer.id, mainCell)
+        followedPlayer && followedPlayer.cells.length
+          ? followedPlayer.cells.reduce(
+              (center, cell) => {
+                const position = interpolatedPosition(followedPlayer.id, cell);
+                const weight = Math.max(1, cell.mass);
+                center.x += position.x * weight;
+                center.y += position.y * weight;
+                center.weight += weight;
+                return center;
+              },
+              { x: 0, y: 0, weight: 0 },
+            )
           : null;
+      if (cameraPosition && cameraPosition.weight > 0) {
+        cameraPosition.x /= cameraPosition.weight;
+        cameraPosition.y /= cameraPosition.weight;
+      }
       const targetCameraX = cameraPosition?.x ?? worldSizeRef.current.width / 2;
       const targetCameraY =
         cameraPosition?.y ?? worldSizeRef.current.height / 2;
@@ -742,8 +755,10 @@ export default function GameClient() {
       const rect = canvas.getBoundingClientRect();
       const scale =
         (Math.min(rect.width, rect.height) / 1_100) * zoomRef.current;
-      const x = cell.x + (pointerRef.current.x - rect.width / 2) / scale;
-      const y = cell.y + (pointerRef.current.y - rect.height / 2) / scale;
+      const x =
+        cameraRef.current.x + (pointerRef.current.x - rect.width / 2) / scale;
+      const y =
+        cameraRef.current.y + (pointerRef.current.y - rect.height / 2) / scale;
       socket.send(
         JSON.stringify({
           type: "input",
