@@ -20,7 +20,9 @@ export default function SkinsClient() {
         if (!r.ok)
           throw new Error(d?.error ?? "Genel skin galerisi alınamadı.");
         if (active) setSkins(d.skins ?? []);
-        const accountResponse = await fetch("/api/skins", { cache: "no-store" });
+        const accountResponse = await fetch("/api/skins", {
+          cache: "no-store",
+        });
         if (accountResponse.ok) {
           const accountData = await accountResponse.json().catch(() => null);
           if (active) setEquipped(accountData?.equippedSkinId ?? null);
@@ -59,7 +61,9 @@ export default function SkinsClient() {
           : skin.name + " oyunlarda kullanılacak şekilde kuşanıldı.",
       );
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Skin seçimi kaydedilemedi.");
+      setMessage(
+        error instanceof Error ? error.message : "Skin seçimi kaydedilemedi.",
+      );
     } finally {
       setBusy("");
     }
