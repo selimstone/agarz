@@ -64,18 +64,20 @@ export async function GET(request: NextRequest) {
         .select({ role: adminRoles.role })
         .from(adminRoles)
         .where(eq(adminRoles.userId, access.user.id)),
-      db
-        .select({
-          id: adminAuditLog.id,
-          action: adminAuditLog.action,
-          targetType: adminAuditLog.targetType,
-          targetId: adminAuditLog.targetId,
-          reason: adminAuditLog.reason,
-          createdAt: adminAuditLog.createdAt,
-        })
-        .from(adminAuditLog)
-        .orderBy(desc(adminAuditLog.createdAt))
-        .limit(100),
+      access.roles.includes("owner")
+        ? db
+            .select({
+              id: adminAuditLog.id,
+              action: adminAuditLog.action,
+              targetType: adminAuditLog.targetType,
+              targetId: adminAuditLog.targetId,
+              reason: adminAuditLog.reason,
+              createdAt: adminAuditLog.createdAt,
+            })
+            .from(adminAuditLog)
+            .orderBy(desc(adminAuditLog.createdAt))
+            .limit(100)
+        : Promise.resolve([]),
     ] as const);
 
     let serverStatus: "online" | "degraded" | "offline" = "offline";
@@ -94,7 +96,7 @@ export async function GET(request: NextRequest) {
         healthUrl = undefined;
       }
     }
-    if (healthUrl) {
+    if (access.roles.includes("owner") && healthUrl) {
       try {
         const response = await fetch(healthUrl, {
           cache: "no-store",
@@ -124,12 +126,12 @@ export async function GET(request: NextRequest) {
           activeUsers: activeSessionCount?.value ?? 0,
           activeBans: banCount?.value ?? 0,
           openReports: reportCount?.value ?? 0,
-          uptimeMinutes,
-          serverStatus,
-          activePlayers,
+          uptimeMinutes: access.roles.includes("owner") ? uptimeMinutes : null,
+          serverStatus: access.roles.includes("owner") ? serverStatus : null,
+          activePlayers: access.roles.includes("owner") ? activePlayers : null,
         },
         roles: roleRows.map((row) => row.role),
-        audit: auditRows,
+        audit: access.roles.includes("owner") ? auditRows : [],
         currentUser: access.user,
       },
       { headers: { "Cache-Control": "no-store" } },
