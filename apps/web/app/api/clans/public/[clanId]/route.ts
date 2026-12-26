@@ -8,7 +8,7 @@ import {
   playerRecords,
   skins,
 } from "@agarz/database/schema";
-import { signAvatarUrl } from "@/lib/avatar-storage";
+import { signAvatarUrl, signPrivateSkinUrl } from "@/lib/avatar-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -99,11 +99,11 @@ export async function GET(
           tag: clan.tag,
           memberCount: members.length,
           wins: winsCount?.value ?? 0,
-          imageUrl:
-            clan.approvedSkinUrl ??
-            (clan.leaderIsPublic
+          imageUrl: clan.approvedSkinUrl
+            ? await signPrivateSkinUrl(clan.approvedSkinUrl)
+            : clan.leaderIsPublic
               ? await signAvatarUrl(clan.leaderAvatarPath)
-              : null),
+              : null,
         },
         members: members.map((member) => ({
           publicName: member.isPublic ? member.publicName : "Gizli oyuncu",
@@ -113,7 +113,7 @@ export async function GET(
           id: win.id,
           roomId: win.roomId,
           score: win.score,
-          playerName: win.playerName,
+          playerName: win.isPublic ? win.playerName : "Gizli oyuncu",
           createdAt: win.createdAt,
           membershipNumber: win.isPublic ? win.membershipNumber : null,
           profileName: win.isPublic ? win.publicName : "Gizli oyuncu",
