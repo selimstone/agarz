@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import RegisterClient from "./register-client";
 
 export default function RegisterPage() {
-  redirect("/?auth=register");
+  return <RegisterClient />;
 }
