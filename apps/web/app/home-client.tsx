@@ -26,6 +26,7 @@ export default function HomePage() {
         <nav>
           <Link href="/leaderboard">Hall of Fame</Link>
           <Link href="/clans">Best Clans</Link>
+          <Link href="/teams">Teams</Link>
           <Link href="/market">Gold / Skins</Link>
           <Link href="/tournaments">Tournaments</Link>
           <Link href="/replays">Replay</Link>
