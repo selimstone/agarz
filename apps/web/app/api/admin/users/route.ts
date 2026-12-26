@@ -38,6 +38,9 @@ export async function GET(request: NextRequest) {
         email: users.email,
         status: users.status,
         publicName: playerProfiles.publicName,
+        membershipNumber: playerProfiles.membershipNumber,
+        profileCode: playerProfiles.profileCode,
+        isPublic: playerProfiles.isPublic,
         createdAt: users.createdAt,
       })
       .from(users)
