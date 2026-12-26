@@ -10,7 +10,6 @@ type RecordEntry = {
   avatarUrl: string | null;
   isPublic: boolean;
 };
-const rooms = ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"];
 export default function RecordsClient() {
   const [records, setRecords] = useState<RecordEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,9 +49,7 @@ export default function RecordsClient() {
         <div className="agarz-white-heading">
           <p>FFA SUNUCULARININ TARİHİ REKORLARI</p>
           <h1>Son Rekorlar</h1>
-          <span>
-            Her sunucuda kaydedilmiş en yüksek oyuncu skoru gösterilir.
-          </span>
+          <span>Rekoru elinde tutan oyuncunun profiline git.</span>
         </div>
         {loading && (
           <p className="agarz-white-state">Rekor kayıtları yükleniyor...</p>
@@ -60,54 +57,17 @@ export default function RecordsClient() {
         {error && <p className="agarz-white-state error">{error}</p>}
         {!loading && !error && (
           <div className="agarz-record-list">
-            {rooms.map((room) => {
-              const e = records.find((x) => x.roomId === room);
-              return (
-                <article className="agarz-record-row" key={room}>
-                  <div className="agarz-record-room">{room.toUpperCase()}</div>
-                  {e ? (
-                    <>
-                      {e.membershipNumber ? (
-                        <Link
-                          href={"/home/" + e.membershipNumber}
-                          className="agarz-record-player"
-                        >
-                          <span className="agarz-record-avatar">
-                            {e.avatarUrl ? (
-                              <img src={e.avatarUrl} alt="" />
-                            ) : (
-                              e.playerName.slice(0, 1)
-                            )}
-                          </span>
-                          <span>
-                            <strong>{e.playerName}</strong>
-                            <small>Üye #{e.membershipNumber}</small>
-                          </span>
-                        </Link>
-                      ) : (
-                        <div className="agarz-record-player">
-                          <span className="agarz-record-avatar">?</span>
-                          <span>
-                            <strong>Gizli oyuncu</strong>
-                            <small>Profil gizli</small>
-                          </span>
-                        </div>
-                      )}
-                      <strong className="agarz-record-score">
-                        {e.score.toLocaleString("tr-TR")} skor
-                      </strong>
-                      <time>
-                        {new Date(e.createdAt).toLocaleDateString("tr-TR")}
-                      </time>
-                    </>
-                  ) : (
-                    <p className="agarz-record-no-data">
-                      Bu sunucuda henüz rekor kaydı bulunmuyor.
-                    </p>
-                  )}
-                </article>
-              );
-            })}
+            {records.map((record) => (
+              <Link
+                key={record.roomId}
+                href={"/home/" + record.membershipNumber}
+                className="agarz-record-row"
+              >
+                <strong className="agarz-record-player">
+                  {record.playerName}
+                </strong>
+              </Link>
+            ))}
           </div>
         )}
       </section>
