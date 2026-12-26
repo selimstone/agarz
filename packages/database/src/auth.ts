@@ -64,15 +64,24 @@ export async function createAccount(input: {
       });
     }
 
-    const [existingName] = await tx
-      .select({
-        ownerUserId: nameOwnerships.ownerUserId,
-        reserved: nameOwnerships.reserved,
-      })
-      .from(nameOwnerships)
-      .where(eq(nameOwnerships.nameKey, nameKey))
-      .limit(1);
-    if (existingName) {
+    const [existingName, existingProfile] = await Promise.all([
+      tx
+        .select({
+          ownerUserId: nameOwnerships.ownerUserId,
+          reserved: nameOwnerships.reserved,
+        })
+        .from(nameOwnerships)
+        .where(eq(nameOwnerships.nameKey, nameKey))
+        .limit(1)
+        .then((rows) => rows[0]),
+      tx
+        .select({ userId: playerProfiles.userId })
+        .from(playerProfiles)
+        .where(eq(playerProfiles.publicName, publicName))
+        .limit(1)
+        .then((rows) => rows[0]),
+    ]);
+    if (existingName || existingProfile) {
       throw Object.assign(
         new Error(
           existingName.reserved
