@@ -13,7 +13,7 @@ Durum anahtarı:
 |---:|---|---|---|
 | 1 | Profil Fotoğrafı Yükleme Sisteminin Uçtan Uca Yeniden Yapılandırılması | Geliştirildi | Avatar API, private Storage, signed URL ve arayüz mevcut; farklı tarayıcı/format/bağlantı kesintisi testleri ayrıca yapılmalı. |
 | 2 | Kullanıcı Profili ve Hesap Yönetiminin Geliştirilmesi | Geliştirildi | Profil, biyografi, gizlilik, isim, avatar, skin, Gold ve özel mesajları da içeren kimlik doğrulamalı veri dışa aktarma var; hesap silme/taşıma akışı ayrıca güvenli biçimde tasarlanmalı. |
-| 3 | Gelişmiş Kimlik Doğrulama ve Oturum Güvenliği | Kod mevcut | E-posta doğrulama, parola sıfırlama, session iptali, origin ve rate-limit kontrolleri var; e-posta sağlayıcısı ve abuse testleri gerekli. |
+| 3 | Gelişmiş Kimlik Doğrulama ve Oturum Güvenliği | Geliştirildi | E-posta doğrulama, parola sıfırlama, mevcut parolayı doğrulayarak parola değiştirme, tüm eski session/auth token'larını iptal etme, origin ve rate-limit kontrolleri var; e-posta sağlayıcısı abuse ve hesap kurtarma testleri gerekli. |
 | 4 | Yeni Nesil Lobby ve Ana Sayfa Tasarımı | Kod mevcut | Lobby, oda seçimi, sunucu durumu ve hesap giriş akışı var; gerçek cihazlarda görsel kabul testi gerekli. |
 | 5 | Oyun İçi HUD ve Kullanıcı Deneyimi Yenilemesi | Kod mevcut | Canvas HUD, leaderboard, minimap, sohbet ve oyun seçenekleri var; düşük donanım/mobil deneyimi ölçülmeli. |
 | 6 | FFA Oyun Motoru ve Fizik Optimizasyonu | Kod mevcut | Server-authoritative simulation, spatial hash ve oyun mekaniği testleri var; deterministik tekrar ve uzun süreli performans testi gerekli. |
