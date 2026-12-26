@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-type Win = { id: string; roomId: string; score: number; createdAt: string };
+type Win = { id: string; roomId: string; score: number; playerName: string; createdAt: string };
 type Profile = {
   membershipNumber: number;
   profileCode: string;
@@ -247,12 +247,6 @@ export default function HomeProfileClient({
                   <strong>{profile.stats.wins.toLocaleString("tr-TR")}</strong>
                 </article>
                 <article>
-                  <small>KAYITLI MAÇ</small>
-                  <strong>
-                    {profile.stats.records.toLocaleString("tr-TR")}
-                  </strong>
-                </article>
-                <article>
                   <small>EN YÜKSEK SKOR</small>
                   <strong>
                     {Number(profile.stats.bestScore).toLocaleString("tr-TR")}
@@ -342,7 +336,7 @@ export default function HomeProfileClient({
                 profile.wins.map((win) => (
                   <article key={win.id}>
                     <strong>{win.roomId.toUpperCase()}</strong>
-                    <span>{win.score.toLocaleString("tr-TR")} skor</span>
+                    <span>{win.score.toLocaleString("tr-TR")} skor · {win.playerName}</span>
                     <time>
                       {new Date(win.createdAt).toLocaleString("tr-TR")}
                     </time>
