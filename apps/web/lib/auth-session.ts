@@ -17,10 +17,12 @@ export function isSameOriginRequest(request: NextRequest): boolean {
     return false;
   }
 
-  const configuredOrigins = [
-    ...(process.env.ALLOWED_WEB_ORIGINS ?? "").split(","),
-    process.env.NEXT_PUBLIC_APP_URL ?? "",
-  ]
+  const configuredOrigins = (
+    process.env.ALLOWED_WEB_ORIGINS?.trim() ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    ""
+  )
+    .split(",")
     .map((value) => value.trim())
     .filter(Boolean);
   if (configuredOrigins.length === 0)
