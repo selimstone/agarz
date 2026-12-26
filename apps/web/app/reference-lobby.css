@@ -1295,3 +1295,45 @@
   font-weight: 800;
   min-width: 52px;
 }
+
+
+.agarz-account-security-form {
+  max-width: 640px;
+  margin-top: 22px;
+  padding: 18px;
+  border: 1px solid #e3e9ef;
+  border-radius: 10px;
+  background: #fbfcfe;
+}
+.agarz-account-security-form h2 {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #2e3c4f;
+  font-size: 16px;
+}
+.agarz-account-security-form > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #7a8795;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.agarz-account-security-form label:nth-child(2) {
+  grid-column: auto;
+}
+.agarz-account-security-form button {
+  justify-self: start;
+  min-width: 180px;
+}
+@media (max-width: 620px) {
+  .agarz-account-security-form {
+    padding: 13px;
+    grid-template-columns: 1fr;
+  }
+  .agarz-account-security-form label {
+    grid-column: 1 / -1;
+  }
+  .agarz-account-security-form button {
+    width: 100%;
+  }
+}
