@@ -326,27 +326,30 @@ export default function AdminClient({
     setCanEditSettings(Boolean(data.permissions?.canEdit));
   }, []);
 
-  const loadActivity = useCallback(async (offset = activityOffset) => {
-    setActivityLoading(true);
-    try {
-      const response = await fetch(
-        `/api/admin/activity?limit=${activityLimit}&offset=${offset}`,
-        { cache: "no-store" },
-      );
-      const data = await response.json().catch(() => null);
-      if (!response.ok)
-        throw new Error(data?.error ?? "İşlem geçmişi alınamadı.");
-      setActivityEntries(data.entries ?? []);
-      setActivityHasMore(Boolean(data.hasMore));
-      setActivityOffset(offset);
-    } catch (error) {
-      setStatus(
-        error instanceof Error ? error.message : "İşlem geçmişi alınamadı.",
-      );
-    } finally {
-      setActivityLoading(false);
-    }
-  }, [activityLimit, activityOffset]);
+  const loadActivity = useCallback(
+    async (offset = activityOffset) => {
+      setActivityLoading(true);
+      try {
+        const response = await fetch(
+          `/api/admin/activity?limit=${activityLimit}&offset=${offset}`,
+          { cache: "no-store" },
+        );
+        const data = await response.json().catch(() => null);
+        if (!response.ok)
+          throw new Error(data?.error ?? "İşlem geçmişi alınamadı.");
+        setActivityEntries(data.entries ?? []);
+        setActivityHasMore(Boolean(data.hasMore));
+        setActivityOffset(offset);
+      } catch (error) {
+        setStatus(
+          error instanceof Error ? error.message : "İşlem geçmişi alınamadı.",
+        );
+      } finally {
+        setActivityLoading(false);
+      }
+    },
+    [activityLimit, activityOffset],
+  );
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -1316,7 +1319,9 @@ export default function AdminClient({
                       <div>
                         <h2>Tüm hesap işlem geçmişi</h2>
                         <p>
-                          {activityOffset + 1}–{activityOffset + activityEntries.length} kayıt gösteriliyor. Kayıtlar salt okunurdur.
+                          {activityOffset + 1}–
+                          {activityOffset + activityEntries.length} kayıt
+                          gösteriliyor. Kayıtlar salt okunurdur.
                         </p>
                       </div>
                       <button
