@@ -84,6 +84,7 @@ export async function PATCH(
         })
         .from(clans)
         .where(eq(clans.id, invitation.clanId))
+        .for("update")
         .limit(1);
       if (!clan) return { error: "clan-not-found" as const };
 
