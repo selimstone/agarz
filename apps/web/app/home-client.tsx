@@ -223,9 +223,14 @@ export default function HomePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ preferences: { [key]: value } }),
         cache: "no-store",
-      }).then((response) => {
+      }).then(async (response) => {
         if (!response.ok) {
-          console.error("Account preference could not be saved.");
+          const result = await response.json().catch(() => null);
+          console.error("Account preference could not be saved.", {
+            status: response.status,
+            error:
+              typeof result?.error === "string" ? result.error : undefined,
+          });
         }
       }).catch(() => {
         // The local setting remains active if the server cannot be reached.
