@@ -278,6 +278,7 @@ export default function HomeProfileClient({
       setProfile((current) =>
         current ? { ...current, avatarUrl: null } : current,
       );
+      setNotice("Profil fotoğrafı kaldırıldı.");
     } catch (error) {
       setNotice(
         error instanceof Error ? error.message : "Fotoğraf kaldırılamadı.",
@@ -383,7 +384,7 @@ export default function HomeProfileClient({
             <section className="agarz-profile-card">
               <div className="agarz-profile-hero">
                 <div className="agarz-profile-avatar">
-                  {profile.skinUrl || profile.avatarUrl ? (
+                  {profile.avatarUrl || profile.skinUrl ? (
                     <img
                       src={profile.avatarUrl ?? profile.skinUrl ?? ""}
                       alt={profile.publicName + " profil fotoğrafı"}
