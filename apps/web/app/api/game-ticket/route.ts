@@ -267,10 +267,7 @@ export async function POST(request: NextRequest) {
   }
   if (skinId) {
     const skinAccess = account
-      ? or(
-          eq(skins.ownerUserId, account.id),
-          eq(skins.visibility, "public"),
-        )
+      ? or(eq(skins.ownerUserId, account.id), eq(skins.visibility, "public"))
       : eq(skins.visibility, "public");
     const [skin] = await db
       .select({ id: skins.id })
