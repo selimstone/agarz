@@ -25,6 +25,7 @@ export async function GET(request: NextRequest) {
     );
   }
   try {
+    const exactProfiles = await db.select({ publicName: playerProfiles.publicName }).from(playerProfiles).where(ilike(playerProfiles.publicName, parsed.data)).limit(1);
     const profiles = await db
       .select({
         publicName: playerProfiles.publicName,
