@@ -17,7 +17,13 @@ export default async function AdminPage() {
       .select({ role: adminRoles.role })
       .from(adminRoles)
       .where(eq(adminRoles.userId, user.id));
-    if (!assignments.some((item) => ["owner", "administrator", "moderator", "support", "auditor"].includes(item.role))) {
+    if (
+      !assignments.some((item) =>
+        ["owner", "administrator", "moderator", "support", "auditor"].includes(
+          item.role,
+        ),
+      )
+    ) {
       redirect("/admin/giris");
     }
   } catch {

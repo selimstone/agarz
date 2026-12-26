@@ -41,10 +41,43 @@ export default function RegisterClient() {
       <section className="pq6-account-card">
         <h1>Kayıt Ol</h1>
         <form onSubmit={submit}>
-          <label>E-posta<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
-          <label>Şifre<input type="password" autoComplete="new-password" minLength={10} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
-          <label>Şifre tekrar<input type="password" autoComplete="new-password" minLength={10} maxLength={128} value={confirm} onChange={(event) => setConfirm(event.target.value)} required /></label>
-          <button type="submit" disabled={busy}>{busy ? "Hesap oluşturuluyor..." : "Hesap oluştur"}</button>
+          <label>
+            E-posta
+            <input
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
+          </label>
+          <label>
+            Şifre
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={10}
+              maxLength={128}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+          </label>
+          <label>
+            Şifre tekrar
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={10}
+              maxLength={128}
+              value={confirm}
+              onChange={(event) => setConfirm(event.target.value)}
+              required
+            />
+          </label>
+          <button type="submit" disabled={busy}>
+            {busy ? "Hesap oluşturuluyor..." : "Hesap oluştur"}
+          </button>
         </form>
         {message && <p role="status">{message}</p>}
         <Link href="/">Ana sayfaya dön</Link>

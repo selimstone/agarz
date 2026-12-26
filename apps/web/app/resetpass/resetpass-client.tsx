@@ -20,7 +20,8 @@ export default function ResetPassClient() {
         cache: "no-store",
       });
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.error ?? "Bağlantı gönderilemedi.");
+      if (!response.ok)
+        throw new Error(data?.error ?? "Bağlantı gönderilemedi.");
       setMessage(data?.message ?? "Sıfırlama bağlantısı gönderildi.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "İşlem başarısız.");
@@ -34,8 +35,19 @@ export default function ResetPassClient() {
       <section className="pq6-account-card">
         <h1>Şifre Sıfırlama</h1>
         <form onSubmit={submit}>
-          <label>Kayıtlı e-posta adresi<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
-          <button type="submit" disabled={busy}>{busy ? "Gönderiliyor..." : "Şifre sıfırlama bağlantısı gönder"}</button>
+          <label>
+            Kayıtlı e-posta adresi
+            <input
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
+          </label>
+          <button type="submit" disabled={busy}>
+            {busy ? "Gönderiliyor..." : "Şifre sıfırlama bağlantısı gönder"}
+          </button>
         </form>
         {message && <p role="status">{message}</p>}
         <Link href="/">Ana sayfaya dön</Link>
