@@ -37,6 +37,11 @@ import {
 } from "drizzle-orm";
 import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
 import {
+  createAbuseWindow,
+  isForwardSequence,
+  registerProtocolViolation as registerAbuseStrike,
+} from "./anti-cheat.js";
+import {
   nextReplayFrameNumber,
   normalizeReplayFrameCursor,
 } from "./replay-frame.js";
@@ -154,6 +159,18 @@ type RoomState = {
 };
 
 const rooms = new Map<string, RoomState>();
+const securityMetrics = {
+  protocolViolations: 0,
+  protocolDisconnects: 0,
+  rateLimitDisconnects: 0,
+  replayedSequences: 0,
+  invalidPayloads: 0,
+  observerWriteAttempts: 0,
+};
+let latestTickDurationMs = 0;
+let maxTickDurationMs = 0;
+let latestTickLagMs = 0;
+let totalServerTicks = 0;
 let lastFfaWinner: RoomHighlight | null = null;
 let lastFfaWinnerLoad: Promise<void> | null = null;
 const ownedRooms = new Map<string, string>();
@@ -1684,6 +1701,18 @@ const server = createServer(async (request, response) => {
           : "not-configured",
       instanceId: gameServerInstanceId,
       ownedRooms: [...ownedRooms.keys()],
+      metrics: {
+        activeWebSockets: wss.clients.size,
+        processRssMb: Math.round(process.memoryUsage().rss / 1_048_576),
+        tick: {
+          targetRate: 30,
+          totalTicks: totalServerTicks,
+          latestProcessingMs: Number(latestTickDurationMs.toFixed(2)),
+          maxProcessingMs: Number(maxTickDurationMs.toFixed(2)),
+          latestLagMs: Number(latestTickLagMs.toFixed(2)),
+        },
+        security: { ...securityMetrics },
+      },
     });
     return;
   }
@@ -1723,6 +1752,27 @@ wss.on("connection", (socket, request) => {
   let lastEjectAt = 0;
   let lastChatAt = 0;
   let lastSequence = -1;
+  let abuseWindow = createAbuseWindow(Date.now());
+
+  const flagProtocolViolation = (reason: string) => {
+    securityMetrics.protocolViolations += 1;
+    const result = registerAbuseStrike(abuseWindow, Date.now());
+    abuseWindow = result.state;
+    if (result.shouldDisconnect) {
+      securityMetrics.protocolDisconnects += 1;
+      process.stderr.write(
+        JSON.stringify({
+          event: "websocket_protocol_abuse",
+          reason,
+          roomId,
+          strikes: result.strikes,
+          at: new Date().toISOString(),
+        }) + "\\n",
+      );
+      socket.close(1008, "Protocol abuse detected");
+    }
+    return result.shouldDisconnect;
+  };
 
   const authTimeout = setTimeout(() => {
     if (!authenticated) socket.close(1008, "Authentication timeout");
@@ -1775,7 +1825,9 @@ wss.on("connection", (socket, request) => {
 
   socket.on("message", (raw) => {
     if (raw.toString().length > 4_096) {
-      socket.close(1009, "Message too large");
+      securityMetrics.invalidPayloads += 1;
+      if (authenticated) flagProtocolViolation("oversized-message");
+      else socket.close(1009, "Message too large");
       return;
     }
 
@@ -1786,6 +1838,16 @@ wss.on("connection", (socket, request) => {
     }
     messageCount += 1;
     if (messageCount > (authenticated ? 40 : 5)) {
+      securityMetrics.rateLimitDisconnects += 1;
+      securityMetrics.protocolDisconnects += 1;
+      process.stderr.write(
+        JSON.stringify({
+          event: "websocket_rate_limited",
+          roomId,
+          authenticated,
+          at: new Date().toISOString(),
+        }) + "\\n",
+      );
       socket.close(1008, "Message rate exceeded");
       return;
     }
@@ -1794,12 +1856,16 @@ wss.on("connection", (socket, request) => {
     try {
       parsed = JSON.parse(raw.toString());
     } catch {
-      socket.close(1007, "Invalid JSON");
+      securityMetrics.invalidPayloads += 1;
+      if (authenticated) flagProtocolViolation("invalid-json");
+      else socket.close(1007, "Invalid JSON");
       return;
     }
     const result = ClientMessageSchema.safeParse(parsed);
     if (!result.success) {
+      securityMetrics.invalidPayloads += 1;
       if (!authenticated) socket.close(1008, "Authentication required");
+      else flagProtocolViolation("invalid-client-message");
       return;
     }
     const data = result.data;
@@ -2294,6 +2360,7 @@ wss.on("connection", (socket, request) => {
       if (data.type === "ping") {
         send(socket, { type: "pong", sentAt: data.sentAt, serverTime: now });
       } else {
+        securityMetrics.observerWriteAttempts += 1;
         send(socket, {
           type: "observer:read-only",
           message: "İzleyici bağlantısı salt okunurdur.",
@@ -2308,7 +2375,11 @@ wss.on("connection", (socket, request) => {
     }
 
     if (data.type === "input") {
-      if (data.sequence <= lastSequence) return;
+      if (!isForwardSequence(lastSequence, data.sequence)) {
+        securityMetrics.replayedSequences += 1;
+        flagProtocolViolation("non-monotonic-input-sequence");
+        return;
+      }
       lastSequence = data.sequence;
       player.target = { x: data.x, y: data.y };
     } else if (data.type === "split") {
@@ -2551,9 +2622,12 @@ setInterval(() => {
 const tickMs = 1_000 / 30;
 let previous = performance.now();
 setInterval(() => {
-  const now = performance.now();
-  const delta = Math.min(now - previous, 50);
+  const tickStartedAt = performance.now();
+  const now = tickStartedAt;
+  const rawDelta = now - previous;
+  const delta = Math.min(rawDelta, 50);
   previous = now;
+  latestTickLagMs = Math.max(0, rawDelta - tickMs);
 
   for (const room of rooms.values()) {
     const world = room.world;
@@ -2652,6 +2726,10 @@ setInterval(() => {
     for (const socket of room.sockets.values()) send(socket, snapshot);
     for (const socket of room.observers.values()) send(socket, snapshot);
   }
+
+  latestTickDurationMs = performance.now() - tickStartedAt;
+  maxTickDurationMs = Math.max(maxTickDurationMs, latestTickDurationMs);
+  totalServerTicks += 1;
 }, tickMs);
 
 server.listen(port, () => {
