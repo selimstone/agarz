@@ -8,7 +8,7 @@ import {
   playerRecords,
   skins,
 } from "@agarz/database/schema";
-import { signAvatarUrl } from "@/lib/avatar-storage";
+import { signAvatarUrl, signPrivateSkinUrl } from "@/lib/avatar-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,6 +21,7 @@ export async function GET() {
         name: clans.name,
         tag: clans.tag,
         avatarPath: playerProfiles.avatarUrl,
+        leaderIsPublic: playerProfiles.isPublic,
         approvedSkinUrl: skins.imageUrl,
         members: count(sql`DISTINCT ${clanMembers.userId}`),
         wins: count(playerRecords.id),
@@ -48,6 +49,7 @@ export async function GET() {
         clans.name,
         clans.tag,
         playerProfiles.avatarUrl,
+        playerProfiles.isPublic,
         skins.imageUrl,
       )
       .orderBy(
@@ -65,7 +67,11 @@ export async function GET() {
         members: row.members,
         wins: row.wins,
         rank: index + 1,
-        imageUrl: row.approvedSkinUrl ?? (await signAvatarUrl(row.avatarPath)),
+        imageUrl: row.approvedSkinUrl
+          ? await signPrivateSkinUrl(row.approvedSkinUrl)
+          : row.leaderIsPublic
+            ? await signAvatarUrl(row.avatarPath)
+            : null,
       })),
     );
     return NextResponse.json(
