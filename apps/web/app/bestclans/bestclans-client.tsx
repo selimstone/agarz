@@ -90,7 +90,7 @@ export default function BestClansClient() {
                     )}
                   </span>
                   <strong>
-                    <Link href={"/clan/" + clan.clanNumber}>{clan.name}</Link>
+                    <Link href={"/tr/clans/" + clan.clanNumber}>{clan.name}</Link>
                   </strong>
                   <small>{clan.members.toLocaleString("tr-TR")} üye</small>
                   <b>{clan.wins.toLocaleString("tr-TR")} galibiyet</b>
