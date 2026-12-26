@@ -192,6 +192,18 @@ export async function DELETE(request: NextRequest) {
       .set({ avatarUrl: null, updatedAt: new Date() })
       .where(eq(playerProfiles.userId, user.id));
     await deleteAvatarObject(previous?.avatarUrl);
+    if (previous?.avatarUrl) {
+      await recordAccountActivity({
+        actorUserId: user.id,
+        subjectUserId: user.id,
+        action: "profile.avatar.remove",
+        targetType: "player_profile",
+        targetId: user.id,
+        source: "home_profile",
+        beforeState: { avatarUrl: previous.avatarUrl },
+        afterState: { avatarUrl: null },
+      });
+    }
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Profile avatar removal failed", error);
