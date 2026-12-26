@@ -173,7 +173,6 @@ export default function GameClient({
     "owner" | "administrator" | "moderator" | "support" | null
   >(null);
   const [lastWinners, setLastWinners] = useState<RoomHighlight[]>([]);
-  const [lastWinner, setLastWinner] = useState<RoomHighlight | null>(null);
   const [roomRecord, setRoomRecord] = useState<RoomHighlight | null>(null);
   const [playerCount, setPlayerCount] = useState(0);
   const [isAlive, setIsAlive] = useState(true);
@@ -392,7 +391,6 @@ export default function GameClient({
           setPartsCount(me?.cells.length ?? 0);
           setIsAlive(mode === "observer" || Boolean(me?.cells.length));
           setPlayerCount(data.players.length);
-          setLastWinner(data.lastWinner ?? null);
           setLastWinners(
             Array.isArray(data.lastWinners)
               ? data.lastWinners.slice(0, 20)
@@ -960,7 +958,7 @@ export default function GameClient({
               player.clanTag,
           );
           const relationshipColor = isSelf
-            ? "#3b82f6"
+            ? "#8b22ef"
             : isTeammate
               ? "#f4c542"
               : isClanmate
@@ -969,7 +967,7 @@ export default function GameClient({
                   ? "#37b978"
                   : "#dc7474";
           const skinImage =
-            showSkins && player.skinUrl
+            showSkins && !isSelf && player.skinUrl
               ? getPlayerSkinImage(player.skinUrl)
               : null;
           if (skinImage?.complete && skinImage.naturalWidth > 0) {
