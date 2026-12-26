@@ -195,6 +195,11 @@ export default function HomePage() {
         "agarz-lobby-preferences",
         JSON.stringify(next),
       );
+      if (key === "theme") {
+        const theme = value as GamePreferences["theme"];
+        window.localStorage.setItem("agarz-theme", theme);
+        document.documentElement.dataset.theme = theme;
+      }
       return next;
     });
   }
@@ -752,32 +757,6 @@ export default function HomePage() {
               </div>
             </section>
 
-            <section className="agarz-reference-guide">
-              <h2>Kısa Bilgi</h2>
-              <div className="agarz-short-info">
-                <p>
-                  <kbd>Mouse</kbd> Hücrenizi hareket ettirin.
-                </p>
-                <p>
-                  <kbd>Space</kbd> Hücrenizi bölün.
-                </p>
-                <p>
-                  <kbd>W, E, R</kbd> Yem atın.
-                </p>
-                <p>
-                  <kbd>A, S</kbd> Gold harcayarak büyüyün.
-                </p>
-                <p>
-                  <kbd>1, Q, 2</kbd> İzleme hedefini değiştirin.
-                </p>
-                <p>
-                  <kbd>Z, X</kbd> Makro tuşları.
-                </p>
-                <p>
-                  <kbd>T</kbd> Otomatik hareket.
-                </p>
-              </div>
-            </section>
           </section>
         </div>
       </section>
