@@ -75,12 +75,32 @@ export async function POST(request: NextRequest) {
   try {
     const result = await db.transaction(async (tx) => {
       const [profile] = await tx
-        .select({ publicName: playerProfiles.publicName })
+        .select({
+          publicName: playerProfiles.publicName,
+          membershipNumber: playerProfiles.membershipNumber,
+        })
         .from(playerProfiles)
         .where(eq(playerProfiles.userId, user.id))
         .for("update")
         .limit(1);
       if (!profile) return { error: "profile" as const };
+
+      const referer = request.headers.get("referer");
+      let profilePageRequest = false;
+      if (referer) {
+        try {
+          const refererUrl = new URL(referer);
+          profilePageRequest =
+            refererUrl.origin === request.nextUrl.origin &&
+            (refererUrl.pathname ===
+              `/home/${profile.membershipNumber}` ||
+              refererUrl.pathname ===
+                `/home/${profile.membershipNumber}/`);
+        } catch {
+          profilePageRequest = false;
+        }
+      }
+      if (!profilePageRequest) return { error: "profile-page" as const };
 
       const [existing] = await tx
         .select({
@@ -212,6 +232,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "Profil bulunamadı." },
         { status: 404 },
+      );
+    if (result.error === "profile-page")
+      return NextResponse.json(
+        {
+          error:
+            "İsim satın alma işlemi yalnızca kendi /home/{id} profil sayfandan yapılabilir.",
+        },
+        { status: 403 },
       );
     if (result.error === "wallet")
       return NextResponse.json(
