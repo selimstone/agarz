@@ -50,13 +50,15 @@ export async function PATCH(
           ownerUserId: skins.ownerUserId,
           name: skins.name,
           moderationStatus: skins.moderationStatus,
+          source: skins.source,
           priceGold: skins.priceGold,
         })
         .from(skins)
         .where(eq(skins.id, skinId))
         .for("update")
         .limit(1);
-      if (!before) return { error: "not-found" as const };
+      if (!before || before.source !== "user_upload")
+        return { error: "not-found" as const };
       if (before.moderationStatus !== "pending")
         return { error: "already-reviewed" as const };
 
