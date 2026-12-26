@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@agarz/database";
-import { clans, clanMembers, users } from "@agarz/database/schema";
+import {
+  accountActivityLogs,
+  clans,
+  clanMembers,
+  users,
+} from "@agarz/database/schema";
 import { getRequestUser, isSameOriginRequest } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
@@ -30,6 +35,27 @@ export async function POST(request: NextRequest) {
       .limit(1);
     if (!membership || membership.role !== "leader")
       return { error: "forbidden" as const };
+    const [clan] = await tx
+      .select({
+        clanNumber: clans.clanNumber,
+        name: clans.name,
+        tag: clans.tag,
+      })
+      .from(clans)
+      .where(eq(clans.id, membership.clanId))
+      .limit(1);
+    await tx.insert(accountActivityLogs).values({
+      actorUserId: user.id,
+      subjectUserId: user.id,
+      action: "clan.disband",
+      targetType: "clan",
+      targetId: String(clan?.clanNumber ?? membership.clanId),
+      source: "clan_management",
+      beforeState: {
+        name: clan?.name ?? null,
+        tag: clan?.tag ?? null,
+      },
+    });
     await tx.delete(clans).where(eq(clans.id, membership.clanId));
     return { error: null as null };
   });
