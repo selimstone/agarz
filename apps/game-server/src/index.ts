@@ -7,6 +7,7 @@ import { db, isAccountAllowedToPlay } from "@agarz/database";
 import {
   adminAuditLog,
   appSettings,
+  chatMutes,
   clanMembers,
   clans,
   gameScoreAdjustments,
@@ -2405,51 +2406,89 @@ wss.on("connection", (socket, request) => {
         return;
       }
       lastChatAt = now;
-      const message = data.message
-        .replace(/[\u0000-\u001f\u007f]/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 200);
-      if (!message) return;
-      if (data.channel === "team" && !player.teamId) {
-        send(socket, {
-          type: "chat:error",
-          message: "Takım sohbeti için takım koduyla bir takıma katılmalısın.",
-        });
-        return;
-      }
-      if (data.channel === "clan" && !player.clanTag) {
-        send(socket, {
-          type: "chat:error",
-          message: "Klan sohbeti için bir klana katılmalısın.",
-        });
-        return;
-      }
-      const chatEvent = {
-        type: "chat" as const,
-        id: randomUUID(),
-        channel: data.channel,
-        sender: player.name,
-        membershipNumber: player.membershipNumber ?? null,
-        clanTag: player.clanTag ?? null,
-        teamId: player.teamId ?? null,
-        message,
-        sentAt: now,
-      };
-      const chatRoomId = room.id;
-      if (redisClient && redisReady) {
-        void redisClient
-          .publish(`agarz:room:${chatRoomId}:chat`, JSON.stringify(chatEvent))
-          .catch((error: unknown) => {
-            redisReady = false;
-            process.stderr.write(
-              `Redis chat publish failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
-            );
-            broadcastChat(chatRoomId, chatEvent);
+      void (async () => {
+        if (player?.accountId) {
+          const [activeMute] = await db
+            .select({ expiresAt: chatMutes.expiresAt })
+            .from(chatMutes)
+            .where(
+              and(
+                eq(chatMutes.userId, player.accountId),
+                isNull(chatMutes.revokedAt),
+                or(
+                  isNull(chatMutes.expiresAt),
+                  gt(chatMutes.expiresAt, new Date()),
+                ),
+              ),
+            )
+            .orderBy(desc(chatMutes.createdAt))
+            .limit(1);
+          if (activeMute) {
+            const until = activeMute.expiresAt
+              ? activeMute.expiresAt.toLocaleString("tr-TR")
+              : "süresiz";
+            send(socket, {
+              type: "chat:error",
+              message: "Sohbet yasağın var. Bitiş: " + until,
+            });
+            return;
+          }
+        }
+
+        const message = data.message
+          .replace(/[\u0000-\u001f\u007f]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 200);
+        if (!message || !player || !room) return;
+        if (data.channel === "team" && !player.teamId) {
+          send(socket, {
+            type: "chat:error",
+            message: "Takım sohbeti için takım koduyla bir takıma katılmalısın.",
           });
-      } else {
-        broadcastChat(chatRoomId, chatEvent);
-      }
+          return;
+        }
+        if (data.channel === "clan" && !player.clanTag) {
+          send(socket, {
+            type: "chat:error",
+            message: "Klan sohbeti için bir klana katılmalısın.",
+          });
+          return;
+        }
+        const chatEvent = {
+          type: "chat" as const,
+          id: randomUUID(),
+          channel: data.channel,
+          sender: player.name,
+          membershipNumber: player.membershipNumber ?? null,
+          clanTag: player.clanTag ?? null,
+          teamId: player.teamId ?? null,
+          message,
+          sentAt: now,
+        };
+        const chatRoomId = room.id;
+        if (redisClient && redisReady) {
+          void redisClient
+            .publish(`agarz:room:${chatRoomId}:chat`, JSON.stringify(chatEvent))
+            .catch((error: unknown) => {
+              redisReady = false;
+              process.stderr.write(
+                `Redis chat publish failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+              );
+              broadcastChat(chatRoomId, chatEvent);
+            });
+        } else {
+          broadcastChat(chatRoomId, chatEvent);
+        }
+      })().catch((error: unknown) => {
+        process.stderr.write(
+          `Chat moderation check failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+        );
+        send(socket, {
+          type: "chat:error",
+          message: "Sohbet yetkisi şu anda doğrulanamıyor.",
+        });
+      });
     } else if (data.type === "ping") {
       send(socket, { type: "pong", sentAt: data.sentAt, serverTime: now });
     }
