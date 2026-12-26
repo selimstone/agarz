@@ -603,12 +603,9 @@ export const accountActivityLogs = pgTable(
   "account_activity_log",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    actorUserId: uuid("actor_user_id").references(() => users.id, {
-      onDelete: "set null",
-    }),
-    subjectUserId: uuid("subject_user_id").references(() => users.id, {
-      onDelete: "set null",
-    }),
+    // Audit identifiers remain historical UUIDs even after an account is deleted.
+    actorUserId: uuid("actor_user_id"),
+    subjectUserId: uuid("subject_user_id"),
     action: varchar("action", { length: 100 }).notNull(),
     targetType: varchar("target_type", { length: 64 }),
     targetId: varchar("target_id", { length: 120 }),
