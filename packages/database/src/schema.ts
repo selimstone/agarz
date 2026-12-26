@@ -1,5 +1,6 @@
 import {
   bigint,
+  boolean,
   check,
   index,
   integer,
@@ -87,6 +88,9 @@ export const playerProfiles = pgTable("player_profiles", {
     .primaryKey()
     .references(() => users.id, { onDelete: "cascade" }),
   publicName: varchar("public_name", { length: 24 }).notNull().unique(),
+  membershipNumber: bigint("membership_number", { mode: "number" }).notNull().default(sql.raw("nextval('player_membership_number_seq')")),
+  profileCode: varchar("profile_code", { length: 32 }).notNull().unique().default(sql.raw("nextval('player_profile_code_seq')::text")),
+  isPublic: boolean("is_public").notNull().default(true),
   bio: varchar("bio", { length: 500 }),
   avatarUrl: varchar("avatar_url", { length: 2_048 }),
   equippedSkinId: uuid("equipped_skin_id"),
