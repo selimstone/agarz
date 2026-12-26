@@ -68,6 +68,7 @@ export async function GET(
           id: playerRecords.id,
           roomId: playerRecords.roomId,
           score: playerRecords.score,
+          playerName: playerRecords.playerName,
           createdAt: playerRecords.createdAt,
         })
         .from(playerRecords)
