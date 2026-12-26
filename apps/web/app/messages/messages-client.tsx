@@ -274,7 +274,7 @@ export default function MessagesClient() {
                   </div>
                   <Link
                     className="ui-button ui-button--ghost"
-                    href={"/profile/" + selectedFriend.membershipNumber}
+                    href={"/home/" + selectedFriend.membershipNumber}
                   >
                     Profili gör
                   </Link>
