@@ -39,7 +39,7 @@ export async function GET(_request: NextRequest) {
       .orderBy(
         asc(playerRecords.roomId),
         desc(playerRecords.score),
-        asc(playerRecords.createdAt),
+        desc(playerRecords.createdAt),
       );
 
     const records = await Promise.all(
