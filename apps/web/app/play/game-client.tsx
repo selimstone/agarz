@@ -492,6 +492,7 @@ export default function GameClient() {
     if (!context) return;
     let frame = 0;
     let animation = 0;
+    let lastDrawAt = performance.now();
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -503,6 +504,12 @@ export default function GameClient() {
     window.addEventListener("resize", resize);
 
     const draw = () => {
+      const now = performance.now();
+      const deltaSeconds = Math.min(
+        0.05,
+        Math.max(0, (now - lastDrawAt) / 1_000),
+      );
+      lastDrawAt = now;
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
       const state = snapshotRef.current;
@@ -511,7 +518,7 @@ export default function GameClient() {
         1,
         Math.max(
           0,
-          (performance.now() - snapshotReceivedAtRef.current) / 66.67,
+          (now - snapshotReceivedAtRef.current) / 66.67,
         ),
       );
       const interpolatedPosition = (playerId: string, cell: Cell) => {
@@ -561,9 +568,14 @@ export default function GameClient() {
       const targetCameraX = cameraPosition?.x ?? worldSizeRef.current.width / 2;
       const targetCameraY =
         cameraPosition?.y ?? worldSizeRef.current.height / 2;
-      cameraRef.current.x += (targetCameraX - cameraRef.current.x) * 0.16;
-      cameraRef.current.y += (targetCameraY - cameraRef.current.y) * 0.16;
-      zoomRef.current += (zoomTargetRef.current - zoomRef.current) * 0.12;
+      const cameraLerp = 1 - Math.pow(0.84, deltaSeconds * 60);
+      const zoomLerp = 1 - Math.pow(0.88, deltaSeconds * 60);
+      cameraRef.current.x +=
+        (targetCameraX - cameraRef.current.x) * cameraLerp;
+      cameraRef.current.y +=
+        (targetCameraY - cameraRef.current.y) * cameraLerp;
+      zoomRef.current +=
+        (zoomTargetRef.current - zoomRef.current) * zoomLerp;
       const cameraX = cameraRef.current.x;
       const cameraY = cameraRef.current.y;
       const scale = (Math.min(width, height) / 1_100) * zoomRef.current;
