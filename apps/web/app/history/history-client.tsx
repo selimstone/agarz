@@ -24,12 +24,29 @@ type ActivityEntry = {
   source: string | null;
   beforeState: Record<string, unknown> | null;
   afterState: Record<string, unknown> | null;
+  metadata: Record<string, unknown>;
   createdAt: string;
 };
 
 function activityLabel(action: string) {
   const labels: Record<string, string> = {
     "name.purchase": "Oyuncu adı satın alındı",
+    "name.activate": "Kayıtlı oyuncu adı etkinleştirildi",
+    "wallet.gold.credit": "Gold bakiyesine ekleme yapıldı",
+    "wallet.gold.debit": "Gold harcandı",
+    "wallet.gold.adjustment": "Gold bakiyesi düzeltildi",
+    "admin.temporary_account.create": "Yönetici geçici hesap oluşturdu",
+    "admin.temporary_account.disable": "Yönetici geçici hesabı kapattı",
+    "admin.user.ban": "Yönetici hesap kısıtlaması uyguladı",
+    "clan.create": "Klan oluşturuldu",
+    "clan.join_request": "Klana katılma talebi gönderildi",
+    "clan.join.accept": "Klan katılımı onaylandı",
+    "clan.join.reject": "Klan katılımı reddedildi",
+    "clan.join.cancel": "Klan katılım talebi iptal edildi",
+    "clan.leave": "Klandan ayrılındı",
+    "clan.disband": "Klan dağıtıldı",
+    "clan.member.role.update": "Klan üye yetkisi değiştirildi",
+    "clan.member.remove": "Klan üyesi çıkarıldı",
     "clan.update": "Klan bilgisi düzenlendi",
     "clan.image.update": "Klan görseli değiştirildi",
     "profile.update": "Profil düzenlendi",
@@ -112,7 +129,10 @@ export default function MatchHistoryClient() {
           <article className="history-row" key={entry.id}>
             <div>
               <strong>{activityLabel(entry.action)}</strong>
-              <small>{new Date(entry.createdAt).toLocaleString("tr-TR")}</small>
+              <small>
+                {new Date(entry.createdAt).toLocaleString("tr-TR")}
+                {entry.source ? " · " + entry.source : ""}
+              </small>
             </div>
             <span>
               {entry.targetType ? entry.targetType : "Hesap"}
@@ -129,6 +149,9 @@ export default function MatchHistoryClient() {
                 )}
                 {entry.afterState && (
                   <pre>Sonra: {JSON.stringify(entry.afterState, null, 2)}</pre>
+                )}
+                {Object.keys(entry.metadata ?? {}).length > 0 && (
+                  <pre>Ek bilgiler: {JSON.stringify(entry.metadata, null, 2)}</pre>
                 )}
               </details>
             ) : null}
