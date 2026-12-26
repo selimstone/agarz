@@ -17,9 +17,10 @@ type Profile = {
   publicName: string;
   recordDisplayName: string;
   clan: { id: string; name: string; tag: string } | null;
-  recordOwnerships: Array<{ roomId: string; score: number }>;
+  recordOwnerships: Array<{ roomId: string; score: number; createdAt: string }>;
   bio: string | null;
   avatarUrl: string | null;
+  skinUrl: string | null;
   isPublic: boolean;
   createdAt: string;
   stats: { records: number; wins: number; bestScore: number };
@@ -239,6 +240,7 @@ export default function HomeProfileClient({
                   <div key={record.roomId}>
                     <strong>{record.roomId.toUpperCase()}</strong>
                     <span>{record.score.toLocaleString("tr-TR")} skor</span>
+                    <time>{new Date(record.createdAt).toLocaleString("tr-TR")}</time>
                   </div>
                 ))}
                 {isOwner && (
@@ -251,9 +253,9 @@ export default function HomeProfileClient({
             <section className="agarz-profile-card">
               <div className="agarz-profile-hero">
                 <div className="agarz-profile-avatar">
-                  {profile.avatarUrl ? (
+                  {profile.skinUrl || profile.avatarUrl ? (
                     <img
-                      src={profile.avatarUrl}
+                      src={profile.skinUrl ?? profile.avatarUrl ?? ""}
                       alt={profile.publicName + " profil fotoğrafı"}
                     />
                   ) : (
