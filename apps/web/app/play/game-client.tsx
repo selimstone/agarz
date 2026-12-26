@@ -1029,8 +1029,8 @@ export default function GameClient({
       if (autoMoveRef.current) {
         const center = me.cells.reduce(
           (sum, cell) => ({
-            x: sum.x + cell.position.x / me.cells.length,
-            y: sum.y + cell.position.y / me.cells.length,
+            x: sum.x + cell.x / me.cells.length,
+            y: sum.y + cell.y / me.cells.length,
           }),
           { x: 0, y: 0 },
         );
