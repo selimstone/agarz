@@ -687,7 +687,7 @@ export default function GameClient() {
         <Link href="/" className="agarz-game-logo"><span>A</span> AGARZ</Link>
         <div className="agarz-game-room"><strong>{room.toUpperCase()}</strong><span>{spectator ? "OBSERVER" : "LIVE ARENA"}</span></div>
         <div className="agarz-game-status"><b>{playerCount}</b><span>PLAYERS</span><b>{score.toLocaleString("tr-TR")}</b><span>MASS</span><b className="gold-stat">{goldBalance.toLocaleString("tr-TR")}</b><span>GOLD</span></div>
-        <nav><Link href="/clans">Clans</Link><Link href="/market">Market</Link><Link href="/leaderboard">Ranking</Link><Link href="/replays">Replay</Link></nav>
+        <nav><Link href="/clans">Clans</Link><Link href="/teams">Teams</Link><Link href="/market">Market</Link><Link href="/leaderboard">Ranking</Link><Link href="/replays">Replay</Link></nav>
         <button type="button" onClick={() => setShowSettings((value) => !value)}>Settings</button>
         <button type="button" className="agarz-exit-button" onClick={() => socketRef.current?.close()}>EXIT</button>
       </header>
