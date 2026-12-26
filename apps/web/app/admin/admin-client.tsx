@@ -550,6 +550,7 @@ export default function AdminClient({
           <Link href="/admin/seo">SEO Yönetimi</Link>
           <Link href="/admin/settings">Sistem Ayarları</Link>
           <Link href="/admin/audit">İşlem Geçmişi</Link>
+          <Link href="/admin/lastupdates">Son Güncellemeler</Link>
           <div className="admin-sidebar-bottom">
             <span>Güvenli yönetim alanı</span>
             <small>Yetki kontrolü sunucu tarafında</small>
