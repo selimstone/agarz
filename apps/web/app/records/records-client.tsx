@@ -1,30 +1,37 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
+
 type RecordEntry = {
   roomId: string;
   score: number;
-  createdAt: string;
+  recordTitle: string;
   playerName: string;
   membershipNumber: number | null;
   avatarUrl: string | null;
   isPublic: boolean;
 };
+
 export default function RecordsClient() {
   const [records, setRecords] = useState<RecordEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   useEffect(() => {
     let active = true;
     fetch("/api/records", { cache: "no-store" })
-      .then(async (r) => {
-        const d = await r.json().catch(() => null);
-        if (!r.ok) throw new Error(d?.error ?? "Son rekorlar alınamadı.");
-        if (active) setRecords(d.records ?? []);
+      .then(async (response) => {
+        const data = await response.json().catch(() => null);
+        if (!response.ok)
+          throw new Error(data?.error ?? "Son rekorlar alınamadı.");
+        if (active) setRecords(data.records ?? []);
       })
-      .catch((e) => {
+      .catch((reason) => {
         if (active)
-          setError(e instanceof Error ? e.message : "Son rekorlar alınamadı.");
+          setError(
+            reason instanceof Error ? reason.message : "Son rekorlar alınamadı.",
+          );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -33,6 +40,7 @@ export default function RecordsClient() {
       active = false;
     };
   }, []);
+
   return (
     <main className="agarz-white-page">
       <header className="agarz-white-header">
@@ -49,27 +57,31 @@ export default function RecordsClient() {
         <div className="agarz-white-heading">
           <p>FFA SUNUCULARININ TARİHİ REKORLARI</p>
           <h1>Son Rekorlar</h1>
-          <span>Rekoru elinde tutan oyuncunun profiline git.</span>
+          <span>Her oyun modunun güncel rekoru ve onu elinde tutan oyuncu.</span>
         </div>
-        {loading && (
-          <p className="agarz-white-state">Rekor kayıtları yükleniyor...</p>
-        )}
         {error && <p className="agarz-white-state error">{error}</p>}
-        {!loading && !error && (
-          <div className="agarz-record-list">
-            {records.map((record) => (
-              <Link
-                key={record.roomId}
-                href={"/home/" + record.membershipNumber}
-                className="agarz-record-row"
-              >
-                <strong className="agarz-record-player">
-                  {record.playerName}
-                </strong>
-              </Link>
-            ))}
-          </div>
-        )}
+        <div className="agarz-record-list">
+          {records.map((record) => (
+            <Link
+              key={record.roomId}
+              href={"/home/" + record.membershipNumber}
+              className="agarz-record-row"
+            >
+              <strong className="agarz-record-room">
+                {record.roomId.toUpperCase()}
+              </strong>
+              <span className="agarz-record-player">{record.recordTitle}</span>
+              <strong className="agarz-record-score">
+                {record.score.toLocaleString("tr-TR")} skor
+              </strong>
+            </Link>
+          ))}
+          {!loading && !error && records.length === 0 && (
+            <p className="agarz-white-state">
+              Henüz herkese açık bir rekor kaydı bulunmuyor.
+            </p>
+          )}
+        </div>
       </section>
       <footer className="agarz-white-footer">
         <span>© 2026 AGARZ</span>
