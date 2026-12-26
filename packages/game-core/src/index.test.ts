@@ -8,6 +8,7 @@ import {
   radiusFromMass,
   splitPlayer,
   movePlayer,
+  moveEjectedFood,
 } from "./index.js";
 
 test("radius is derived from non-negative mass", () => {
@@ -97,4 +98,40 @@ test("movement uses seconds rather than multiplying every tick by 60", () => {
     travelled < 12,
     `a 30 Hz tick should move a starter cell only a few world units, got ${travelled}`,
   );
+});
+
+
+test("ejected mass receives an impulse and moves in the authoritative world", () => {
+  const player = createPlayer("eject-motion", "Eject Motion", { x: 5_000, y: 5_000 });
+  player.cells[0]!.mass = 100;
+  player.target = { x: 9_000, y: 5_000 };
+  const world: import("./index.js").World = {
+    width: GAME_RULES.worldWidth,
+    height: GAME_RULES.worldHeight,
+    players: new Map([[player.id, player]]),
+    food: new Map(),
+    viruses: new Map(),
+    tick: 1,
+  };
+  ejectMass(player, (food) => {
+    const id = "ejected";
+    world.food.set(id, { ...food, id });
+  });
+  const pellet = world.food.get("ejected")!;
+  const startX = pellet.position.x;
+
+  moveEjectedFood(world, 1_000 / 30);
+
+  assert.ok(pellet.position.x > startX + 5);
+  assert.ok(pellet.velocity);
+});
+
+test("split cells receive a meaningful server-side launch impulse", () => {
+  const player = createPlayer("split-motion", "Split Motion", { x: 5_000, y: 5_000 });
+  player.cells[0]!.mass = 160;
+  player.target = { x: 9_000, y: 5_000 };
+
+  splitPlayer(player);
+
+  assert.ok(Math.hypot(player.cells[1]!.velocity.x, player.cells[1]!.velocity.y) >= 500);
 });
