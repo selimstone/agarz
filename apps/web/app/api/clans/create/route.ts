@@ -23,7 +23,8 @@ const schema = z
     tag: z
       .string()
       .trim()
-      .regex(/^\d{1,3}$/),
+      .regex(/^[A-Za-z0-9]{1,12}$/)
+      .transform((value) => value.toUpperCase()),
   })
   .strict();
 
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
   const parsed = schema.safeParse(await readJsonBody(request));
   if (!parsed.success)
     return NextResponse.json(
-      { error: "Klan adı ve 1-3 haneli sayısal etiket gerekli." },
+      { error: "Klan adı ve 1–12 karakterli harf/rakam TAG gerekli." },
       { status: 400 },
     );
 
