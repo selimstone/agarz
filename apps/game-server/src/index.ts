@@ -1015,7 +1015,7 @@ wss.on("connection", (socket, request) => {
 
   const removePlayer = (
     code = 1006,
-    reason = Buffer.from("transport closed"),
+    reason: Uint8Array = Buffer.from("transport closed"),
   ) => {
     clearTimeout(authTimeout);
     if (!room || !playerId) return;
@@ -1031,7 +1031,7 @@ wss.on("connection", (socket, request) => {
     const currentPlayer = room.world.players.get(playerId);
     if (!currentPlayer) return;
 
-    const reasonText = reason.toString().trim().toLowerCase();
+    const reasonText = Buffer.from(reason).toString("utf8").trim().toLowerCase();
     const intentionalLeave = code === 1000 && reasonText === "leave";
     const permanentClose = intentionalLeave || code === 1008 || code === 4003;
     const key = reconnectKey(room.id, playerId);
