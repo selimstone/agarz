@@ -360,9 +360,6 @@ export default function HomePage() {
     }
   }
 
-  const selectedRoom = gameStatus?.roomStats.find(
-    (item) => item.roomId === room,
-  );
   const serverOnline = gameStatus?.status === "online";
   const selectedRoomAvailable = Boolean(
     gameStatus?.availableRooms.includes(room),
@@ -561,12 +558,6 @@ export default function HomePage() {
               >
                 {Array.from({ length: 5 }, (_, index) => {
                   const id = "ffa-" + (index + 1);
-                  const available = Boolean(
-                    gameStatus?.availableRooms.includes(id),
-                  );
-                  const stats = gameStatus?.roomStats.find(
-                    (item) => item.roomId === id,
-                  );
                   return (
                     <option key={id} value={id}>
                       {id.toUpperCase()}
