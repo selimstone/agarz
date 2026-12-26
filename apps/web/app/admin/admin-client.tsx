@@ -533,7 +533,11 @@ export default function AdminClient() {
           <a href="#users">Üye / Gold / Ban</a>
           <a href="#reports">Moderasyon ve Raporlar</a>
           <a href="#skins">Skin Yönetimi</a>
-          {overview && (overview.roles.includes("owner") || overview.roles.includes("administrator")) && <a href="#clans">Klan Yönetimi</a>}
+          {overview &&
+            (overview.roles.includes("owner") ||
+              overview.roles.includes("administrator")) && (
+              <a href="#clans">Klan Yönetimi</a>
+            )}
           <a href="#settings">Sistem Ayarları</a>
           <Link href="/clans">Klan Yönetimi ↗</Link>
           <div className="admin-sidebar-bottom">
@@ -594,7 +598,9 @@ export default function AdminClient() {
               </div>
 
               <AdminServers />
-              {(isOwner || overview.roles.includes("administrator")) && <AdminClans />}
+              {(isOwner || overview.roles.includes("administrator")) && (
+                <AdminClans />
+              )}
 
               <section className="admin-section" id="users">
                 <div className="admin-section-title">
