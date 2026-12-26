@@ -111,33 +111,6 @@
   width: 100%;
   min-height: 44px;
 }
-.agarz-reference-guide {
-  border-top: 1px solid #e5e7eb;
-  padding-top: 10px;
-}
-.agarz-short-info {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 14px;
-}
-.agarz-short-info p {
-  margin: 3px 0;
-  font-size: 13px;
-}
-.agarz-short-info kbd {
-  display: inline-block;
-  min-width: 64px;
-  margin-right: 5px;
-  padding: 2px 5px;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
-  background: #f8fafc;
-  color: #1e293b;
-  text-align: center;
-  font:
-    600 11px ui-monospace,
-    monospace;
-}
 @media (max-width: 720px) {
   .agarz-reference-lobby {
     height: auto;
@@ -155,9 +128,6 @@
   .agarz-reference-menu {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .agarz-short-info {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
