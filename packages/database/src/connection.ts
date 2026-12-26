@@ -68,10 +68,15 @@ function getClient(): PostgresClient {
     throw new Error("DATABASE_POOL_SIZE must be an integer between 1 and 20");
   }
 
+  const useTls =
+    parsedUrl.hostname !== "localhost" &&
+    parsedUrl.hostname !== "127.0.0.1" &&
+    parsedUrl.hostname !== "::1";
+
   client = postgres(databaseUrl, {
     max: poolSize,
     prepare: false,
-    ssl: "require",
+    ssl: useTls ? "require" : false,
     connect_timeout: 30,
     idle_timeout: 20,
   });
