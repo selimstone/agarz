@@ -530,17 +530,12 @@ export default function AdminClient() {
         <aside className="admin-sidebar">
           <span className="admin-sidebar-label">YÖNETİM</span>
           <a href="#overview">Genel Bakış</a>
-          <a href="#servers">Sunucu Durumları</a>
+          <a href="#servers">FFA Server Yönetimi</a>
           <a href="#users">Üye / Gold / Ban</a>
           <a href="#reports">Moderasyon ve Raporlar</a>
           <a href="#skins">Skin Yönetimi</a>
-          {overview &&
-            (overview.roles.includes("owner") ||
-              overview.roles.includes("administrator")) && (
-                )}
           <a href="#seo">SEO Ayarları</a>
           <a href="#settings">Sistem Ayarları</a>
-          <Link href="/clans">Klan Yönetimi ↗</Link>
           <div className="admin-sidebar-bottom">
             <span>Güvenli yönetim alanı</span>
             <small>Yetki kontrolü sunucu tarafında</small>
