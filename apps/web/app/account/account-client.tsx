@@ -59,8 +59,10 @@ export default function AccountClient() {
     setLoading(true);
     setStatus("");
     try {
-      if (mode === "register" && password !== confirmPassword) throw new Error("Parolalar eşleşmiyor.");
-      if (mode === "register" && !acceptedTerms) throw new Error("Kullanıcı sözleşmesini kabul etmelisin.");
+      if (mode === "register" && password !== confirmPassword)
+        throw new Error("Parolalar eşleşmiyor.");
+      if (mode === "register" && !acceptedTerms)
+        throw new Error("Kullanıcı sözleşmesini kabul etmelisin.");
       if (mode === "forgot") {
         const response = await fetch("/api/auth/forgot-password", {
           method: "POST",
@@ -294,11 +296,33 @@ export default function AccountClient() {
                 <>
                   <label>
                     Parola (tekrar)
-                    <input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required minLength={10} maxLength={128} autoComplete="new-password" placeholder="Parolanı tekrar gir" />
+                    <input
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(event) =>
+                        setConfirmPassword(event.target.value)
+                      }
+                      required
+                      minLength={10}
+                      maxLength={128}
+                      autoComplete="new-password"
+                      placeholder="Parolanı tekrar gir"
+                    />
                   </label>
                   <label className="account-terms-check">
-                    <input type="checkbox" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} />
-                    <span><Link href="/terms" target="_blank">Kullanıcı sözleşmesini</Link> okudum ve kabul ediyorum.</span>
+                    <input
+                      type="checkbox"
+                      checked={acceptedTerms}
+                      onChange={(event) =>
+                        setAcceptedTerms(event.target.checked)
+                      }
+                    />
+                    <span>
+                      <Link href="/terms" target="_blank">
+                        Kullanıcı sözleşmesini
+                      </Link>{" "}
+                      okudum ve kabul ediyorum.
+                    </span>
                   </label>
                 </>
               )}

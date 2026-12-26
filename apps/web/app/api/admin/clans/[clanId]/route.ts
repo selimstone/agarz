@@ -54,17 +54,15 @@ export async function PATCH(
         .set(parsed.data)
         .where(eq(clans.id, clanId))
         .returning({ id: clans.id, name: clans.name, tag: clans.tag });
-      await tx
-        .insert(adminAuditLog)
-        .values({
-          actorUserId: access.user.id,
-          action: "clan.updated",
-          targetType: "clan",
-          targetId: clanId,
-          reason: "Admin clan management",
-          beforeState: before,
-          afterState: parsed.data,
-        });
+      await tx.insert(adminAuditLog).values({
+        actorUserId: access.user.id,
+        action: "clan.updated",
+        targetType: "clan",
+        targetId: clanId,
+        reason: "Admin clan management",
+        beforeState: before,
+        afterState: parsed.data,
+      });
       return updated;
     });
     if (!result)
@@ -112,16 +110,14 @@ export async function DELETE(
         .limit(1);
       if (!before) return false;
       await tx.delete(clans).where(eq(clans.id, clanId));
-      await tx
-        .insert(adminAuditLog)
-        .values({
-          actorUserId: access.user.id,
-          action: "clan.disbanded",
-          targetType: "clan",
-          targetId: clanId,
-          reason: "Admin disbanded clan",
-          beforeState: before,
-        });
+      await tx.insert(adminAuditLog).values({
+        actorUserId: access.user.id,
+        action: "clan.disbanded",
+        targetType: "clan",
+        targetId: clanId,
+        reason: "Admin disbanded clan",
+        beforeState: before,
+      });
       return true;
     });
     if (!removed)
