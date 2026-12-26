@@ -62,6 +62,7 @@ export async function POST(request: NextRequest) {
       ? {
           roomId: command.roomId,
           action: "end",
+          actorUserId: access.user.id,
           reason: command.reason ?? "Admin tarafından maç sonlandırıldı.",
         }
       : {
