@@ -1126,3 +1126,8 @@
 .admin-server-metrics small,.admin-server-foot,.admin-server-checked { color:#858585;font-size:10px; }
 .admin-server-foot { display:block;line-height:1.6; }
 .admin-server-checked { margin:12px 0 0;text-align:right; }
+
+.admin-gold-history { display:grid;gap:7px;padding:13px;margin:0 0 16px;border:1px solid #3a3a3a;border-radius:7px;background:#090909; }
+.admin-gold-history strong { color:#f1d78b;font-size:13px; }
+.admin-gold-history span { color:#888;font-size:10px; }
+.admin-gold-history small { color:#aaa;font-size:10px;line-height:1.5; }
