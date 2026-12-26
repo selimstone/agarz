@@ -756,7 +756,6 @@ export default function HomePage() {
                 </label>
               </div>
             </section>
-
           </section>
         </div>
       </section>

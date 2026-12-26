@@ -37,7 +37,11 @@ export default function ThemeProvider({
   useEffect(() => {
     applyTheme();
     const handleStorage = (event: StorageEvent) => {
-      if (!event.key || event.key === "agarz-theme" || event.key === "agarz-lobby-preferences")
+      if (
+        !event.key ||
+        event.key === "agarz-theme" ||
+        event.key === "agarz-lobby-preferences"
+      )
         applyTheme();
     };
     const handleThemeChange = () => applyTheme();
