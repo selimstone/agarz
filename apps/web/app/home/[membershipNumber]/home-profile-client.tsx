@@ -16,7 +16,7 @@ type Profile = {
   profileCode: string;
   publicName: string;
   recordDisplayName: string;
-  clan: { id: string; name: string; tag: string } | null;
+  clan: { id: string; clanNumber: number; name: string; tag: string } | null;
   recordOwnerships: Array<{ roomId: string; score: number; createdAt: string }>;
   registeredNames: string[];
   bio: string | null;
@@ -45,6 +45,9 @@ export default function HomeProfileClient({
   const [name, setName] = useState("");
   const [recordName, setRecordName] = useState("");
   const [bio, setBio] = useState("");
+  const [buyName, setBuyName] = useState("");
+  const [namePurchasePrice, setNamePurchasePrice] = useState(1000);
+  const [buyingName, setBuyingName] = useState(false);
   const [notice, setNotice] = useState("");
 
   async function refresh() {
@@ -67,13 +70,19 @@ export default function HomeProfileClient({
       setName(data.profile.publicName);
       setRecordName(data.profile.recordDisplayName ?? data.profile.publicName);
       setBio(data.profile.bio ?? "");
+      setBuyName(data.profile.publicName);
       setNotice("");
       if (data.isOwner) {
-        const walletResponse = await fetch("/api/wallet", {
-          cache: "no-store",
-        });
-        const walletData = await walletResponse.json().catch(() => null);
+        const [walletResponse, priceResponse] = await Promise.all([
+          fetch("/api/wallet", { cache: "no-store" }),
+          fetch("/api/profile/names/purchase", { cache: "no-store" }),
+        ]);
+        const [walletData, priceData] = await Promise.all([
+          walletResponse.json().catch(() => null),
+          priceResponse.json().catch(() => null),
+        ]);
         setGold(walletData?.balance?.gold ?? 0);
+        setNamePurchasePrice(priceData?.priceGold ?? 1000);
       }
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Profil yüklenemedi.");
@@ -112,6 +121,32 @@ export default function HomeProfileClient({
       );
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function purchaseName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBuyingName(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/profile/names/purchase", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: buyName }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(result?.error ?? "Oyuncu adı satın alınamadı.");
+      await refresh();
+      setNotice(
+        `"${result.publicName}" oyuncu adı ${result.priceGold.toLocaleString("tr-TR")} Gold karşılığında satın alındı.`,
+      );
+    } catch (error) {
+      setNotice(
+        error instanceof Error ? error.message : "Oyuncu adı satın alınamadı.",
+      );
+    } finally {
+      setBuyingName(false);
     }
   }
 
@@ -198,7 +233,7 @@ export default function HomeProfileClient({
         </nav>
       </header>
       <section className="agarz-white-content">
-        {loading && <p className="agarz-white-state">Profil yükleniyor...</p>}
+        
         {!loading && !profile && (
           <div className="agarz-white-heading">
             <p>OYUNCU PROFİLİ</p>
@@ -217,7 +252,7 @@ export default function HomeProfileClient({
                 <span>OYUNCU KLANI</span>
                 <strong>
                   {profile.clan ? (
-                    <Link href={"/clan/" + profile.clan.id}>
+                    <Link href={"/clan/" + profile.clan.clanNumber}>
                       [{profile.clan.tag}] {profile.clan.name}
                     </Link>
                   ) : (
@@ -387,6 +422,32 @@ export default function HomeProfileClient({
                 </div>
               ) : (
                 <p>Bu hesapta kayıtlı isim bulunmuyor.</p>
+              )}
+              {isOwner && (
+                <form className="agarz-profile-edit" onSubmit={purchaseName}>
+                  <label>
+                    Yeni oyuncu adı satın al
+                    <input
+                      value={buyName}
+                      onChange={(event) => setBuyName(event.target.value)}
+                      minLength={3}
+                      maxLength={24}
+                      pattern="[\\p{L}\\p{N}_-]+"
+                      required
+                    />
+                  </label>
+                  <p>
+                    Satın alma bedeli:{" "}
+                    <strong>{namePurchasePrice.toLocaleString("tr-TR")} Gold</strong>
+                    {" · "}Mevcut bakiye: {gold.toLocaleString("tr-TR")} Gold
+                  </p>
+                  <button type="submit" disabled={buyingName || !buyName.trim()}>
+                    {buyingName ? "Satın alınıyor..." : "İsmi satın al"}
+                  </button>
+                  <small>
+                    Satın alınan isim hesabına kalıcı olarak eklenir ve aktif oyuncu adın olur.
+                  </small>
+                </form>
               )}
             </section>
             <section className="agarz-profile-wins">
