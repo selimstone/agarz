@@ -565,3 +565,56 @@ footer a,footer span:last-child{display:flex;align-items:center;gap:6px}
 .market-hero-links a{border:1px solid #344b68;border-radius:7px;background:#13243b;color:#c8d9ef;padding:8px 12px;font-size:10px}
 @media(max-width:850px){.agarz-home-header nav{display:none}.agarz-home-features{grid-template-columns:1fr 1fr}.topup-layout{grid-template-columns:1fr;margin:25px auto}.topup-intro{padding:15px 5px}.profile-layout{grid-template-columns:1fr}}
 @media(max-width:580px){.agarz-home-header{gap:10px;padding:0 9px}.agarz-home-header nav{display:none}.agarz-home-login{margin-left:auto}.agarz-home-hero{padding:30px 10px}.agarz-home-play{padding:14px}.agarz-home-features{padding:5px 12px 25px;gap:8px}.agarz-home-features a{padding:13px}.agarz-home-help{grid-template-columns:1fr;padding:18px}.agarz-home-controls{grid-template-columns:1fr 1fr}.agarz-home-footer{flex-direction:column}.account-nav nav{gap:8px}.account-nav nav a{font-size:8px}.account-profile-links{grid-template-columns:1fr}.profile-layout{margin:14px auto}.profile-card-main{padding:14px}.profile-hero{flex-wrap:wrap}.profile-hero>button{margin-left:auto}.profile-stats{grid-template-columns:1fr 1fr}.topup-form-grid{grid-template-columns:1fr}.topup-full{grid-column:auto}.topup-card{padding:14px}}
+
+/* Shared classic white UI for clans, market, records, replays and tournaments */
+.clan-shell,.market-shell,.records-shell{background:#eef1f5!important;color:#263449!important;font-family:Arial,Helvetica,sans-serif}
+.clan-topbar,.market-topbar,.records-topbar{background:#fff!important;border-bottom:1px solid #d7dfe8!important;color:#27384f!important}
+.clan-topbar nav a,.market-topbar nav a,.records-topbar nav a{color:#627187}
+.clan-hero,.market-hero,.records-hero{padding-top:46px!important}
+.clan-hero h1,.market-hero h1,.records-hero h1{color:#27374f!important}
+.clan-hero>p,.market-hero>p,.records-hero>p{color:#7a8798!important}
+.market-wallet span,.market-panel,.market-card,.clan-panel,.clan-my-panel,.clan-card,.clan-top-rankings,.records-panel,.replay-list,.replay-player,.tournament-list,.tournament-detail,.tournament-create{background:#fff!important;border-color:#d8dfe7!important;color:#29394e!important;box-shadow:0 7px 22px #26364d08}
+.market-section-heading h2,.market-panel h2,.clan-panel h2,.clan-my-panel h2,.clan-directory h2,.clan-top-rankings h2,.records-table-row strong,.replay-list-heading h2,.replay-player-heading h2,.tournament-list-heading h2,.tournament-detail-heading h2,.tournament-columns h3{color:#2c3d55!important}
+.market-section-heading p,.market-panel>p,.clan-panel p,.clan-directory-head p,.clan-top-rankings>div:first-child p,.tournament-create>div p{color:#8290a0!important}
+.market-card-body h3,.clan-card h3,.clan-my-heading h2{color:#354961!important}
+.market-card-body span,.clan-card p,.clan-card small,.clan-member-grid small,.clan-my-heading p{color:#7e8b9d!important}
+.market-card>button,.market-panel form button{background:#df6558!important;color:#fff!important}
+.market-panel input,.market-panel textarea,.market-panel select,.clan-panel input,.clan-inline-form select,.tournament-create input,.tournament-create select,.tournament-create textarea,.tournament-result select{background:#fbfcfd!important;border-color:#d4dce6!important;color:#2c3d52!important}
+.market-ledger>div,.market-owned>div,.clan-member-grid>div,.clan-card,.records-table-row,.history-row,.tournament-entrant{border-color:#e8edf2!important}
+.market-ledger strong,.market-owned>div>span,.clan-member-grid span{color:#52647b!important}
+.market-footer{border-color:#d7dfe8!important;color:#94a0ae!important}
+.clan-tag,.clan-my-heading>strong{background:#e9eff6!important;color:#345577!important}
+.clan-member-grid>div{background:#fafbfd!important}
+.clan-ranking-list article{border-color:#e7ecf2!important}
+.clan-ranking-list article>strong{color:#40536b!important}
+.clan-ranking-list article>small{color:#8995a4!important}
+.clan-inline-form button,.clan-directory-head button,.clan-card>button,.market-section-heading button{background:#f4f7fa!important;border-color:#d5dee8!important;color:#4f6785!important}
+.clan-danger-actions button{background:#fff4f2!important;color:#b35349!important;border-color:#e6bcb6!important}
+.records-table-head{background:#f3f6f9!important;color:#7d8b9d!important}
+.records-table-row{color:#5b6b80!important}
+.records-table-row strong{color:#344963!important}
+.records-empty{color:#8290a1!important}
+.history-row{color:#53647b!important}
+.history-row>div small{color:#8995a4!important}
+.history-row>span{color:#526983!important}
+.replay-match{color:#4d5f77!important;border-color:#e9edf2!important}
+.replay-match.active{background:#edf3fa!important;box-shadow:inset 3px 0 #df6558!important}
+.replay-match>span strong,.replay-match>b{color:#405875!important}
+.replay-match small{color:#8b97a6!important}
+.replay-player-heading small,.replay-player-heading>span{color:#8390a0!important}
+.replay-controls button,.tournament-list-heading button{background:#f6f8fa!important;border-color:#d6dee7!important;color:#536b88!important}
+.replay-canvas{background:#f7f9fb!important}
+.replay-leaders>div{background:#fafbfd!important;border-color:#e2e8ef!important;color:#586b83!important}
+.tournament-card{color:#445a75!important;border-color:#e9edf2!important}
+.tournament-card.active{background:#f1f5f9!important;box-shadow:inset 3px 0 #df6558!important}
+.tournament-card strong{color:#30455f!important}
+.tournament-card small{color:#8995a5!important}
+.tournament-detail-heading small,.tournament-round h4{color:#b45a51!important}
+.tournament-entrant{color:#596a80!important}
+.tournament-round,.tournament-game{background:#fafbfd!important;border-color:#e3e9f0!important}
+.tournament-game>div:not(.tournament-result){color:#52647b!important}
+.tournament-game>div b{color:#378367!important}
+.tournament-result button,.tournament-detail-heading>button{background:#df6558!important;color:#fff!important}
+.tournament-join-game,.tournament-observe-game{display:inline-block;margin-top:7px;border:1px solid #d7dee8;border-radius:6px;background:#f5f8fb;color:#4d6c8e;padding:7px 9px;font-size:9px;font-weight:800}
+.tournament-observe-game{background:#f7f8fa;color:#69788c}
+.agarz-profile .market-footer,.agarz-topup .market-footer{color:#929eac}
