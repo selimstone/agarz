@@ -236,25 +236,28 @@ export async function PATCH(request: NextRequest) {
           }
         : null;
       if (parsed.data.globalSettings) {
-        afterGlobal = (await tx
-          .insert(appSettings)
-          .values({
-            key: "game",
-            value: parsed.data.globalSettings,
-            updatedByUserId: access.user.id,
-          })
-          .onConflictDoUpdate({
-            target: appSettings.key,
-            set: {
-              value: parsed.data.globalSettings,
-              updatedByUserId: access.user.id,
-              updatedAt: new Date(),
-            },
-          })
-          .returning({
-            value: appSettings.value,
-            updatedAt: appSettings.updatedAt,
-          }))[0] ?? null;
+        afterGlobal =
+          (
+            await tx
+              .insert(appSettings)
+              .values({
+                key: "game",
+                value: parsed.data.globalSettings,
+                updatedByUserId: access.user.id,
+              })
+              .onConflictDoUpdate({
+                target: appSettings.key,
+                set: {
+                  value: parsed.data.globalSettings,
+                  updatedByUserId: access.user.id,
+                  updatedAt: new Date(),
+                },
+              })
+              .returning({
+                value: appSettings.value,
+                updatedAt: appSettings.updatedAt,
+              })
+          )[0] ?? null;
       }
 
       await tx.insert(adminAuditLog).values({
@@ -263,8 +266,9 @@ export async function PATCH(request: NextRequest) {
         targetType: "game_system",
         targetId: "all-ffa-rooms",
         reason: "FFA oda ayarları admin/system üzerinden güncellendi.",
-        beforeState:
-          beforeRooms?.value ?? { rooms: normalizeSettings(undefined) },
+        beforeState: beforeRooms?.value ?? {
+          rooms: normalizeSettings(undefined),
+        },
         afterState: roomValue,
       });
       if (parsed.data.globalSettings) {
@@ -273,7 +277,8 @@ export async function PATCH(request: NextRequest) {
           action: "game.global_settings.updated",
           targetType: "settings",
           targetId: "game",
-          reason: "Genel oyun çalışma ayarları FFA System üzerinden güncellendi.",
+          reason:
+            "Genel oyun çalışma ayarları FFA System üzerinden güncellendi.",
           beforeState: beforeGlobal?.value ?? globalDefaults,
           afterState: parsed.data.globalSettings,
         });
