@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@agarz/database";
 import {
   adminAuditLog,
+  adminRoles,
   playerProfiles,
   walletBalances,
   walletLedger,
@@ -116,6 +117,13 @@ export async function PATCH(
         .limit(1);
       if (!profile) return { error: "not-found" as const };
 
+      const targetRoles = await tx
+        .select({ role: adminRoles.role })
+        .from(adminRoles)
+        .where(eq(adminRoles.userId, userId));
+      if (targetRoles.length > 0 && !access.roles.includes("owner"))
+        return { error: "protected" as const };
+
       await tx.insert(walletBalances).values({ userId }).onConflictDoNothing();
       const [wallet] = await tx
         .select()
@@ -193,6 +201,11 @@ export async function PATCH(
       return NextResponse.json(
         { error: "Kullanıcı bulunamadı." },
         { status: 404 },
+      );
+    if (result.error === "protected")
+      return NextResponse.json(
+        { error: "Yönetici hesaplarının Gold bakiyesini yalnızca Owner değiştirebilir." },
+        { status: 403 },
       );
     if (result.error === "insufficient")
       return NextResponse.json(
