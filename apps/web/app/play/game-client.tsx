@@ -38,6 +38,7 @@ type ChatMessage = {
   id: string;
   channel: "everyone" | "team" | "clan";
   sender: string;
+  membershipNumber: number | null;
   clanTag: string | null;
   teamId: string | null;
   message: string;
@@ -772,10 +773,7 @@ export default function GameClient({
           if (showNames) {
             const clanLabel = showClan && player.clanTag ? `[${player.clanTag}] ` : "";
             const teamLabel = player.teamCode ? `[${player.teamCode}] ` : clanLabel;
-            const accountLabel = showAccountNumber && player.membershipNumber
-              ? ` · #${player.membershipNumber}`
-              : "";
-            context.fillText(`${teamLabel}${player.name}${accountLabel}`, position.x, position.y + 4);
+            context.fillText(`${teamLabel}${player.name}`, position.x, position.y + 4);
           }
         }
       }
@@ -1462,7 +1460,7 @@ export default function GameClient({
         style={{ display: showChat ? undefined : "none" }}
       >
         <header>
-          <strong>CHAT</strong>
+          <strong>SOHBET</strong>
           <button type="button" onClick={() => setChatOpen((value) => !value)}>
             {chatOpen ? "−" : "+"}
           </button>
@@ -1510,6 +1508,7 @@ export default function GameClient({
                         ? "TEAM "
                         : ""}
                     {item.sender}
+                    {showAccountNumber && item.membershipNumber ? ` · #${item.membershipNumber}` : ""}
                   </b>{" "}
                   {item.message}
                 </p>
@@ -1522,10 +1521,10 @@ export default function GameClient({
                   value={chatText}
                   onChange={(event) => setChatText(event.target.value)}
                   maxLength={200}
-                  placeholder="Type a message..."
+                  placeholder="Mesajını yaz..."
                 />
                 <button type="submit" disabled={!chatText.trim()}>
-                  SEND
+                  Gönder
                 </button>
               </form>
             )}

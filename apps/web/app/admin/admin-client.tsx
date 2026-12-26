@@ -15,7 +15,11 @@ import {
 } from "lucide-react";
 
 type Overview = {
-  stats: { users: number; activeBans: number; openReports: number };
+  stats: {
+    users: number; activeBans: number; openReports: number; activeUsers: number;
+    uptimeMinutes: number | null; serverStatus: "online" | "degraded" | "offline";
+    activePlayers: number | null;
+  };
   roles: string[];
   currentUser: { id: string; email: string; publicName: string };
   audit: Array<{
@@ -84,7 +88,7 @@ type BanRecord = {
   actorName: string;
 };
 
-export default function AdminClient() {
+export default function AdminClient({ initialSection = "overview" }: { initialSection?: string }) {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [reports, setReports] = useState<AdminReport[]>([]);
@@ -508,7 +512,7 @@ export default function AdminClient() {
   }
 
   return (
-    <main className="admin-shell">
+    <main className="admin-shell" data-page={initialSection}>
       <header className="admin-topbar">
         <Link href="/" className="admin-brand">
           <span>A</span> AGARZ <small>CONTROL</small>
@@ -529,13 +533,14 @@ export default function AdminClient() {
       <div className="admin-layout">
         <aside className="admin-sidebar">
           <span className="admin-sidebar-label">YÖNETİM</span>
-          <a href="#overview">Genel Bakış</a>
-          <a href="#servers">FFA Server Yönetimi</a>
-          <a href="#users">Üye / Gold / Ban</a>
-          <a href="#reports">Moderasyon ve Raporlar</a>
-          <a href="#skins">Skin Yönetimi</a>
-          <a href="#seo">SEO Ayarları</a>
-          <a href="#settings">Sistem Ayarları</a>
+          <Link href="/admin#overview">Genel Bakış</Link>
+          <Link href="/admin/servers">Sunucular</Link>
+          <Link href="/admin/users">Kullanıcılar</Link>
+          <Link href="/admin/reports">Raporlar</Link>
+          <Link href="/admin/skins">Skinler</Link>
+          <Link href="/admin/seo">SEO Yönetimi</Link>
+          <Link href="/admin/settings">Sistem Ayarları</Link>
+          <Link href="/admin/audit">İşlem Geçmişi</Link>
           <div className="admin-sidebar-bottom">
             <span>Güvenli yönetim alanı</span>
             <small>Yetki kontrolü sunucu tarafında</small>
@@ -576,21 +581,10 @@ export default function AdminClient() {
           {access === "allowed" && overview && (
             <>
               <div className="admin-stats" id="overview">
-                <article>
-                  <Users />
-                  <span>Kayıtlı oyuncular</span>
-                  <strong>{overview.stats.users}</strong>
-                </article>
-                <article>
-                  <Ban />
-                  <span>Aktif yasaklar</span>
-                  <strong>{overview.stats.activeBans}</strong>
-                </article>
-                <article>
-                  <Activity />
-                  <span>Açık raporlar</span>
-                  <strong>{overview.stats.openReports}</strong>
-                </article>
+                <article><Activity /><span>Genel sistem durumu</span><strong className={"admin-overview-state " + overview.stats.serverStatus}>{overview.stats.serverStatus === "online" ? "Çevrimiçi" : overview.stats.serverStatus === "degraded" ? "Sorunlu" : "Çevrimdışı"}</strong></article>
+                <article><Users /><span>Aktif kullanıcılar · son 5 dk.</span><strong>{overview.stats.activeUsers}</strong></article>
+                <article><Activity /><span>Sunucu çalışma süresi</span><strong>{overview.stats.uptimeMinutes === null ? "Bilinmiyor" : overview.stats.uptimeMinutes.toLocaleString("tr-TR") + " dakika"}</strong></article>
+                <article><Users /><span>Oyundaki aktif oyuncular</span><strong>{overview.stats.activePlayers ?? "—"}</strong></article>
               </div>
 
               <AdminServers />
@@ -1052,7 +1046,7 @@ export default function AdminClient() {
                 )}
               </section>
 
-              <section className="admin-section">
+              <section className="admin-section" id="audit">
                 <div className="admin-section-title">
                   <div>
                     <h2>Yönetici işlem geçmişi</h2>

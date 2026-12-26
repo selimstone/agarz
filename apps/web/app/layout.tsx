@@ -4,6 +4,7 @@ import "./lobby-v2.css";
 import "./reference-lobby.css";
 import "./play/play.css";
 import "./admin/admin-v2.css";
+import "./admin/admin-light.css";
 
 export const metadata: Metadata = {
   title: "AGARZ REPLICA — Cell Arena",

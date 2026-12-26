@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import GameClient, { type GamePreferences } from "./play/game-client";
 
-type Account = { id: string; email: string; publicName: string };
+type Account = { id: string; email: string; publicName: string; membershipNumber?: number };
 type RoomStatus = {
   roomId: string;
   status: "active" | "idle" | "disabled";
@@ -98,8 +98,8 @@ export default function HomePage() {
     let active = true;
     fetch("/api/auth/me", { cache: "no-store" })
       .then(async (response) => (response.ok ? response.json() : null))
-      .then((data) => {
-        if (active && data?.user) setAccount(data.user);
+      .then(async (data) => {
+        if (active && data?.user) await syncAccount(data.user);
       })
       .catch(() => undefined);
 
@@ -198,6 +198,21 @@ export default function HomePage() {
     setLaunch({ room, mode, name: account?.publicName ?? name.trim() });
   }
 
+  async function syncAccount(user: Account) {
+    try {
+      const response = await fetch("/api/profile", { cache: "no-store" });
+      const data = await response.json().catch(() => null);
+      setAccount({
+        ...user,
+        ...(response.ok && data?.profile?.membershipNumber
+          ? { membershipNumber: data.profile.membershipNumber }
+          : {}),
+      });
+    } catch {
+      setAccount(user);
+    }
+  }
+
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setAuthBusy(true);
@@ -246,7 +261,7 @@ export default function HomePage() {
         });
         const data = await response.json().catch(() => null);
         if (!response.ok) throw new Error(data?.error ?? "Giriş yapılamadı.");
-        setAccount(data.user);
+        await syncAccount(data.user);
         setPassword("");
         setAuthMode(null);
         setAuthNotice("");
@@ -277,7 +292,7 @@ export default function HomePage() {
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Giriş yapılamadı.");
-      setAccount(data.user);
+      await syncAccount(data.user);
       setPassword("");
       setAuthNotice("");
     } catch (error) {
@@ -333,7 +348,7 @@ export default function HomePage() {
         <div className="agarz-reference-header-account">
           {account ? (
             <>
-              <Link href={"/home/" + (account as Account & { membershipNumber?: number }).membershipNumber} className="agarz-reference-account-name">{account.publicName}</Link>
+              <Link href={account.membershipNumber ? "/home/" + account.membershipNumber : "/profile"} className="agarz-reference-account-name">{account.publicName}</Link>
               <button type="button" onClick={() => void logout()}>Çıkış yap</button>
             </>
           ) : (
@@ -366,12 +381,12 @@ export default function HomePage() {
               {account ? (
                 <>
                   <div className="agarz-reference-login-links">
-                    <Link href={"/home/" + (account as Account & { membershipNumber?: number }).membershipNumber}>Profilim</Link>
-                    <Link href={"/home/" + (account as Account & { membershipNumber?: number }).membershipNumber + "/skins"}>Özel Skinlerim</Link>
+                    <Link href={"/home/" + (account.membershipNumber ?? 1)}>Profilim</Link>
+                    <Link href={account.membershipNumber ? "/home/" + account.membershipNumber + "/skins" : "/skins"}>Özel Skinlerim</Link>
                   </div>
                   <h2>Hesabın açık</h2>
                   <p className="agarz-reference-signed-in">{account.publicName}</p>
-                  <Link className="agarz-reference-login-button" href={"/home/" + (account as Account & { membershipNumber?: number }).membershipNumber}>Profiline Git</Link>
+                  <Link className="agarz-reference-login-button" href={"/home/" + (account.membershipNumber ?? 1)}>Profiline Git</Link>
                 </>
               ) : (
                 <>
@@ -420,7 +435,7 @@ export default function HomePage() {
 
             <div className="agarz-reference-skin-row">
               <span>{preferences.showSkins ? "Skin kullanımı açık" : "Skin görünümü kapalı"}</span>
-              <Link href={account ? "/home/" + (account as Account & { membershipNumber?: number }).membershipNumber + "/skins" : "/skins"}>Skin Galerisi</Link>
+              <Link href={account ? "/home/" + (account.membershipNumber ?? 1) + "/skins" : "/skins"}>Skin Galerisi</Link>
             </div>
 
             <div className="agarz-reference-selected-room">

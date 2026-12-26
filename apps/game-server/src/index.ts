@@ -110,6 +110,7 @@ function broadcastChat(
     id: string;
     channel: "everyone" | "team" | "clan";
     sender: string;
+    membershipNumber: number | null;
     clanTag: string | null;
     teamId: string | null;
     message: string;
@@ -1539,6 +1540,7 @@ wss.on("connection", (socket, request) => {
         id: randomUUID(),
         channel: data.channel,
         sender: player.name,
+        membershipNumber: player.membershipNumber ?? null,
         clanTag: player.clanTag ?? null,
         teamId: player.teamId ?? null,
         message,
