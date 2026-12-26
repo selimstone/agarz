@@ -23,9 +23,11 @@ profile, wallet, match, or player-record tables.
 - `DIRECT_URL` is preferred by Drizzle Kit for schema migration operations.
   Use the direct Supabase connection where available; otherwise use the
   Session Pooler connection.
-- The checked-in SQL migration chain `0001`–`0013` defines the shared
-  account, player profile, Gold wallet/ledger, skins, teams, clans, match,
-  player record, replay frame, and tournament schema.
+- The checked-in SQL migrations `0001`–`0013` and `0016`–`0028`
+  define the account, player profile, Gold wallet/ledger, skins, teams, clans,
+  match, player record, replay frame, tournament, Storage, activity and FFA
+  management schema. Migration sequence numbers are unique and applied in
+  filename order.
 - The FFA server reads/writes these shared tables; it does not own duplicate
   copies of them.
 - `0014_site_demo_content.sql` and `0015_supabase_rls_hardening.sql` from
