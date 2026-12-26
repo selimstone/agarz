@@ -63,13 +63,11 @@ export async function POST(
         .limit(1);
       if (existing) return { error: "exists" as const };
 
-      await tx
-        .insert(adminRoles)
-        .values({
-          userId,
-          role: payload.data.role,
-          grantedByUserId: access.user.id,
-        });
+      await tx.insert(adminRoles).values({
+        userId,
+        role: payload.data.role,
+        grantedByUserId: access.user.id,
+      });
       await tx.insert(adminAuditLog).values({
         actorUserId: access.user.id,
         action: "admin.role.grant",
