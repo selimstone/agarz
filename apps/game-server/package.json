@@ -11,7 +11,8 @@
     "test": "tsx --test src/index.test.ts",
     "lint": "prettier --check .",
     "load:test": "node scripts/load-test.mjs",
-    "smoke:multiserver": "node scripts/multiserver-smoke.mjs"
+    "smoke:multiserver": "node scripts/multiserver-smoke.mjs",
+    "smoke:direct-messages": "node scripts/direct-message-smoke.mjs"
   },
   "dependencies": {
     "@agarz/game-core": "workspace:*",
