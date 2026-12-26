@@ -82,15 +82,15 @@ type RoomState = {
   matchCreation: Promise<void> | null;
   rotationInFlight: boolean;
   participants: Map<string, MatchParticipant>;
-  lastWinner: RoomHighlight | null;
+  roomRecord: RoomHighlight | null;
   replayFrameNumber: number;
   lastReplayFrameAt: number;
   replayCaptureInFlight: boolean;
 };
 
 const rooms = new Map<string, RoomState>();
-let allTimeFfaRecord: RoomHighlight | null = null;
-let allTimeFfaRecordLoad: Promise<void> | null = null;
+let lastFfaWinner: RoomHighlight | null = null;
+let lastFfaWinnerLoad: Promise<void> | null = null;
 const ownedRooms = new Map<string, string>();
 const consumedTickets = new Map<string, number>();
 const goldBoostCooldown = new Map<string, number>();
@@ -434,7 +434,7 @@ function createRoom(id: string): RoomState {
     matchCreation: null,
     rotationInFlight: false,
     participants: new Map(),
-    lastWinner: null,
+    roomRecord: null,
     replayFrameNumber: 0,
     lastReplayFrameAt: 0,
     replayCaptureInFlight: false,
@@ -750,9 +750,9 @@ async function persistMatchAndRotate(
         score: winner.score,
         roomId: room.id,
       };
-      room.lastWinner = highlight;
-      if (!allTimeFfaRecord || winner.score > allTimeFfaRecord.score) {
-        allTimeFfaRecord = highlight;
+      lastFfaWinner = highlight;
+      if (!room.roomRecord || winner.score > room.roomRecord.score) {
+        room.roomRecord = highlight;
       }
     }
 
@@ -784,52 +784,52 @@ async function persistMatchAndRotate(
   }
 }
 
-async function loadAllTimeFfaRecord(): Promise<void> {
-  if (allTimeFfaRecordLoad) return allTimeFfaRecordLoad;
-  allTimeFfaRecordLoad = (async () => {
+async function loadLastFfaWinner(): Promise<void> {
+  if (lastFfaWinnerLoad) return lastFfaWinnerLoad;
+  lastFfaWinnerLoad = (async () => {
     try {
-      const [record] = await db
+      const [winner] = await db
         .select({
           playerName: playerRecords.playerName,
           score: playerRecords.score,
           roomId: playerRecords.roomId,
         })
         .from(playerRecords)
-        .where(like(playerRecords.roomId, "ffa-%"))
-        .orderBy(desc(playerRecords.score), desc(playerRecords.createdAt))
+        .innerJoin(matches, eq(matches.id, playerRecords.matchId))
+        .where(
+          and(
+            like(matches.roomId, "ffa-%"),
+            eq(playerRecords.rank, 1),
+            gt(matches.endedAt, new Date(0)),
+          ),
+        )
+        .orderBy(desc(matches.endedAt))
         .limit(1);
-      if (record) allTimeFfaRecord = record;
+      if (winner) lastFfaWinner = winner;
     } catch (error) {
       process.stderr.write(
-        `All-time FFA record lookup failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+        `Last FFA winner lookup failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
       );
-      allTimeFfaRecordLoad = null;
+      lastFfaWinnerLoad = null;
     }
   })();
-  return allTimeFfaRecordLoad;
+  return lastFfaWinnerLoad;
 }
 
 async function loadRoomHighlights(room: RoomState): Promise<void> {
   try {
-    const [latestWinner] = await db
+    const [recordHolder] = await db
       .select({
         playerName: playerRecords.playerName,
         score: playerRecords.score,
         roomId: playerRecords.roomId,
       })
       .from(playerRecords)
-      .innerJoin(matches, eq(matches.id, playerRecords.matchId))
-      .where(
-        and(
-          eq(matches.roomId, room.id),
-          eq(playerRecords.rank, 1),
-          gt(matches.endedAt, new Date(0)),
-        ),
-      )
-      .orderBy(desc(matches.endedAt))
+      .where(eq(playerRecords.roomId, room.id))
+      .orderBy(desc(playerRecords.score), desc(playerRecords.createdAt))
       .limit(1);
-    if (latestWinner) room.lastWinner = latestWinner;
-    await loadAllTimeFfaRecord();
+    if (recordHolder) room.roomRecord = recordHolder;
+    await loadLastFfaWinner();
   } catch (error) {
     process.stderr.write(
       `Room highlight lookup failed for ${room.id}: ${error instanceof Error ? error.message : "unknown error"}\\n`,
@@ -1644,8 +1644,8 @@ setInterval(() => {
       tick: world.tick,
       roomId: room.id,
       world: { width: world.width, height: world.height },
-      lastWinner: room.lastWinner,
-      roomRecord: allTimeFfaRecord,
+      lastWinner: lastFfaWinner,
+      roomRecord: room.roomRecord,
       players: [...world.players.values()].map((current: Player) => ({
         id: current.id,
         name: current.name,
