@@ -170,6 +170,9 @@ export default function AdminClient({
     [],
   );
   const [activityLoading, setActivityLoading] = useState(false);
+  const [activityOffset, setActivityOffset] = useState(0);
+  const [activityHasMore, setActivityHasMore] = useState(false);
+  const activityLimit = 200;
 
   async function logoutAdmin() {
     const response = await fetch("/api/auth/logout", { method: "POST" });
@@ -323,16 +326,19 @@ export default function AdminClient({
     setCanEditSettings(Boolean(data.permissions?.canEdit));
   }, []);
 
-  const loadActivity = useCallback(async () => {
+  const loadActivity = useCallback(async (offset = activityOffset) => {
     setActivityLoading(true);
     try {
-      const response = await fetch("/api/admin/activity?limit=200", {
-        cache: "no-store",
-      });
+      const response = await fetch(
+        `/api/admin/activity?limit=${activityLimit}&offset=${offset}`,
+        { cache: "no-store" },
+      );
       const data = await response.json().catch(() => null);
       if (!response.ok)
         throw new Error(data?.error ?? "İşlem geçmişi alınamadı.");
       setActivityEntries(data.entries ?? []);
+      setActivityHasMore(Boolean(data.hasMore));
+      setActivityOffset(offset);
     } catch (error) {
       setStatus(
         error instanceof Error ? error.message : "İşlem geçmişi alınamadı.",
@@ -340,7 +346,7 @@ export default function AdminClient({
     } finally {
       setActivityLoading(false);
     }
-  }, []);
+  }, [activityLimit, activityOffset]);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -1310,8 +1316,7 @@ export default function AdminClient({
                       <div>
                         <h2>Tüm hesap işlem geçmişi</h2>
                         <p>
-                          Son 200 kullanıcı ve yönetici işlemi. Kayıtlar salt
-                          okunurdur.
+                          {activityOffset + 1}–{activityOffset + activityEntries.length} kayıt gösteriliyor. Kayıtlar salt okunurdur.
                         </p>
                       </div>
                       <button
@@ -1320,6 +1325,33 @@ export default function AdminClient({
                         disabled={activityLoading}
                       >
                         {activityLoading ? "Yükleniyor..." : "Yenile"}
+                      </button>
+                    </div>
+                    <div className="admin-activity-pagination">
+                      <button
+                        type="button"
+                        disabled={activityLoading || activityOffset === 0}
+                        onClick={() =>
+                          void loadActivity(
+                            Math.max(0, activityOffset - activityLimit),
+                          )
+                        }
+                      >
+                        Önceki
+                      </button>
+                      <span>
+                        {activityLoading
+                          ? "Yükleniyor..."
+                          : "Sayfa " + (activityOffset / activityLimit + 1)}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={activityLoading || !activityHasMore}
+                        onClick={() =>
+                          void loadActivity(activityOffset + activityLimit)
+                        }
+                      >
+                        Sonraki
                       </button>
                     </div>
                     <div className="admin-audit-list">
