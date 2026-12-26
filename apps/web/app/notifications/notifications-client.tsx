@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  Alert,
   Badge,
   Button,
+  EmptyState,
+  Skeleton,
   Card,
   CardDescription,
   CardHeader,
@@ -145,13 +148,13 @@ export default function NotificationsClient() {
               </Button>
             </div>
           </CardHeader>
-          {notice ? (
-            <p className="ui-inline-notice" role="status">
-              {notice}
-            </p>
-          ) : null}
+          {notice ? <Alert tone="info">{notice}</Alert> : null}
           {loading ? (
-            <div className="ui-empty-state">Bildirimlerin yükleniyor...</div>
+            <div className="ui-skeleton-group" aria-label="Bildirimler yükleniyor">
+              <Skeleton height={66} />
+              <Skeleton height={66} />
+              <Skeleton height={66} />
+            </div>
           ) : items.length ? (
             <div className="ui-list">
               {items.map((item) => (
@@ -198,10 +201,10 @@ export default function NotificationsClient() {
               ))}
             </div>
           ) : (
-            <div className="ui-empty-state">
-              Henüz bildirimin yok. Arkadaşlık istekleri ve klan davetleri
-              geldiğinde burada göreceksin.
-            </div>
+            <EmptyState
+              title="Henüz bildirimin yok"
+              description="Arkadaşlık istekleri ve klan davetleri geldiğinde burada göreceksin."
+            />
           )}
         </Card>
       </section>
