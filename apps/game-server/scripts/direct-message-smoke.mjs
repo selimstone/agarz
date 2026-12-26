@@ -206,6 +206,15 @@ try {
   const newSessionProfile = await api("/api/profile", sender);
   assert.equal(newSessionProfile.status, 200, "The newly issued session must be valid.");
 
+  const preferencesAfterRelogin = await api("/api/preferences", sender);
+  const preferencesAfterReloginData = await preferencesAfterRelogin.json().catch(() => null);
+  assert.equal(preferencesAfterRelogin.status, 200);
+  assert.equal(
+    preferencesAfterReloginData?.preferences?.theme,
+    "midnight",
+    "Account preferences must persist across password changes and fresh sessions.",
+  );
+
   console.log("PASS: accepted friends can send and receive durable private messages.");
   console.log("PASS: opening a conversation marks both the message and its notification as read.");
   console.log("PASS: a non-friend cannot send a private message.");
