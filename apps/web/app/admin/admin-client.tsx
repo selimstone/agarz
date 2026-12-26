@@ -1360,7 +1360,8 @@ export default function AdminClient({
                                     {JSON.stringify(entry.afterState, null, 2)}
                                   </pre>
                                 )}
-                                {Object.keys(entry.metadata ?? {}).length > 0 && (
+                                {Object.keys(entry.metadata ?? {}).length >
+                                  0 && (
                                   <pre>
                                     Ek bilgiler:{" "}
                                     {JSON.stringify(entry.metadata, null, 2)}
