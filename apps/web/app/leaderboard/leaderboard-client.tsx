@@ -32,7 +32,7 @@ export default function LeaderboardClient() {
     return () => { active = false; };
   }, []);
 
-  return <main className="records-shell"><header className="records-topbar"><Link href="/" className="market-brand"><span>A</span> AGARZ <small>LEADERBOARD</small></Link><nav><Link href="/play">Arena</Link><Link href="/clans">Klanlar</Link><Link href="/market">Market</Link><Link href="/account">Hesap</Link></nav></header>
+  return <main className="records-shell"><header className="records-topbar"><Link href="/" className="market-brand"><span>A</span> AGARZ <small>LEADERBOARD</small></Link><nav><Link href="/play">Arena</Link><Link href="/clans">Klanlar</Link><Link href="/teams">Teams</Link><Link href="/market">Market</Link><Link href="/account">Hesap</Link></nav></header>
     <section className="records-hero"><p className="market-kicker">GLOBAL RANKINGS</p><h1>En iyi oyuncular</h1><p>Kaydedilmiş maç performansına göre genel sıralama.</p></section>
     <section className="records-panel"><div className="records-table-head"><span>Sıra</span><span>Oyuncu</span><span>Toplam skor</span><span>En iyi skor</span><span>Maç</span></div>
       {rows.map((row) => <div className="records-table-row" key={row.userId ?? row.rank}><b className={row.rank <= 3 ? "top-rank" : ""}>#{row.rank}</b><strong>{row.playerName}</strong><span>{row.totalScore.toLocaleString("tr-TR")}</span><span>{row.bestScore.toLocaleString("tr-TR")}</span><small>{row.matchesPlayed}</small></div>)}
