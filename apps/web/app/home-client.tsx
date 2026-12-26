@@ -438,6 +438,8 @@ export default function HomePage() {
               <span className="agarz-reference-account-name">
                 {account.publicName}
               </span>
+              <Link href="/friends">Arkadaşlar</Link>
+              <Link href="/notifications">Bildirimler</Link>
             </>
           ) : (
             <>
