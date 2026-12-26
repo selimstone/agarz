@@ -225,7 +225,7 @@ export async function PATCH(request: NextRequest) {
 
     const [updated] = await db
       .update(clans)
-      .set({ name: parsed.data.name, updatedAt: new Date() })
+      .set({ name: parsed.data.name })
       .where(eq(clans.id, membership.clanId))
       .returning({ name: clans.name, clanNumber: clans.clanNumber });
     if (!updated)
