@@ -43,7 +43,7 @@ export async function GET(
     const [[stats], wins] = await Promise.all([
       db.select({
         records: count(),
-        wins: count(sql\`CASE WHEN \${playerRecords.rank} = 1 THEN 1 END\`),
+        wins: count(sql`CASE WHEN ${playerRecords.rank} = 1 THEN 1 END`),
         bestScore: max(playerRecords.score),
       }).from(playerRecords).where(eq(playerRecords.userId, profile.userId)),
       db.select({
