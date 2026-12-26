@@ -7,6 +7,9 @@ type Profile = {
   userId: string;
   email: string;
   publicName: string;
+  membershipNumber: number;
+  profileCode: string;
+  isPublic: boolean;
   bio: string | null;
   avatarUrl: string | null;
   equippedSkinId: string | null;
@@ -37,6 +40,7 @@ export default function ProfileClient() {
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
+  const [isPublic, setIsPublic] = useState(true);
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -69,6 +73,7 @@ export default function ProfileClient() {
       setName(current.publicName);
       setBio(current.bio ?? "");
       setAvatarUrl(current.avatarUrl ?? "");
+      setIsPublic(current.isPublic);
       setGold(walletData?.balance?.gold ?? 0);
       setSkins(skinData?.skins ?? []);
       setMatches(matchData?.matches ?? []);
@@ -94,7 +99,7 @@ export default function ProfileClient() {
       const response = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ publicName: name, bio, avatarUrl }),
+        body: JSON.stringify({ publicName: name, bio, avatarUrl, isPublic }),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Profil kaydedilemedi.");
@@ -151,7 +156,7 @@ export default function ProfileClient() {
               <div>
                 <small>PLAYER PROFILE</small>
                 <h1>{profile.publicName}</h1>
-                <p>{profile.email}</p>
+                <p>{profile.email}</p>\n                <small>Üye #{profile.membershipNumber} · <Link href={"/home/" + profile.profileCode}>Açık profil bağlantısı ↗</Link></small>
                 <span
                   className={
                     verified ? "profile-verified" : "profile-unverified"
@@ -232,7 +237,7 @@ export default function ProfileClient() {
               </div>
             </div>
             <div className="profile-shortcuts">
-              <Link href="/wallet/topup">Gold yükle</Link>
+              <span>Gold yalnızca yönetici tarafından eklenir</span>
               <Link href="/market">Skin market</Link>
               <Link href="/clans">Klanlar</Link>
               <Link href="/history">Maç geçmişi</Link>
