@@ -26,7 +26,7 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ userId: string }> },
 ) {
-  const access = await requireAdmin(request, ["owner", "administrator"]);
+  const access = await requireAdmin(request, ["owner"]);
   if (!access.ok) return access.response;
   const { userId } = await context.params;
   if (!z.string().uuid().safeParse(userId).success)
@@ -76,7 +76,7 @@ export async function PATCH(
 ) {
   if (!isSameOriginRequest(request))
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
-  const access = await requireAdmin(request, ["owner", "administrator"]);
+  const access = await requireAdmin(request, ["owner", "administrator", "moderator"]);
   if (!access.ok) return access.response;
 
   const { userId } = await context.params;
