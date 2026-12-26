@@ -115,8 +115,10 @@ export async function POST(request: NextRequest) {
         : "webp";
   const objectName = `${randomUUID()}.${extension}`;
 
+  let objectPath: string | null = null;
+  let profileUpdated = false;
   try {
-    const objectPath = await uploadAvatarObject(
+    objectPath = await uploadAvatarObject(
       user.id,
       objectName,
       bytes,
@@ -139,6 +141,7 @@ export async function POST(request: NextRequest) {
         { status: 404 },
       );
     }
+    profileUpdated = true;
     if (previous?.avatarUrl && previous.avatarUrl !== objectPath)
       await deleteAvatarObject(previous.avatarUrl);
     await recordAccountActivity({
@@ -156,6 +159,13 @@ export async function POST(request: NextRequest) {
       avatarUrl: await signAvatarUrl(updated.avatarUrl),
     });
   } catch (error) {
+    if (objectPath && !profileUpdated) {
+      try {
+        await deleteAvatarObject(objectPath);
+      } catch (cleanupError) {
+        console.error("Orphan avatar cleanup failed", cleanupError);
+      }
+    }
     console.error("Profile avatar upload failed", error);
     return NextResponse.json(
       {
