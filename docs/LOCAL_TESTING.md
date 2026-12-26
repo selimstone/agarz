@@ -652,3 +652,16 @@ CI smoke testi yanlış mevcut parola ile değişikliğin reddedildiğini, eski 
 - Paylaşım kartı `/opengraph-image` olarak sunulur; title/description, Open Graph ve Twitter metadata layout seviyesinde tanımlıdır.
 
 Production yayını öncesinde `.env` içindeki `NEXT_PUBLIC_APP_URL` değerini gerçek public domain olarak ayarla. Ardından `https://DOMAIN/robots.txt`, `https://DOMAIN/sitemap.xml` ve `https://DOMAIN/opengraph-image` adreslerini tarayıcıda kontrol et; Search Console doğrulaması ve index kapsamı ayrı bir dış sağlayıcı testidir.
+
+
+## 31. Oyun sunucusu anlık izleme eşikleri
+
+Admin > Sistem ekranında her instance için health, Redis, bölge, oda sahipliği, aktif WebSocket, RSS, tick ve güvenlik sayaçları gösterilir.
+
+Anlık uyarı eşiği:
+- Redis durumu `ok` değilse.
+- Process RSS 512 MB üstündeyse.
+- Son tick işleme süresi 30 ms üstündeyse.
+- Son tick gecikmesi 100 ms üstündeyse.
+
+Bu kartlar anlık durumdur; alarm geçmişi/retention veya e-posta/SMS alarm servisi değildir. Production yüküne göre eşikleri operasyon sorumlusu ayarlamalıdır.
