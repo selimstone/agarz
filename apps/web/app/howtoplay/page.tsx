@@ -1,2 +1,4 @@
 import SitePage from "../site-pages";
-export default function Page() { return <SitePage kind="how" />; }
+export default function Page() {
+  return <SitePage kind="how" />;
+}

@@ -35,9 +35,15 @@ export default function HomePage() {
   return (
     <main className="lobby-page">
       <div className="lobby-topline">
-        <Link href="/" className="lobby-wordmark" aria-label="AGARZ ana sayfa">AGARZ</Link>
-        <span className="lobby-live"><i /> AGARZ · ÇOK OYUNCULU TARAYICI OYUNU</span>
-        <Link href="/account" className="lobby-account">Giriş / Kayıt</Link>
+        <Link href="/" className="lobby-wordmark" aria-label="AGARZ ana sayfa">
+          AGARZ
+        </Link>
+        <span className="lobby-live">
+          <i /> AGARZ · ÇOK OYUNCULU TARAYICI OYUNU
+        </span>
+        <Link href="/account" className="lobby-account">
+          Giriş / Kayıt
+        </Link>
       </div>
 
       <div className="lobby-layout">
@@ -46,17 +52,31 @@ export default function HomePage() {
             <strong>Skor: 0</strong>
             <strong>Mass: 0</strong>
             <strong>Parçalar: 0/0</strong>
-            <div className="lobby-minimap"><span /></div>
+            <div className="lobby-minimap">
+              <span />
+            </div>
             <small>5, 5 paylaş</small>
           </section>
-          <section className="lobby-reward"><span>Ödül</span><b>0</b></section>
+          <section className="lobby-reward">
+            <span>Ödül</span>
+            <b>0</b>
+          </section>
           <section className="lobby-side-links">
-            {siteLinks.slice(0, 7).map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}
+            {siteLinks.slice(0, 7).map(([href, label]) => (
+              <Link key={href} href={href}>
+                {label}
+              </Link>
+            ))}
           </section>
           <section className="lobby-login-box">
-            <div><Link href="/register">Kayıt Ol</Link><Link href="/resetpass">Şifre Değiştir</Link></div>
+            <div>
+              <Link href="/register">Kayıt Ol</Link>
+              <Link href="/resetpass">Şifre Değiştir</Link>
+            </div>
             <strong>Kullanıcı Girişi</strong>
-            <Link href="/account" className="lobby-login-button">Hesabına giriş yap</Link>
+            <Link href="/account" className="lobby-login-button">
+              Hesabına giriş yap
+            </Link>
           </section>
         </aside>
 
@@ -65,44 +85,194 @@ export default function HomePage() {
           <form className="lobby-play-card" onSubmit={launch}>
             <div className="lobby-logo">AGARZ</div>
             <div className="lobby-field-row">
-              <input value={name} onChange={(event) => setName(event.target.value)} maxLength={24} placeholder="İsim" aria-label="Oyuncu ismi" />
-              <select value={room} onChange={(event) => setRoom(event.target.value)} aria-label="Sunucu">
-                {Array.from({ length: 12 }, (_, index) => <option key={index} value={`ffa-${index + 1}`}>FFA-{index + 1}</option>)}
+              <input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={24}
+                placeholder="İsim"
+                aria-label="Oyuncu ismi"
+              />
+              <select
+                value={room}
+                onChange={(event) => setRoom(event.target.value)}
+                aria-label="Sunucu"
+              >
+                {Array.from({ length: 12 }, (_, index) => (
+                  <option key={index} value={`ffa-${index + 1}`}>
+                    FFA-{index + 1}
+                  </option>
+                ))}
               </select>
-              <button type="button" className="lobby-short-button" onClick={() => setName("")}>F</button>
+              <button
+                type="button"
+                className="lobby-short-button"
+                onClick={() => setName("")}
+              >
+                F
+              </button>
             </div>
             <div className="lobby-field-row">
-              <input value={skin} onChange={(event) => setSkin(event.target.value)} maxLength={48} placeholder="Skin (isteğe bağlı)" aria-label="Skin" />
-              <button type="button" className="lobby-short-button" onClick={() => setNotice("Skin seçimi hesap ve skin galerisi bağlantısı tamamlandığında etkinleşecek.")}>F</button>
+              <input
+                value={skin}
+                onChange={(event) => setSkin(event.target.value)}
+                maxLength={48}
+                placeholder="Skin (isteğe bağlı)"
+                aria-label="Skin"
+              />
+              <button
+                type="button"
+                className="lobby-short-button"
+                onClick={() =>
+                  setNotice(
+                    "Skin seçimi hesap ve skin galerisi bağlantısı tamamlandığında etkinleşecek.",
+                  )
+                }
+              >
+                F
+              </button>
             </div>
             <div className="lobby-field-row">
-              <input value={teamCode} onChange={(event) => setTeamCode(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "").slice(0, 6))} maxLength={6} placeholder="Takım kodu" aria-label="Takım kodu" />
-              <Link href="/market" className="lobby-gallery-button">Skin Galerisi</Link>
+              <input
+                value={teamCode}
+                onChange={(event) =>
+                  setTeamCode(
+                    event.target.value
+                      .toUpperCase()
+                      .replace(/[^A-HJ-NP-Z2-9]/g, "")
+                      .slice(0, 6),
+                  )
+                }
+                maxLength={6}
+                placeholder="Takım kodu"
+                aria-label="Takım kodu"
+              />
+              <Link href="/market" className="lobby-gallery-button">
+                Skin Galerisi
+              </Link>
             </div>
-            <button className="lobby-play-button" type="submit">Oyna</button>
+            <button className="lobby-play-button" type="submit">
+              Oyna
+            </button>
             <div className="lobby-secondary-actions">
-              <button type="button" onClick={() => router.push("/play?room=" + room + "&mode=observer")}>İzle</button>
+              <button
+                type="button"
+                onClick={() =>
+                  router.push("/play?room=" + room + "&mode=observer")
+                }
+              >
+                İzle
+              </button>
               <Link href="/replays">Tekrar</Link>
             </div>
             <div className="lobby-options">
-              {["Skin Göster","İsim Göster","Karanlık","Saydam","Skor Göster","Basit Yeşil","Makro","Etrafı Göster","Bilgileri göster","Sohbet gizle","Kenar","Klan","Hızlı","Sohbette hesap noy(u) göster","Tam Ekran","GL"].map((item, index) => <label key={item}><input type="checkbox" defaultChecked={[0,1,2,3,4,5,6,7,8,10,11,13].includes(index)} />{item}</label>)}
+              {[
+                "Skin Göster",
+                "İsim Göster",
+                "Karanlık",
+                "Saydam",
+                "Skor Göster",
+                "Basit Yeşil",
+                "Makro",
+                "Etrafı Göster",
+                "Bilgileri göster",
+                "Sohbet gizle",
+                "Kenar",
+                "Klan",
+                "Hızlı",
+                "Sohbette hesap noy(u) göster",
+                "Tam Ekran",
+                "GL",
+              ].map((item, index) => (
+                <label key={item}>
+                  <input
+                    type="checkbox"
+                    defaultChecked={[
+                      0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 13,
+                    ].includes(index)}
+                  />
+                  {item}
+                </label>
+              ))}
             </div>
-            <div className="lobby-languages"><button type="button">🇹🇷</button><button type="button">🇬🇧</button><button type="button">🇪🇸</button><button type="button">🇩🇪</button><button type="button">🇷🇺</button></div>
-            <p className="lobby-instructions"><b>Mouse</b> ile hareket ettirin,<br/><b>Space</b> tuşuna basıp bölünün,<br/><b>W, E, R</b> tuşlarına basıp yem atın,<br/><b>A, S</b> tuşlarına basıp Gold harcayarak büyüyün,<br/><b>1, Q, 2</b> tuşlarına basarak izlemeyi değiştirin.</p>
-            <small className="lobby-legal">AGARZ · OYUN VE TOPLULUK PLATFORMU</small>
-            {notice && <p className="lobby-notice" role="status">{notice}</p>}
+            <div className="lobby-languages">
+              <button type="button">🇹🇷</button>
+              <button type="button">🇬🇧</button>
+              <button type="button">🇪🇸</button>
+              <button type="button">🇩🇪</button>
+              <button type="button">🇷🇺</button>
+            </div>
+            <p className="lobby-instructions">
+              <b>Mouse</b> ile hareket ettirin,
+              <br />
+              <b>Space</b> tuşuna basıp bölünün,
+              <br />
+              <b>W, E, R</b> tuşlarına basıp yem atın,
+              <br />
+              <b>A, S</b> tuşlarına basıp Gold harcayarak büyüyün,
+              <br />
+              <b>1, Q, 2</b> tuşlarına basarak izlemeyi değiştirin.
+            </p>
+            <small className="lobby-legal">
+              AGARZ · OYUN VE TOPLULUK PLATFORMU
+            </small>
+            {notice && (
+              <p className="lobby-notice" role="status">
+                {notice}
+              </p>
+            )}
           </form>
         </section>
 
         <aside className="lobby-right">
-          <div className="lobby-announcement">Discord için tıklayınız: <a href="https://discord.com" target="_blank" rel="noreferrer">AgarZ Discord</a></div>
-          <div className="lobby-announcement">Sorunlarınızı yazmak için tıklayınız: <Link href="/account">Destek</Link></div>
-          <a className="lobby-whatsapp" href="https://wa.me/" target="_blank" rel="noreferrer">◉ &nbsp; İletişim</a>
-          <div className="lobby-quick-links">{siteLinks.slice(7).map(([href,label]) => <Link key={href} href={href}>{label}</Link>)}</div>
-          <div className="lobby-server-stats"><b>Ping: --</b><b>FPS: --</b><br/>Parça boyutu: 0<br/>Parça sayısı: 0<br/>Diken: 0<br/>Oyuncu sayısı: --<br/>İzleyici sayısı: 0</div>
+          <div className="lobby-announcement">
+            Discord için tıklayınız:{" "}
+            <a href="https://discord.com" target="_blank" rel="noreferrer">
+              AgarZ Discord
+            </a>
+          </div>
+          <div className="lobby-announcement">
+            Sorunlarınızı yazmak için tıklayınız:{" "}
+            <Link href="/account">Destek</Link>
+          </div>
+          <a
+            className="lobby-whatsapp"
+            href="https://wa.me/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            ◉ &nbsp; İletişim
+          </a>
+          <div className="lobby-quick-links">
+            {siteLinks.slice(7).map(([href, label]) => (
+              <Link key={href} href={href}>
+                {label}
+              </Link>
+            ))}
+          </div>
+          <div className="lobby-server-stats">
+            <b>Ping: --</b>
+            <b>FPS: --</b>
+            <br />
+            Parça boyutu: 0<br />
+            Parça sayısı: 0<br />
+            Diken: 0<br />
+            Oyuncu sayısı: --
+            <br />
+            İzleyici sayısı: 0
+          </div>
         </aside>
       </div>
-      <div className="lobby-chatbar"><span>🗑</span><input placeholder="Yazmak için enter tuşuna basın!" aria-label="Sohbet" disabled/><span>?</span><span>☻</span><b>Şikayet Et</b></div>
+      <div className="lobby-chatbar">
+        <span>🗑</span>
+        <input
+          placeholder="Yazmak için enter tuşuna basın!"
+          aria-label="Sohbet"
+          disabled
+        />
+        <span>?</span>
+        <span>☻</span>
+        <b>Şikayet Et</b>
+      </div>
     </main>
   );
 }
