@@ -27,6 +27,7 @@ import {
   ejectMass,
   GAME_RULES,
   movePlayer,
+  moveEjectedFood,
   resolveCellMerging,
   resolveFoodConsumption,
   resolvePlayerConsumption,
@@ -1543,6 +1544,7 @@ setInterval(() => {
       rememberMatchParticipant(room, player);
     }
 
+    moveEjectedFood(world, delta);
     resolveFoodConsumption(world);
     resolvePlayerConsumption(world);
     resolveVirusCollisions(world);
