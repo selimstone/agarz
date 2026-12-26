@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { consumeApiRateLimit, db } from "@agarz/database";
-import { reports, playerProfiles } from "@agarz/database/schema";
+import { accountActivityLogs, reports, playerProfiles } from "@agarz/database/schema";
 import {
   getRequestUser,
   isSameOriginRequest,
@@ -100,6 +100,19 @@ export async function POST(request: NextRequest) {
         { error: "Rapor kaydedilemedi." },
         { status: 500 },
       );
+    await db.insert(accountActivityLogs).values({
+      actorUserId: user.id,
+      subjectUserId: user.id,
+      action: "report.create",
+      targetType: "report",
+      targetId: created.id,
+      source: "report_api",
+      afterState: {
+        category: parsed.data.category,
+        targetUserId: parsed.data.targetUserId ?? null,
+        status: created.status,
+      },
+    });
     return NextResponse.json(
       { report: created },
       { status: 201, headers: { "Cache-Control": "no-store" } },
