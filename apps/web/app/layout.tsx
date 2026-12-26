@@ -18,7 +18,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="tr">
+    <html lang="tr" data-theme="light">
       <body>
         <ThemeProvider>{children}</ThemeProvider>
       </body>
