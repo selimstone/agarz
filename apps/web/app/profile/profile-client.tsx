@@ -129,11 +129,11 @@ export default function ProfileClient() {
           <small>PLAYER PROFILE</small>
         </Link>
         <nav>
-          <Link href="/play">Arena</Link>
+          <Link href="/">Ana sayfa</Link>
           <Link href="/market">Market</Link>
           <Link href="/clans">Clans</Link>
           <Link href="/teams">Teams</Link>
-          <Link href="/leaderboard">Hall of Fame</Link>
+          <Link href="/halloffame">Onur Tablosu</Link>
         </nav>
       </header>
       {message && (
@@ -156,7 +156,7 @@ export default function ProfileClient() {
               <div>
                 <small>PLAYER PROFILE</small>
                 <h1>{profile.publicName}</h1>
-                <p>{profile.email}</p>\n{" "}
+                <p>{profile.email}</p>
                 <small>
                   Üye #{profile.membershipNumber} ·{" "}
                   <Link href={"/home/" + profile.profileCode}>
