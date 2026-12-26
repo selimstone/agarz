@@ -1,79 +1,69 @@
-# Roadmap and acceptance gates
+# AGARZ — 38 Maddelik Geliştirme Yol Haritası
 
-Status is intentionally conservative. A phase is complete only when code and its tests exist and pass.
+Bu belge, repository'deki mevcut kodu ve son PR değişikliklerini esas alır. **Kodun bulunması, canlı ortamda veya gerçek çok oyunculu yükte doğrulandığı anlamına gelmez.**
 
-## Current implementation snapshot (not yet runtime-verified)
+Durum anahtarı:
 
-Code now exists for:
+- **Kod mevcut:** İlgili ekran/API/veritabanı/oyun sunucusu kodu repository'de bulunuyor.
+- **Geliştirildi:** Bu PR kapsamında yeni kod eklendi veya mevcut akış iyileştirildi.
+- **Kısmi:** Temel akış var; kapsamın tamamı veya kalıcı entegrasyon henüz yok.
+- **Doğrulama bekliyor:** Gerçek sağlayıcı, ayrı sunucu, canlı veri ya da kullanıcı cihazıyla test gerekiyor.
 
-- Monorepo workspace with web, game-server, game-core, protocol and database packages.
-- Five configured isolated FFA rooms with a per-room authoritative simulation loop.
-- Guest WebSocket join, bounded input protocol, per-connection rate limits and room capacity.
-- Food consumption, player consumption, split, eject, virus pop, delayed cell merge, death and timed respawn.
-- Spatial-hash candidate lookup for food and player collisions.
-- Canvas client with mouse movement, split/eject controls, leaderboard, minimap and room selector.
-- PostgreSQL schema for users, profiles, wallets/ledger, skins, clans, matches, records, bans, reports, admin roles and audit logs.
-- Transactional Gold debit/credit functions.
-- Unit/protocol test files and a GitHub Actions CI workflow.
+| # | Geliştirme | Durum | Kalan doğrulama / sınır |
+|---:|---|---|---|
+| 1 | Profil Fotoğrafı Yükleme Sisteminin Uçtan Uca Yeniden Yapılandırılması | Geliştirildi | Avatar API, private Storage, signed URL ve arayüz mevcut; farklı tarayıcı/format/bağlantı kesintisi testleri ayrıca yapılmalı. |
+| 2 | Kullanıcı Profili ve Hesap Yönetiminin Geliştirilmesi | Kod mevcut | Profil, biyografi, gizlilik, isim, avatar, skin ve Gold alanları var; hesap silme/veri dışa aktarma kapsamı ayrıca tamamlanmalı. |
+| 3 | Gelişmiş Kimlik Doğrulama ve Oturum Güvenliği | Kod mevcut | E-posta doğrulama, parola sıfırlama, session iptali, origin ve rate-limit kontrolleri var; e-posta sağlayıcısı ve abuse testleri gerekli. |
+| 4 | Yeni Nesil Lobby ve Ana Sayfa Tasarımı | Kod mevcut | Lobby, oda seçimi, sunucu durumu ve hesap giriş akışı var; gerçek cihazlarda görsel kabul testi gerekli. |
+| 5 | Oyun İçi HUD ve Kullanıcı Deneyimi Yenilemesi | Kod mevcut | Canvas HUD, leaderboard, minimap, sohbet ve oyun seçenekleri var; düşük donanım/mobil deneyimi ölçülmeli. |
+| 6 | FFA Oyun Motoru ve Fizik Optimizasyonu | Kod mevcut | Server-authoritative simulation, spatial hash ve oyun mekaniği testleri var; deterministik tekrar ve uzun süreli performans testi gerekli. |
+| 7 | Gerçek Zamanlı Multiplayer Altyapısının Güçlendirilmesi | Kod mevcut | Ticket tabanlı WebSocket, reconnect, Redis koordinasyonu ve smoke test var; farklı fiziksel cihazlarda uçtan uca test gerekli. |
+| 8 | Akıllı Eşleştirme ve Oda Yönetimi | Geliştirildi | Otomatik seçim tüm sağlıklı sunuculardaki oda doluluklarını karşılaştırıyor; yoğunluk/yarış koşulu testi gerekli. |
+| 9 | Çoklu Oyun Sunucusu ve Bölge Sistemi | Geliştirildi | Redis room lease, instance/region kimliği, fleet health ve lease tabanlı bilet yönlendirme var; ikinci gerçek instance ve farklı region testi gerekli. |
+| 10 | Maç Geçmişi ve Replay Sistemi | Kod mevcut | Match, replay frame, listeleme ve oynatma API/UI var; restart ve uzun maç replay testi gerekli. |
+| 11 | Oyuncu İstatistikleri ve Gelişmiş Sıralamalar | Kod mevcut | Profil istatistikleri, rekorlar ve sıralamalar var; veri tutarlılığı ve yoğun sorgu testi gerekli. |
+| 12 | Klan Sistemi ve Sosyal Topluluk Özellikleri | Kod mevcut | Klan oluşturma, üyelik, profil, medya ve davet akışları var; gerçek hesaplarla kabul/ret/izin testleri gerekli. |
+| 13 | Takım ve Arkadaş Sistemi | Geliştirildi | Team altyapısına kalıcı arkadaş istekleri, kabul/ret, kaldırma ve arkadaş listesi eklendi; iki hesapla uçtan uca test gerekli. |
+| 14 | Turnuva ve Rekabetçi Lig Sistemi | Kod mevcut | Turnuva, bracket, oyun odaları ve sonuç yazımı var; çok katılımcılı gerçek maç testi gerekli. |
+| 15 | Gold Ekonomisi ve Gelişmiş Cüzdan Sistemi | Kod mevcut | Transactional wallet/ledger, Gold boost ve admin ayarlama var; ödeme/ödül istismarı testleri gerekli. |
+| 16 | Skin Mağazası ve Kişiselleştirme Merkezi | Kod mevcut | Galeri, katalog, satın alma, kuşanma ve özel koleksiyon var; iki hesapla satış/kenar durum testleri gerekli. |
+| 17 | Skin Yükleme ve Moderasyon Sistemi | Geliştirildi | Private upload, MIME/size doğrulama, pending moderation ve admin onay akışı var; gerçek Storage yetkileri ve moderasyon E2E testi gerekli. |
+| 18 | Canlı Sohbet ve Mesajlaşma Sistemi | Kod mevcut | Global/team/clan WebSocket kanalları ve Redis pub/sub var; spam, rapor, disconnect ve çoklu sunucu fan-out testi gerekli. |
+| 19 | Bildirim ve Etkinlik Merkezi | Geliştirildi | Kalıcı bildirim tablosu/API/UI, okundu durumu, arkadaşlık ve klan daveti olayları eklendi; migration 0029 hedef veritabanına uygulanmalı. |
+| 20 | Oyuncu Raporlama ve Moderasyon Sistemi | Kod mevcut | Rapor API/queue, ban/unban ve moderation rolleri var; moderatör iş akışı gerçek hesaplarla doğrulanmalı. |
+| 21 | Gelişmiş Anti-Cheat ve Hile Tespit Sistemi | Geliştirildi | Bilet tek kullanımlılığı, input sınırları/rate limit ve tekrar protokol ihlallerinde strike/disconnect eklendi; oyun davranışı temelli hile tespit modeli kapsam dışında. |
+| 22 | Kapsamlı Yönetim Paneli Yenilemesi | Kod mevcut | Admin dashboard, kullanıcı, rapor, skin, sistem, FFA ve sunucu yönetimi var; görsel kabul testi ve rol bazlı uçtan uca test gerekli. |
+| 23 | Rol ve Yetki Yönetiminin Geliştirilmesi | Kod mevcut | Owner, administrator, moderator, support, auditor erişimleri mevcut; tüm API'lerde negatif izin testi sürdürülmeli. |
+| 24 | Yönetici İşlem Geçmişi ve Güvenlik Denetimi | Kod mevcut | Admin audit ve account activity log var; saklama/retention ve dışa aktarma politikası ayrıca belirlenmeli. |
+| 25 | Kullanıcı Gizlilik ve Tercih Ayarları | Kısmi | Profil herkese açık/gizli ve oyun tercihleri mevcut; tercihler kalıcı hesap bazlı ve cihazlar arası senkronize değil. |
+| 26 | Çoklu Tema ve Görünüm Sistemi | Kısmi | Açık/koyu görünüm ve oyun seçenekleri mevcut; tema kapsamı, kontrast ve tüm sayfalarda tutarlılık tamamlanmalı. |
+| 27 | Mobil ve Tablet Deneyiminin İyileştirilmesi | Kod mevcut | Responsive stiller ve dokunmatik oyun kontrolleri var; fiziksel iOS/Android/tablet matrisiyle test edilmeli. |
+| 28 | Performans ve Bellek Optimizasyonu | Geliştirildi | Spatial hash ve RSS/tick/lag/WebSocket metrikleri var; gerçek load/soak sonuçları alınmalı. |
+| 29 | Veritabanı ve Veri Tutarlılığı İyileştirmeleri | Geliştirildi | Migration envanteri, RLS sınırları, unique index'ler ve arkadaş/bildirim migration'ı eklendi; 0029 hedef veritabanına henüz uygulanmadı. |
+| 30 | WebSocket ve Redis Altyapısının Güçlendirilmesi | Kod mevcut | Ticket replay protection, Redis room lease, pub/sub ve reconnect var; Redis kesinti/failover testi gerekli. |
+| 31 | API Güvenliği ve İstek Sınırlandırma Sistemi | Kod mevcut | Zod schema, origin kontrolü, body/size limitleri ve API rate limitleri var; per-route abuse test matrisi gerekli. |
+| 32 | Otomatik Test ve Hata Tespit Altyapısı | Kod mevcut | Workspace lint/typecheck/test/build ve PostgreSQL migration CI var; browser E2E testleri genişletilmeli. |
+| 33 | Yük ve Dayanıklılık Testleri | Geliştirildi | Ayarlanabilir WebSocket ramp-up/soak test script'i eklendi; yerel gerçek sunucuda henüz çalıştırılmadı ve sonuç üretilmedi. |
+| 34 | Sistem İzleme ve Operasyonel Durum Merkezi | Geliştirildi | Admin server listesi, fleet health, region, RSS/tick/security metrikleri eklendi; alarm, yedek/geri yükleme ve geçmiş metrik depolama eksik. |
+| 35 | SEO ve Platform Tanıtım Sayfalarının Geliştirilmesi | Kod mevcut | Metadata/SEO helper, sayfa açıklamaları ve tanıtım sayfaları var; Search Console ve gerçek index durumu ayrıca doğrulanmalı. |
+| 36 | Gelişmiş CI/CD ve Sürüm Yönetimi | Kısmi | GitHub Actions lint/typecheck/test/migration/build pipeline var; otomatik deployment, release ve rollback hedef platforma göre tamamlanmalı. |
+| 37 | Teknik Dokümantasyon ve Geliştirici Deneyimi | Geliştirildi | README, mimari, yerel test ve Supabase migration belgeleri var; bu PR'daki arkadaş/bildirim ve load test adımları ekleniyor. |
+| 38 | AGARZ Tasarım Sistemi ve Bileşen Kütüphanesi | Geliştirildi | Ortak Button/Card/Badge/Field primitive'leri ve stil tokenları eklendi; mevcut tüm ekranların ortak bileşenlere taşınması kısmi. |
 
-**Verification status:** No local build/test execution has been performed in this environment. The GitHub Actions workflow query returned no workflow runs for the latest commits. Therefore none of the above code is marked production-ready or test-passing. PostgreSQL migrations have not yet been generated/applied, and real multi-device multiplayer has not been tested.
+## Bu PR'daki yeni teknik değişiklikler
 
-## Phase 0 — Repository foundation
+- Kalıcı arkadaşlık ilişkileri ve gelen/giden istek API'si.
+- Arkadaşlık isteği gönderme/kabul/ret/kaldırma akışı.
+- Kalıcı bildirim kutusu ve okundu işaretleme API/UI.
+- Klan davetleri gönderildiğinde ve kabul edildiğinde bildirim üretimi.
+- Lobby'de otomatik, en az dolu FFA odası seçimi.
+- Çoklu health URL'sinden sunucu/oda yükü birleştirme ve Redis lease ile doğru instance'a yönlendirme.
+- Bölge bilgisi, WebSocket, RSS, tick lag ve güvenlik sayaçlarının sağlık ekranında gösterilmesi.
+- Tekrarlanan geçersiz protokol mesajları için strike tabanlı bağlantı kesme.
+- Ayarlanabilir WebSocket load-test aracı.
 
-- [x] Confirm repository, permissions and default branch
-- [x] Record public research findings and unknowns
-- [x] Define service boundaries and security principles
-- [x] Add pnpm workspace and package tooling
-- [x] Add GitHub Actions CI workflow definition
-- [ ] Obtain a successful CI run
-- [ ] Add runnable web and game-server skeletons
+## Doğrulama kapısı
 
-## Phase 1 — Playable authoritative core
+GitHub Actions'ın doğruladığı alanlar: format/lint, workspace TypeScript, birim testleri, migration sıra kontrolü, PostgreSQL 16'ya tüm SQL dosyalarının sırayla uygulanması ve workspace build. Bu sonuçlar; canlı Supabase migration uygulaması, gerçek Storage, ayrı bölgelerde iki fiziksel oyun sunucusu, tarayıcı/mobil E2E, load/soak ve production deployment testlerinin yerine geçmez.
 
-- [ ] Shared entity model and deterministic fixed-step simulation
-- [ ] Food spawning/consumption and world bounds
-- [ ] Mouse movement and camera/zoom
-- [ ] Split, eject and merge
-- [ ] Virus behavior
-- [ ] Death/respawn lifecycle
-- [ ] Two-client WebSocket integration test
-
-## Phase 2 — Game experience
-
-- [ ] Lobby, room selection and region status
-- [ ] Observer mode and leaderboard
-- [ ] Timed rounds and match results
-- [ ] Replay recording/playback
-- [ ] Mobile controls and responsive game shell
-
-## Phase 3 — Accounts and community
-
-- [ ] Registration/login and player profiles
-- [ ] Private names and skin upload pipeline
-- [ ] Gold ledger and configurable score exchange
-- [ ] Global/team/clan chat and moderation
-- [ ] Clans, records and public rankings
-- [ ] Market/Premium only after safe payment and legal design
-
-## Phase 4 — Admin and operations
-
-- [ ] Role-based admin access
-- [ ] User search, bans and appeal/unban flow
-- [ ] Reports, moderation queue and audit logs
-- [ ] Room/server configuration
-- [ ] Skin and economy administration
-- [ ] Metrics, logs, alerts and backup/restore
-
-## Phase 5 — Verification and release
-
-- [ ] Automated unit, integration and browser tests
-- [ ] Load and soak tests
-- [ ] Security review
-- [ ] Docker-based clean install verified
-- [ ] Production web + persistent game-server deployment
-- [ ] Real multi-device multiplayer smoke test
-- [ ] README and operational runbooks complete
-
-## Reporting rule
-
-A checklist item remains open until its acceptance test has been run and the result recorded. A local bot/simulation is not proof of real multi-user networking. A successful web build is not proof that the game server is deployed.
+Arkadaşlık ve bildirim API'leri için 0029_friends_and_notifications.sql migration'ı uygulamanın hedef PostgreSQL veritabanında uygulanmalıdır. Production veritabanına otomatik migration çalıştırılmaz.
