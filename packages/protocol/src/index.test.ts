@@ -14,9 +14,9 @@ test("accepts bounded movement input", () => {
   );
 });
 
-test("rejects out-of-world and unknown input payloads", () => {
+test("rejects coordinates outside the configured world and unknown input payloads", () => {
   assert.equal(
-    ClientMessageSchema.safeParse({ type: "input", sequence: 1, x: 9000, y: 1 })
+    ClientMessageSchema.safeParse({ type: "input", sequence: 1, x: 10_001, y: 1 })
       .success,
     false,
   );
