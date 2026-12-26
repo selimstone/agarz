@@ -18,6 +18,7 @@ type Profile = {
   recordDisplayName: string;
   clan: { id: string; name: string; tag: string } | null;
   recordOwnerships: Array<{ roomId: string; score: number; createdAt: string }>;
+  registeredNames: string[];
   bio: string | null;
   avatarUrl: string | null;
   skinUrl: string | null;
@@ -374,6 +375,18 @@ export default function HomeProfileClient({
                     </button>
                   </div>
                 </form>
+              )}
+            </section>
+            <section className="pq6-registered-names">
+              <h2>Kayıtlı İsimler</h2>
+              {profile.registeredNames.length ? (
+                <div>
+                  {profile.registeredNames.map((registeredName) => (
+                    <span key={registeredName}>{registeredName}</span>
+                  ))}
+                </div>
+              ) : (
+                <p>Bu hesapta kayıtlı isim bulunmuyor.</p>
               )}
             </section>
             <section className="agarz-profile-wins">
