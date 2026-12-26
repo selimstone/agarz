@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { asc, eq, isNotNull } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
 import { matchFrames, matches } from "@agarz/database/schema";
@@ -20,7 +20,10 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ ma
       startedAt: matches.startedAt,
       endedAt: matches.endedAt,
       result: matches.result,
-    }).from(matches).where(eq(matches.id, matchId)).limit(1);
+    }).from(matches).where(and(
+      eq(matches.id, matchId),
+      sql`${matches.result}->>'status' = 'completed'`,
+    )).limit(1);
     if (!match || !match.endedAt) return NextResponse.json({ error: "Tamamlanmış maç bulunamadı." }, { status: 404 });
 
     const frames = await db.select({
