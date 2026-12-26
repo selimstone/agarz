@@ -16,7 +16,8 @@ type Profile = {
   profileCode: string;
   publicName: string;
   recordDisplayName: string;
-  clan: { name: string; tag: string } | null;
+  clan: { id: string; name: string; tag: string } | null;
+  recordOwnerships: Array<{ roomId: string; score: number }>;
   bio: string | null;
   avatarUrl: string | null;
   isPublic: boolean;
@@ -214,7 +215,7 @@ export default function HomeProfileClient({
                 <span>OYUNCU KLANI</span>
                 <strong>
                   {profile.clan
-                    ? `[${profile.clan.tag}] ${profile.clan.name}`
+                    ? <Link href={"/clan/" + profile.clan.id}>[{profile.clan.tag}] {profile.clan.name}</Link>
                     : "Henüz bir klana katılmamış"}
                 </strong>
               </div>
@@ -224,6 +225,19 @@ export default function HomeProfileClient({
                 </Link>
               )}
             </div>
+            {profile.recordOwnerships.length > 0 && (
+              <section className="pq6-record-owner-card">
+                <h2>Rekor Sahipliği</h2>
+                <p>Rekor ismi: <strong>{profile.recordDisplayName}</strong></p>
+                {profile.recordOwnerships.map((record) => (
+                  <div key={record.roomId}>
+                    <strong>{record.roomId.toUpperCase()}</strong>
+                    <span>{record.score.toLocaleString("tr-TR")} skor</span>
+                  </div>
+                ))}
+                {isOwner && <small>Rekor ismini profil düzenleme alanından değiştirebilirsin.</small>}
+              </section>
+            )}
             <section className="agarz-profile-card">
               <div className="agarz-profile-hero">
                 <div className="agarz-profile-avatar">
