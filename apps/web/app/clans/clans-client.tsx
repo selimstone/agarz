@@ -79,7 +79,7 @@ export default function ClansClient() {
     <main className="clan-shell">
       <header className="clan-topbar">
         <Link href="/" className="market-brand"><span>A</span> AGARZ <small>CLANS</small></Link>
-        <nav><Link href="/play">Arena</Link><Link href="/market">Skin Market</Link><Link href="/">Ana sayfa</Link></nav>
+        <nav><Link href="/play">Arena</Link><Link href="/teams">Teams</Link><Link href="/market">Skin Market</Link><Link href="/">Ana sayfa</Link></nav>
       </header>
       <section className="clan-hero"><p className="market-kicker">TEAM UP · GROW TOGETHER</p><h1>Klanlar</h1><p>Oyuncularını bir araya getir, etiketini arenada göster ve takımınla büyü.</p></section>
       {message && <p className="clan-message" role="status">{message}{message.includes("giriş") && <Link href="/account">Giriş yap →</Link>}</p>}
