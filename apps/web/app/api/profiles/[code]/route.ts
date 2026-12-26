@@ -55,7 +55,7 @@ export async function GET(
         { headers: { "Cache-Control": "no-store" } },
       );
 
-    const [[stats], wins, [clan]] = await Promise.all([
+    const [[stats], wins, [clan], recordOwnerships] = await Promise.all([
       db
         .select({
           records: count(),
@@ -82,6 +82,7 @@ export async function GET(
         .orderBy(desc(playerRecords.createdAt)),
       db
         .select({
+          id: clans.id,
           name: clans.name,
           tag: clans.tag,
         })
@@ -89,7 +90,24 @@ export async function GET(
         .innerJoin(clans, eq(clans.id, clanMembers.clanId))
         .where(eq(clanMembers.userId, profile.userId))
         .limit(1),
+      Promise.all(
+        ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"].map(async (roomId) => {
+          const [holder] = await db
+            .select({
+              userId: playerRecords.userId,
+              score: playerRecords.score,
+            })
+            .from(playerRecords)
+            .where(eq(playerRecords.roomId, roomId))
+            .orderBy(desc(playerRecords.score), desc(playerRecords.createdAt))
+            .limit(1);
+          return holder?.userId === profile.userId
+            ? { roomId, score: holder.score }
+            : null;
+        }),
+      ),
     ]);
+
 
     return NextResponse.json(
       {
@@ -111,6 +129,9 @@ export async function GET(
             bestScore: stats?.bestScore ?? 0,
           },
           wins,
+          recordOwnerships: recordOwnerships.filter(
+            (entry): entry is { roomId: string; score: number } => entry !== null,
+          ),
         },
       },
       { headers: { "Cache-Control": "no-store" } },
