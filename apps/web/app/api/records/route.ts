@@ -49,6 +49,7 @@ export async function GET(_request: NextRequest) {
         return {
           roomId: row.roomId,
           score: row.score,
+          recordTitle: row.recordTitle,
           createdAt: row.createdAt,
           playerName: visible ? row.recordTitle : "Gizli oyuncu",
           membershipNumber: visible ? row.membershipNumber : null,
