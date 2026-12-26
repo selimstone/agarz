@@ -124,6 +124,8 @@ export default function AdminClient({
   const [reportBusyId, setReportBusyId] = useState<string | null>(null);
   const [pendingSkins, setPendingSkins] = useState<AdminSkin[]>([]);
   const [canModerateSkins, setCanModerateSkins] = useState(false);
+  const [canUploadCatalogSkins, setCanUploadCatalogSkins] = useState(false);
+  const [catalogSkinUploading, setCatalogSkinUploading] = useState(false);
   const [skinBusyId, setSkinBusyId] = useState<string | null>(null);
   const [gameSettings, setGameSettings] = useState<GameSettings | null>(null);
   const [canEditSettings, setCanEditSettings] = useState(false);
@@ -315,6 +317,7 @@ export default function AdminClient({
       throw new Error(data?.error ?? "Skin onay kuyruğu alınamadı.");
     setPendingSkins(data.skins ?? []);
     setCanModerateSkins(Boolean(data.permissions?.canModerate));
+    setCanUploadCatalogSkins(Boolean(data.permissions?.canUploadCatalog));
   }, []);
 
   const loadGameSettings = useCallback(async () => {
@@ -436,6 +439,33 @@ export default function AdminClient({
       );
     } finally {
       setSavingSettings(false);
+    }
+  }
+
+  async function uploadCatalogSkin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    setCatalogSkinUploading(true);
+    setStatus("Skin genel kataloğa yükleniyor...");
+    try {
+      const response = await fetch("/api/admin/skins/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(data?.error ?? "Genel skin yüklenemedi.");
+      form.reset();
+      setStatus(data.skin?.message ?? "Skin genel kataloğa eklendi.");
+      await loadPendingSkins();
+      await loadOverview();
+    } catch (error) {
+      setStatus(
+        error instanceof Error ? error.message : "Genel skin yüklenemedi.",
+      );
+    } finally {
+      setCatalogSkinUploading(false);
     }
   }
 
@@ -1137,6 +1167,36 @@ export default function AdminClient({
               </section>
 
               <section className="admin-section" id="skins">
+                {canUploadCatalogSkins && (
+                  <form
+                    className="admin-catalog-skin-upload"
+                    onSubmit={(event) => void uploadCatalogSkin(event)}
+                  >
+                    <div>
+                      <h2>Genel skin yükle</h2>
+                      <p>
+                        Buraya yüklenen skinler onaylı genel katalogda yayınlanır;
+                        hiçbir kullanıcının kişisel skin listesine eklenmez.
+                      </p>
+                    </div>
+                    <label>
+                      Skin adı
+                      <input name="name" minLength={2} maxLength={48} required />
+                    </label>
+                    <label>
+                      Görsel dosyası
+                      <input
+                        name="skin"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        required
+                      />
+                    </label>
+                    <button type="submit" disabled={catalogSkinUploading}>
+                      {catalogSkinUploading ? "Yükleniyor..." : "Genel kataloğa yükle"}
+                    </button>
+                  </form>
+                )}
                 <div className="admin-section-title">
                   <div>
                     <h2>Skin onay kuyruğu</h2>
