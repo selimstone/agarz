@@ -203,10 +203,22 @@ export default function GameClient({
   }, [chatMessages, chatOpen]);
 
   const scheduleReconnect = useCallback(() => {
-    if (!autoStart || intentionalCloseRef.current || reconnectTimerRef.current !== null) return;
-    const delay = Math.min(15_000, 1_000 * 2 ** Math.min(reconnectAttemptRef.current, 4));
+    if (
+      !autoStart ||
+      intentionalCloseRef.current ||
+      reconnectTimerRef.current !== null
+    )
+      return;
+    const delay = Math.min(
+      15_000,
+      1_000 * 2 ** Math.min(reconnectAttemptRef.current, 4),
+    );
     reconnectAttemptRef.current += 1;
-    setStatus("Bağlantı kesildi. " + Math.ceil(delay / 1_000) + " saniye içinde otomatik yeniden bağlanılıyor...");
+    setStatus(
+      "Bağlantı kesildi. " +
+        Math.ceil(delay / 1_000) +
+        " saniye içinde otomatik yeniden bağlanılıyor...",
+    );
     reconnectTimerRef.current = window.setTimeout(() => {
       reconnectTimerRef.current = null;
       connectFunctionRef.current();
@@ -220,7 +232,13 @@ export default function GameClient({
     connectingRef.current = true;
     setStatus("Oyun bileti alınıyor...");
     try {
-      const storageKey = "agarz-player-session:" + room + ":" + mode + ":" + (tournamentGameId ?? "ffa");
+      const storageKey =
+        "agarz-player-session:" +
+        room +
+        ":" +
+        mode +
+        ":" +
+        (tournamentGameId ?? "ffa");
       if (sessionStorageKeyRef.current !== storageKey) {
         sessionStorageKeyRef.current = storageKey;
         sessionIdRef.current = null;
@@ -266,7 +284,10 @@ export default function GameClient({
         sessionIdRef.current = ticketData.sessionId;
         try {
           if (sessionStorageKeyRef.current)
-            window.sessionStorage.setItem(sessionStorageKeyRef.current, ticketData.sessionId);
+            window.sessionStorage.setItem(
+              sessionStorageKeyRef.current,
+              ticketData.sessionId,
+            );
         } catch {
           // The in-memory session id remains usable for this page lifetime.
         }
@@ -417,7 +438,8 @@ export default function GameClient({
     }
     const socket = socketRef.current;
     socketRef.current = null;
-    if (socket && socket.readyState < WebSocket.CLOSING) socket.close(1000, "leave");
+    if (socket && socket.readyState < WebSocket.CLOSING)
+      socket.close(1000, "leave");
     onExit?.();
   }, [onExit]);
 
@@ -1425,16 +1447,26 @@ export default function GameClient({
         .join(" ")}
     >
       {onExit && (
-        <button className="game-embedded-exit" type="button" onClick={leaveGame}>
+        <button
+          className="game-embedded-exit"
+          type="button"
+          onClick={leaveGame}
+        >
           ← Lobiye dön
         </button>
       )}
       <canvas ref={canvasRef} className="game-canvas" />
       {autoStart && !joined && (
-        <div className="game-connection-inline" role="status" aria-live="polite">
+        <div
+          className="game-connection-inline"
+          role="status"
+          aria-live="polite"
+        >
           <span className="game-connect-pulse" />
           <span>{status}</span>
-          <button type="button" onClick={() => void connect()}>Şimdi dene</button>
+          <button type="button" onClick={() => void connect()}>
+            Şimdi dene
+          </button>
         </div>
       )}
       <aside className="agarz-gold-widget" aria-label="Gold balance">
@@ -1497,11 +1529,7 @@ export default function GameClient({
         >
           Settings
         </button>
-        <button
-          type="button"
-          className="agarz-exit-button"
-          onClick={leaveGame}
-        >
+        <button type="button" className="agarz-exit-button" onClick={leaveGame}>
           EXIT
         </button>
       </header>

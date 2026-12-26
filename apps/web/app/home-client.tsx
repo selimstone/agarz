@@ -131,7 +131,10 @@ export default function HomePage() {
         tournamentGameId,
       };
       setLaunch(tournamentLaunch);
-      window.sessionStorage.setItem("agarz-active-game", JSON.stringify(tournamentLaunch));
+      window.sessionStorage.setItem(
+        "agarz-active-game",
+        JSON.stringify(tournamentLaunch),
+      );
       window.history.replaceState({}, "", "/");
     } else {
       try {
@@ -140,7 +143,8 @@ export default function HomePage() {
           const savedLaunch = JSON.parse(rawLaunch) as Launch;
           if (
             /^ffa-[1-5]$/.test(savedLaunch.room) &&
-            (savedLaunch.mode === "player" || savedLaunch.mode === "observer") &&
+            (savedLaunch.mode === "player" ||
+              savedLaunch.mode === "observer") &&
             typeof savedLaunch.name === "string"
           ) {
             setLaunch(savedLaunch);
@@ -221,7 +225,10 @@ export default function HomePage() {
   function enterGame(mode: "player" | "observer") {
     if (!canJoin(mode)) return;
     const nextLaunch = { room, mode, name: account?.publicName ?? name.trim() };
-    window.sessionStorage.setItem("agarz-active-game", JSON.stringify(nextLaunch));
+    window.sessionStorage.setItem(
+      "agarz-active-game",
+      JSON.stringify(nextLaunch),
+    );
     setLaunch(nextLaunch);
   }
 
