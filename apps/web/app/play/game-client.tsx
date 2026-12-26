@@ -325,6 +325,7 @@ export default function GameClient({
           }
           reconnectAttemptRef.current = 0;
           const watching = data.mode === "observer";
+          if (typeof data.roomId === "string") setRoom(data.roomId);
           playerIdRef.current =
             typeof data.playerId === "string" ? data.playerId : "";
           setSpectator(watching);
