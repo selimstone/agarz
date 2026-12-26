@@ -750,8 +750,7 @@ export default function GameClient() {
       const me = snapshotRef.current.players.find(
         (player) => player.id === playerIdRef.current,
       );
-      const cell = me?.cells[0];
-      if (!cell) return;
+      if (!me?.cells.length) return;
       const rect = canvas.getBoundingClientRect();
       const scale =
         (Math.min(rect.width, rect.height) / 1_100) * zoomRef.current;
