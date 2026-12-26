@@ -704,20 +704,12 @@ export default function GameClient() {
             mapX + (position.x / worldSizeRef.current.width) * mapSize;
           const dotY =
             mapY + (position.y / worldSizeRef.current.height) * mapSize;
-          const color = isSelf
-            ? "#3b82f6"
-            : isTeammate
-              ? "#f4c542"
-              : "#153e75";
+          const color = isSelf ? "#3b82f6" : isTeammate ? "#f4c542" : "#153e75";
           context.beginPath();
           context.arc(dotX, dotY, isSelf ? 4.5 : 3.5, 0, Math.PI * 2);
           context.fillStyle = color;
           context.fill();
-          if (
-            cell.id === labelCell.id &&
-            !isSelf &&
-            allyLabels < 14
-          ) {
+          if (cell.id === labelCell.id && !isSelf && allyLabels < 14) {
             context.font = "9px sans-serif";
             context.textAlign = "left";
             context.fillStyle = theme === "light" ? "#17202b" : "#edf4ff";

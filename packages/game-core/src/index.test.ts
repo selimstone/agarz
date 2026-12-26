@@ -77,7 +77,6 @@ test("world dimensions and clamping support the expanded 10,000-unit arena", () 
   assert.equal(GAME_RULES.virusTargetCount, 42);
 });
 
-
 test("movement uses seconds rather than multiplying every tick by 60", () => {
   const player = createPlayer("slow-start", "Slow Start", { x: 500, y: 500 });
   player.target = { x: 9_000, y: 500 };
@@ -100,13 +99,11 @@ test("movement uses seconds rather than multiplying every tick by 60", () => {
   );
 });
 
-
 test("ejected mass receives an impulse and moves in the authoritative world", () => {
-  const player = createPlayer(
-    "eject-motion",
-    "Eject Motion",
-    { x: 5_000, y: 5_000 },
-  );
+  const player = createPlayer("eject-motion", "Eject Motion", {
+    x: 5_000,
+    y: 5_000,
+  });
   player.cells[0]!.mass = 100;
   player.target = { x: 9_000, y: 5_000 };
   const world: import("./index.js").World = {
@@ -131,15 +128,16 @@ test("ejected mass receives an impulse and moves in the authoritative world", ()
 });
 
 test("split cells receive a meaningful server-side launch impulse", () => {
-  const player = createPlayer(
-    "split-motion",
-    "Split Motion",
-    { x: 5_000, y: 5_000 },
-  );
+  const player = createPlayer("split-motion", "Split Motion", {
+    x: 5_000,
+    y: 5_000,
+  });
   player.cells[0]!.mass = 160;
   player.target = { x: 9_000, y: 5_000 };
 
   splitPlayer(player);
 
-  assert.ok(Math.hypot(player.cells[1]!.velocity.x, player.cells[1]!.velocity.y) >= 500);
+  assert.ok(
+    Math.hypot(player.cells[1]!.velocity.x, player.cells[1]!.velocity.y) >= 500,
+  );
 });
