@@ -47,7 +47,18 @@ END;
 $function$;
 
 REVOKE ALL ON FUNCTION private.capture_wallet_ledger_activity()
-  FROM PUBLIC, anon, authenticated;
+  FROM PUBLIC;
+
+DO $roles$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION private.capture_wallet_ledger_activity() FROM anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION private.capture_wallet_ledger_activity() FROM authenticated';
+  END IF;
+END
+$roles$;
 
 DROP TRIGGER IF EXISTS wallet_ledger_to_account_activity
   ON public.wallet_ledger;
