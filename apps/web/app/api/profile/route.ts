@@ -1,62 +1,71 @@
 import { NextRequest, NextResponse } from "next/server";
-import { count, desc, eq, max, sql } from "drizzle-orm";
+import { and, count, desc, eq, max } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
 import { playerProfiles, playerRecords, users } from "@agarz/database/schema";
 import { signAvatarUrl } from "@/lib/avatar-storage";
-import { getRequestUser, isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
+import {
+  getRequestUser,
+  isSameOriginRequest,
+  readJsonBody,
+} from "@/lib/auth-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const updateSchema = z.object({
-  publicName: z.string().trim().min(3).max(24).regex(/^[\p{L}\p{N}_-]+$/u).optional(),
-  bio: z.string().trim().max(500).optional(),
-  isPublic: z.boolean().optional(),
-}).strict().refine(
-  (value) => Object.values(value).some((entry) => entry !== undefined),
-  "En az bir profil alanı gerekli.",
-);
+const updateSchema = z
+  .object({
+    publicName: z.string().trim().min(3).max(24).regex(/^[\p{L}\p{N}_-]+$/u).optional(),
+    bio: z.string().trim().max(500).optional(),
+    isPublic: z.boolean().optional(),
+  })
+  .strict()
+  .refine((value) => Object.values(value).some((entry) => entry !== undefined), "En az bir profil alanı gerekli.");
 
 export async function GET(request: NextRequest) {
   const user = await getRequestUser(request);
   if (!user)
     return NextResponse.json({ error: "Profilini görmek için giriş yapmalısın." }, { status: 401 });
   try {
-    const [profile] = await db.select({
-      userId: playerProfiles.userId,
-      publicName: playerProfiles.publicName,
-      membershipNumber: playerProfiles.membershipNumber,
-      profileCode: playerProfiles.profileCode,
-      isPublic: playerProfiles.isPublic,
-      bio: playerProfiles.bio,
-      avatarPath: playerProfiles.avatarUrl,
-      equippedSkinId: playerProfiles.equippedSkinId,
-      createdAt: playerProfiles.createdAt,
-      updatedAt: playerProfiles.updatedAt,
-      emailVerifiedAt: users.emailVerifiedAt,
-    }).from(playerProfiles)
+    const [profile] = await db
+      .select({
+        userId: playerProfiles.userId,
+        publicName: playerProfiles.publicName,
+        membershipNumber: playerProfiles.membershipNumber,
+        profileCode: playerProfiles.profileCode,
+        isPublic: playerProfiles.isPublic,
+        bio: playerProfiles.bio,
+        avatarPath: playerProfiles.avatarUrl,
+        equippedSkinId: playerProfiles.equippedSkinId,
+        createdAt: playerProfiles.createdAt,
+        updatedAt: playerProfiles.updatedAt,
+        emailVerifiedAt: users.emailVerifiedAt,
+      })
+      .from(playerProfiles)
       .innerJoin(users, eq(users.id, playerProfiles.userId))
-      .where(eq(playerProfiles.userId, user.id)).limit(1);
+      .where(eq(playerProfiles.userId, user.id))
+      .limit(1);
     if (!profile)
       return NextResponse.json({ error: "Profil bulunamadı." }, { status: 404 });
 
-    const [stats] = await db.select({
-      wins: count(playerRecords.id),
-      bestScore: max(playerRecords.score),
-    }).from(playerRecords).where(and(
-      eq(playerRecords.userId, user.id),
-      eq(playerRecords.rank, 1),
-    ));
-    const wins = await db.select({
-      id: playerRecords.id,
-      roomId: playerRecords.roomId,
-      score: playerRecords.score,
-      createdAt: playerRecords.createdAt,
-    }).from(playerRecords)
-      .where(and(eq(playerRecords.userId, user.id), eq(playerRecords.rank, 1)))
-      .orderBy(desc(playerRecords.createdAt))
-      .limit(250);
+    const [[stats], wins] = await Promise.all([
+      db.select({
+        wins: count(playerRecords.id),
+        bestScore: max(playerRecords.score),
+      }).from(playerRecords).where(and(
+        eq(playerRecords.userId, user.id),
+        eq(playerRecords.rank, 1),
+      )),
+      db.select({
+        id: playerRecords.id,
+        roomId: playerRecords.roomId,
+        score: playerRecords.score,
+        createdAt: playerRecords.createdAt,
+      }).from(playerRecords)
+        .where(and(eq(playerRecords.userId, user.id), eq(playerRecords.rank, 1)))
+        .orderBy(desc(playerRecords.createdAt))
+        .limit(250),
+    ]);
 
     return NextResponse.json({
       profile: {
@@ -84,12 +93,15 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Geçerli profil bilgileri gerekli." }, { status: 400 });
 
   try {
-    const [updated] = await db.update(playerProfiles).set({
-      ...(parsed.data.publicName !== undefined ? { publicName: parsed.data.publicName } : {}),
-      ...(parsed.data.bio !== undefined ? { bio: parsed.data.bio || null } : {}),
-      ...(parsed.data.isPublic !== undefined ? { isPublic: parsed.data.isPublic } : {}),
-      updatedAt: new Date(),
-    }).where(eq(playerProfiles.userId, user.id))
+    const [updated] = await db
+      .update(playerProfiles)
+      .set({
+        ...(parsed.data.publicName !== undefined ? { publicName: parsed.data.publicName } : {}),
+        ...(parsed.data.bio !== undefined ? { bio: parsed.data.bio || null } : {}),
+        ...(parsed.data.isPublic !== undefined ? { isPublic: parsed.data.isPublic } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(playerProfiles.userId, user.id))
       .returning({
         publicName: playerProfiles.publicName,
         bio: playerProfiles.bio,

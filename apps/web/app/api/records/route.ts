@@ -9,17 +9,19 @@ export const dynamic = "force-dynamic";
 
 export async function GET(_request: NextRequest) {
   try {
-    const rows = await db.selectDistinctOn([playerRecords.roomId], {
-      roomId: playerRecords.roomId,
-      userId: playerRecords.userId,
-      playerName: playerRecords.playerName,
-      score: playerRecords.score,
-      createdAt: playerRecords.createdAt,
-      membershipNumber: playerProfiles.membershipNumber,
-      profileName: playerProfiles.publicName,
-      avatarPath: playerProfiles.avatarUrl,
-      isPublic: playerProfiles.isPublic,
-    }).from(playerRecords)
+    const rows = await db
+      .selectDistinctOn([playerRecords.roomId], {
+        roomId: playerRecords.roomId,
+        userId: playerRecords.userId,
+        playerName: playerRecords.playerName,
+        score: playerRecords.score,
+        createdAt: playerRecords.createdAt,
+        membershipNumber: playerProfiles.membershipNumber,
+        profileName: playerProfiles.publicName,
+        avatarPath: playerProfiles.avatarUrl,
+        isPublic: playerProfiles.isPublic,
+      })
+      .from(playerRecords)
       .leftJoin(playerProfiles, eq(playerProfiles.userId, playerRecords.userId))
       .where(isNotNull(playerRecords.userId))
       .orderBy(

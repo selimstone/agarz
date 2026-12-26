@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { count, desc, eq, isNotNull } from "drizzle-orm";
+import { and, count, desc, eq, isNotNull } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { playerProfiles, playerRecords } from "@agarz/database/schema";
 import { signAvatarUrl } from "@/lib/avatar-storage";
@@ -9,13 +9,15 @@ export const dynamic = "force-dynamic";
 
 export async function GET(_request: NextRequest) {
   try {
-    const rows = await db.select({
-      userId: playerRecords.userId,
-      playerName: playerProfiles.publicName,
-      membershipNumber: playerProfiles.membershipNumber,
-      avatarPath: playerProfiles.avatarUrl,
-      wins: count(playerRecords.id),
-    }).from(playerRecords)
+    const rows = await db
+      .select({
+        userId: playerRecords.userId,
+        playerName: playerProfiles.publicName,
+        membershipNumber: playerProfiles.membershipNumber,
+        avatarPath: playerProfiles.avatarUrl,
+        wins: count(playerRecords.id),
+      })
+      .from(playerRecords)
       .innerJoin(playerProfiles, eq(playerProfiles.userId, playerRecords.userId))
       .where(and(
         eq(playerRecords.rank, 1),

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { count, desc, eq, max, sql } from "drizzle-orm";
+import { and, count, desc, eq, max, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { playerProfiles, playerRecords } from "@agarz/database/schema";
 import { signAvatarUrl } from "@/lib/avatar-storage";
@@ -16,7 +16,6 @@ export async function GET(
   const membershipNumber = Number(code);
   if (!/^\d{1,18}$/.test(code) || !Number.isSafeInteger(membershipNumber) || membershipNumber < 1)
     return NextResponse.json({ error: "Profil bulunamadı." }, { status: 404 });
-
   try {
     const [profile] = await db.select({
       userId: playerProfiles.userId,
@@ -28,7 +27,8 @@ export async function GET(
       isPublic: playerProfiles.isPublic,
       createdAt: playerProfiles.createdAt,
     }).from(playerProfiles)
-      .where(eq(playerProfiles.membershipNumber, membershipNumber)).limit(1);
+      .where(eq(playerProfiles.membershipNumber, membershipNumber))
+      .limit(1);
     if (!profile)
       return NextResponse.json({ error: "Kullanıcı bulunamadı." }, { status: 404 });
 
@@ -40,20 +40,22 @@ export async function GET(
         { headers: { "Cache-Control": "no-store" } },
       );
 
-    const [stats] = await db.select({
-      records: count(),
-      wins: count(sql`CASE WHEN ${playerRecords.rank} = 1 THEN 1 END`),
-      bestScore: max(playerRecords.score),
-    }).from(playerRecords).where(eq(playerRecords.userId, profile.userId));
-    const wins = await db.select({
-      id: playerRecords.id,
-      roomId: playerRecords.roomId,
-      score: playerRecords.score,
-      createdAt: playerRecords.createdAt,
-    }).from(playerRecords)
-      .where(and(eq(playerRecords.userId, profile.userId), eq(playerRecords.rank, 1)))
-      .orderBy(desc(playerRecords.createdAt))
-      .limit(250);
+    const [[stats], wins] = await Promise.all([
+      db.select({
+        records: count(),
+        wins: count(sql\`CASE WHEN \${playerRecords.rank} = 1 THEN 1 END\`),
+        bestScore: max(playerRecords.score),
+      }).from(playerRecords).where(eq(playerRecords.userId, profile.userId)),
+      db.select({
+        id: playerRecords.id,
+        roomId: playerRecords.roomId,
+        score: playerRecords.score,
+        createdAt: playerRecords.createdAt,
+      }).from(playerRecords)
+        .where(and(eq(playerRecords.userId, profile.userId), eq(playerRecords.rank, 1)))
+        .orderBy(desc(playerRecords.createdAt))
+        .limit(250),
+    ]);
 
     return NextResponse.json({
       private: false,
