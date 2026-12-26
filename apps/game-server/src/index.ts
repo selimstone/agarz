@@ -1084,6 +1084,8 @@ async function persistMatchAndRotate(
     } else if (!rotate) {
       room.matchId = null;
       room.participants.clear();
+      room.replayFrameNumber = 0;
+      room.lastReplayFrameAt = 0;
     }
   } catch (error) {
     process.stderr.write(
