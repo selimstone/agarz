@@ -469,7 +469,18 @@ export default function AdminClient() {
         </div>
       </header>
 
-      <section className="admin-content">
+      <div className="admin-layout">
+        <aside className="admin-sidebar">
+          <span className="admin-sidebar-label">YÖNETİM</span>
+          <a href="#overview">Genel Bakış</a>
+          <a href="#users">Üye / Gold / Ban</a>
+          <a href="#reports">Moderasyon ve Raporlar</a>
+          <a href="#skins">Skin Yönetimi</a>
+          <a href="#settings">Sistem Ayarları</a>
+          <Link href="/clans">Klan Yönetimi ↗</Link>
+          <div className="admin-sidebar-bottom"><span>Güvenli yönetim alanı</span><small>Yetki kontrolü sunucu tarafında</small></div>
+        </aside>
+        <section className="admin-content">
         <div className="admin-heading">
           <div>
             <p className="admin-kicker">SYSTEM MANAGEMENT</p>
@@ -503,7 +514,7 @@ export default function AdminClient() {
 
         {access === "allowed" && overview && (
           <>
-            <div className="admin-stats">
+            <div className="admin-stats" id="overview">
               <article>
                 <Users />
                 <span>Kayıtlı oyuncular</span>
@@ -521,7 +532,7 @@ export default function AdminClient() {
               </article>
             </div>
 
-            <section className="admin-section">
+            <section className="admin-section" id="users">
               <div className="admin-section-title">
                 <div>
                   <h2>Oyuncu yönetimi</h2>
@@ -673,7 +684,7 @@ export default function AdminClient() {
               </div>
             </section>
 
-            <section className="admin-section">
+            <section className="admin-section" id="reports">
               <div className="admin-section-title">
                 <div>
                   <h2>Oyuncu raporları</h2>
@@ -771,7 +782,7 @@ export default function AdminClient() {
               )}
             </section>
 
-            <section className="admin-section">
+            <section className="admin-section" id="skins">
               <div className="admin-section-title">
                 <div>
                   <h2>Skin onay kuyruğu</h2>
@@ -826,7 +837,7 @@ export default function AdminClient() {
               )}
             </section>
 
-            <section className="admin-section">
+            <section className="admin-section" id="settings">
               <div className="admin-section-title">
                 <div>
                   <h2>Oyun ve sunucu ayarları</h2>
@@ -1240,7 +1251,8 @@ export default function AdminClient() {
             </section>
           </div>
         )}
-      </section>
+        </section>
+      </div>
     </main>
   );
 }
