@@ -1,136 +1,354 @@
-# AGARZ REPLICA
+# AGARZ
 
-AgarZ tarzı hücre tabanlı gerçek zamanlı çok oyunculu oyun deneyimini temel alan, özgün kod ve marka varlıklarıyla geliştirilen web oyunu.
+AGARZ; özgün kod ve marka varlıklarıyla geliştirilen, gerçek zamanlı ve sunucu-otoriteli hücre tabanlı çok oyunculu bir web oyunudur. Proje; Lobby, FFA oyun sunucusu, oyuncu hesapları, profiller, Skin Galerisi, sıralama ve rol tabanlı yönetim panelini tek bir uygulamada birleştirir.
 
-> **Durum:** Proje aktif geliştirme ve CI doğrulamasındadır. Bu depo; WebSocket oyun sunucusu, hesaplar, admin/moderasyon, klanlar, sohbet, Gold/skin pazarı, maç kayıtları, replay ve turnuva sistemlerinin kodunu içerir. Gerçek yerel Docker/tarayıcı multiplayer testi ve production yük testi ayrıca yapılmalıdır. Tamamlanmamış entegrasyonlar aşağıda açıkça belirtilmiştir.
+> **Proje durumu:** Geliştirme paketi bu PR ile main dalına alınmaya hazırdır. GitHub Actions CI kontrolleri mevcut kod commit'inde başarılıdır. Yerel tarayıcı, iki oyunculu gerçek oyun akışı, e-posta teslimatı ve production yük testleri ayrıca doğrulanmalıdır. CI başarısı bu manuel testlerin yerine geçmez.
 
-## Özellikler
+## İçindekiler
 
-- **Canlı arena:** Sunucu-otoriteli WebSocket odaları, hareket, yem, rakip tüketme, bölünme, kütle fırlatma, virüsler, respawn, minimap ve skor tablosu.
-- **İzleyici ve replay:** Salt okunur izleyici bağlantısı, oyuncu takip kamerası, periyodik maç kareleri ve replay oynatıcı.
-- **Hesap ve moderasyon:** Kayıt/giriş, oturumlar, oyun bileti doğrulaması, ban/suspension kontrolleri, oyuncu raporları ve denetim kayıtları.
-- **Yetkili paneli:** Owner, Administrator, Moderator, Support ve Auditor rollerine göre kısıtlanan kullanıcı/rapor/skin yönetimi; Owner/Administrator için Gold bakiyesi ve oyun ayarları.
-- **Team ve Clan:** Ayrı 12 saatlik Team kodu, 8 kişilik Team, Clan oluşturma/katılma/liderlik; Team oyuncuları sarı, Clan arkadaşları koyu mavi gösterilir. Everyone/Team/Clan sohbet kanalları bağımsızdır.
-- **Gold ve skin pazarı:** Cüzdan defteri, admin kontrollü bakiye ayarlaması, moderasyon onaylı skin ilanı, atomik Gold transferi ve oyun hücresinde skin gösterimi.
-- **Kalıcı maç verileri:** Zamanlı maçlar, oyuncuların maç içindeki en yüksek puanları, global sıralama ve kişisel maç geçmişi.
-- **Turnuvalar:** Kayıt, her eşleşme için özel WebSocket odası, oyun sunucusundan otomatik sonuç ve tek eleme bracket ilerlemesi.
-- **Sağlık ve ayarlar:** Yetkilendirilmiş sistem sağlık ekranı, PostgreSQL/oyun sunucusu/Redis durumu ve veritabanında saklanan canlı oyun ayarları.
+- [Öne çıkan özellikler](#öne-çıkan-özellikler)
+- [Teknoloji altyapısı](#teknoloji-altyapısı)
+- [Depo yapısı](#depo-yapısı)
+- [Gereksinimler](#gereksinimler)
+- [Windows üzerinde yerel kurulum](#windows-üzerinde-yerel-kurulum)
+- [Ortam değişkenleri](#ortam-değişkenleri)
+- [Uygulamayı çalıştırma](#uygulamayı-çalıştırma)
+- [Yönetim paneli](#yönetim-paneli)
+- [Test ve doğrulama](#test-ve-doğrulama)
+- [Manuel test kontrol listesi](#manuel-test-kontrol-listesi)
+- [Bilinen sınırlar](#bilinen-sınırlar)
+- [Güvenlik ve veri](#güvenlik-ve-veri)
 
-## Teknoloji
+## Öne çıkan özellikler
 
-- Next.js, React ve TypeScript
-- Node.js, WebSocket ve paylaşılan TypeScript oyun çekirdeği
-- PostgreSQL + Drizzle ORM
-- Redis: tek kullanımlık oyun bileti, sohbet Pub/Sub ve oda başına lease tabanlı game-server sahipliği
-- pnpm workspace ve Docker Compose
+### Lobby ve oyun akışı
 
-## Repository yapısı
+- Ana sayfada yenilenen, duyarlı Lobby arayüzü.
+- **Oyna** ve **İzle** işlemleri sayfa değiştirmeden seçili FFA odasında oyun istemcisini açar.
+- Lobby; oyun sunucusunun sağlık, FFA erişimi ve oda durumunu gerçek sağlık yanıtından alır.
+- Oyun bağlantısı öncesinde sunucu durumu, FFA anahtarı ve oda uygunluğu doğrulanır.
+- İzleyici bağlantısı, oyuncu bulunan aktif bir oda gerektirir.
+- Oyun görünümü seçenekleri: skinleri gösterme, oyuncu isimleri, skor tablosu ve sohbet görünümü; koyu tema ve tam ekran tercihleri.
+- Skin Galerisi, oyuncunun kendi skinlerini görüntülemesine ve uygun durumdaki skinleri kuşanıp çıkarmasına imkân verir.
 
-```text
+### FFA oyun sunucusu
+
+- WebSocket üzerinden gerçek zamanlı, sunucu-otoriteli oyun odaları.
+- Hareket, hücre bölünmesi, kütle fırlatma, yem, virüs, rakip tüketme ve yeniden doğma akışları.
+- Oda ve sunucu durumunun sağlık uç noktası üzerinden raporlanması.
+- Yeni oyuncu ve izleyici bağlantılarının sunucu tarafında doğrulanması.
+- Redis ile geçici durum ve oda sahipliği koordinasyonu.
+- Birden fazla sunucu örneği için ayrı örnek kimliği ve oda listesi tanımlayabilen yapı.
+
+### Hesaplar, profiller ve sıralama
+
+- Ana Lobby üzerinde açılan giriş, kayıt ve parola kurtarma pencereleri.
+- Oyuncu profillerinde benzersiz üyelik numarası; herkese açık profil adresi /profile/üyelik-numarası biçimindedir.
+- Profil gizlilik tercihleri API tarafında uygulanır.
+- Klan görünümü ve üyelik yönetimi oyuncunun kendi hesabına bağlıdır; klan işlemleri oturum açmış kullanıcı gerektirir.
+- En İyi Oyuncular sıralaması gerçek tamamlanmış maç kayıtlarından hesaplanan galibiyetlere dayanır; demo oyuncu veya test verisi eklenmez.
+- Skin Galerisi oyuncunun sahip olduğu skinleri ve kuşanma durumunu gösterir.
+
+### Yönetim paneli
+
+- /admin adresinde rol kontrollü yönetim paneli.
+- Genel Bakış ekranı korunmuştur.
+- Gerçek oyun sunucusu sağlık bilgileri, oda sayıları ve FFA durumu görüntülenir.
+- FFA anahtarı yeni oyuncu/izleyici bağlantılarını açıp kapatır.
+- SEO başlığı, açıklaması ve indekslenebilirlik ayarları yönetilebilir; ayarlar mevcut app_settings tablosunda saklanır.
+- Yönetici API'leri sunucu tarafında rol kontrolü uygular; yönetim işlemleri denetim kayıtlarına yazılır.
+- Yönetim paneli normal oyuncu gezinme menüsünde gösterilmez.
+
+## Teknoloji altyapısı
+
+| Katman | Teknoloji |
+| --- | --- |
+| Web uygulaması | Next.js, React, TypeScript |
+| Oyun sunucusu | Node.js, TypeScript, WebSocket |
+| Oyun çekirdeği | Paylaşılan TypeScript paketleri |
+| Veritabanı | PostgreSQL, Drizzle ORM |
+| Oturum ve koordinasyon | Redis |
+| Kimlik doğrulama | AGARZ hesap/oturum API'leri |
+| E-posta | Resend entegrasyonu |
+| Paket yönetimi | pnpm workspaces |
+| Yerel servisler | Docker Compose |
+
+## Depo yapısı
+
+~~~text
 apps/
-  web/              Next.js sitesi, oyun istemcisi, API'ler ve admin UI
-  game-server/      Authoritative WebSocket oyun sunucusu
+  web/              Next.js web uygulaması, Lobby, oyun istemcisi, API ve admin arayüzü
+  game-server/      Sunucu-otoriteli WebSocket oyun sunucusu
+
 packages/
   game-core/        Oyun kuralları ve simülasyon
-  protocol/         İstemci/sunucu mesaj şemaları
-  database/         PostgreSQL şeması, migration ve cüzdan işlemleri
+  protocol/         İstemci/sunucu mesaj ve protokol tanımları
+  database/         PostgreSQL şeması, sorgular ve yönetim komutları
+
 docs/
-  ARCHITECTURE.md
-  RESEARCH.md
-  ROADMAP.md
-  LOCAL_TESTING.md
-```
+  ARCHITECTURE.md   Mimari kararlar
+  RESEARCH.md       Araştırma ve kaynak notları
+  ROADMAP.md        Proje yol haritası
+  LOCAL_TESTING.md  Windows yerel test rehberi
+~~~
 
 ## Gereksinimler
 
-- Node.js 22+
-- pnpm 9.15.0
-- Docker Desktop ve Docker Compose
+- Windows 10/11 veya uyumlu geliştirme ortamı.
+- Node.js 22 veya üzeri. CI doğrulaması Node.js 22 üzerinde yapılır; geliştirme için Node.js 22 LTS önerilir.
+- pnpm 9.15.0.
+- Git.
+- Redis. Yerel geliştirmede Docker Compose ile çalıştırılabilir.
+- PostgreSQL: Supabase PostgreSQL veya yerel Docker PostgreSQL.
+- İsteğe bağlı: Docker Desktop, Visual Studio Code ve GitHub Desktop.
 
-## Yerel kurulum (Windows / PowerShell)
+## Windows üzerinde yerel kurulum
 
-1. Repository'yi klonla ve proje klasörüne gir:
-   ```powershell
-   git clone https://github.com/selimstone/agarz.git C:\Projeler\agarz
-   cd C:\Projeler\agarz
-   ```
-2. Ortam dosyasını hazırla:
-   ```powershell
-   Copy-Item .env.example .env
-   ```
-   `.env` içindeki `GAME_TICKET_SECRET` değerini rastgele en az 32 byte'lık bir değerle değiştir. `POSTGRES_PASSWORD` değişirse `DATABASE_URL` içindeki parolayı da aynı değere güncelle.
-3. Bağımlılıkları kur:
-   ```powershell
-   npm install --global pnpm@9.15.0
-   pnpm install
-   ```
-4. PostgreSQL ve Redis'i başlat:
-   ```powershell
-   docker compose up -d postgres redis
-   docker compose ps
-   ```
-5. Veritabanı migration'larını **sırasıyla** uygula. İlk kurulumda boş veritabanı için `0001_initial.sql` dosyasını; ardından `0002`–`0011` dosyalarını çalıştır. Mevcut veritabanında `0001_initial.sql` dosyasını tekrar çalıştırma. Tam PowerShell komutları ve migration notları için [Yerel test rehberini](docs/LOCAL_TESTING.md) kullan.
-6. Owner hesabını kaydet ve rolü ata:
-   ```powershell
-   pnpm admin:bootstrap
-   ```
-   Önce `/account` sayfasından `.env` içindeki `ADMIN_OWNER_EMAIL` ile eşleşen hesabı oluştur. Owner rolü yalnızca bootstrap komutu ile ilk defa atanır.
-7. Web ve oyun sunucusunu başlat:
-   ```powershell
-   pnpm dev
-   ```
+Aşağıdaki komutlar Windows PowerShell içindir. Komutları depo kökünde, C:\Projeler\agarz klasöründe çalıştır.
 
-## Yerel adresler
+### 1. Depoyu klonla
 
-| Bölüm                 | URL                                |
-| --------------------- | ---------------------------------- |
-| Ana sayfa             | http://localhost:3000              |
-| Hesap                 | http://localhost:3000/account      |
-| Oyun / İzleyici       | http://localhost:3000/play         |
-| Klanlar               | http://localhost:3000/clans        |
-| Teams                 | http://localhost:3000/teams        |
-| Profil                | http://localhost:3000/profile      |
-| Gold yükleme          | http://localhost:3000/wallet/topup |
-| Skin Market           | http://localhost:3000/market       |
-| Global leaderboard    | http://localhost:3000/leaderboard  |
-| Maç geçmişi           | http://localhost:3000/history      |
-| Replay                | http://localhost:3000/replays      |
-| Turnuvalar            | http://localhost:3000/tournaments  |
-| Yönetim paneli        | http://localhost:3000/admin        |
-| Sağlık ekranı (admin) | http://localhost:3000/health       |
-| Oyun sunucusu health  | http://localhost:4000/health       |
+~~~powershell
+New-Item -ItemType Directory -Force -Path C:\Projeler | Out-Null
+git clone https://github.com/selimstone/agarz.git C:\Projeler\agarz
+cd C:\Projeler\agarz
+~~~
 
-## Kontroller
+### 2. pnpm sürümünü hazırla
 
-Repository kökünde:
+~~~powershell
+npm install --global pnpm@9.15.0
+pnpm --version
+~~~
 
-```powershell
+Çıktının 9.15.0 olduğunu doğrula.
+
+### 3. Ortam dosyasını oluştur
+
+~~~powershell
+Copy-Item .env.example .env
+notepad .env
+~~~
+
+.env dosyasını kendi altyapına göre düzenle. Supabase kullanıyorsan Supabase Session Pooler bağlantı bilgisini DATABASE_URL alanına yaz. DIRECT_URL, migration/Drizzle işlemleri için kullanılır; IPv4-only bir ağdaysan Supabase Session Pooler adresiyle de tanımlanabilir. Yerel PostgreSQL kullanacaksan örnek dosyadaki yorumda belirtilen yerel bağlantıya geç.
+
+GAME_TICKET_SECRET için en az 32 byte uzunluğunda rastgele bir değer üret:
+
+~~~powershell
+node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
+~~~
+
+Üretilen değeri yalnızca .env dosyasına koy. Gizli anahtarları GitHub'a veya herkese açık mesajlara gönderme.
+
+### 4. Bağımlılıkları kur
+
+~~~powershell
+pnpm install --no-frozen-lockfile
+pnpm --filter @agarz/database build
+~~~
+
+### 5. Redis ve veritabanı bağlantısını hazırla
+
+Supabase PostgreSQL kullanıyorsan ve yalnızca Redis'i yerelde çalıştırmak istiyorsan:
+
+~~~powershell
+docker compose up -d redis
+docker compose ps
+~~~
+
+Yerel PostgreSQL de kullanacaksan .env içindeki DATABASE_URL değerini yerel Docker veritabanına göre yapılandır ve iki servisi başlat:
+
+~~~powershell
+docker compose up -d postgres redis
+docker compose ps
+~~~
+
+İlk kez oluşturulan yerel PostgreSQL veritabanında migration dosyalarının sırası önemlidir. 0001_initial.sql boş veritabanına yalnızca bir kez uygulanır; sonraki migration dosyaları artan sırayla çalıştırılır. Mevcut veya production veritabanında 0001_initial.sql dosyasını tekrar çalıştırma. Migration adımları ve yerel veritabanı ayrıntıları için docs/LOCAL_TESTING.md dosyasını incele.
+
+Bu son Lobby/admin değişiklikleri için yeni Supabase migration'ı eklenmemiştir. SEO ve oyun FFA ayarları mevcut app_settings kayıtlarında saklanır. Production veritabanına bu README adımlarını izleyerek otomatik migration uygulama.
+
+## Ortam değişkenleri
+
+.env.example dosyasındaki temel alanlar:
+
+| Değişken | Açıklama |
+| --- | --- |
+| NEXT_PUBLIC_APP_URL | Web uygulamasının kök adresi; yerelde http://localhost:3000 |
+| NEXT_PUBLIC_GAME_WS_URL | Tarayıcının bağlanacağı WebSocket adresi; yerelde ws://localhost:4000 |
+| DATABASE_URL | Uygulamanın PostgreSQL bağlantısı; sunucu tarafında kalmalıdır |
+| DIRECT_URL | Şema/migration işlemleri için doğrudan veya uygun pooler bağlantısı |
+| DATABASE_POOL_SIZE | Veritabanı bağlantı havuzu boyutu |
+| REDIS_URL | Redis bağlantısı; yerelde redis://localhost:6379 |
+| GAME_TICKET_SECRET | Oyun bağlantı biletlerini imzalayan gizli anahtar |
+| ADMIN_OWNER_EMAIL | İlk Owner rolü için kullanılacak hesap e-postası |
+| GAME_SERVER_PORT | Oyun sunucusunun portu; yerelde 4000 |
+| GAME_SERVER_INSTANCE_ID | Oyun sunucusu örneğinin benzersiz kimliği |
+| GAME_SERVER_ROOMS | Bu örneğin yöneteceği FFA oda kimlikleri |
+| GAME_SERVER_PUBLIC_URL | İstemci bağlantısı için oyun sunucusunun erişilebilir adresi |
+| GAME_SERVER_HEALTH_URL | Yönetim ve Lobby durum kontrolünün kullanacağı sağlık adresi |
+| ALLOWED_WEB_ORIGINS | WebSocket bağlantısına izin verilen web kökenleri |
+| RESEND_API_KEY | Kayıt doğrulaması ve parola kurtarma e-postaları için Resend anahtarı |
+| AUTH_EMAIL_FROM | Resend üzerinde doğrulanmış gönderen adresi |
+
+Yeni hesap e-posta doğrulaması için Resend anahtarı ve doğrulanmış gönderen adresi gerekir. E-posta ayarları yapılmazsa kayıt/doğrulama ve parola kurtarma e-posta akışları tamamlanamaz. Doğrulamayı devre dışı bırakmak yerine Resend'i doğru yapılandır.
+
+## Uygulamayı çalıştırma
+
+Önce Redis ve PostgreSQL bağlantılarının hazır olduğunu doğrula. Sonra depo kökünde:
+
+~~~powershell
+pnpm dev
+~~~
+
+Bu komut database workspace derlemesini yapar ve web uygulamasıyla oyun sunucusunu paralel başlatır. Terminal penceresini açık tut.
+
+| Servis | Adres |
+| --- | --- |
+| AGARZ Lobby | http://localhost:3000 |
+| Yönetim paneli | http://localhost:3000/admin |
+| Oyun sunucusu sağlık kontrolü | http://localhost:4000/health |
+
+Oyun sunucusunu kontrol etmek için ikinci bir PowerShell penceresinde:
+
+~~~powershell
+Invoke-RestMethod http://localhost:4000/health | ConvertTo-Json -Depth 6
+~~~
+
+Yanıtta sunucu durumu, FFA erişimi ve oda bilgileri görünmelidir. Oyuncu ve izleyici sayıları boş bir sunucuda sıfır olabilir.
+
+### İlk Owner hesabı
+
+1. .env içindeki ADMIN_OWNER_EMAIL alanına kendi test Owner e-posta adresini yaz.
+2. Resend ayarlarını tamamla ve gönderen adresi doğrula.
+3. Lobby üzerinden bu e-posta adresiyle hesap oluştur; e-posta doğrulamasını tamamla.
+4. Depo kökünde şu komutu çalıştır:
+
+~~~powershell
+pnpm admin:bootstrap
+~~~
+
+5. Başarılı işlemden sonra /admin adresini aç ve Owner yetkisini doğrula.
+
+Bootstrap komutu yalnızca sistemde henüz Owner rolü bulunmuyorsa ilk Owner rolünü atar. Var olan Owner rolünü başka hesaba taşımaz.
+
+## Yönetim paneli
+
+Yönetim paneli /admin adresindedir ve yalnızca yetkili hesaplar tarafından kullanılabilir. Genel oyuncu menüsünde yönetim bağlantısı bulunmaz.
+
+- **Genel Bakış:** Yönetim özetini gösterir.
+- **Sunucular / FFA:** Oyun sunucusu sağlık durumunu, odaları ve FFA erişimini gösterir. FFA anahtarı kapatıldığında yeni oyuncu ve izleyici bağlantıları reddedilir; çalışan sunucu süreci durdurulmaz ve mevcut oturumlar zorla sonlandırılmaz.
+- **SEO:** Desteklenen sayfaların başlık, açıklama ve indekslenebilirlik ayarlarını mevcut app_settings tablosuna kaydeder.
+- **Oyuncu ve rol yönetimi:** Mevcut Owner/Administrator/Moderator/Support/Auditor yetkileri API tarafında kontrol edilir. Alt rollerin görebileceği ve değiştirebileceği alanlar rolüne göre sınırlıdır.
+- **Denetim:** Yönetim işlemleri denetim kayıtlarıyla izlenir.
+
+## Test ve doğrulama
+
+Komutlar depo kökünde çalıştırılır:
+
+~~~powershell
+pnpm --filter @agarz/database build
 pnpm typecheck
 pnpm test
 pnpm build
-```
+~~~
 
-İki ayrı guest WebSocket istemcisiyle temel multiplayer smoke testi:
+Oyun sunucusunu ve gerekli servisleri çalıştırdıktan sonra iki istemcili WebSocket smoke testi:
 
-```powershell
+~~~powershell
 pnpm --filter @agarz/game-server smoke:multiplayer
-```
+~~~
 
-Bu smoke testi iki oyuncunun aynı FFA odasına bağlanmasını, genel sohbet dağıtımını, salt okunur izleyiciyi ve tek kullanımlık bilet tekrar kullanımının reddedilmesini doğrular. İki gerçek tarayıcı profili, Docker servisleri, moderasyon rolleri, replay ve turnuva akışları için [Windows yerel test rehberini](docs/LOCAL_TESTING.md) takip et.
+Bu smoke testi otomatik bir temel bağlantı kontrolüdür; iki gerçek tarayıcı penceresinde oynanışı, görsel davranışı veya production ağ koşullarını tek başına doğrulamaz.
 
-## Açık entegrasyon sınırları
+GitHub Actions CI akışı biçim kontrolü/lint, typecheck, birim testleri, PostgreSQL 16 üzerinde migration doğrulaması ve workspace build aşamalarını çalıştırır.
 
-- Gerçek Gold yükleme iyzico Checkout Form üzerinden hazırdır; `IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, HTTPS callback ve `GOLD_PACKAGES_JSON` yapılandırılmadan gerçek ödeme başlatılmaz.
-- E-posta doğrulaması ve tek kullanımlık parola kurtarma Resend üzerinden çalışır; `RESEND_API_KEY` ve `AUTH_EMAIL_FROM` gerekir.
-- Turnuva maçları özel WebSocket odalarına yönlendirilir; süre tamamlandığında oyun sunucusu sonucu kaydeder ve sonraki turu üretir.
-- Takım ve klan üyelikleri ayrıdır; oyuncu Team ve Clan ilişkisini ayrı hücre/minimap/sohbet kapsamıyla görür.
-- Redis, ticket tekilleştirme, chat yayını ve tekil oda lease sahipliği için entegredir. Production failover/soak testleri ayrıca çalıştırılmalıdır.
-- Replay, beş saniyede bir alınan sınırlı durum karelerini oynatır; tam video kaydı değildir.
+## Manuel test kontrol listesi
 
-## Güvenlik ve veri koruma
+Aşağıdaki kontrolleri gerçek tarayıcıda yap. Oyna/İzle gibi çok oyunculu akışlarda iki ayrı tarayıcı profili veya bir normal pencere ve bir gizli pencere kullan.
 
-- Gerçek sırlar `.env` içinde tutulur ve repository'ye gönderilmez.
-- İstemci kaynaklı skor, Gold, oyun durumu veya admin yetkisi güvenilir kabul edilmez.
-- Moderasyon, rol, Gold ve yönetim işlemleri sunucu tarafında doğrulanır ve denetim kaydına yazılır.
-- Docker veritabanı ve Redis portları varsayılan olarak yalnızca `127.0.0.1` adresine açılır.
-- Migration'lar eklemeli olacak şekilde tasarlanır; yerel veritabanı volume'unu silmek kurulum adımı değildir.
+### 1. Lobby ve sayfa akışı
+
+- [ ] Ana sayfa hatasız açılıyor; dar ekranlarda ve masaüstünde düzen bozulmuyor.
+- [ ] Lobby'deki FFA sunucu ve oda bilgileri /health verisiyle tutarlı.
+- [ ] **Oyna** seçilen odayı aynı sayfada başlatıyor; adres çubuğu başka oyun sayfasına gitmiyor.
+- [ ] Oyundan çıkış Lobby'ye dönüyor ve sayfa yenilemesi gerekmiyor.
+- [ ] **İzle**, oyuncu bulunan aktif oda varken kullanılabiliyor.
+- [ ] Boş veya çevrimdışı odada İzle bağlantısı engelleniyor.
+- [ ] Eski /account, /register ve parola kurtarma bağlantıları Lobby üzerindeki ilgili pencereye yönleniyor.
+- [ ] Kaldırılmış /play, /market, /teams, /clans ve /leaderboard sayfaları artık eski sayfa içeriğini göstermiyor.
+
+### 2. İki oyunculu FFA testi
+
+- [ ] İki farklı tarayıcı profiliyle aynı FFA odasına bağlanılabiliyor.
+- [ ] İki oyuncu birbirini doğru konum ve kütleyle görebiliyor.
+- [ ] Hareket, bölünme, kütle fırlatma, yem ve virüs etkileşimleri beklenen şekilde çalışıyor.
+- [ ] Oyuncu yeniden doğduğunda skor tablosu ve minimap güncelleniyor.
+- [ ] Sohbet mesajları diğer istemciye ulaşıyor; panelde son mesajlar görüntüleniyor.
+- [ ] İzleyici üçüncü pencereden bağlanıp aktif oyuncuları takip edebiliyor.
+- [ ] Oyuncu kalmayan oda izleyici bağlantısı için uygun görünmüyor.
+- [ ] Bağlantı kesilip tekrar bağlanma ve oyundan çıkma akışları kontrol ediliyor.
+
+### 3. Lobby seçenekleri ve Skin Galerisi
+
+- [ ] Skinleri gösterme, isimler, skor tablosu ve sohbet seçenekleri oyun istemcisinde etkili.
+- [ ] Koyu tema ve tam ekran seçenekleri çalışıyor.
+- [ ] Tercihler sayfa/oyun yeniden açıldığında beklenen şekilde korunuyor.
+- [ ] Skin Galerisi oyuncunun kendi skinlerini doğru listeliyor.
+- [ ] Uygun bir skin kuşanıldığında oyun görünümüne yansıyor; çıkarıldığında varsayılan görünüme dönüyor.
+
+### 4. Hesap ve profil
+
+- [ ] Kayıt formu gerekli alanları doğruluyor; Resend üzerinden doğrulama e-postası ulaşıyor.
+- [ ] Doğrulama bağlantısı hesabı etkinleştiriyor ve Lobby'ye geri getiriyor.
+- [ ] Yanlış parola ve doğrulanmamış hesap durumları uygun uyarı gösteriyor.
+- [ ] Giriş/çıkış aynı sayfada çalışıyor.
+- [ ] Parola kurtarma e-postası geliyor ve tek kullanımlık bağlantıyla yeni parola belirlenebiliyor.
+- [ ] Profil bağlantısı /profile/üyelik-numarası biçiminde açılıyor.
+- [ ] Gizlilik ayarları kapalı bilginin herkese açık profilde görünmesini engelliyor.
+- [ ] Klan görünümü yalnızca giriş yapan oyuncunun kendi hesabıyla ilişkili verileri gösteriyor.
+- [ ] Oturumsuz kullanıcı klan oluşturma/katılma gibi korumalı işlemleri gerçekleştiremiyor.
+
+### 5. En İyi Oyuncular
+
+- [ ] Liste gerçek oyuncu ve tamamlanmış maç kayıtlarından geliyor.
+- [ ] Galibiyet sayısına göre sıralama doğru.
+- [ ] Test/demo kayıtları oyuncu sıralamasına karışmıyor.
+- [ ] Yeni tamamlanmış maçtan sonra ilgili oyuncunun istatistiği beklenen biçimde güncelleniyor.
+
+### 6. Admin ve FFA yönetimi
+
+- [ ] Owner hesabı /admin sayfasına erişebiliyor.
+- [ ] Normal oyuncu ve oturumsuz kullanıcı yönetim API'lerine erişemiyor.
+- [ ] Moderator, Support ve Auditor rolleri izinleri dışındaki işlemleri yapamıyor.
+- [ ] Yönetim panelindeki sunucu durumu gerçek /health yanıtıyla uyuşuyor.
+- [ ] FFA kapatıldığında yeni oyuncu ve izleyici bağlantısı reddediliyor.
+- [ ] FFA yeniden açıldığında yeni bağlantı kabul ediliyor.
+- [ ] FFA anahtarının mevcut oyun sürecini kapatmadığı ve mevcut oturumları zorla düşürmediği doğrulanıyor.
+- [ ] SEO başlığı, açıklaması ve indekslenebilirlik ayarı kaydedildikten ve sayfa yenilendikten sonra korunuyor.
+- [ ] Yönetim işlemleri denetim kayıtlarına yansıyor.
+
+### 7. Duyarlı tasarım ve tarayıcı kontrolü
+
+- [ ] Masaüstü ve mobil genişliklerde Lobby, oyun alanı, Skin Galerisi ve admin düzeni kullanılabilir.
+- [ ] Modal pencereler ekran dışına taşmıyor; klavye ve fare etkileşimleri çalışıyor.
+- [ ] Tarayıcı konsolunda tekrarlayan kritik hata veya bağlantı hatası bulunmuyor.
+- [ ] Sayfa yenileme ve oturum süresi dolma durumlarında kullanıcıya anlaşılır geri bildirim veriliyor.
+
+Test sırasında hata görürsen sayfa adı, yaptığın işlem, beklenen sonuç, gerçekleşen sonuç ve hata metnini not et. Gizli anahtar, parola, veritabanı bağlantı adresi veya doğrulama tokenı paylaşma.
+
+## Bilinen sınırlar
+
+- E-posta doğrulama ve parola kurtarma için Resend hesabının yapılandırılması gerekir. RESEND_API_KEY ve AUTH_EMAIL_FROM olmadan gerçek e-posta teslimatı doğrulanamaz.
+- FFA yönetim anahtarı yeni bağlantı girişlerini kontrol eder; oyun sunucusu sürecini kapatmaz ve açık oturumları zorla sonlandırmaz.
+- Lobby seçenekleri oyun görünümü ve kullanıcı arayüzü tercihlerini yönetir. Yem kütlesi, bölünme eşiği ve virüs besleme eşiği gibi temel fizik sabitleri bu sürümde yönetim panelinden düzenlenemez.
+- Gerçek tarayıcılar arası oyun testi, uzun süreli yük testi, ağ kesintisi/failover ve production güvenlik testi CI kapsamının dışındadır.
+- Bu sürümde yeni bir Supabase migration'ı gerektiren Lobby/SEO/FFA ayarı şeması değişikliği yoktur. Üretim veritabanına doğrudan şema değişikliği uygulama.
+
+## Güvenlik ve veri
+
+- Gerçek sırlar .env dosyasında tutulur; .env repository'ye commit edilmemelidir.
+- Veritabanı parolası, oyun bileti imzalama anahtarı ve e-posta sağlayıcı anahtarı istemci tarafına aktarılmamalıdır.
+- Skor, oyun durumu, Gold ve yönetici rolü gibi kritik bilgiler için istemci güvenilir kaynak kabul edilmez.
+- Yönetim yetkileri API tarafında doğrulanır.
+- Veritabanı ve Redis bağlantı noktalarını production ortamında internete doğrudan açma.
+- Production dağıtımı öncesinde ortam değişkenlerini, TLS/WebSocket adreslerini, CORS/origin izinlerini, Redis erişimini ve veritabanı yedeklerini ayrıca doğrula.
