@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPlayer, radiusFromMass, splitPlayer } from "./index.js";
+import { GAME_RULES, clampToWorld, createPlayer, ejectMass, radiusFromMass, splitPlayer } from "./index.js";
 
 test("radius is derived from non-negative mass", () => {
   assert.equal(radiusFromMass(0), 0);
@@ -14,4 +14,44 @@ test("split divides mass without creating or losing mass", () => {
   splitPlayer(player);
   assert.equal(player.cells.length, 2);
   assert.equal(player.cells.reduce((sum, cell) => sum + cell.mass, 0), 160);
+});
+
+test("successive split inputs create second, third and up to sixteen cells without losing mass", () => {
+  const player = createPlayer("splitter", "Splitter", { x: 5_000, y: 5_000 });
+  player.cells[0]!.mass = 1_280;
+
+  for (const expectedCells of [2, 4, 8, 16]) {
+    splitPlayer(player);
+    assert.equal(player.cells.length, expectedCells);
+    assert.equal(player.cells.reduce((sum, cell) => sum + cell.mass, 0), 1_280);
+  }
+
+  splitPlayer(player);
+  assert.equal(player.cells.length, GAME_RULES.maxCells);
+  assert.equal(player.cells.reduce((sum, cell) => sum + cell.mass, 0), 1_280);
+});
+
+test("ejected mass is represented by visible food with the configured mass", () => {
+  const player = createPlayer("ejector", "Ejector", { x: 5_000, y: 5_000 });
+  player.cells[0]!.mass = 100;
+  player.target = { x: 9_000, y: 5_000 };
+  const ejected: Parameters<Parameters<typeof ejectMass>[1]>[0][] = [];
+
+  ejectMass(player, (food) => ejected.push(food));
+
+  assert.equal(ejected.length, 1);
+  assert.equal(ejected[0]!.mass, GAME_RULES.ejectMass);
+  assert.equal(ejected[0]!.color, "#f4d35e");
+  assert.equal(player.cells[0]!.mass, 100 - GAME_RULES.ejectMass);
+});
+
+test("world dimensions and clamping support the expanded 10,000-unit arena", () => {
+  assert.equal(GAME_RULES.worldWidth, 10_000);
+  assert.equal(GAME_RULES.worldHeight, 10_000);
+  assert.deepEqual(
+    clampToWorld({ x: 10_500, y: -200 }, 10, { width: GAME_RULES.worldWidth, height: GAME_RULES.worldHeight }),
+    { x: 9_990, y: 10 },
+  );
+  assert.equal(GAME_RULES.foodTargetCount, 1_450);
+  assert.equal(GAME_RULES.virusTargetCount, 42);
 });
