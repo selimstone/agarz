@@ -6,6 +6,20 @@ This document records the external references reviewed while rebuilding AGARZ's 
 
 - Video supplied for this task: https://www.youtube.com/watch?v=ll43cmdhkyY
 - The video page could not be retrieved or independently inspected in the current research environment. No feature or mechanic in this implementation is claimed to have been verified from that video. A direct visual review is still required before final gameplay parity sign-off.
+- Official how-to-play: https://agarz.com/tr/howtoplay and https://agarz.com/en/howtoplay
+- Official game entry/reference: https://ws.agarz.com/en
+- Official updates: https://agarz.com/en/lastupdates
+
+The accessible official instructions confirm these AGARZ-specific behaviors:
+- Mouse movement, Space split, W single eject, and E continuous eject.
+- Green virus/farming interactions are part of the intended gameplay.
+- A and S spend Gold for score boosts.
+- The round winner is the highest scorer when the timer ends; the winner is announced across all rooms and shown above the next round's leaderboard.
+- Logged-in players accumulate Gold.
+- Team and clan chat use the `-t` and `-c` message prefixes.
+- The record is room-scoped; the most recent winner announcement is global across rooms.
+
+These official pages are the current written behavior reference. The video still needs direct visual review for animation, HUD placement and timing details.
 
 ## Public source-code references
 
