@@ -871,6 +871,20 @@ export const userNotifications = pgTable(
   ],
 );
 
+export const userPreferences = pgTable(
+  "user_preferences",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    preferences: jsonb("preferences")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    updatedAt: updatedAt(),
+  },
+);
+
 export const apiRateLimits = pgTable(
   "api_rate_limits",
   {
