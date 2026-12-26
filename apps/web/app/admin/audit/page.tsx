@@ -1,4 +1,7 @@
 import AdminClient from "../admin-client";
-export default function AdminAuditPage() {
+import { requireAdminPageAccess } from "@/lib/admin-page-access";
+
+export default async function AdminAuditPage() {
+  await requireAdminPageAccess();
   return <AdminClient initialSection="audit" />;
 }
