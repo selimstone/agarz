@@ -9,6 +9,7 @@ type Team = {
   expiresAt: string;
   memberCount: number;
   isLeader: boolean;
+  createdByUserId: string;
   members: { userId: string; publicName: string; joinedAt: string }[];
 };
 
@@ -72,7 +73,7 @@ export default function TeamsClient() {
         <div className="team-page-code"><small>YOUR TEAM CODE</small><strong>{team.code}</strong><button type="button" onClick={() => { void navigator.clipboard?.writeText(team.code); setMessage("Team code copied."); }}>COPY CODE</button></div>
         <div className="team-page-meta"><span>{team.memberCount}/8 members</span><span>Expires {new Date(team.expiresAt).toLocaleString("tr-TR")}</span></div>
         <h2>Team members</h2>
-        <div className="team-page-members">{team.members?.map((member) => <article key={member.userId}><span className="team-member-dot"/><strong>{member.publicName}</strong><small>{team.isLeader && member.userId === team.members[0]?.userId ? "Leader" : "Member"}</small></article>)}</div>
+        <div className="team-page-members">{team.members?.map((member) => <article key={member.userId}><span className="team-member-dot"/><strong>{member.publicName}</strong><small>{member.userId === team.createdByUserId ? "Leader" : "Member"}</small></article>)}</div>
         <p className="team-page-note">Team members appear yellow in the arena minimap and cell outlines. Clan friends appear dark blue.</p>
         <div className="team-page-actions"><Link href="/play">Enter arena</Link><button type="button" onClick={() => void mutate("/api/teams/leave")} disabled={busy}>Leave team</button></div>
       </> : <>
