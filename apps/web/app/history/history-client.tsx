@@ -109,10 +109,9 @@ export default function MatchHistoryClient() {
     let active = true;
     setActivityLoading(true);
     setActivityMessage("");
-    fetch(
-      `/api/activity?limit=${activityLimit}&offset=${activityOffset}`,
-      { cache: "no-store" },
-    )
+    fetch(`/api/activity?limit=${activityLimit}&offset=${activityOffset}`, {
+      cache: "no-store",
+    })
       .then(async (response) => {
         const data = await response.json().catch(() => null);
         if (!response.ok)
@@ -125,9 +124,7 @@ export default function MatchHistoryClient() {
       .catch((error: unknown) => {
         if (active)
           setActivityMessage(
-            error instanceof Error
-              ? error.message
-              : "İşlem geçmişi alınamadı.",
+            error instanceof Error ? error.message : "İşlem geçmişi alınamadı.",
           );
       })
       .finally(() => {
@@ -169,15 +166,15 @@ export default function MatchHistoryClient() {
             type="button"
             disabled={activityLoading || activityOffset === 0}
             onClick={() =>
-              setActivityOffset((offset) =>
-                Math.max(0, offset - activityLimit),
-              )
+              setActivityOffset((offset) => Math.max(0, offset - activityLimit))
             }
           >
             Önceki
           </button>
           <span>
-            {activityLoading ? "Yükleniyor..." : "Sayfa " + (activityOffset / activityLimit + 1)}
+            {activityLoading
+              ? "Yükleniyor..."
+              : "Sayfa " + (activityOffset / activityLimit + 1)}
           </span>
           <button
             type="button"
@@ -190,7 +187,9 @@ export default function MatchHistoryClient() {
           </button>
         </div>
         {activityMessage && (
-          <p className="records-empty" role="alert">{activityMessage}</p>
+          <p className="records-empty" role="alert">
+            {activityMessage}
+          </p>
         )}
         {activities.map((entry) => (
           <article className="history-row" key={entry.id}>

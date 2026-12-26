@@ -65,7 +65,12 @@ export async function GET(request: NextRequest) {
       .offset(offset);
 
     return NextResponse.json(
-      { entries: entries.slice(0, limit), hasMore: entries.length > limit, offset, limit },
+      {
+        entries: entries.slice(0, limit),
+        hasMore: entries.length > limit,
+        offset,
+        limit,
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
