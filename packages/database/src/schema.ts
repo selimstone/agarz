@@ -839,6 +839,42 @@ export const friendRequests = pgTable(
   ],
 );
 
+export const directMessages = pgTable(
+  "direct_messages",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    senderUserId: uuid("sender_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    recipientUserId: uuid("recipient_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: varchar("body", { length: 1_000 }).notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check(
+      "direct_messages_not_self",
+      sql`${table.senderUserId} <> ${table.recipientUserId}`,
+    ),
+    check(
+      "direct_messages_body_not_empty",
+      sql`length(btrim(${table.body})) > 0`,
+    ),
+    index("direct_messages_conversation_created_idx").on(
+      table.senderUserId,
+      table.recipientUserId,
+      table.createdAt,
+    ),
+    index("direct_messages_recipient_unread_idx").on(
+      table.recipientUserId,
+      table.readAt,
+      table.createdAt,
+    ),
+  ],
+);
+
 export const userNotifications = pgTable(
   "user_notifications",
   {
