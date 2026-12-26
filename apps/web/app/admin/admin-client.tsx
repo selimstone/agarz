@@ -94,6 +94,23 @@ type BanRecord = {
   actorName: string;
 };
 
+type AdminActivityEntry = {
+  id: string;
+  actorUserId: string | null;
+  actorEmail: string | null;
+  actorName: string | null;
+  subjectUserId: string | null;
+  action: string;
+  targetType: string | null;
+  targetId: string | null;
+  outcome: "success" | "failed";
+  source: string | null;
+  beforeState: Record<string, unknown> | null;
+  afterState: Record<string, unknown> | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+};
+
 export default function AdminClient({
   initialSection = "overview",
 }: {
@@ -149,6 +166,8 @@ export default function AdminClient({
   const [temporaryName, setTemporaryName] = useState("");
   const [temporaryHours, setTemporaryHours] = useState("24");
   const [creatingTemporary, setCreatingTemporary] = useState(false);
+  const [activityEntries, setActivityEntries] = useState<AdminActivityEntry[]>([]);
+  const [activityLoading, setActivityLoading] = useState(false);
 
   async function logoutAdmin() {
     const response = await fetch("/api/auth/logout", { method: "POST" });
@@ -302,6 +321,25 @@ export default function AdminClient({
     setCanEditSettings(Boolean(data.permissions?.canEdit));
   }, []);
 
+  const loadActivity = useCallback(async () => {
+    setActivityLoading(true);
+    try {
+      const response = await fetch("/api/admin/activity?limit=200", {
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(data?.error ?? "İşlem geçmişi alınamadı.");
+      setActivityEntries(data.entries ?? []);
+    } catch (error) {
+      setStatus(
+        error instanceof Error ? error.message : "İşlem geçmişi alınamadı.",
+      );
+    } finally {
+      setActivityLoading(false);
+    }
+  }, []);
+
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
@@ -310,6 +348,7 @@ export default function AdminClient({
       if (initialSection === "reports") await loadReports();
       if (initialSection === "skins") await loadPendingSkins();
       if (initialSection === "settings") await loadGameSettings();
+      if (initialSection === "audit") await loadActivity();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Panel yüklenemedi.");
     } finally {
@@ -317,6 +356,7 @@ export default function AdminClient({
     }
   }, [
     initialSection,
+    loadActivity,
     loadGameSettings,
     loadOverview,
     loadPendingSkins,
@@ -1262,6 +1302,54 @@ export default function AdminClient({
               </section>
 
               <section className="admin-section" id="audit">
+                {initialSection === "audit" && (
+                  <div className="admin-account-activity">
+                    <div className="admin-section-title">
+                      <div>
+                        <h2>Tüm hesap işlem geçmişi</h2>
+                        <p>Son 200 kullanıcı ve yönetici işlemi. Kayıtlar salt okunurdur.</p>
+                      </div>
+                      <button type="button" onClick={() => void loadActivity()} disabled={activityLoading}>
+                        {activityLoading ? "Yükleniyor..." : "Yenile"}
+                      </button>
+                    </div>
+                    <div className="admin-audit-list">
+                      {activityEntries.map((entry) => (
+                        <article key={entry.id}>
+                          <div>
+                            <strong>{entry.action}</strong>
+                            <span>
+                              {entry.actorName ?? entry.actorEmail ?? entry.actorUserId ?? "Silinmiş hesap"}
+                              {" → "}
+                              {entry.targetType ?? "Hesap"}
+                              {entry.targetId ? " · " + entry.targetId : ""}
+                            </span>
+                            <small>
+                              {entry.outcome === "success" ? "Başarılı" : "Başarısız"}
+                              {entry.source ? " · " + entry.source : ""}
+                              {entry.subjectUserId ? " · Hesap: " + entry.subjectUserId : ""}
+                            </small>
+                            {(entry.beforeState || entry.afterState) && (
+                              <details>
+                                <summary>Önce / sonra</summary>
+                                {entry.beforeState && (
+                                  <pre>Önce: {JSON.stringify(entry.beforeState, null, 2)}</pre>
+                                )}
+                                {entry.afterState && (
+                                  <pre>Sonra: {JSON.stringify(entry.afterState, null, 2)}</pre>
+                                )}
+                              </details>
+                            )}
+                          </div>
+                          <time>{new Date(entry.createdAt).toLocaleString("tr-TR")}</time>
+                        </article>
+                      ))}
+                      {!activityLoading && activityEntries.length === 0 && (
+                        <p className="admin-empty">Henüz hesap işlem kaydı bulunmuyor.</p>
+                      )}
+                    </div>
+                  </div>
+                )}
                 <div className="admin-section-title">
                   <div>
                     <h2>Yönetici işlem geçmişi</h2>
