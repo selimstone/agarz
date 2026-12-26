@@ -229,6 +229,16 @@ async function connectRedis(): Promise<void> {
     void dropOwnedRooms("Redis connection lost; room ownership is uncertain");
     process.stderr.write(`Redis connection error: ${error instanceof Error ? error.message : "unknown error"}\\n`);
   });
+  redisClient.on("reconnecting", () => {
+    redisReady = false;
+    void dropOwnedRooms("Redis is reconnecting; room ownership is uncertain");
+  });
+  redisClient.on("ready", () => {
+    if (redisSubscriber?.isReady) {
+      redisReady = true;
+      void claimRoomLeases();
+    }
+  });
   try {
     await redisClient.connect();
     const subscriber = redisClient.duplicate();
@@ -236,6 +246,16 @@ async function connectRedis(): Promise<void> {
       redisReady = false;
       void dropOwnedRooms("Redis subscriber lost; room ownership is uncertain");
       process.stderr.write(`Redis subscriber error: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+    });
+    subscriber.on("reconnecting", () => {
+      redisReady = false;
+      void dropOwnedRooms("Redis subscriber is reconnecting");
+    });
+    subscriber.on("ready", () => {
+      if (redisClient?.isReady) {
+        redisReady = true;
+        void claimRoomLeases();
+      }
     });
     await subscriber.connect();
     await subscriber.pSubscribe("agarz:room:*:chat", (message, channel) => {
