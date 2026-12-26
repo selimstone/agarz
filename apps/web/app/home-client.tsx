@@ -477,6 +477,7 @@ export default function HomePage() {
               </span>
               <Link href="/friends">Arkadaşlar</Link>
               <Link href="/notifications">Bildirimler</Link>
+              <Link href="/messages">Mesajlar</Link>
             </>
           ) : (
             <>
