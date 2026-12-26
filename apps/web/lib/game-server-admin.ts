@@ -21,9 +21,11 @@ export function getGameServerAdminUrls(): string[] {
       ? configured
       : process.env.GAME_SERVER_ADMIN_URL
         ? [process.env.GAME_SERVER_ADMIN_URL]
-        : process.env.GAME_SERVER_PUBLIC_URL
-          ? [process.env.GAME_SERVER_PUBLIC_URL]
-          : [];
+        : process.env.GAME_SERVER_HEALTH_URL
+          ? [process.env.GAME_SERVER_HEALTH_URL]
+          : process.env.GAME_SERVER_PUBLIC_URL
+            ? [process.env.GAME_SERVER_PUBLIC_URL]
+            : [];
 
   return [...new Set(values.map(normalizeAdminBaseUrl).filter(Boolean))];
 }
