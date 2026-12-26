@@ -107,10 +107,12 @@ export async function PATCH(request: NextRequest) {
       .set({
         title: parsed.data.title,
         content: parsed.data.content,
-        publishedAt: parsed.data.publishedAt
-          ? new Date(parsed.data.publishedAt)
-          : new Date(),
-        isPublished: parsed.data.isPublished ?? true,
+        ...(parsed.data.publishedAt
+          ? { publishedAt: new Date(parsed.data.publishedAt) }
+          : {}),
+        ...(parsed.data.isPublished !== undefined
+          ? { isPublished: parsed.data.isPublished }
+          : {}),
         updatedAt: new Date(),
       })
       .where(eq(siteUpdates.id, parsed.data.id))
