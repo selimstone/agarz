@@ -163,9 +163,9 @@ docker compose up -d postgres redis
 docker compose ps
 ```
 
-İlk kez oluşturulan yerel PostgreSQL veritabanında migration dosyalarının sırası önemlidir. 0001_initial.sql boş veritabanına yalnızca bir kez uygulanır; sonraki migration dosyaları artan sırayla çalıştırılır. Mevcut veya production veritabanında 0001_initial.sql dosyasını tekrar çalıştırma. Migration adımları ve yerel veritabanı ayrıntıları için docs/LOCAL_TESTING.md dosyasını incele.
+İlk kez oluşturulan yerel PostgreSQL veritabanında migration dosyalarının sırası önemlidir. 0001_initial.sql boş veritabanına yalnızca bir kez uygulanır; depodaki diğer SQL migration dosyaları dosya adına göre artan sırayla çalıştırılır. Mevcut veya production veritabanında 0001_initial.sql dosyasını tekrar çalıştırma. Migration envanteri, Windows PowerShell komutları ve eksik geçmiş migration notları için docs/LOCAL_TESTING.md ile docs/SUPABASE_DATABASE.md dosyalarını incele.
 
-Bu son Lobby/admin değişiklikleri için yeni Supabase migration'ı eklenmemiştir. SEO ve oyun FFA ayarları mevcut app_settings kayıtlarında saklanır. Production veritabanına bu README adımlarını izleyerek otomatik migration uygulama.
+Bu sürümde profil fotoğrafı Storage, FFA yönetimi, klan davetleri, işlem geçmişi ve rekor/skin kaynakları için SQL migration dosyaları bulunur. Production veritabanına migration'ları otomatik uygulama; önce mevcut migration geçmişini doğrula, yedek al ve yalnızca henüz uygulanmamış dosyaları sırayla çalıştır.
 
 ## Ortam değişkenleri
 
