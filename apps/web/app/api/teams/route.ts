@@ -3,7 +3,7 @@ import { and, count, eq, gt, inArray } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { playerProfiles, teamMembers, teams } from "@agarz/database/schema";
+import { playerProfiles, teamMembers, teams, users } from "@agarz/database/schema";
 import { getRequestUser, isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
@@ -67,6 +67,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const result = await db.transaction(async (tx) => {
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, user.id)).for("update");
       const [active] = await tx.select({
         teamId: teamMembers.teamId,
         code: teams.code,
