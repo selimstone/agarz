@@ -2,7 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, count, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { clanJoinRequests, clanMembers, users } from "@agarz/database/schema";
+import {
+  accountActivityLogs,
+  clanJoinRequests,
+  clanMembers,
+  clans,
+  users,
+} from "@agarz/database/schema";
 import {
   getRequestUser,
   isSameOriginRequest,
@@ -89,10 +95,32 @@ export async function PATCH(
         });
       }
 
+      const [clan] = await tx
+        .select({ clanNumber: clans.clanNumber, name: clans.name, tag: clans.tag })
+        .from(clans)
+        .where(eq(clans.id, joinRequest.clanId))
+        .limit(1);
       await tx
         .update(clanJoinRequests)
         .set({ status: parsed.data.decision, resolvedAt: new Date() })
         .where(eq(clanJoinRequests.id, requestId));
+      await tx.insert(accountActivityLogs).values({
+        actorUserId: user.id,
+        subjectUserId: joinRequest.userId,
+        action:
+          parsed.data.decision === "accepted"
+            ? "clan.join.accept"
+            : "clan.join.reject",
+        targetType: "clan",
+        targetId: String(clan?.clanNumber ?? joinRequest.clanId),
+        source: "clan_management",
+        afterState: {
+          requestId,
+          status: parsed.data.decision,
+          clanName: clan?.name ?? null,
+          clanTag: clan?.tag ?? null,
+        },
+      });
       return { error: null as null };
     });
 
@@ -144,18 +172,44 @@ export async function DELETE(
       { error: "Geçersiz katılma talebi." },
       { status: 400 },
     );
-  const [cancelled] = await db
-    .update(clanJoinRequests)
-    .set({ status: "cancelled", resolvedAt: new Date() })
-    .where(
-      and(
-        eq(clanJoinRequests.id, requestId),
-        eq(clanJoinRequests.userId, user.id),
-        eq(clanJoinRequests.status, "pending"),
-      ),
-    )
-    .returning({ id: clanJoinRequests.id });
-  if (!cancelled)
+  const result = await db.transaction(async (tx) => {
+    const [pending] = await tx
+      .select({
+        id: clanJoinRequests.id,
+        clanId: clanJoinRequests.clanId,
+      })
+      .from(clanJoinRequests)
+      .where(
+        and(
+          eq(clanJoinRequests.id, requestId),
+          eq(clanJoinRequests.userId, user.id),
+          eq(clanJoinRequests.status, "pending"),
+        ),
+      )
+      .for("update")
+      .limit(1);
+    if (!pending) return false;
+    const [clan] = await tx
+      .select({ clanNumber: clans.clanNumber, name: clans.name })
+      .from(clans)
+      .where(eq(clans.id, pending.clanId))
+      .limit(1);
+    await tx
+      .update(clanJoinRequests)
+      .set({ status: "cancelled", resolvedAt: new Date() })
+      .where(eq(clanJoinRequests.id, requestId));
+    await tx.insert(accountActivityLogs).values({
+      actorUserId: user.id,
+      subjectUserId: user.id,
+      action: "clan.join.cancel",
+      targetType: "clan",
+      targetId: String(clan?.clanNumber ?? pending.clanId),
+      source: "clan_management",
+      afterState: { requestId, status: "cancelled", clanName: clan?.name ?? null },
+    });
+    return true;
+  });
+  if (!result)
     return NextResponse.json(
       { error: "İptal edilebilecek bekleyen talep bulunamadı." },
       { status: 404 },
