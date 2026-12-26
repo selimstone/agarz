@@ -105,4 +105,11 @@ export const db = new Proxy({} as DrizzleDatabase, {
   },
 });
 
+export async function closeDatabase(): Promise<void> {
+  const current = client;
+  client = null;
+  database = null;
+  if (current) await current.end({ timeout: 5 });
+}
+
 export type Database = DrizzleDatabase;
