@@ -9,7 +9,8 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "tsx --test src/index.test.ts",
-    "lint": "prettier --check ."
+    "lint": "prettier --check .",
+    "load:test": "node scripts/load-test.mjs"
   },
   "dependencies": {
     "@agarz/game-core": "workspace:*",
