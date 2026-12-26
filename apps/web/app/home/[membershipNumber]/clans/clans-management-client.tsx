@@ -47,6 +47,7 @@ export default function ClansManagementClient({
   const [tag, setTag] = useState("");
   const [joinTag, setJoinTag] = useState("");
   const [editClanName, setEditClanName] = useState("");
+  const [editClanTag, setEditClanTag] = useState("");
   const [imageUploading, setImageUploading] = useState(false);
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
@@ -74,6 +75,7 @@ export default function ClansManagementClient({
         throw new Error(result?.error ?? "Klan verileri alınamadı.");
       setData(result);
       setEditClanName(result.clans?.[0]?.name ?? "");
+      setEditClanTag(result.clans?.[0]?.tag ?? "");
       setNotice("");
     } catch (error) {
       setNotice(
@@ -96,13 +98,13 @@ export default function ClansManagementClient({
       const response = await fetch("/api/clans", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: editClanName }),
+        body: JSON.stringify({ name: editClanName, tag: editClanTag }),
       });
       const result = await response.json().catch(() => null);
       if (!response.ok)
         throw new Error(result?.error ?? "Klan adı güncellenemedi.");
       await refresh();
-      setNotice("Klan adı güncellendi.");
+      setNotice("Klan adı ve TAG bilgisi güncellendi.");
     } catch (error) {
       setNotice(
         error instanceof Error ? error.message : "Klan adı güncellenemedi.",
@@ -321,17 +323,16 @@ export default function ClansManagementClient({
                 />
               </label>
               <label>
-                Sayısal TAG
+                Klan TAG
                 <input
                   value={tag}
                   onChange={(e) =>
-                    setTag(e.target.value.replace(/\D/g, "").slice(0, 3))
+                    setTag(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12))
                   }
-                  inputMode="numeric"
-                  pattern="[0-9]{1,3}"
+                  pattern="[A-Z0-9]{1,12}"
                   minLength={1}
-                  maxLength={3}
-                  placeholder="Örn. 123"
+                  maxLength={12}
+                  placeholder="Örn. 123TEST"
                   required
                 />
               </label>
@@ -346,13 +347,12 @@ export default function ClansManagementClient({
                 <input
                   value={joinTag}
                   onChange={(e) =>
-                    setJoinTag(e.target.value.replace(/\D/g, "").slice(0, 3))
+                    setJoinTag(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12))
                   }
-                  inputMode="numeric"
-                  pattern="[0-9]{1,3}"
+                  pattern="[A-Z0-9]{1,12}"
                   minLength={1}
-                  maxLength={3}
-                  placeholder="1-3 haneli sayı"
+                  maxLength={12}
+                  placeholder="Klan TAG kodu"
                   required
                 />
               </label>
@@ -414,6 +414,21 @@ export default function ClansManagementClient({
                         }
                         minLength={3}
                         maxLength={48}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Klan TAG bilgisi
+                      <input
+                        value={editClanTag}
+                        onChange={(event) =>
+                          setEditClanTag(
+                            event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12),
+                          )
+                        }
+                        minLength={1}
+                        maxLength={12}
+                        pattern="[A-Z0-9]{1,12}"
                         required
                       />
                     </label>
