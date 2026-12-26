@@ -12,8 +12,15 @@ export async function GET(
   context: { params: Promise<{ code: string }> },
 ) {
   const { code } = await context.params;
-  const membershipLookup = request.nextUrl.searchParams.get("by") === "membership";
-  if (!/^[a-zA-Z0-9-]{1,32}$/.test(code) || (membershipLookup && (!/^\\d{1,15}$/.test(code) || Number(code) < 1 || !Number.isSafeInteger(Number(code)))))
+  const membershipLookup =
+    request.nextUrl.searchParams.get("by") === "membership";
+  if (
+    !/^[a-zA-Z0-9-]{1,32}$/.test(code) ||
+    (membershipLookup &&
+      (!/^\\d{1,15}$/.test(code) ||
+        Number(code) < 1 ||
+        !Number.isSafeInteger(Number(code))))
+  )
     return NextResponse.json({ error: "Profil bulunamadı." }, { status: 404 });
   try {
     const [profile] = await db
@@ -28,7 +35,11 @@ export async function GET(
         createdAt: playerProfiles.createdAt,
       })
       .from(playerProfiles)
-      .where(membershipLookup ? eq(playerProfiles.membershipNumber, Number(code)) : eq(playerProfiles.profileCode, code))
+      .where(
+        membershipLookup
+          ? eq(playerProfiles.membershipNumber, Number(code))
+          : eq(playerProfiles.profileCode, code),
+      )
       .limit(1);
     if (!profile)
       return NextResponse.json(

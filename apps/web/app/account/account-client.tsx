@@ -106,7 +106,9 @@ export default function AccountClient() {
       }
       setAccount(data.user);
       setPassword("");
-      setStatus("Giriş başarılı. Bu sayfada kalabilirsin; oyuna ana sayfadaki Oyna butonuyla girebilirsin.");
+      setStatus(
+        "Giriş başarılı. Bu sayfada kalabilirsin; oyuna ana sayfadaki Oyna butonuyla girebilirsin.",
+      );
     } catch (error) {
       setStatus(
         error instanceof Error ? error.message : "Beklenmeyen bir hata oluştu.",

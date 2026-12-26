@@ -13,14 +13,25 @@ type PublicProfile = {
   createdAt: string;
   stats: { records: number; wins: number; bestScore: number };
 };
-export default function PublicProfileClient({ code, lookup = "code" }: { code: string; lookup?: "code" | "membership" }) {
+export default function PublicProfileClient({
+  code,
+  lookup = "code",
+}: {
+  code: string;
+  lookup?: "code" | "membership";
+}) {
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [privateProfile, setPrivateProfile] = useState(false);
   const [missing, setMissing] = useState(false);
   const [message, setMessage] = useState("Profil yükleniyor...");
   useEffect(() => {
     let active = true;
-    fetch("/api/profiles/" + encodeURIComponent(code) + (lookup === "membership" ? "?by=membership" : ""), { cache: "no-store" })
+    fetch(
+      "/api/profiles/" +
+        encodeURIComponent(code) +
+        (lookup === "membership" ? "?by=membership" : ""),
+      { cache: "no-store" },
+    )
       .then(async (r) => {
         const d = await r.json().catch(() => null);
         if (!r.ok) {

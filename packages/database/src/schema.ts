@@ -596,7 +596,6 @@ export const apiRateLimits = pgTable(
   (table) => [index("api_rate_limits_expiry_idx").on(table.expiresAt)],
 );
 
-
 export const siteDemoContent = pgTable(
   "site_demo_content",
   {

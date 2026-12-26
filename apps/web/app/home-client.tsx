@@ -27,15 +27,21 @@ export default function HomePage() {
   const [loginPassword, setLoginPassword] = useState("");
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginNotice, setLoginNotice] = useState("");
-  const [signedInUser, setSignedInUser] = useState<{ publicName: string } | null>(null);
+  const [signedInUser, setSignedInUser] = useState<{
+    publicName: string;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
     fetch("/api/auth/me", { cache: "no-store" })
       .then(async (response) => (response.ok ? response.json() : null))
-      .then((data) => { if (active && data?.user) setSignedInUser(data.user); })
+      .then((data) => {
+        if (active && data?.user) setSignedInUser(data.user);
+      })
       .catch(() => undefined);
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function login(event: FormEvent<HTMLFormElement>) {
@@ -52,7 +58,9 @@ export default function HomePage() {
       if (!response.ok) throw new Error(data?.error ?? "Giriş yapılamadı.");
       setSignedInUser(data.user);
       setLoginPassword("");
-      setLoginNotice("Giriş başarılı. Ana sayfada kalıyorsun; oyuna Oyna butonuyla girebilirsin.");
+      setLoginNotice(
+        "Giriş başarılı. Ana sayfada kalıyorsun; oyuna Oyna butonuyla girebilirsin.",
+      );
     } catch (error) {
       setLoginNotice(
         error instanceof Error ? error.message : "Giriş yapılamadı.",
@@ -117,41 +125,43 @@ export default function HomePage() {
                 <strong>Hoş geldin, {signedInUser.publicName}</strong>
                 <Link href="/profile">Profilim</Link>
                 <Link href="/account">Hesap ayarları</Link>
-                <Link href="/play" className="lobby-login-button">Oyuna gir</Link>
+                <Link href="/play" className="lobby-login-button">
+                  Oyuna gir
+                </Link>
               </div>
             ) : (
               <>
-            <strong>Kullanıcı Girişi</strong>
-            <form onSubmit={login}>
-              <label>
-                E-posta
-                <input
-                  type="email"
-                  value={loginEmail}
-                  onChange={(event) => setLoginEmail(event.target.value)}
-                  required
-                  placeholder="ornek@eposta.com"
-                />
-              </label>
-              <label>
-                Parola
-                <input
-                  type="password"
-                  value={loginPassword}
-                  onChange={(event) => setLoginPassword(event.target.value)}
-                  required
-                  placeholder="Parolan"
-                />
-              </label>
-              <button
-                className="lobby-login-button"
-                type="submit"
-                disabled={loginBusy}
-              >
-                {loginBusy ? "Giriş yapılıyor..." : "Giriş"}
-              </button>
-            </form>
-            {loginNotice && <small role="status">{loginNotice}</small>}
+                <strong>Kullanıcı Girişi</strong>
+                <form onSubmit={login}>
+                  <label>
+                    E-posta
+                    <input
+                      type="email"
+                      value={loginEmail}
+                      onChange={(event) => setLoginEmail(event.target.value)}
+                      required
+                      placeholder="ornek@eposta.com"
+                    />
+                  </label>
+                  <label>
+                    Parola
+                    <input
+                      type="password"
+                      value={loginPassword}
+                      onChange={(event) => setLoginPassword(event.target.value)}
+                      required
+                      placeholder="Parolan"
+                    />
+                  </label>
+                  <button
+                    className="lobby-login-button"
+                    type="submit"
+                    disabled={loginBusy}
+                  >
+                    {loginBusy ? "Giriş yapılıyor..." : "Giriş"}
+                  </button>
+                </form>
+                {loginNotice && <small role="status">{loginNotice}</small>}
               </>
             )}
           </section>
