@@ -5,7 +5,6 @@ import {
   createAccount,
   createSession,
   db,
-  sql,
 } from "@agarz/database";
 import {
   directMessages,
@@ -218,5 +217,5 @@ try {
       process.exitCode = 1;
     });
   }
-  await sql.end({ timeout: 5 }).catch(() => undefined);
+  await db.$client.end({ timeout: 5 }).catch(() => undefined);
 }
