@@ -799,6 +799,81 @@ export const siteUpdates = pgTable(
   ],
 );
 
+export const friendRequests = pgTable(
+  "friend_requests",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    requesterUserId: uuid("requester_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    recipientUserId: uuid("recipient_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: varchar("status", { length: 16 }).notNull().default("pending"),
+    createdAt: createdAt(),
+    respondedAt: timestamp("responded_at", { withTimezone: true }),
+  },
+  (table) => [
+    check(
+      "friend_requests_not_self",
+      sql`${table.requesterUserId} <> ${table.recipientUserId}`,
+    ),
+    check(
+      "friend_requests_status_valid",
+      sql`${table.status} IN ('pending', 'accepted', 'rejected')`,
+    ),
+    uniqueIndex("friend_requests_pair_uidx").on(
+      sql`LEAST(${table.requesterUserId}, ${table.recipientUserId})`,
+      sql`GREATEST(${table.requesterUserId}, ${table.recipientUserId})`,
+    ),
+    index("friend_requests_recipient_status_created_idx").on(
+      table.recipientUserId,
+      table.status,
+      table.createdAt,
+    ),
+    index("friend_requests_requester_status_created_idx").on(
+      table.requesterUserId,
+      table.status,
+      table.createdAt,
+    ),
+  ],
+);
+
+export const userNotifications = pgTable(
+  "user_notifications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: varchar("kind", { length: 32 }).notNull(),
+    title: varchar("title", { length: 120 }).notNull(),
+    body: varchar("body", { length: 500 }).notNull(),
+    href: varchar("href", { length: 512 }),
+    data: jsonb("data")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check(
+      "user_notifications_kind_valid",
+      sql`${table.kind} IN ('friend_request', 'friend_accepted', 'friend_removed', 'clan_invitation', 'clan_invitation_accepted', 'system', 'event')`,
+    ),
+    index("user_notifications_user_created_idx").on(
+      table.userId,
+      table.createdAt,
+    ),
+    index("user_notifications_user_unread_idx").on(
+      table.userId,
+      table.readAt,
+      table.createdAt,
+    ),
+  ],
+);
+
 export const apiRateLimits = pgTable(
   "api_rate_limits",
   {
