@@ -5,8 +5,17 @@ import { apiRateLimits } from "./schema.js";
 
 let callsSinceCleanup = 0;
 
-export async function consumeApiRateLimit(scopeAndAddress: string, limit: number, windowMs: number): Promise<boolean> {
-  if (!Number.isSafeInteger(limit) || limit < 1 || !Number.isSafeInteger(windowMs) || windowMs < 1_000) {
+export async function consumeApiRateLimit(
+  scopeAndAddress: string,
+  limit: number,
+  windowMs: number,
+): Promise<boolean> {
+  if (
+    !Number.isSafeInteger(limit) ||
+    limit < 1 ||
+    !Number.isSafeInteger(windowMs) ||
+    windowMs < 1_000
+  ) {
     throw new Error("Invalid rate limit configuration");
   }
 
@@ -15,8 +24,14 @@ export async function consumeApiRateLimit(scopeAndAddress: string, limit: number
   const expiresAt = new Date(windowStart.getTime() + windowMs);
   const keyHash = createHash("sha256").update(scopeAndAddress).digest("hex");
 
-  const [bucket] = await db.insert(apiRateLimits)
-    .values({ keyHash, requestCount: 1, windowStartedAt: windowStart, expiresAt })
+  const [bucket] = await db
+    .insert(apiRateLimits)
+    .values({
+      keyHash,
+      requestCount: 1,
+      windowStartedAt: windowStart,
+      expiresAt,
+    })
     .onConflictDoUpdate({
       target: apiRateLimits.keyHash,
       set: {
@@ -33,7 +48,10 @@ export async function consumeApiRateLimit(scopeAndAddress: string, limit: number
   callsSinceCleanup += 1;
   if (callsSinceCleanup >= 128) {
     callsSinceCleanup = 0;
-    void db.delete(apiRateLimits).where(lt(apiRateLimits.expiresAt, new Date())).catch(() => undefined);
+    void db
+      .delete(apiRateLimits)
+      .where(lt(apiRateLimits.expiresAt, new Date()))
+      .catch(() => undefined);
   }
 
   return Boolean(bucket && bucket.requestCount <= limit);

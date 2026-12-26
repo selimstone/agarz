@@ -2,7 +2,7 @@
 
 Bu rehber Windows 11 ve PowerShell içindir. Komutları sırayla uygula. İlk kez kurulum yaparken herhangi bir adımı atlama.
 
-> **Durum notu:** Bu repository erken geliştirme aşamasındadır. Aşağıdaki adımlar mevcut kaynak kodunda bulunan özellikleri test etmek içindir; tamamlanmamış sistemlerin var olduğu anlamına gelmez. Testte hata çıkarsa ilgili aşamada dur ve hata metnini geliştiriciye ilet.
+> **Durum notu:** Rehber mevcut geliştirme dalındaki kodu ve CI kontrollerini esas alır. E-posta/iyzico gibi dış servislerin gerçek teslimat/ödeme testleri ilgili sağlayıcı hesap anahtarları olmadan yapılamaz. Oda sahipliği Redis lease ile uygulanmıştır; production ağ bölünmesi ve yük/failover testleri ayrıca gereklidir.
 
 ## 1. Gerekli programlar
 
@@ -16,6 +16,7 @@ Kurulması gerekenler:
 6. **Visual Studio Code (önerilir):** Kod ve yapılandırma dosyalarını görüntülemek için.
 
 İndirme sayfaları:
+
 - Node.js: https://nodejs.org/en/download/
 - Git for Windows: https://git-scm.com/download/win
 - Docker Desktop: https://docs.docker.com/desktop/setup/install/windows-install/
@@ -120,10 +121,10 @@ Dosyayı kaydet ve kapat.
 Aynı PowerShell penceresinde, `C:\Projeler\agarz` klasöründeyken:
 
 ```powershell
-pnpm install
+pnpm install --no-frozen-lockfile
 ```
 
-Bu işlem gerekli JavaScript paketlerini indirir. Repository'de henüz kilit dosyası bulunmadığı için pnpm yerel `pnpm-lock.yaml` dosyası oluşturabilir; bu beklenen bir durumdur.
+Bu işlem gerekli JavaScript paketlerini indirir. CI ile aynı kurulum biçimini kullan: `pnpm install --no-frozen-lockfile`. Bu repository'de lockfile bulunmadığından pnpm paket sürümlerini `package.json` aralıklarından çözer.
 
 ### Servisleri başlatmadan önce kod kontrolü
 
@@ -164,18 +165,62 @@ PostgreSQL ve Redis portları yalnızca kendi bilgisayarına (`127.0.0.1`) bağl
 Aşağıdaki migration komutunu ilk kurulumda bir kez çalıştır:
 
 ```powershell
-Get-Content -Raw .\packages\database\migrations\0001_initial.sql | docker compose exec -T postgres psql -U agarz -d agarz
+Get-Content -Raw .\packages\database\migrations\0001_initial.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
 Komut tamamlandığında SQL işleminin `COMMIT` ile bittiğini görmelisin. Bu SQL dosyası kullanıcı, profil, oturum, Gold cüzdanı, skin, klan, maç, rapor, ban, yönetici rolü, denetim kaydı ve API hız sınırı tablolarını oluşturur.
 
-**Migration'ı başarılı olduktan sonra tekrar çalıştırma.** Tekrar çalıştırmak mevcut tabloların/enum'ların zaten var olduğu hatasını verir.
+**Migration sırası önemlidir:**
+
+- `0001_initial.sql` yalnızca boş veritabanında ilk kurulum için bir kez çalıştırılır.
+- `0002_reconcile_admin_roles_timestamp.sql`, eski `created_at` şemasını veri kaybetmeden `granted_at` ile uzlaştırır ve tekrar çalıştırılabilir.
+- `0003_skin_marketplace.sql`, skin fiyatı ve satın alma geçmişi tablosunu ekler.
+- `0004_app_settings.sql`, başlangıç oyun ayarlarını ekler; var olan ayar satırlarını değiştirmez.
+- `0005_match_replays.sql`, maç replay karelerini saklayan tabloyu ekler.
+- `0006_tournaments.sql`, turnuva, katılımcı ve tek eleme bracket tablolarını ekler.
+- `0007_player_equipped_skin.sql`, oyuncu profilindeki kuşanılmış skin referansını ekler.
+- `0008_teams.sql`, süreli Team kodları ve bağımsız Team üyeliklerini ekler.
+- `0009_email_verification_and_password_reset.sql`, yeni e-posta doğrulama tokenlarını ekler ve mevcut hesapları erişimi koruyacak şekilde doğrulanmış olarak işaretler.
+- `0010_gold_payments.sql`, iyzico Gold ödeme siparişlerini ve idempotent ödeme kimliklerini saklar.
+- `0011_tournament_game_rooms.sql`, her turnuva maçına özel oda ve maç referansını ekler.
+- `0012_expand_match_room_ids.sql`, kalıcı maç tablolarındaki oda kimliği alanlarını turnuva odaları için 80 karaktere genişletir.
+
+İlk kurulumda 0001 tamamlandıktan sonra 0002–0012 migration dosyalarını artan sırayla çalıştır. Mevcut veritabanında 0001'i yeniden çalıştırma. 0002–0012 migration'ları tekrarlanabilir olacak şekilde hazırlanmıştır; mevcut yerel veritabanında bu komutlarla güvenle yeniden uygulanabilir:
+
+```powershell
+Get-Content -Raw .\packages\database\migrations\0002_reconcile_admin_roles_timestamp.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+Get-Content -Raw .\packages\database\migrations\0003_skin_marketplace.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+Get-Content -Raw .\packages\database\migrations\0004_app_settings.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+Get-Content -Raw .\packages\database\migrations\0005_match_replays.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+Get-Content -Raw .\packages\database\migrations\0006_tournaments.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+Get-Content -Raw .\packages\database\migrations\0007_player_equipped_skin.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+Get-Content -Raw .\packages\database\migrations\0008_teams.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+Get-Content -Raw .\packages\database\migrations\0009_email_verification_and_password_reset.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+Get-Content -Raw .\packages\database\migrations\0010_gold_payments.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+Get-Content -Raw .\packages\database\migrations\0011_tournament_game_rooms.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+Get-Content -Raw .\packages\database\migrations\0012_expand_match_room_ids.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+```
 
 Tabloları kontrol etmek için:
 
 ```powershell
-docker compose exec postgres psql -U agarz -d agarz -c "\dt"
+docker compose exec postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\\dt"'
 ```
+
+### E-posta doğrulama, parola kurtarma ve Gold ödemeleri
+
+- Yeni hesap kaydı için Resend yapılandırılmalıdır: `RESEND_API_KEY`, `AUTH_EMAIL_FROM` ve doğrulama linklerinin kök adresi olan `NEXT_PUBLIC_APP_URL`.
+- Gerçek Gold yüklemesi iyzico Checkout Form ile çalışır. `IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, `IYZICO_BASE_URL` ve HTTPS `IYZICO_CALLBACK_URL` gerekir. Sandbox için `IYZICO_BASE_URL=https://sandbox-api.iyzipay.com` kullanılabilir.
+- Gold paketleri `GOLD_PACKAGES_JSON` ile yalnızca sunucuda tanımlanır. Örnek biçim: `[{"id":"small","name":"Small pack","gold":1000,"amountKurus":4990}]`. Bu sadece biçim örneğidir; gerçek fiyat ve Gold miktarlarını kendi ticari kararınla belirle.
+- Ödeme callback'i iyzico detail API'sinden başarı, TRY para birimi, tam tutar, conversation id, payment id ve `fraudStatus=1` doğrulaması olmadan Gold kredisi vermez. `fraudStatus=0` beklemede kalır. Gerçek ödeme yalnızca iyzico hesabının merchant anahtarları/HTTPS callback adresi tanımlandığında denenebilir.
+- Kimlik ve fatura bilgileri ödeme başlatılırken doğrudan iyzico'ya gönderilir; AGARZ ödeme tablosunda saklanmaz. Kart bilgileri hosted Checkout Form üzerinde girilir.
+
+### E-posta, ödeme ve çoklu sunucu yapılandırması
+
+- Resend: RESEND_API_KEY, AUTH_EMAIL_FROM, NEXT_PUBLIC_APP_URL. Gönderen adresin Resend hesabında doğrulanmış olmalı.
+- iyzico: IYZICO_API_KEY, IYZICO_SECRET_KEY, IYZICO_BASE_URL, HTTPS IYZICO_CALLBACK_URL, sunucuya özel GOLD_PACKAGES_JSON. Sandbox testinde https://sandbox-api.iyzipay.com; canlı ortamda iyzico tarafından verilen production anahtar ve base URL gerekir. Kart bilgileri AGARZ'ta tutulmaz.
+- Gold paketleri için örnek JSON biçimi: [{"id":"small","name":"Small","gold":1000,"amountKurus":4990}]. Fiyatları istemci değil, yalnızca sunucu ortamı belirler.
+- Birden çok game-server instance çalıştırılacaksa her instance için farklı GAME_SERVER_INSTANCE_ID, birbirinden ayrılmış GAME_SERVER_ROOMS ve o instance'a erişilebilir GAME_SERVER_PUBLIC_URL=wss://... ayarla. Bütün instance'lar aynı Redis'i kullanmalıdır. Yerel tek instance için örnek env dosyasındaki ayarlar yeterlidir.
 
 ## 7. Web sitesini ve oyun sunucusunu başlatma
 
@@ -189,13 +234,18 @@ Bu komut aynı anda Next.js web uygulamasını ve WebSocket oyun sunucusunu baş
 
 Yerel adresler:
 
-| Bölüm | Adres |
-|---|---|
-| Ana sayfa | http://localhost:3000 |
-| Hesap ekranı | http://localhost:3000/account |
-| Oyun | http://localhost:3000/play |
-| Admin paneli | http://localhost:3000/admin |
-| Oyun sunucusu sağlık kontrolü | http://localhost:4000/health |
+| Bölüm                         | Adres                             |
+| ----------------------------- | --------------------------------- |
+| Ana sayfa                     | http://localhost:3000             |
+| Hesap ekranı                  | http://localhost:3000/account     |
+| Oyun                          | http://localhost:3000/play        |
+| Turnuvalar                    | http://localhost:3000/tournaments |
+| Replay                        | http://localhost:3000/replays     |
+| Global leaderboard            | http://localhost:3000/leaderboard |
+| Maç geçmişim                  | http://localhost:3000/history     |
+| Sağlık ekranı (admin)         | http://localhost:3000/health      |
+| Admin paneli                  | http://localhost:3000/admin       |
+| Oyun sunucusu sağlık kontrolü | http://localhost:4000/health      |
 
 Yeni bir PowerShell penceresi açarak sağlık kontrolünü yap:
 
@@ -221,13 +271,13 @@ cd C:\Projeler\agarz
 pnpm admin:bootstrap
 ```
 
-Beklenen çıktı, owner rolünün e-posta hesabına verildiğini söylemelidir. Bu işlem yalnızca henüz owner yoksa ilk owner rolünü verir.
+Beklenen çıktı, owner rolünün e-posta hesabına verildiğini söylemelidir. Yeni kayıtlar Resend doğrulaması gerektirir; ilk Owner hesabını oluşturmadan önce .env içine geçerli RESEND_API_KEY, doğrulanmış AUTH_EMAIL_FROM ve NEXT_PUBLIC_APP_URL gir. Yerel doğrulama için localhost URL'si kullanılabilir. Bu işlem yalnızca henüz owner yoksa ilk owner rolünü verir.
 
 Şimdi tarayıcıda http://localhost:3000/admin adresini aç veya yenile. Yönetim paneline erişebilmelisin.
 
 ### Owner parolası unutulursa (yerel geliştirme)
 
-Web arayüzünde henüz parola sıfırlama/e-posta akışı yoktur. Yerel geliştirme ortamında mevcut Owner hesabının parolasını güvenli biçimde yenilemek için repository kökünde şu komutu çalıştır:
+E-posta doğrulaması yapılmış hesaplar /account ekranındaki Parolamı unuttum bağlantısıyla tek kullanımlık sıfırlama e-postası isteyebilir. Yerel geliştirme ortamında Resend yapılandırılmamışsa Owner parolasını CLI üzerinden de güvenli biçimde yenileyebilirsin:
 
 ```powershell
 pnpm admin:reset-password
@@ -243,12 +293,12 @@ Kayıt endpoint'i IP başına saatte en fazla 5 kayıt isteğine izin verir. Bu 
 
 Önerilen yerel test hesapları:
 
-| Amaç | Oyuncu adı | E-posta örneği |
-|---|---|---|
-| Ana yönetici | `OwnerTest` | `agarz-owner-test@example.com` |
-| Moderator | `ModeratorTest` | `agarz-moderator-test@example.com` |
-| Auditor | `AuditorTest` | `agarz-auditor-test@example.com` |
-| Normal oyuncu | `PlayerTest` | `agarz-player-test@example.com` |
+| Amaç          | Oyuncu adı      | E-posta örneği                     |
+| ------------- | --------------- | ---------------------------------- |
+| Ana yönetici  | `OwnerTest`     | `agarz-owner-test@example.com`     |
+| Moderator     | `ModeratorTest` | `agarz-moderator-test@example.com` |
+| Auditor       | `AuditorTest`   | `agarz-auditor-test@example.com`   |
+| Normal oyuncu | `PlayerTest`    | `agarz-player-test@example.com`    |
 
 Owner hesabından çıkış yapmadan önce diğer hesapları ayrı bir tarayıcı profili veya gizli pencere kullanarak oluştur. Böylece owner oturumu kaybolmaz.
 
@@ -296,7 +346,7 @@ Bu işlemi gerçek hesabın yerine oluşturduğun `PlayerTest` hesabında dene.
 8. Oyuncu satırında ban işaretinin kalktığını kontrol et.
 9. PlayerTest hesabıyla yeniden giriş yap.
 
-Beklenen: Ban ve unban işlemleri başarılı olmalı ve owner panelindeki yönetici işlem geçmişinde ilgili işlem kayıtları görünmelidir. Açık rapor sayısı şu anda yalnızca özet göstergesidir; rapor kuyruğu yönetimi henüz uygulanmış değildir.
+Beklenen: Ban ve unban işlemleri başarılı olmalı ve yönetici işlem geçmişinde kayıt görünmelidir. Oyuncu raporları, admin panelindeki rapor kuyruğunda ayrıca görüntülenebilir; Support/Auditor salt okunur, Owner/Administrator/Moderator durum güncelleme yetkilidir.
 
 ## 11. Tek oyunculu oyun kontrolü
 
@@ -308,17 +358,18 @@ Beklenen: Ban ve unban işlemleri başarılı olmalı ve owner panelindeki yöne
 
 Kontroller:
 
-| Kontrol | İşlev |
-|---|---|
-| Mouse hareketi | Hücreyi hedefe yönlendirir |
-| Mouse tekerleği | Kamerayı yakınlaştırır/uzaklaştırır |
-| Space | Hücreyi böler |
-| W | Bir kez kütle fırlatır |
-| E tuşunu basılı tutma | Sürekli kütle fırlatır |
-| Mobil ekrandaki Bölün | Hücreyi böler |
-| Mobil ekrandaki Yem at | Kütle fırlatır |
+| Kontrol                | İşlev                               |
+| ---------------------- | ----------------------------------- |
+| Mouse hareketi         | Hücreyi hedefe yönlendirir          |
+| Mouse tekerleği        | Kamerayı yakınlaştırır/uzaklaştırır |
+| Space                  | Hücreyi böler                       |
+| W                      | Bir kez kütle fırlatır              |
+| E tuşunu basılı tutma  | Sürekli kütle fırlatır              |
+| Mobil ekrandaki Bölün  | Hücreyi böler                       |
+| Mobil ekrandaki Yem at | Kütle fırlatır                      |
 
 Oyun kurallarındaki başlangıç eşikleri:
+
 - Başlangıç kütlesi: 30.
 - Split için hücre kütlesi en az 70 olmalı.
 - Eject için hücre kütlesi en az 35 olmalı; her eject 15 kütle harcar.
@@ -403,7 +454,7 @@ Her komutun bitmesini beklemeden diğerini başlatma. Bir komut hata verirse hat
 ## 15. PostgreSQL / Redis / Supabase / Vercel açıklaması
 
 - **PostgreSQL:** Hesaplar, oturumlar, admin rolleri, banlar, raporlar, Gold ledger ve test verileri için gereklidir. Docker Compose üzerinden yerel çalışır.
-- **Redis:** Docker Compose tanımında bulunur ve başlatılabilir; mevcut oyun/hesap akışında henüz zorunlu bir uygulama bağımlılığı değildir.
+- **Redis:** Oyun sunucusu Redis'e bağlanır; tek kullanımlık game ticket tüketimi ve oda sohbetinin sunucular arası yayını için kullanır. Redis erişilemiyorsa tek sunuculu yerel testte bellek tabanlı ticket korumasına düşer; çoklu sunucu koordinasyonu için Redis'in sağlıklı olması gerekir.
 - **Supabase:** Bu repository'nin mevcut yerel hesap/veritabanı akışında kullanılmıyor. Supabase projesi, anahtarı veya hesabı oluşturman gerekmiyor.
 - **Vercel:** Yerel test için kullanılmıyor. `pnpm dev` ile çalışmak Vercel deployment kotası tüketmez. `vercel`, `vercel dev` veya deployment komutu çalıştırma.
 
@@ -431,30 +482,35 @@ Güncel GitHub değişikliklerini almak için:
 
 ```powershell
 cd C:\Projeler\agarz
-git pull origin main
-pnpm install
+git fetch origin
+git switch feat/report-moderation-workflow
+git pull --ff-only origin feat/report-moderation-workflow
+pnpm install --no-frozen-lockfile --no-frozen-lockfile
 ```
 
-Yerel `.env` dosyan Git tarafından yok sayılır ve güncelleme sırasında gönderilmez.
+Yerel `.env` dosyan Git tarafından yok sayılır ve güncelleme sırasında gönderilmez. PR #1'in kodunu denemek için `main` yerine `feat/report-moderation-workflow` dalını kullan; `main` dalına geçme veya birleştirme yapma.
 
-## 18. Şu anda test edilebilir olmayan özellikler
+## 18. Özellik uçtan uca kontrolleri
 
-Aşağıdaki özellikler henüz tamamlanmış bir kullanıcı arayüzü veya iş akışı olarak mevcut değildir; bu nedenle şu an test adımı yoktur:
+- **Oyun motoru:** İki oyuncu ile mouse takip/hassasiyet, kamera easing, Space ile 1→2→4→8→16 hücre bölünmesi, W tek yem, E tutunca seri yem, R hızlı yem, 10.000×10.000 sınır, yem/virus yoğunluğu ve yeşil virüs görünümünü doğrula. White/Black tema arasında geçiş yap.
+- **Team:** İki ayrı tarayıcı profili ve iki doğrulanmış hesap kullan. Birinci profilde Team oluştur ve 6 karakterli kodu paylaş; ikinci profilde kodla katıl. İki oyuncu aynı odaya girdiğinde hücre kenarları sarı, minimap’te yalnızca kendisi ve Team üyeleri isimleriyle görünmeli. Normal rakip minimap’te görünmemeli.
+- **Clan:** Farklı hesaplarla clan oluştur/katıl; clan arkadaşları koyu mavi görünmeli. Team ve Clan aynı anda varsa renk önceliği Team olarak uygulanır.
+- **Sohbet:** Everyone, Team ve Clan kanallarının birbirinden bağımsız kapsamını doğrula. Team mesajını Clan üyesi ama başka Team’de olan hesap almamalı.
+- **Rapor ve moderasyon:** Oyuncu skor tablosundan rapor aç. Moderator/Administrator raporu inceleyebilmeli ve ban verebilmeli; Support/Auditor yalnızca görebilmeli. AuditorTest hesabına auditor rolü Owner tarafından atanmalı ve ban/rol/Gold/ayar API çağrıları 403 dönmeli. Ban nedeni, süre, aktif/süresi dolmuş/kaldırılmış durum ve işlemi yapan kişi ban geçmişinde görünmeli.
+- **Gold/skin:** İki hesapla admin Gold ayarlaması, ilan onayı, satın alım, alıcı/satıcı ledger, kuşanma ve satış sonrası eski sahibin skinini otomatik çıkarma akışını doğrula.
+- **Ödeme:** iyzico sandbox merchant credentials ve HTTPS callback gerekir. Sandbox checkout tamamla; SUCCESS + fraudStatus=1 sonrası Gold'un bir kez eklendiğini, callback tekrarında ikinci kredi verilmediğini ve tutar/currency uyuşmazlığında verilmediğini kontrol et.
+- **E-posta:** Resend test hesabı ve doğrulanmış sender gerekir. Yeni kayıt doğrulama olmadan oturum açamamalı; link tek kullanımlı olmalı; parola reset sonrası eski oturumlar kapatılmalı.
+- **Turnuva:** Owner/Administrator 4/8/16/... katılımcılı turnuva oluştursun. İki katılımcı özel maç odasına bağlansın; iki oyuncu gelmeden süre başlamasın. Maç tamamlanınca skor/winner otomatik kaydedilsin, bracket sonraki turu açsın; finalde turnuva tamamlanmalı.
+- **Observer/Replay:** İzleyici hareket gönderememeli; 1/Q/2 hedef geçişi çalışmalı. Replay tamamlanmış maçları listelemeli, abandoned/yarıda kesilmiş maçları göstermemeli.
+- **Çoklu sunucu:** İki game-server instance farklı GAME_SERVER_ROOMS ve benzersiz instance ID ile aynı Redis'e bağlanmalı. Room owner lease ve API ticket routing doğru instance'a gitmeli. Redis kesilince odaya yeni girişler engellenmeli ve mevcut maç abandoned olarak işaretlenmeli.
 
-- E-posta doğrulaması ve parola sıfırlama.
-- Skin yükleme/seçme ve Market.
-- Gold satın alma/transfer ekranları.
-- Sohbet.
-- Klan oluşturma/yönetimi.
-- Turnuva, observer ve replay.
-- Ayrıntılı rapor kuyruğu ve rapor çözümleme.
-- Sunucu/region yönetim ekranı ve oyun ayarları paneli.
-- Kalıcı küresel leaderboard ve maç geçmişi.
-- Redis tabanlı çoklu oyun sunucusu koordinasyonu.
+## 19. Dış erişim ve production doğrulaması
 
-Bu işlevler tamamlandığında rehber güncellenecektir.
+Kod tarafında Resend/iyzico bağlantıları, e-posta doğrulama/parola sıfırlama, Team sistemi, turnuva özel odaları ve Redis oda lease sahipliği vardır. Bunların gerçek sağlayıcı/çoklu instance uçtan uca testi için ilgili merchant anahtarları, doğrulanmış e-posta domain'i, HTTPS callback ve ikinci game-server instance gerekir. Bu bilgiler yoksa sahte başarı/ödeme üretme; ilgili testleri harici erişim eksik olarak işaretle.
 
-## 19. Test sonuçlarını iletme
+Yerel iki tarayıcı profili, gerçek Docker/PostgreSQL/Redis, AuditorTest izinleri ve oyun mekaniği elle doğrulanmalıdır; GitHub CI bu testlerin yerine geçmez.
+
+## 20. Test sonuçlarını iletme
 
 Hata oluşursa şunları gönder:
 

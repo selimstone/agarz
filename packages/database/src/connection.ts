@@ -11,7 +11,10 @@ let database: DrizzleDatabase | null = null;
 function getClient(): PostgresClient {
   if (client) return client;
   const databaseUrl = process.env.DATABASE_URL;
-  if (!databaseUrl) throw new Error("DATABASE_URL must be configured before using @agarz/database");
+  if (!databaseUrl)
+    throw new Error(
+      "DATABASE_URL must be configured before using @agarz/database",
+    );
   client = postgres(databaseUrl, { max: 10, prepare: false });
   return client;
 }

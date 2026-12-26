@@ -6,6 +6,7 @@
 ## Verified from the public website
 
 The public English landing page exposes:
+
 - Hall of Fame, Best Players, Best Clans, Last Records
 - How to play and Last Updates
 - Name and Premium search
@@ -18,6 +19,7 @@ The public English landing page exposes:
 - Chat commands for room navigation and Gold-related actions
 
 The public Turkish how-to-play page documents:
+
 - Mouse movement
 - Eating food and smaller players; avoiding larger players
 - Space to split
@@ -50,6 +52,7 @@ A public 2024 tournament-system video describes local display preferences such a
 ## Not publicly verified
 
 The following cannot be established from public page text alone:
+
 - Actual game server protocol, tick rate, room capacity and region topology
 - Internal database schema and account authentication implementation
 - Full market transaction rules and payment provider integration

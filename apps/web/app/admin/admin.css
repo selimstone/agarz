@@ -1,22 +1,977 @@
-.admin-shell{min-height:100vh;background:#080d16;color:#edf4ff;font-family:'DM Sans',sans-serif}.admin-topbar{height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;border-bottom:1px solid #ffffff12;background:#0b1320}.admin-brand{display:flex;align-items:center;gap:9px;font-family:'Space Grotesk',sans-serif;font-weight:700;letter-spacing:1.4px;text-decoration:none;color:#edf4ff}.admin-brand span{width:29px;height:29px;display:grid;place-items:center;border-radius:8px;background:linear-gradient(135deg,#7aa8ff,#5de0d0);color:#07111e}.admin-brand small{font-size:9px;letter-spacing:2px;color:#768aa8}.admin-top-actions{display:flex;align-items:center;gap:17px;color:#92a5c1;font-size:11px}.admin-top-actions button,.admin-top-actions a{display:flex;align-items:center;gap:7px;border:1px solid #2b3d55;border-radius:8px;background:#111d2d;color:#b8cbe4;text-decoration:none;padding:9px 11px;cursor:pointer}.admin-content{max-width:1120px;margin:0 auto;padding:48px 28px 90px}.admin-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}.admin-heading>svg{color:#7daaff}.admin-kicker{margin:0 0 10px;color:#7fa9e7;font-size:10px;letter-spacing:2px}.admin-heading h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:35px;letter-spacing:-1.5px}.admin-heading p:last-child{margin:9px 0 0;color:#8fa2bd;font-size:13px}.admin-message{padding:12px 14px;border:1px solid #344d6d;border-radius:9px;background:#112139;color:#c1d8fa;font-size:12px;margin-bottom:18px}.admin-message.denied{border-color:#71534a;background:#271a19;color:#f1bca8}.admin-action-link{display:inline-block;color:#85b1ff;margin:3px 0 20px}.admin-muted{color:#9eabc1;font-size:12px}.admin-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:28px 0}.admin-stats article{display:grid;grid-template-columns:28px 1fr;gap:8px 12px;align-items:center;padding:20px;border:1px solid #1e3048;border-radius:13px;background:#0e1828}.admin-stats svg{grid-row:span 2;color:#7fa9e7}.admin-stats span{font-size:11px;color:#8195b3}.admin-stats strong{font-family:'Space Grotesk',sans-serif;font-size:25px}.admin-section{margin-top:22px;padding:23px;border:1px solid #1e3048;border-radius:14px;background:#0d1726}.admin-section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}.admin-section-title h2{margin:0;font-family:'Space Grotesk',sans-serif;font-size:17px}.admin-section-title p{margin:5px 0 0;color:#8397b4;font-size:11px}.admin-section-title svg{color:#7fa9e7}.admin-search{height:46px;display:flex;align-items:center;gap:10px;padding:0 10px;border:1px solid #2a3d58;border-radius:9px;background:#080f1b;color:#7d91af}.admin-search input{flex:1;min-width:0;border:0;outline:none;background:transparent;color:white;font:inherit;font-size:12px}.admin-search button{border:0;border-radius:7px;padding:9px 14px;background:#729eff;color:#07111e;font-size:11px;font-weight:700;cursor:pointer}.admin-user-list,.admin-audit-list{margin-top:14px}.admin-user{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #ffffff0d}.admin-user:last-child,.admin-audit-list article:last-child{border-bottom:0}.admin-user-avatar{width:35px;height:35px;flex-shrink:0;display:grid;place-items:center;border-radius:50%;background:#1c304b;color:#a9caff;font-weight:700}.admin-user-info{flex:1;min-width:0;display:grid;gap:3px}.admin-user-info strong{font-size:12px}.admin-user-info span,.admin-user-info small{color:#8194af;font-size:10px;overflow-wrap:anywhere}.admin-user-state{display:grid;gap:4px;color:#8da0ba;font-size:10px;text-align:right}.admin-user-state b{color:#ed9c83;font-size:9px;letter-spacing:1px}.ban-button,.unban-button{border:1px solid #704d4a;border-radius:7px;padding:8px 10px;background:#2b1b1d;color:#eaa597;font-size:10px;cursor:pointer}.unban-button{border-color:#315b56;background:#142825;color:#8bd7c6}.admin-audit-list article{display:flex;justify-content:space-between;gap:15px;padding:12px 0;border-bottom:1px solid #ffffff0d}.admin-audit-list article>div{display:grid;gap:4px}.admin-audit-list strong{font-size:11px}.admin-audit-list span,.admin-audit-list small,.admin-audit-list time{font-size:10px;color:#8296b2}.admin-audit-list time{text-align:right;white-space:nowrap}.admin-empty{padding:20px;text-align:center;color:#71839c;font-size:11px}@media(max-width:700px){.admin-topbar{padding:0 14px}.admin-top-actions{gap:7px}.admin-top-actions>span{display:none}.admin-content{padding:30px 14px 60px}.admin-stats{grid-template-columns:1fr}.admin-user{flex-wrap:wrap}.admin-user-state{margin-left:auto}.ban-button,.unban-button{width:100%;margin-left:47px}.admin-audit-list article{flex-direction:column}.admin-audit-list time{text-align:left}}
+.admin-shell {
+  min-height: 100vh;
+  background: #080d16;
+  color: #edf4ff;
+  font-family: "DM Sans", sans-serif;
+}
+.admin-topbar {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 30px;
+  border-bottom: 1px solid #ffffff12;
+  background: #0b1320;
+}
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-decoration: none;
+  color: #edf4ff;
+}
+.admin-brand span {
+  width: 29px;
+  height: 29px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #7aa8ff, #5de0d0);
+  color: #07111e;
+}
+.admin-brand small {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: #768aa8;
+}
+.admin-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  color: #92a5c1;
+  font-size: 11px;
+}
+.admin-top-actions button,
+.admin-top-actions a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #2b3d55;
+  border-radius: 8px;
+  background: #111d2d;
+  color: #b8cbe4;
+  text-decoration: none;
+  padding: 9px 11px;
+  cursor: pointer;
+}
+.admin-content {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 48px 28px 90px;
+}
+.admin-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+}
+.admin-heading > svg {
+  color: #7daaff;
+}
+.admin-kicker {
+  margin: 0 0 10px;
+  color: #7fa9e7;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+.admin-heading h1 {
+  margin: 0;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 35px;
+  letter-spacing: -1.5px;
+}
+.admin-heading p:last-child {
+  margin: 9px 0 0;
+  color: #8fa2bd;
+  font-size: 13px;
+}
+.admin-message {
+  padding: 12px 14px;
+  border: 1px solid #344d6d;
+  border-radius: 9px;
+  background: #112139;
+  color: #c1d8fa;
+  font-size: 12px;
+  margin-bottom: 18px;
+}
+.admin-message.denied {
+  border-color: #71534a;
+  background: #271a19;
+  color: #f1bca8;
+}
+.admin-action-link {
+  display: inline-block;
+  color: #85b1ff;
+  margin: 3px 0 20px;
+}
+.admin-muted {
+  color: #9eabc1;
+  font-size: 12px;
+}
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 28px 0;
+}
+.admin-stats article {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 20px;
+  border: 1px solid #1e3048;
+  border-radius: 13px;
+  background: #0e1828;
+}
+.admin-stats svg {
+  grid-row: span 2;
+  color: #7fa9e7;
+}
+.admin-stats span {
+  font-size: 11px;
+  color: #8195b3;
+}
+.admin-stats strong {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 25px;
+}
+.admin-section {
+  margin-top: 22px;
+  padding: 23px;
+  border: 1px solid #1e3048;
+  border-radius: 14px;
+  background: #0d1726;
+}
+.admin-section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 17px;
+}
+.admin-section-title h2 {
+  margin: 0;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 17px;
+}
+.admin-section-title p {
+  margin: 5px 0 0;
+  color: #8397b4;
+  font-size: 11px;
+}
+.admin-section-title svg {
+  color: #7fa9e7;
+}
+.admin-search {
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border: 1px solid #2a3d58;
+  border-radius: 9px;
+  background: #080f1b;
+  color: #7d91af;
+}
+.admin-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: white;
+  font: inherit;
+  font-size: 12px;
+}
+.admin-search button {
+  border: 0;
+  border-radius: 7px;
+  padding: 9px 14px;
+  background: #729eff;
+  color: #07111e;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.admin-user-list,
+.admin-audit-list {
+  margin-top: 14px;
+}
+.admin-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid #ffffff0d;
+}
+.admin-user:last-child,
+.admin-audit-list article:last-child {
+  border-bottom: 0;
+}
+.admin-user-avatar {
+  width: 35px;
+  height: 35px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #1c304b;
+  color: #a9caff;
+  font-weight: 700;
+}
+.admin-user-info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.admin-user-info strong {
+  font-size: 12px;
+}
+.admin-user-info span,
+.admin-user-info small {
+  color: #8194af;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.admin-user-state {
+  display: grid;
+  gap: 4px;
+  color: #8da0ba;
+  font-size: 10px;
+  text-align: right;
+}
+.admin-user-state b {
+  color: #ed9c83;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+.ban-button,
+.unban-button {
+  border: 1px solid #704d4a;
+  border-radius: 7px;
+  padding: 8px 10px;
+  background: #2b1b1d;
+  color: #eaa597;
+  font-size: 10px;
+  cursor: pointer;
+}
+.unban-button {
+  border-color: #315b56;
+  background: #142825;
+  color: #8bd7c6;
+}
+.admin-audit-list article {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 12px 0;
+  border-bottom: 1px solid #ffffff0d;
+}
+.admin-audit-list article > div {
+  display: grid;
+  gap: 4px;
+}
+.admin-audit-list strong {
+  font-size: 11px;
+}
+.admin-audit-list span,
+.admin-audit-list small,
+.admin-audit-list time {
+  font-size: 10px;
+  color: #8296b2;
+}
+.admin-audit-list time {
+  text-align: right;
+  white-space: nowrap;
+}
+.admin-empty {
+  padding: 20px;
+  text-align: center;
+  color: #71839c;
+  font-size: 11px;
+}
+@media (max-width: 700px) {
+  .admin-topbar {
+    padding: 0 14px;
+  }
+  .admin-top-actions {
+    gap: 7px;
+  }
+  .admin-top-actions > span {
+    display: none;
+  }
+  .admin-content {
+    padding: 30px 14px 60px;
+  }
+  .admin-stats {
+    grid-template-columns: 1fr;
+  }
+  .admin-user {
+    flex-wrap: wrap;
+  }
+  .admin-user-state {
+    margin-left: auto;
+  }
+  .ban-button,
+  .unban-button {
+    width: 100%;
+    margin-left: 47px;
+  }
+  .admin-audit-list article {
+    flex-direction: column;
+  }
+  .admin-audit-list time {
+    text-align: left;
+  }
+}
 
-.admin-role-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.admin-role-controls select,.admin-role-controls button{border:1px solid #314660;border-radius:7px;background:#142239;color:#c8d8ee;padding:7px 8px;font-size:10px}
-.admin-role-controls button{cursor:pointer}
-@media(max-width:700px){.admin-role-controls{width:100%;margin-left:47px}.admin-role-controls select{flex:1}}
+.admin-role-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.admin-role-controls select,
+.admin-role-controls button {
+  border: 1px solid #314660;
+  border-radius: 7px;
+  background: #142239;
+  color: #c8d8ee;
+  padding: 7px 8px;
+  font-size: 10px;
+}
+.admin-role-controls button {
+  cursor: pointer;
+}
+@media (max-width: 700px) {
+  .admin-role-controls {
+    width: 100%;
+    margin-left: 47px;
+  }
+  .admin-role-controls select {
+    flex: 1;
+  }
+}
 
+.ban-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: #02050bd9;
+  backdrop-filter: blur(7px);
+}
+.ban-modal {
+  width: min(100%, 480px);
+  padding: 24px;
+  border: 1px solid #344b68;
+  border-radius: 16px;
+  background: #0d1726;
+  box-shadow: 0 28px 100px #000b;
+}
+.ban-modal-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.ban-modal-heading h2 {
+  margin: 0;
+  font:
+    600 21px "Space Grotesk",
+    sans-serif;
+  color: #edf4ff;
+}
+.ban-modal-heading > button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #344b68;
+  border-radius: 8px;
+  background: #142239;
+  color: #dce9ff;
+  font-size: 22px;
+  cursor: pointer;
+}
+.ban-modal form {
+  display: grid;
+  gap: 15px;
+}
+.ban-modal form label {
+  display: grid;
+  gap: 7px;
+  color: #a9bbd3;
+  font-size: 12px;
+}
+.ban-modal input,
+.ban-modal select,
+.ban-modal textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #30445f;
+  border-radius: 8px;
+  background: #080f1b;
+  padding: 11px 12px;
+  color: #edf4ff;
+  font: inherit;
+}
+.ban-modal textarea {
+  min-height: 105px;
+  resize: vertical;
+}
+.ban-permanent-note {
+  margin: 0;
+  padding: 11px;
+  border: 1px solid #71534a;
+  border-radius: 8px;
+  background: #271a19;
+  color: #f1bca8;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.ban-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 6px;
+}
+.ban-modal-actions button {
+  border: 1px solid #344b68;
+  border-radius: 8px;
+  padding: 10px 14px;
+  background: #142239;
+  color: #cbd9ed;
+  cursor: pointer;
+}
+.ban-modal-actions button[type="submit"] {
+  border-color: #a95650;
+  background: #8f3734;
+  color: white;
+  font-weight: 700;
+}
+.ban-modal-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 
-.ban-modal-backdrop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:18px;background:#02050bd9;backdrop-filter:blur(7px)}
-.ban-modal{width:min(100%,480px);padding:24px;border:1px solid #344b68;border-radius:16px;background:#0d1726;box-shadow:0 28px 100px #000b}
-.ban-modal-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}
-.ban-modal-heading h2{margin:0;font:600 21px 'Space Grotesk',sans-serif;color:#edf4ff}
-.ban-modal-heading>button{width:32px;height:32px;border:1px solid #344b68;border-radius:8px;background:#142239;color:#dce9ff;font-size:22px;cursor:pointer}
-.ban-modal form{display:grid;gap:15px}
-.ban-modal form label{display:grid;gap:7px;color:#a9bbd3;font-size:12px}
-.ban-modal input,.ban-modal select,.ban-modal textarea{width:100%;min-width:0;border:1px solid #30445f;border-radius:8px;background:#080f1b;padding:11px 12px;color:#edf4ff;font:inherit}
-.ban-modal textarea{min-height:105px;resize:vertical}
-.ban-permanent-note{margin:0;padding:11px;border:1px solid #71534a;border-radius:8px;background:#271a19;color:#f1bca8;font-size:12px;line-height:1.6}
-.ban-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:6px}
-.ban-modal-actions button{border:1px solid #344b68;border-radius:8px;padding:10px 14px;background:#142239;color:#cbd9ed;cursor:pointer}
-.ban-modal-actions button[type=submit]{border-color:#a95650;background:#8f3734;color:white;font-weight:700}
-.ban-modal-actions button:disabled{opacity:.55;cursor:not-allowed}
+.admin-report-filter {
+  border: 1px solid #314660;
+  border-radius: 8px;
+  background: #101d30;
+  color: #cbd9ee;
+  padding: 9px 12px;
+  font-size: 11px;
+}
+.admin-report-list {
+  display: grid;
+  gap: 10px;
+}
+.admin-report {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 16px;
+  border: 1px solid #263953;
+  border-radius: 10px;
+  background: #091321;
+}
+.admin-report-main {
+  min-width: 0;
+  flex: 1;
+}
+.admin-report-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.admin-report-meta strong {
+  color: #a8caff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.admin-report-meta span {
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: #172944;
+  color: #9eb9dc;
+  font-size: 9px;
+}
+.admin-report-meta time,
+.admin-report-main small {
+  color: #7f91aa;
+  font-size: 10px;
+}
+.admin-report-main p {
+  margin: 11px 0;
+  color: #d4deed;
+  font-size: 12px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.admin-report-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.admin-report-actions button {
+  border: 1px solid #344d6d;
+  border-radius: 7px;
+  background: #14243a;
+  color: #bfd6f4;
+  padding: 8px 10px;
+  font-size: 10px;
+  cursor: pointer;
+}
+.admin-report-actions button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+@media (max-width: 700px) {
+  .admin-report {
+    flex-direction: column;
+  }
+  .admin-report-actions {
+    width: 100%;
+  }
+  .admin-report-actions button {
+    flex: 1;
+  }
+  .admin-section-title {
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+}
+
+.admin-pending-count {
+  border: 1px solid #344c6b;
+  border-radius: 8px;
+  background: #14243a;
+  color: #b8d1f4;
+  padding: 7px 10px;
+  font-size: 10px;
+}
+.admin-skin-queue {
+  display: grid;
+  gap: 8px;
+}
+.admin-skin-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 10px;
+  border: 1px solid #253953;
+  border-radius: 9px;
+  background: #091321;
+}
+.admin-skin-row img {
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #17243a;
+}
+.admin-skin-row > div:first-of-type {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+.admin-skin-row strong {
+  font-size: 11px;
+}
+.admin-skin-row span,
+.admin-skin-row small {
+  font-size: 9px;
+  color: #8599b5;
+  overflow-wrap: anywhere;
+}
+.admin-skin-actions {
+  display: flex;
+  gap: 6px;
+}
+.admin-skin-actions button {
+  border: 1px solid #37685d;
+  border-radius: 7px;
+  background: #142b27;
+  color: #9ce0c8;
+  padding: 8px 10px;
+  font-size: 10px;
+  cursor: pointer;
+}
+.admin-skin-actions button + button {
+  border-color: #70504d;
+  background: #2a1d20;
+  color: #efaaa0;
+}
+.admin-skin-actions button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+@media (max-width: 700px) {
+  .admin-skin-row {
+    flex-wrap: wrap;
+  }
+  .admin-skin-actions {
+    width: 100%;
+  }
+  .admin-skin-actions button {
+    flex: 1;
+  }
+}
+
+.admin-settings-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.admin-settings-form > label:not(.admin-setting-toggle) {
+  display: grid;
+  gap: 7px;
+  color: #aabbd2;
+  font-size: 11px;
+}
+.admin-settings-form input[type="number"] {
+  height: 40px;
+  width: 100%;
+  border: 1px solid #2b405d;
+  border-radius: 8px;
+  background: #091321;
+  color: #edf4ff;
+  padding: 0 10px;
+}
+.admin-setting-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 13px;
+  border: 1px solid #253a55;
+  border-radius: 9px;
+  background: #091321;
+}
+.admin-setting-toggle span {
+  display: grid;
+  gap: 5px;
+}
+.admin-setting-toggle strong {
+  font-size: 11px;
+  color: #e0ebf9;
+}
+.admin-setting-toggle small {
+  font-size: 9px;
+  color: #879bb7;
+}
+.admin-setting-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: #79aaff;
+}
+.admin-settings-form > button {
+  justify-self: start;
+  border: 0;
+  border-radius: 8px;
+  background: #78a6ff;
+  color: #07111e;
+  padding: 10px 14px;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.admin-settings-form > button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+@media (max-width: 700px) {
+  .admin-settings-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Administration uses the same restrained light UI as the public game surfaces. */
+.admin-shell {
+  background: #eef1f5 !important;
+  color: #29384d !important;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.admin-topbar {
+  background: #fff !important;
+  border-bottom: 1px solid #d7dfe8 !important;
+  box-shadow: 0 2px 8px #24364d08;
+}
+.admin-brand {
+  color: #263950 !important;
+}
+.admin-brand span {
+  background: #263b5b !important;
+  color: #fff !important;
+}
+.admin-brand small {
+  color: #8793a3 !important;
+}
+.admin-top-actions {
+  color: #728095 !important;
+}
+.admin-top-actions button,
+.admin-top-actions a {
+  background: #f7f9fb !important;
+  border-color: #d6dee8 !important;
+  color: #526b87 !important;
+}
+.admin-content {
+  max-width: 1160px;
+  padding-top: 38px;
+}
+.admin-heading h1 {
+  color: #2a3a51 !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+  letter-spacing: -0.7px;
+}
+.admin-heading p:last-child {
+  color: #7b8999 !important;
+}
+.admin-kicker {
+  color: #d96b5e !important;
+}
+.admin-heading > svg {
+  color: #758fae !important;
+}
+.admin-message {
+  background: #f0f5fb !important;
+  border-color: #d6e1ee !important;
+  color: #4e6989 !important;
+}
+.admin-message.denied {
+  background: #fff3f0 !important;
+  border-color: #edc9c2 !important;
+  color: #a74f43 !important;
+}
+.admin-action-link {
+  color: #426e9e !important;
+}
+.admin-muted {
+  color: #7e8b9a !important;
+}
+.admin-stats article {
+  background: #fff !important;
+  border-color: #d8e0e8 !important;
+  box-shadow: 0 6px 18px #293b5308;
+}
+.admin-stats svg {
+  color: #7994b5 !important;
+}
+.admin-stats span {
+  color: #8995a4 !important;
+}
+.admin-stats strong {
+  color: #33465f !important;
+}
+.admin-section {
+  background: #fff !important;
+  border-color: #d8e0e8 !important;
+  box-shadow: 0 7px 22px #293b5308;
+}
+.admin-section-title h2 {
+  color: #34475f !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+.admin-section-title p {
+  color: #8793a1 !important;
+}
+.admin-search {
+  background: #fbfcfd !important;
+  border-color: #d6dee8 !important;
+  color: #8895a5 !important;
+}
+.admin-search input {
+  color: #34465d !important;
+}
+.admin-search button {
+  background: #df6558 !important;
+  color: #fff !important;
+}
+.admin-user {
+  border-color: #edf0f4 !important;
+}
+.admin-user-avatar {
+  background: #eaf0f6 !important;
+  color: #3e5d7f !important;
+}
+.admin-user-info strong {
+  color: #354961 !important;
+}
+.admin-user-info span,
+.admin-user-info small,
+.admin-user-state {
+  color: #8592a2 !important;
+}
+.admin-user-state b {
+  color: #c46d5d !important;
+}
+.ban-button,
+.admin-skin-actions button + button {
+  background: #fff4f2 !important;
+  border-color: #e6c1bb !important;
+  color: #a94d45 !important;
+}
+.unban-button,
+.admin-skin-actions button {
+  background: #eff8f4 !important;
+  border-color: #c8e4d7 !important;
+  color: #387d67 !important;
+}
+.admin-audit-list article {
+  border-color: #edf0f4 !important;
+}
+.admin-audit-list strong {
+  color: #465970 !important;
+}
+.admin-audit-list span,
+.admin-audit-list small,
+.admin-audit-list time {
+  color: #8a96a4 !important;
+}
+.admin-empty {
+  color: #8793a2 !important;
+}
+.admin-role-controls select,
+.admin-role-controls button {
+  background: #f8fafc !important;
+  border-color: #d6dee8 !important;
+  color: #536983 !important;
+}
+.ban-modal-backdrop {
+  background: #202b3c77 !important;
+}
+.ban-modal {
+  background: #fff !important;
+  border-color: #d4dce6 !important;
+  box-shadow: 0 28px 90px #1b2a3e35 !important;
+}
+.ban-modal-heading h2 {
+  color: #2d4058 !important;
+}
+.ban-modal-heading > button {
+  background: #f6f8fa !important;
+  border-color: #d5dee8 !important;
+  color: #60728a !important;
+}
+.ban-modal form label {
+  color: #65758a !important;
+}
+.ban-modal input,
+.ban-modal select,
+.ban-modal textarea {
+  background: #fbfcfd !important;
+  border-color: #d6dee8 !important;
+  color: #2c3d53 !important;
+}
+.ban-permanent-note {
+  background: #fff6e7 !important;
+  border-color: #ead9b5 !important;
+  color: #896a2f !important;
+}
+.ban-modal-actions button {
+  background: #f5f8fa !important;
+  border-color: #d6dee8 !important;
+  color: #596f8a !important;
+}
+.ban-modal-actions button[type="submit"] {
+  background: #df6558 !important;
+  border-color: #df6558 !important;
+  color: #fff !important;
+}
+.admin-report-filter {
+  background: #f8fafc !important;
+  border-color: #d6dee8 !important;
+  color: #576e89 !important;
+}
+.admin-report {
+  background: #fafbfd !important;
+  border-color: #e2e8ef !important;
+}
+.admin-report-meta strong {
+  color: #456c97 !important;
+}
+.admin-report-meta span {
+  background: #eef3f8 !important;
+  color: #617895 !important;
+}
+.admin-report-meta time,
+.admin-report-main small {
+  color: #8a97a5 !important;
+}
+.admin-report-main p {
+  color: #4d5f76 !important;
+}
+.admin-report-actions button {
+  background: #f5f8fb !important;
+  border-color: #d7e0e9 !important;
+  color: #526d8c !important;
+}
+.admin-pending-count {
+  background: #f1f5f9 !important;
+  border-color: #d7e0e9 !important;
+  color: #526b89 !important;
+}
+.admin-skin-row {
+  background: #fafbfd !important;
+  border-color: #e1e7ee !important;
+}
+.admin-skin-row strong {
+  color: #40556e !important;
+}
+.admin-skin-row span,
+.admin-skin-row small {
+  color: #8795a4 !important;
+}
+.admin-settings-form > label:not(.admin-setting-toggle) {
+  color: #68788d !important;
+}
+.admin-settings-form input[type="number"] {
+  background: #fbfcfd !important;
+  border-color: #d6dee8 !important;
+  color: #2e4057 !important;
+}
+.admin-setting-toggle {
+  background: #fafbfd !important;
+  border-color: #e0e6ed !important;
+}
+.admin-setting-toggle strong {
+  color: #3d516a !important;
+}
+.admin-setting-toggle small {
+  color: #8995a3 !important;
+}
+.admin-setting-toggle input {
+  accent-color: #df6558;
+}
+.admin-settings-form > button {
+  background: #df6558 !important;
+  color: #fff !important;
+}
+.ban-history-list article {
+  background: #fafbfd !important;
+  border-color: #e1e7ee !important;
+}
+.ban-history-list article p {
+  color: #4e6077 !important;
+}
+.ban-history-list article small,
+.ban-history-meta time {
+  color: #8c98a6 !important;
+}
+.ban-history-meta strong {
+  color: #506f93 !important;
+}

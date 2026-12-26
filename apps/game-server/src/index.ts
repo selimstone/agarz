@@ -1,8 +1,26 @@
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
+import { createClient } from "redis";
 import { jwtVerify } from "jose";
-import { isAccountAllowedToPlay } from "@agarz/database";
+import { db, isAccountAllowedToPlay } from "@agarz/database";
+import {
+  appSettings,
+  clanMembers,
+  clans,
+  matches,
+  matchFrames,
+  playerProfiles,
+  playerRecords,
+  skins,
+  teamMembers,
+  teams,
+  tournamentGames,
+  tournaments,
+  walletBalances,
+  walletLedger,
+} from "@agarz/database/schema";
+import { and, eq, gt, gte, sql } from "drizzle-orm";
 import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
 import {
   createPlayer,
@@ -22,18 +40,358 @@ import {
 } from "@agarz/game-core";
 
 const port = Number(process.env.GAME_SERVER_PORT ?? 4000);
-const allowedOrigins = new Set((process.env.ALLOWED_WEB_ORIGINS ?? "http://localhost:3000").split(","));
-const maxPlayersPerRoom = 100;
-const configuredRooms = new Set(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]);
+const allowedOrigins = new Set(
+  (process.env.ALLOWED_WEB_ORIGINS ?? "http://localhost:3000").split(","),
+);
+let maxPlayersPerRoom = 100;
+let runtimeSettings = {
+  maintenanceMode: false,
+  chatEnabled: true,
+  matchDurationMinutes: 10,
+};
+const configuredRooms = new Set(
+  (process.env.GAME_SERVER_ROOMS ?? "ffa-1,ffa-2,ffa-3,ffa-4,ffa-5")
+    .split(",")
+    .map((room) => room.trim())
+    .filter((room) => /^ffa-[1-5]$/.test(room)),
+);
+const gameServerInstanceId =
+  process.env.GAME_SERVER_INSTANCE_ID ?? randomUUID();
+const gameServerPublicUrl =
+  process.env.GAME_SERVER_PUBLIC_URL ?? `ws://localhost:${port}`;
+const roomLeaseMs = 15_000;
+
+type MatchParticipant = {
+  userId: string | null;
+  playerName: string;
+  score: number;
+};
 
 type RoomState = {
   id: string;
   world: World;
   sockets: Map<string, WebSocket>;
+  observers: Map<string, WebSocket>;
+  matchId: string | null;
+  matchStartedAt: Date;
+  tournamentStarted: boolean;
+  matchCreation: Promise<void> | null;
+  rotationInFlight: boolean;
+  participants: Map<string, MatchParticipant>;
+  replayFrameNumber: number;
+  lastReplayFrameAt: number;
+  replayCaptureInFlight: boolean;
 };
 
 const rooms = new Map<string, RoomState>();
+const ownedRooms = new Map<string, string>();
 const consumedTickets = new Map<string, number>();
+const goldBoostCooldown = new Map<string, number>();
+const redisClient = process.env.REDIS_URL
+  ? createClient({ url: process.env.REDIS_URL })
+  : null;
+let redisSubscriber: ReturnType<typeof createClient> | null = null;
+let redisReady = false;
+let roomLeaseTimer: ReturnType<typeof setInterval> | null = null;
+let losingOwnership = false;
+
+function broadcastChat(
+  roomId: string,
+  event: {
+    type: "chat";
+    id: string;
+    channel: "everyone" | "team" | "clan";
+    sender: string;
+    clanTag: string | null;
+    teamId: string | null;
+    message: string;
+    sentAt: number;
+  },
+): void {
+  const room = rooms.get(roomId);
+  if (!room) return;
+  for (const [recipientId, recipientSocket] of room.sockets) {
+    const recipient = room.world.players.get(recipientId);
+    if (!recipient) continue;
+    if (
+      event.channel === "team" &&
+      (!event.teamId || recipient.teamId !== event.teamId)
+    )
+      continue;
+    if (
+      event.channel === "clan" &&
+      (!event.clanTag || recipient.clanTag !== event.clanTag)
+    )
+      continue;
+    send(recipientSocket, event);
+  }
+}
+
+function roomLeaseKey(roomId: string): string {
+  return `agarz:room-owner:${roomId}`;
+}
+
+function canServeRoom(roomId: string): boolean {
+  if (redisClient) return redisReady && ownedRooms.has(roomId);
+  return (
+    configuredRooms.has(roomId) ||
+    (/^tournament-[0-9a-f-]{36}$/i.test(roomId) && configuredRooms.size > 0)
+  );
+}
+
+async function abandonRoom(room: RoomState, reason: string): Promise<void> {
+  const matchId = room.matchId;
+  if (matchId) {
+    try {
+      await db
+        .update(matches)
+        .set({
+          endedAt: new Date(),
+          result: {
+            status: "abandoned",
+            reason: reason.slice(0, 120),
+            playerCount: room.world.players.size,
+          },
+        })
+        .where(eq(matches.id, matchId));
+    } catch (error) {
+      process.stderr.write(
+        `Could not mark match ${matchId} abandoned: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+      );
+    }
+  }
+  for (const socket of room.sockets.values()) socket.close(1013, reason);
+  for (const socket of room.observers.values()) socket.close(1013, reason);
+  room.sockets.clear();
+  room.observers.clear();
+  rooms.delete(room.id);
+}
+
+async function dropOwnedRooms(reason: string): Promise<void> {
+  if (losingOwnership) return;
+  losingOwnership = true;
+  const localRooms = [...rooms.values()];
+  await Promise.all(localRooms.map((room) => abandonRoom(room, reason)));
+  rooms.clear();
+  ownedRooms.clear();
+  losingOwnership = false;
+}
+
+async function claimRoomLeases(): Promise<void> {
+  if (!redisClient || !redisReady) return;
+  const leaseValue = JSON.stringify({
+    instanceId: gameServerInstanceId,
+    publicUrl: gameServerPublicUrl,
+  });
+  for (const roomId of configuredRooms) {
+    const key = roomLeaseKey(roomId);
+    const claimed = await redisClient.set(key, leaseValue, {
+      EX: Math.ceil(roomLeaseMs / 1_000),
+      NX: true,
+    });
+    if (claimed === "OK") {
+      ownedRooms.set(roomId, leaseValue);
+      process.stdout.write(
+        `Room ${roomId} lease acquired by ${gameServerInstanceId}\\n`,
+      );
+      continue;
+    }
+    const current = await redisClient.get(key);
+    if (current === leaseValue) {
+      const renewed = await redisClient.eval(
+        "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('EXPIRE', KEYS[1], ARGV[2]) else return 0 end",
+        {
+          keys: [key],
+          arguments: [leaseValue, String(Math.ceil(roomLeaseMs / 1_000))],
+        },
+      );
+      if (Number(renewed) === 1) ownedRooms.set(roomId, leaseValue);
+    } else {
+      process.stdout.write(
+        `Room ${roomId} is owned by another game-server instance; skipping.\\n`,
+      );
+    }
+  }
+}
+
+async function renewRoomLeases(): Promise<void> {
+  if (!redisClient || !redisReady) return;
+  for (const [roomId, leaseValue] of [...ownedRooms.entries()]) {
+    try {
+      const renewed = await redisClient.eval(
+        "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('EXPIRE', KEYS[1], ARGV[2]) else return 0 end",
+        {
+          keys: [roomLeaseKey(roomId)],
+          arguments: [leaseValue, String(Math.ceil(roomLeaseMs / 1_000))],
+        },
+      );
+      if (Number(renewed) !== 1) {
+        ownedRooms.delete(roomId);
+        const room = rooms.get(roomId);
+        if (room) {
+          await abandonRoom(
+            room,
+            "Room ownership was transferred to another game server",
+          );
+        }
+      }
+    } catch (error) {
+      redisReady = false;
+      process.stderr.write(
+        `Room lease renewal failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+      );
+      await dropOwnedRooms("Room ownership could not be confirmed");
+      return;
+    }
+  }
+  // Automatically take over rooms whose previous owner stopped renewing its lease.
+  await claimRoomLeases();
+}
+
+async function releaseSpecificRoomLease(roomId: string): Promise<void> {
+  const leaseValue = ownedRooms.get(roomId);
+  ownedRooms.delete(roomId);
+  if (!leaseValue || !redisClient?.isOpen) return;
+  try {
+    await redisClient.eval(
+      "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end",
+      { keys: [roomLeaseKey(roomId)], arguments: [leaseValue] },
+    );
+  } catch (error) {
+    process.stderr.write(
+      `Room lease release failed for ${roomId}: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+    );
+  }
+}
+
+async function releaseRoomLeases(): Promise<void> {
+  if (!redisClient?.isOpen) return;
+  for (const [roomId, leaseValue] of ownedRooms) {
+    try {
+      await redisClient.eval(
+        "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end",
+        { keys: [roomLeaseKey(roomId)], arguments: [leaseValue] },
+      );
+    } catch (error) {
+      process.stderr.write(
+        `Room lease release failed for ${roomId}: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+      );
+    }
+  }
+  ownedRooms.clear();
+}
+
+async function connectRedis(): Promise<void> {
+  if (!redisClient) return;
+  redisClient.on("error", (error) => {
+    redisReady = false;
+    void dropOwnedRooms("Redis connection lost; room ownership is uncertain");
+    process.stderr.write(
+      `Redis connection error: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+    );
+  });
+  redisClient.on("reconnecting", () => {
+    redisReady = false;
+    void dropOwnedRooms("Redis is reconnecting; room ownership is uncertain");
+  });
+  redisClient.on("ready", () => {
+    if (redisSubscriber?.isReady) {
+      redisReady = true;
+      void claimRoomLeases();
+    }
+  });
+  try {
+    await redisClient.connect();
+    const subscriber = redisClient.duplicate();
+    subscriber.on("error", (error) => {
+      redisReady = false;
+      void dropOwnedRooms("Redis subscriber lost; room ownership is uncertain");
+      process.stderr.write(
+        `Redis subscriber error: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+      );
+    });
+    subscriber.on("reconnecting", () => {
+      redisReady = false;
+      void dropOwnedRooms("Redis subscriber is reconnecting");
+    });
+    subscriber.on("ready", () => {
+      if (redisClient?.isReady) {
+        redisReady = true;
+        void claimRoomLeases();
+      }
+    });
+    await subscriber.connect();
+    await subscriber.pSubscribe("agarz:room:*:chat", (message, channel) => {
+      try {
+        const event = JSON.parse(message) as {
+          type: "chat";
+          id: string;
+          channel: "everyone" | "team" | "clan";
+          sender: string;
+          clanTag: string | null;
+          teamId: string | null;
+          message: string;
+          sentAt: number;
+        };
+        const roomId = channel.split(":")[2];
+        if (roomId && event.type === "chat") broadcastChat(roomId, event);
+      } catch {
+        process.stderr.write("Ignored malformed Redis chat event\\n");
+      }
+    });
+    redisSubscriber = subscriber;
+    redisReady = true;
+    await claimRoomLeases();
+    roomLeaseTimer = setInterval(
+      () => {
+        void renewRoomLeases();
+      },
+      Math.ceil(roomLeaseMs / 3),
+    );
+    process.stdout.write(
+      `Redis connected; owned rooms: ${[...ownedRooms.keys()].join(", ") || "none"}\\n`,
+    );
+  } catch (error) {
+    redisReady = false;
+    ownedRooms.clear();
+    process.stderr.write(
+      `Redis unavailable; room ownership cannot be guaranteed, all game-room joins are disabled: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+    );
+  }
+}
+
+void connectRedis();
+
+async function refreshRuntimeSettings(): Promise<void> {
+  try {
+    const [row] = await db
+      .select({ value: appSettings.value })
+      .from(appSettings)
+      .where(eq(appSettings.key, "game"))
+      .limit(1);
+    const value = row?.value ?? {};
+    runtimeSettings = {
+      maintenanceMode:
+        typeof value.maintenanceMode === "boolean"
+          ? value.maintenanceMode
+          : false,
+      chatEnabled:
+        typeof value.chatEnabled === "boolean" ? value.chatEnabled : true,
+      matchDurationMinutes:
+        typeof value.matchDurationMinutes === "number"
+          ? Math.max(5, Math.min(120, Math.floor(value.matchDurationMinutes)))
+          : 10,
+    };
+    maxPlayersPerRoom =
+      typeof value.maxPlayersPerRoom === "number"
+        ? Math.max(2, Math.min(100, Math.floor(value.maxPlayersPerRoom)))
+        : 100;
+  } catch (error) {
+    process.stderr.write(
+      `Runtime settings refresh failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+    );
+  }
+}
 
 function randomPosition(world: World): Vec2 {
   return { x: Math.random() * world.width, y: Math.random() * world.height };
@@ -58,7 +416,21 @@ function createRoom(id: string): RoomState {
     viruses: new Map(),
     tick: 0,
   };
-  const room: RoomState = { id, world, sockets: new Map() };
+  const room: RoomState = {
+    id,
+    world,
+    sockets: new Map(),
+    observers: new Map(),
+    matchId: null,
+    matchStartedAt: new Date(),
+    tournamentStarted: false,
+    matchCreation: null,
+    rotationInFlight: false,
+    participants: new Map(),
+    replayFrameNumber: 0,
+    lastReplayFrameAt: 0,
+    replayCaptureInFlight: false,
+  };
 
   for (let i = 0; i < GAME_RULES.foodTargetCount; i += 1) {
     addFood(room, {
@@ -68,9 +440,328 @@ function createRoom(id: string): RoomState {
     });
   }
   for (let i = 0; i < GAME_RULES.virusTargetCount; i += 1) {
-    addVirus(room, { position: randomPosition(world), mass: GAME_RULES.virusMass });
+    addVirus(room, {
+      position: randomPosition(world),
+      mass: GAME_RULES.virusMass,
+    });
   }
   return room;
+}
+
+function rememberMatchParticipant(room: RoomState, player: Player): void {
+  const score = Math.max(
+    0,
+    Math.floor(player.cells.reduce((total, cell) => total + cell.mass, 0)),
+  );
+  const previous = room.participants.get(player.id);
+  room.participants.set(player.id, {
+    userId: player.accountId ?? null,
+    playerName: player.name.slice(0, 24),
+    score: Math.max(previous?.score ?? 0, score),
+  });
+}
+
+async function captureReplayFrame(room: RoomState): Promise<void> {
+  const now = Date.now();
+  if (
+    !room.matchId ||
+    room.rotationInFlight ||
+    room.replayCaptureInFlight ||
+    now - room.lastReplayFrameAt < 5_000
+  )
+    return;
+  room.replayCaptureInFlight = true;
+  room.lastReplayFrameAt = now;
+  const matchId = room.matchId;
+  const frameNumber = room.replayFrameNumber + 1;
+  try {
+    const players = [...room.world.players.values()]
+      .map((player) => ({
+        id: player.id,
+        name: player.name,
+        clanTag: player.clanTag ?? null,
+        mass: Math.floor(
+          player.cells.reduce((total, cell) => total + cell.mass, 0),
+        ),
+        cells: player.cells.slice(0, 8).map((cell) => ({
+          id: cell.id,
+          x: Math.round(cell.position.x),
+          y: Math.round(cell.position.y),
+          mass: Math.floor(cell.mass),
+        })),
+      }))
+      .sort((a, b) => b.mass - a.mass)
+      .slice(0, 30);
+    const state = {
+      roomId: room.id,
+      tick: room.world.tick,
+      world: { width: room.world.width, height: room.world.height },
+      players,
+      food: [...room.world.food.values()].slice(0, 100).map((food) => ({
+        x: Math.round(food.position.x),
+        y: Math.round(food.position.y),
+        mass: food.mass,
+        color: food.color,
+      })),
+      viruses: [...(room.world.viruses?.values() ?? [])]
+        .slice(0, 40)
+        .map((virus) => ({
+          x: Math.round(virus.position.x),
+          y: Math.round(virus.position.y),
+          mass: Math.floor(virus.mass),
+        })),
+    };
+    await db.insert(matchFrames).values({ matchId, frameNumber, state });
+    if (room.matchId === matchId) room.replayFrameNumber = frameNumber;
+  } catch (error) {
+    process.stderr.write(
+      `Replay frame write failed for ${room.id}: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+    );
+  } finally {
+    room.replayCaptureInFlight = false;
+  }
+}
+
+async function ensureMatchRecord(room: RoomState): Promise<void> {
+  if (room.matchId || room.matchCreation) {
+    await room.matchCreation;
+    return;
+  }
+  room.matchCreation = (async () => {
+    try {
+      const [created] = await db
+        .insert(matches)
+        .values({
+          roomId: room.id,
+          startedAt: room.matchStartedAt,
+          result: { status: "in-progress" },
+        })
+        .returning({ id: matches.id });
+      if (created) {
+        room.matchId = created.id;
+        if (room.id.startsWith("tournament-")) {
+          await db
+            .update(tournamentGames)
+            .set({ matchId: created.id })
+            .where(eq(tournamentGames.roomId, room.id));
+        }
+      }
+    } catch (error) {
+      process.stderr.write(
+        `Match creation failed for ${room.id}: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+      );
+    } finally {
+      room.matchCreation = null;
+    }
+  })();
+  await room.matchCreation;
+}
+
+async function persistMatchAndRotate(
+  room: RoomState,
+  rotate = true,
+): Promise<void> {
+  if (room.rotationInFlight) return;
+  room.rotationInFlight = true;
+  try {
+    if (
+      rotate &&
+      room.id.startsWith("tournament-") &&
+      !room.tournamentStarted
+    ) {
+      // The tournament clock starts only after both registered players connect.
+      room.matchStartedAt = new Date();
+      if (room.matchId) {
+        await db
+          .update(matches)
+          .set({ startedAt: room.matchStartedAt })
+          .where(eq(matches.id, room.matchId));
+      }
+      return;
+    }
+    await ensureMatchRecord(room);
+    const matchId = room.matchId;
+    if (!matchId) return;
+
+    for (const current of room.world.players.values())
+      rememberMatchParticipant(room, current);
+    const ranked = [...room.participants.values()]
+      .map((participant) => ({
+        userId: participant.userId,
+        playerName: participant.playerName,
+        roomId: room.id,
+        score: participant.score,
+      }))
+      .sort((a, b) => b.score - a.score);
+    const now = new Date();
+    const outcome = await db.transaction(async (tx) => {
+      if (ranked.length) {
+        await tx.insert(playerRecords).values(
+          ranked.map((entry, index) => ({
+            matchId,
+            userId: entry.userId,
+            playerName: entry.playerName,
+            roomId: entry.roomId,
+            score: entry.score,
+            rank: index + 1,
+          })),
+        );
+      }
+      await tx
+        .update(matches)
+        .set({
+          endedAt: now,
+          winnerUserId: ranked.find((entry) => entry.userId)?.userId ?? null,
+          result: {
+            status: "completed",
+            playerCount: ranked.length,
+            topScore: ranked[0]?.score ?? 0,
+            topPlayer: ranked[0]?.playerName ?? null,
+          },
+        })
+        .where(eq(matches.id, matchId));
+
+      if (rotate) {
+        const [tournamentGame] = await tx
+          .select({
+            id: tournamentGames.id,
+            tournamentId: tournamentGames.tournamentId,
+            roundNumber: tournamentGames.roundNumber,
+            playerOneUserId: tournamentGames.playerOneUserId,
+            playerTwoUserId: tournamentGames.playerTwoUserId,
+            status: tournamentGames.status,
+          })
+          .from(tournamentGames)
+          .innerJoin(
+            tournaments,
+            eq(tournaments.id, tournamentGames.tournamentId),
+          )
+          .where(
+            and(
+              eq(tournamentGames.roomId, room.id),
+              eq(tournamentGames.status, "pending"),
+              eq(tournaments.status, "running"),
+            ),
+          )
+          .for("update")
+          .limit(1);
+
+        if (tournamentGame) {
+          const winnerUserId =
+            ranked.find((entry) => entry.userId)?.userId ?? null;
+          if (
+            !winnerUserId ||
+            ![
+              tournamentGame.playerOneUserId,
+              tournamentGame.playerTwoUserId,
+            ].includes(winnerUserId)
+          ) {
+            throw new Error("TOURNAMENT_MATCH_HAS_NO_VALID_WINNER");
+          }
+          await tx
+            .update(tournamentGames)
+            .set({
+              winnerUserId,
+              matchId,
+              status: "completed",
+              playedAt: now,
+            })
+            .where(eq(tournamentGames.id, tournamentGame.id));
+
+          const roundGames = await tx
+            .select({
+              id: tournamentGames.id,
+              matchNumber: tournamentGames.matchNumber,
+              status: tournamentGames.status,
+              winnerUserId: tournamentGames.winnerUserId,
+            })
+            .from(tournamentGames)
+            .where(
+              and(
+                eq(tournamentGames.tournamentId, tournamentGame.tournamentId),
+                eq(tournamentGames.roundNumber, tournamentGame.roundNumber),
+              ),
+            )
+            .orderBy(tournamentGames.matchNumber)
+            .for("update");
+          const completeRound = roundGames.every(
+            (game) => game.status === "completed",
+          );
+          if (completeRound) {
+            const winners = roundGames
+              .map((game) => game.winnerUserId)
+              .filter((value): value is string => Boolean(value));
+            if (winners.length === 1) {
+              await tx
+                .update(tournaments)
+                .set({
+                  status: "completed",
+                  endedAt: now,
+                  updatedAt: now,
+                })
+                .where(eq(tournaments.id, tournamentGame.tournamentId));
+            } else if (winners.length >= 2 && winners.length % 2 === 0) {
+              const nextRound = tournamentGame.roundNumber + 1;
+              const nextGames = [];
+              for (let index = 0; index < winners.length; index += 2) {
+                const nextGameId = randomUUID();
+                nextGames.push({
+                  id: nextGameId,
+                  tournamentId: tournamentGame.tournamentId,
+                  roundNumber: nextRound,
+                  matchNumber: index / 2 + 1,
+                  playerOneUserId: winners[index]!,
+                  playerTwoUserId: winners[index + 1]!,
+                  roomId: `tournament-${nextGameId}`,
+                });
+              }
+              await tx.insert(tournamentGames).values(nextGames);
+            } else {
+              throw new Error("TOURNAMENT_BRACKET_INVALID");
+            }
+          }
+          return { nextMatch: null, tournamentRoom: true };
+        }
+      }
+
+      if (!rotate) return { nextMatch: null, tournamentRoom: false };
+      const [created] = await tx
+        .insert(matches)
+        .values({
+          roomId: room.id,
+          startedAt: now,
+          result: { status: "in-progress" },
+        })
+        .returning({ id: matches.id });
+      return { nextMatch: created ?? null, tournamentRoom: false };
+    });
+
+    if (outcome.nextMatch) {
+      room.matchId = outcome.nextMatch.id;
+      room.matchStartedAt = now;
+      room.participants.clear();
+      room.replayFrameNumber = 0;
+      room.lastReplayFrameAt = 0;
+    } else if (outcome.tournamentRoom) {
+      for (const socket of room.sockets.values())
+        socket.close(1000, "Tournament match completed");
+      for (const socket of room.observers.values())
+        socket.close(1000, "Tournament match completed");
+      room.matchId = null;
+      room.participants.clear();
+      rooms.delete(room.id);
+      await releaseSpecificRoomLease(room.id);
+    } else if (!rotate) {
+      room.matchId = null;
+      room.participants.clear();
+    }
+  } catch (error) {
+    process.stderr.write(
+      `Match persistence failed for ${room.id}: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+    );
+  } finally {
+    room.rotationInFlight = false;
+  }
 }
 
 function getRoom(id: string): RoomState {
@@ -78,20 +769,49 @@ function getRoom(id: string): RoomState {
   if (existing) return existing;
   const created = createRoom(id);
   rooms.set(id, created);
+  void ensureMatchRecord(created);
   return created;
 }
 
 function send(socket: WebSocket, payload: unknown): void {
-  if (socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 1_000_000) {
+  if (
+    socket.readyState === WebSocket.OPEN &&
+    socket.bufferedAmount < 1_000_000
+  ) {
     socket.send(JSON.stringify(payload));
   }
 }
 
 const server = createServer((request, response) => {
   if (request.url === "/health") {
-    const playerCount = [...rooms.values()].reduce((total, room) => total + room.world.players.size, 0);
-    response.writeHead(200, { "content-type": "application/json" });
-    response.end(JSON.stringify({ status: "ok", rooms: rooms.size, players: playerCount }));
+    const playerCount = [...rooms.values()].reduce(
+      (total, room) => total + room.world.players.size,
+      0,
+    );
+    const healthReady = !redisClient || (redisReady && ownedRooms.size > 0);
+    response.writeHead(healthReady ? 200 : 503, {
+      "content-type": "application/json",
+    });
+    response.end(
+      JSON.stringify({
+        status: healthReady ? "ok" : "degraded",
+        rooms: rooms.size,
+        players: playerCount,
+        settings: {
+          maintenanceMode: runtimeSettings.maintenanceMode,
+          chatEnabled: runtimeSettings.chatEnabled,
+          maxPlayersPerRoom,
+          matchDurationMinutes: runtimeSettings.matchDurationMinutes,
+        },
+        redis: redisReady
+          ? "ok"
+          : process.env.REDIS_URL
+            ? "unavailable"
+            : "not-configured",
+        instanceId: gameServerInstanceId,
+        ownedRooms: [...ownedRooms.keys()],
+      }),
+    );
     return;
   }
   response.writeHead(404);
@@ -111,7 +831,10 @@ const wss = new WebSocketServer({
 wss.on("connection", (socket, request) => {
   const requestUrl = new URL(request.url ?? "/", "http://localhost");
   const roomId = requestUrl.searchParams.get("room") ?? "";
-  if (!configuredRooms.has(roomId)) {
+  if (
+    !configuredRooms.has(roomId) &&
+    !/^tournament-[0-9a-f-]{36}$/i.test(roomId)
+  ) {
     socket.close(1008, "Invalid room");
     return;
   }
@@ -120,10 +843,12 @@ wss.on("connection", (socket, request) => {
   let room: RoomState | null = null;
   let player: Player | null = null;
   let playerId = "";
+  let isObserver = false;
   let windowStartedAt = Date.now();
   let messageCount = 0;
   let lastSplitAt = 0;
   let lastEjectAt = 0;
+  let lastChatAt = 0;
   let lastSequence = -1;
 
   const authTimeout = setTimeout(() => {
@@ -133,8 +858,13 @@ wss.on("connection", (socket, request) => {
   const removePlayer = () => {
     clearTimeout(authTimeout);
     if (room && playerId) {
-      room.world.players.delete(playerId);
-      room.sockets.delete(playerId);
+      if (isObserver) {
+        room.observers.delete(playerId);
+      } else {
+        if (player) rememberMatchParticipant(room, player);
+        room.world.players.delete(playerId);
+        room.sockets.delete(playerId);
+      }
     }
   };
 
@@ -156,7 +886,9 @@ wss.on("connection", (socket, request) => {
     }
 
     let parsed: unknown;
-    try { parsed = JSON.parse(raw.toString()); } catch {
+    try {
+      parsed = JSON.parse(raw.toString());
+    } catch {
       socket.close(1007, "Invalid JSON");
       return;
     }
@@ -182,11 +914,15 @@ wss.on("connection", (socket, request) => {
 
         let claims;
         try {
-          const verified = await jwtVerify(data.ticket, new TextEncoder().encode(secret), {
-            issuer: "agarz-web",
-            audience: "agarz-game",
-            algorithms: ["HS256"],
-          });
+          const verified = await jwtVerify(
+            data.ticket,
+            new TextEncoder().encode(secret),
+            {
+              issuer: "agarz-web",
+              audience: "agarz-game",
+              algorithms: ["HS256"],
+            },
+          );
           claims = verified.payload;
         } catch {
           socket.close(1008, "Invalid or expired game ticket");
@@ -197,7 +933,13 @@ wss.on("connection", (socket, request) => {
         const subject = claims.sub;
         const ticketRoom = claims.roomId;
         const playerName = claims.name;
-        const expiresAt = typeof claims.exp === "number" ? claims.exp * 1_000 : 0;
+        const tournamentGameId = claims.tournamentGameId;
+        const expiresAt =
+          typeof claims.exp === "number" ? claims.exp * 1_000 : 0;
+        const isTournamentRoom =
+          typeof tournamentGameId === "string" &&
+          /^[0-9a-f-]{36}$/i.test(tournamentGameId) &&
+          ticketRoom === `tournament-${tournamentGameId}`;
         if (
           typeof ticketId !== "string" ||
           typeof subject !== "string" ||
@@ -209,25 +951,147 @@ wss.on("connection", (socket, request) => {
           typeof claims.exp !== "number" ||
           expiresAt <= Date.now() ||
           typeof claims.guest !== "boolean" ||
+          (claims.mode !== undefined &&
+            claims.mode !== "player" &&
+            claims.mode !== "observer") ||
           (claims.guest === true && claims.userId !== undefined) ||
           (claims.guest === false && typeof claims.userId !== "string") ||
           roomId !== ticketRoom ||
-          !configuredRooms.has(ticketRoom)
+          (!configuredRooms.has(ticketRoom) && !isTournamentRoom)
         ) {
           socket.close(1008, "Invalid game ticket claims");
           return;
         }
 
-        if (socket.readyState !== WebSocket.OPEN) return;
-        for (const [usedId, expiry] of consumedTickets) {
-          if (expiry <= Date.now()) consumedTickets.delete(usedId);
+        if (isTournamentRoom) {
+          if (claims.guest || typeof claims.userId !== "string") {
+            socket.close(1008, "Tournament play requires an account");
+            return;
+          }
+          const [tournamentGame] = await db
+            .select({
+              roomId: tournamentGames.roomId,
+              playerOneUserId: tournamentGames.playerOneUserId,
+              playerTwoUserId: tournamentGames.playerTwoUserId,
+              gameStatus: tournamentGames.status,
+              tournamentStatus: tournaments.status,
+            })
+            .from(tournamentGames)
+            .innerJoin(
+              tournaments,
+              eq(tournaments.id, tournamentGames.tournamentId),
+            )
+            .where(
+              and(
+                eq(tournamentGames.id, tournamentGameId),
+                eq(tournamentGames.roomId, ticketRoom),
+              ),
+            )
+            .limit(1);
+          if (
+            !tournamentGame ||
+            tournamentGame.gameStatus !== "pending" ||
+            tournamentGame.tournamentStatus !== "running" ||
+            (claims.mode !== "observer" &&
+              ![
+                tournamentGame.playerOneUserId,
+                tournamentGame.playerTwoUserId,
+              ].includes(claims.userId))
+          ) {
+            socket.close(1008, "Tournament match ticket is no longer valid");
+            return;
+          }
+
+          if (redisClient) {
+            try {
+              const leaseValue = await redisClient.get(
+                roomLeaseKey(ticketRoom),
+              );
+              if (!leaseValue) {
+                socket.close(
+                  1013,
+                  "Tournament match server lease is unavailable",
+                );
+                return;
+              }
+              const lease = JSON.parse(leaseValue) as { instanceId?: unknown };
+              if (lease.instanceId !== gameServerInstanceId) {
+                socket.close(
+                  1013,
+                  "Tournament match belongs to another game server",
+                );
+                return;
+              }
+              ownedRooms.set(ticketRoom, leaseValue);
+            } catch (error) {
+              process.stderr.write(
+                `Tournament room lease lookup failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+              );
+              socket.close(
+                1013,
+                "Tournament room ownership could not be confirmed",
+              );
+              return;
+            }
+          }
         }
-        if (consumedTickets.has(ticketId)) {
-          socket.close(1008, "Game ticket has already been used");
+
+        if (redisClient && !canServeRoom(ticketRoom)) {
+          socket.close(
+            1013,
+            "This game server does not own the requested room",
+          );
           return;
         }
 
-        const accountId = typeof claims.userId === "string" ? claims.userId : undefined;
+        if (socket.readyState !== WebSocket.OPEN) return;
+        const observerRequested = claims.mode === "observer";
+        if (runtimeSettings.maintenanceMode && !observerRequested) {
+          socket.close(1013, "The game is temporarily under maintenance");
+          return;
+        }
+        for (const [usedId, expiry] of consumedTickets) {
+          if (expiry <= Date.now()) consumedTickets.delete(usedId);
+        }
+
+        let ticketAlreadyUsed = false;
+        if (redisClient && redisReady) {
+          try {
+            const ttlSeconds = Math.max(
+              1,
+              Math.ceil((expiresAt - Date.now()) / 1_000),
+            );
+            const stored = await redisClient.set(
+              `agarz:ticket:${ticketId}`,
+              "1",
+              {
+                EX: ttlSeconds,
+                NX: true,
+              },
+            );
+            ticketAlreadyUsed = stored !== "OK";
+          } catch (error) {
+            redisReady = false;
+            process.stderr.write(
+              `Redis ticket claim failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+            );
+            socket.close(1011, "Ticket validation temporarily unavailable");
+            return;
+          }
+        } else {
+          ticketAlreadyUsed = consumedTickets.has(ticketId);
+        }
+        if (ticketAlreadyUsed) {
+          socket.close(1008, "Game ticket has already been used");
+          return;
+        }
+        // Keep a short local replay cache as a safe single-instance fallback if Redis drops.
+        consumedTickets.set(ticketId, expiresAt);
+
+        const accountId =
+          typeof claims.userId === "string" ? claims.userId : undefined;
+        const requestedSkinId =
+          typeof claims.skinId === "string" ? claims.skinId : undefined;
         if (accountId) {
           let accountAllowed = false;
           try {
@@ -245,6 +1109,32 @@ wss.on("connection", (socket, request) => {
         if (socket.readyState !== WebSocket.OPEN) return;
         const selectedRoom = getRoom(ticketRoom);
         const world = selectedRoom.world;
+        if (observerRequested) {
+          if (selectedRoom.observers.size >= maxPlayersPerRoom * 2) {
+            socket.close(1013, "Observer capacity reached");
+            return;
+          }
+          if (selectedRoom.observers.has(subject)) {
+            socket.close(1008, "Observer session is already connected");
+            return;
+          }
+          room = selectedRoom;
+          playerId = subject;
+          isObserver = true;
+          selectedRoom.observers.set(subject, socket);
+          authenticated = true;
+          clearTimeout(authTimeout);
+          send(socket, {
+            type: "welcome",
+            mode: "observer",
+            playerId: null,
+            roomId: ticketRoom,
+            protocolVersion: PROTOCOL_VERSION,
+            world: { width: world.width, height: world.height },
+            tickRate: 30,
+          });
+          return;
+        }
         if (world.players.size >= maxPlayersPerRoom) {
           socket.close(1013, "Room is full");
           return;
@@ -254,25 +1144,122 @@ wss.on("connection", (socket, request) => {
           return;
         }
 
-        consumedTickets.set(ticketId, expiresAt);
+        let clanTag: string | undefined;
+        let skinUrl: string | undefined;
+        let teamId: string | undefined;
+        let teamCode: string | undefined;
+        if (accountId) {
+          try {
+            const [profile] = await db
+              .select({
+                tag: clans.tag,
+                skinUrl: skins.imageUrl,
+                teamId: teams.id,
+                teamCode: teams.code,
+              })
+              .from(playerProfiles)
+              .leftJoin(
+                clanMembers,
+                eq(clanMembers.userId, playerProfiles.userId),
+              )
+              .leftJoin(clans, eq(clans.id, clanMembers.clanId))
+              .leftJoin(
+                skins,
+                and(
+                  eq(
+                    skins.id,
+                    requestedSkinId ?? playerProfiles.equippedSkinId,
+                  ),
+                  eq(skins.ownerUserId, accountId),
+                  eq(skins.moderationStatus, "approved"),
+                ),
+              )
+              .leftJoin(
+                teamMembers,
+                eq(teamMembers.userId, playerProfiles.userId),
+              )
+              .leftJoin(
+                teams,
+                and(
+                  eq(teams.id, teamMembers.teamId),
+                  gt(teams.expiresAt, new Date()),
+                ),
+              )
+              .where(eq(playerProfiles.userId, accountId))
+              .limit(1);
+            clanTag = profile?.tag ?? undefined;
+            skinUrl = profile?.skinUrl ?? undefined;
+            teamId = profile?.teamId ?? undefined;
+            teamCode = profile?.teamCode ?? undefined;
+          } catch (error) {
+            process.stderr.write(
+              `Player appearance lookup failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+            );
+          }
+        }
         const spawn = randomPosition(world);
-        const createdPlayer = createPlayer(subject, playerName, spawn, accountId);
+        const createdPlayer = createPlayer(
+          subject,
+          playerName,
+          spawn,
+          accountId,
+          clanTag,
+          skinUrl,
+          teamId,
+          teamCode,
+        );
         room = selectedRoom;
         player = createdPlayer;
         playerId = subject;
         world.players.set(subject, createdPlayer);
         selectedRoom.sockets.set(subject, socket);
+        if (
+          selectedRoom.id.startsWith("tournament-") &&
+          selectedRoom.world.players.size === 2 &&
+          !selectedRoom.tournamentStarted
+        ) {
+          selectedRoom.tournamentStarted = true;
+          const startedAt = new Date();
+          selectedRoom.matchStartedAt = startedAt;
+          if (selectedRoom.matchId) {
+            void db
+              .update(matches)
+              .set({ startedAt })
+              .where(eq(matches.id, selectedRoom.matchId))
+              .catch((error: unknown) =>
+                process.stderr.write(
+                  `Tournament timer update failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+                ),
+              );
+          }
+        }
         authenticated = true;
         clearTimeout(authTimeout);
         send(socket, {
           type: "welcome",
+          mode: "player",
           playerId: subject,
           roomId: ticketRoom,
           protocolVersion: PROTOCOL_VERSION,
           world: { width: world.width, height: world.height },
           tickRate: 30,
+          clanTag: clanTag ?? null,
+          teamId: teamId ?? null,
+          teamCode: teamCode ?? null,
         });
       })();
+      return;
+    }
+
+    if (isObserver && room) {
+      if (data.type === "ping") {
+        send(socket, { type: "pong", sentAt: data.sentAt, serverTime: now });
+      } else {
+        send(socket, {
+          type: "observer:read-only",
+          message: "İzleyici bağlantısı salt okunurdur.",
+        });
+      }
       return;
     }
 
@@ -293,6 +1280,168 @@ wss.on("connection", (socket, request) => {
       if (now - lastEjectAt < 70) return;
       lastEjectAt = now;
       ejectMass(player, (food) => addFood(room!, food));
+    } else if (data.type === "goldBoost") {
+      const activePlayer = player;
+      const activeRoom = room;
+      if (!activePlayer.accountId) {
+        send(socket, {
+          type: "gold:error",
+          message: "Gold kullanmak için giriş yapmalısın.",
+        });
+        return;
+      }
+      const lastBoostAt = goldBoostCooldown.get(activePlayer.id) ?? 0;
+      if (now - lastBoostAt < 1_200) {
+        send(socket, {
+          type: "gold:error",
+          message: "Gold güçlendirmesini çok sık kullanıyorsun.",
+        });
+        return;
+      }
+      goldBoostCooldown.set(activePlayer.id, now);
+      const cost = data.tier === "small" ? 10 : 100;
+      const massGain = data.tier === "small" ? 50 : 250;
+      void (async () => {
+        try {
+          const result = await db.transaction(async (tx) => {
+            await tx
+              .insert(walletBalances)
+              .values({ userId: activePlayer.accountId! })
+              .onConflictDoNothing();
+            const [wallet] = await tx
+              .select()
+              .from(walletBalances)
+              .where(eq(walletBalances.userId, activePlayer.accountId!))
+              .for("update")
+              .limit(1);
+            if (!wallet || wallet.gold < cost)
+              return { error: "funds" as const, balance: wallet?.gold ?? 0 };
+            const [updated] = await tx
+              .update(walletBalances)
+              .set({
+                gold: sql`${walletBalances.gold} - ${cost}`,
+                updatedAt: new Date(),
+              })
+              .where(
+                and(
+                  eq(walletBalances.userId, activePlayer.accountId!),
+                  gte(walletBalances.gold, cost),
+                ),
+              )
+              .returning({ gold: walletBalances.gold });
+            if (!updated)
+              return { error: "funds" as const, balance: wallet.gold };
+            await tx.insert(walletLedger).values({
+              userId: activePlayer.accountId!,
+              actorUserId: activePlayer.accountId!,
+              currency: "gold",
+              entryType: "debit",
+              amount: cost,
+              balanceAfter: updated.gold,
+              reason:
+                data.tier === "small"
+                  ? "Arena small mass boost"
+                  : "Arena large mass boost",
+              metadata: { roomId: activeRoom.id, massGain },
+            });
+            return { error: null as null, balance: updated.gold };
+          });
+          if (result.error) {
+            goldBoostCooldown.delete(activePlayer.id);
+            if (socket.readyState === WebSocket.OPEN) {
+              send(socket, {
+                type: "gold:error",
+                message: "Yetersiz Gold bakiyesi.",
+                balance: result.balance,
+              });
+            }
+            return;
+          }
+          const largestCell = [...activePlayer.cells].sort(
+            (a, b) => b.mass - a.mass,
+          )[0];
+          if (largestCell) largestCell.mass += massGain;
+          rememberMatchParticipant(activeRoom, activePlayer);
+          if (socket.readyState === WebSocket.OPEN) {
+            send(socket, {
+              type: "gold:balance",
+              balance: result.balance,
+              massGain,
+            });
+          }
+        } catch (error) {
+          goldBoostCooldown.delete(activePlayer.id);
+          process.stderr.write(
+            `Gold boost failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+          );
+          if (socket.readyState === WebSocket.OPEN) {
+            send(socket, {
+              type: "gold:error",
+              message: "Gold işlemi şu anda tamamlanamadı.",
+            });
+          }
+        }
+      })();
+    } else if (data.type === "chat") {
+      if (!runtimeSettings.chatEnabled) {
+        send(socket, {
+          type: "chat:error",
+          message: "Sohbet geçici olarak devre dışı.",
+        });
+        return;
+      }
+      if (now - lastChatAt < 650) {
+        send(socket, {
+          type: "chat:error",
+          message: "Sohbete çok hızlı mesaj gönderiyorsun.",
+        });
+        return;
+      }
+      lastChatAt = now;
+      const message = data.message
+        .replace(/[\u0000-\u001f\u007f]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 200);
+      if (!message) return;
+      if (data.channel === "team" && !player.teamId) {
+        send(socket, {
+          type: "chat:error",
+          message: "Takım sohbeti için takım koduyla bir takıma katılmalısın.",
+        });
+        return;
+      }
+      if (data.channel === "clan" && !player.clanTag) {
+        send(socket, {
+          type: "chat:error",
+          message: "Klan sohbeti için bir klana katılmalısın.",
+        });
+        return;
+      }
+      const chatEvent = {
+        type: "chat" as const,
+        id: randomUUID(),
+        channel: data.channel,
+        sender: player.name,
+        clanTag: player.clanTag ?? null,
+        teamId: player.teamId ?? null,
+        message,
+        sentAt: now,
+      };
+      const chatRoomId = room.id;
+      if (redisClient && redisReady) {
+        void redisClient
+          .publish(`agarz:room:${chatRoomId}:chat`, JSON.stringify(chatEvent))
+          .catch((error: unknown) => {
+            redisReady = false;
+            process.stderr.write(
+              `Redis chat publish failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+            );
+            broadcastChat(chatRoomId, chatEvent);
+          });
+      } else {
+        broadcastChat(chatRoomId, chatEvent);
+      }
     } else if (data.type === "ping") {
       send(socket, { type: "pong", sentAt: data.sentAt, serverTime: now });
     }
@@ -321,13 +1470,35 @@ setInterval(() => {
     void isAccountAllowedToPlay(accountId)
       .then((allowed) => {
         if (!allowed) {
-          for (const socket of sockets) socket.close(4003, "Account is banned or suspended");
+          for (const socket of sockets)
+            socket.close(4003, "Account is banned or suspended");
         }
       })
       .catch((error: unknown) => {
-        process.stderr.write(`Account ban recheck failed: ${error instanceof Error ? error.message : "unknown error"}\n`);
+        process.stderr.write(
+          `Account ban recheck failed: ${error instanceof Error ? error.message : "unknown error"}\n`,
+        );
       })
       .finally(() => accountBanCheckInFlight.delete(accountId));
+  }
+}, 15_000);
+
+void refreshRuntimeSettings();
+setInterval(() => {
+  void refreshRuntimeSettings();
+}, 10_000);
+
+setInterval(() => {
+  const now = Date.now();
+  for (const room of rooms.values()) {
+    if (
+      now - room.matchStartedAt.getTime() >=
+      runtimeSettings.matchDurationMinutes * 60_000
+    ) {
+      void persistMatchAndRotate(room);
+    } else if (!room.matchId && !room.matchCreation) {
+      void ensureMatchRecord(room);
+    }
   }
 }, 15_000);
 
@@ -343,9 +1514,22 @@ setInterval(() => {
     world.tick += 1;
 
     for (const player of world.players.values()) {
-      if (!player.alive && player.deadAt && Date.now() - player.deadAt >= 2_500) {
+      if (
+        !player.alive &&
+        player.deadAt &&
+        Date.now() - player.deadAt >= 2_500
+      ) {
         const spawn = randomPosition(world);
-        const respawned = createPlayer(player.id, player.name, spawn, player.accountId);
+        const respawned = createPlayer(
+          player.id,
+          player.name,
+          spawn,
+          player.accountId,
+          player.clanTag,
+          player.skinUrl,
+          player.teamId,
+          player.teamCode,
+        );
         player.cells = respawned.cells;
         player.target = spawn;
         player.alive = true;
@@ -354,6 +1538,7 @@ setInterval(() => {
       if (!player.alive) continue;
       movePlayer(player, delta, world);
       resolveCellMerging(player);
+      rememberMatchParticipant(room, player);
     }
 
     resolveFoodConsumption(world);
@@ -361,20 +1546,34 @@ setInterval(() => {
     resolveVirusCollisions(world);
 
     while (world.food.size < GAME_RULES.foodTargetCount) {
-      addFood(room, { position: randomPosition(world), mass: GAME_RULES.foodMass, color: "#70c1b3" });
+      addFood(room, {
+        position: randomPosition(world),
+        mass: GAME_RULES.foodMass,
+        color: "#70c1b3",
+      });
     }
     while ((world.viruses?.size ?? 0) < GAME_RULES.virusTargetCount) {
-      addVirus(room, { position: randomPosition(world), mass: GAME_RULES.virusMass });
+      addVirus(room, {
+        position: randomPosition(world),
+        mass: GAME_RULES.virusMass,
+      });
     }
 
+    if (world.tick % 30 === 0) void captureReplayFrame(room);
     if (world.tick % 2 !== 0) continue;
     const snapshot = {
       type: "snapshot",
       tick: world.tick,
       roomId: room.id,
+      world: { width: world.width, height: world.height },
       players: [...world.players.values()].map((current: Player) => ({
         id: current.id,
         name: current.name,
+        accountId: current.accountId ?? null,
+        clanTag: current.clanTag ?? null,
+        teamId: current.teamId ?? null,
+        teamCode: current.teamCode ?? null,
+        skinUrl: current.skinUrl ?? null,
         cells: current.cells.map((cell) => ({
           id: cell.id,
           x: cell.position.x,
@@ -386,6 +1585,7 @@ setInterval(() => {
         id: food.id,
         x: food.position.x,
         y: food.position.y,
+        mass: food.mass,
         color: food.color,
       })),
       viruses: [...(world.viruses?.values() ?? [])].map((virus) => ({
@@ -396,6 +1596,7 @@ setInterval(() => {
       })),
     };
     for (const socket of room.sockets.values()) send(socket, snapshot);
+    for (const socket of room.observers.values()) send(socket, snapshot);
   }
 }, tickMs);
 
@@ -403,10 +1604,23 @@ server.listen(port, () => {
   process.stdout.write(`AGARZ game server listening on :${port}\n`);
 });
 
-function shutdown(): void {
+async function shutdown(): Promise<void> {
   for (const room of rooms.values()) {
-    for (const socket of room.sockets.values()) socket.close(1001, "Server shutting down");
+    for (const socket of room.sockets.values())
+      socket.close(1001, "Server shutting down");
+    for (const socket of room.observers.values())
+      socket.close(1001, "Server shutting down");
   }
+  if (roomLeaseTimer) clearInterval(roomLeaseTimer);
+  await Promise.all(
+    [...rooms.values()].map((room) =>
+      abandonRoom(room, "Game server is shutting down"),
+    ),
+  );
+  await releaseRoomLeases();
+  if (redisSubscriber?.isOpen)
+    await redisSubscriber.quit().catch(() => undefined);
+  if (redisClient?.isOpen) await redisClient.quit().catch(() => undefined);
   server.close(() => process.exit(0));
 }
 process.on("SIGINT", shutdown);

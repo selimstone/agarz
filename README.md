@@ -1,100 +1,108 @@
 # AGARZ REPLICA
 
-AgarZ'den ilham alan, özgün marka varlıkları kullanan, gerçek zamanlı ve sunucu-otoriteli hücre tabanlı multiplayer oyun projesi.
+AgarZ tarzı hücre tabanlı gerçek zamanlı çok oyunculu oyun deneyimini temel alan, özgün kod ve marka varlıklarıyla geliştirilen web oyunu.
 
-> **Durum:** Erken geliştirme aşaması. Bu repository henüz çalışan bir oyun veya production servisi içermez. Özellikler doğrulanıp test edilmeden tamamlandı olarak işaretlenmeyecektir.
+> **Durum:** Proje aktif geliştirme ve CI doğrulamasındadır. Bu depo; WebSocket oyun sunucusu, hesaplar, admin/moderasyon, klanlar, sohbet, Gold/skin pazarı, maç kayıtları, replay ve turnuva sistemlerinin kodunu içerir. Gerçek yerel Docker/tarayıcı multiplayer testi ve production yük testi ayrıca yapılmalıdır. Tamamlanmamış entegrasyonlar aşağıda açıkça belirtilmiştir.
 
-## Hedefler
+## Özellikler
 
-- Gerçek WebSocket multiplayer ve sunucu-otoriteli simülasyon
-- Canvas tabanlı, masaüstü ve mobil uyumlu oyun istemcisi
-- Hücre hareketi, yem, rakip tüketme, split, eject ve virüs mekaniği
-- Oda/region yönetimi, leaderboard ve gözlemci modu
-- Hesaplar, oyuncu profilleri, skinler, Gold ekonomisi ve sohbet
-- Yetki kontrollü, denetlenebilir admin paneli
-- Otomatik testler, güvenli yapılandırma ve Docker tabanlı yerel geliştirme
+- **Canlı arena:** Sunucu-otoriteli WebSocket odaları, hareket, yem, rakip tüketme, bölünme, kütle fırlatma, virüsler, respawn, minimap ve skor tablosu.
+- **İzleyici ve replay:** Salt okunur izleyici bağlantısı, oyuncu takip kamerası, periyodik maç kareleri ve replay oynatıcı.
+- **Hesap ve moderasyon:** Kayıt/giriş, oturumlar, oyun bileti doğrulaması, ban/suspension kontrolleri, oyuncu raporları ve denetim kayıtları.
+- **Yetkili paneli:** Owner, Administrator, Moderator, Support ve Auditor rollerine göre kısıtlanan kullanıcı/rapor/skin yönetimi; Owner/Administrator için Gold bakiyesi ve oyun ayarları.
+- **Team ve Clan:** Ayrı 12 saatlik Team kodu, 8 kişilik Team, Clan oluşturma/katılma/liderlik; Team oyuncuları sarı, Clan arkadaşları koyu mavi gösterilir. Everyone/Team/Clan sohbet kanalları bağımsızdır.
+- **Gold ve skin pazarı:** Cüzdan defteri, admin kontrollü bakiye ayarlaması, moderasyon onaylı skin ilanı, atomik Gold transferi ve oyun hücresinde skin gösterimi.
+- **Kalıcı maç verileri:** Zamanlı maçlar, oyuncuların maç içindeki en yüksek puanları, global sıralama ve kişisel maç geçmişi.
+- **Turnuvalar:** Kayıt, her eşleşme için özel WebSocket odası, oyun sunucusundan otomatik sonuç ve tek eleme bracket ilerlemesi.
+- **Sağlık ve ayarlar:** Yetkilendirilmiş sistem sağlık ekranı, PostgreSQL/oyun sunucusu/Redis durumu ve veritabanında saklanan canlı oyun ayarları.
 
-## Teknoloji yaklaşımı
+## Teknoloji
 
-- Web: Next.js + React + TypeScript
-- Game server: Node.js + TypeScript + WebSocket
-- Shared domain/protocol: TypeScript workspace packages
-- Persistence: PostgreSQL
-- Ephemeral state / coordination: Redis
-- Local infrastructure: Docker Compose
-- Package manager: pnpm workspaces
-
-Teknik kararların gerekçeleri ve servis sınırları [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) içinde tutulur. Agarz.com üzerinde doğrulanan gözlemler ve belirsiz kalan noktalar [docs/RESEARCH.md](docs/RESEARCH.md) içindedir. Windows üzerinde kurulum, admin hesabı oluşturma ve yerel multiplayer testleri için [docs/LOCAL_TESTING.md](docs/LOCAL_TESTING.md) rehberini kullan.
+- Next.js, React ve TypeScript
+- Node.js, WebSocket ve paylaşılan TypeScript oyun çekirdeği
+- PostgreSQL + Drizzle ORM
+- Redis: tek kullanımlık oyun bileti, sohbet Pub/Sub ve oda başına lease tabanlı game-server sahipliği
+- pnpm workspace ve Docker Compose
 
 ## Repository yapısı
 
-```
+```text
 apps/
-  web/              # Web sitesi, oyun istemcisi ve admin UI
-  game-server/      # Authoritative real-time game server
+  web/              Next.js sitesi, oyun istemcisi, API'ler ve admin UI
+  game-server/      Authoritative WebSocket oyun sunucusu
 packages/
-  game-core/        # Deterministic game rules and simulation
-  protocol/         # Versioned client/server messages
-  database/         # PostgreSQL schema, wallet ledger and persistence
+  game-core/        Oyun kuralları ve simülasyon
+  protocol/         İstemci/sunucu mesaj şemaları
+  database/         PostgreSQL şeması, migration ve cüzdan işlemleri
 docs/
   ARCHITECTURE.md
   RESEARCH.md
   ROADMAP.md
+  LOCAL_TESTING.md
 ```
 
 ## Gereksinimler
 
 - Node.js 22+
-- pnpm 9+
-- Docker ve Docker Compose
+- pnpm 9.15.0
+- Docker Desktop ve Docker Compose
 
-## Yerel kurulum
+## Yerel kurulum (Windows / PowerShell)
 
-1. Node.js 22+, pnpm 9+ ve Docker Desktop kur.
-2. Ortam dosyasını oluştur:
+1. Repository'yi klonla ve proje klasörüne gir:
+   ```powershell
+   git clone https://github.com/selimstone/agarz.git C:\Projeler\agarz
+   cd C:\Projeler\agarz
+   ```
+2. Ortam dosyasını hazırla:
    ```powershell
    Copy-Item .env.example .env
    ```
-3. `.env` içindeki `GAME_TICKET_SECRET` değerini rastgele ve en az 32 byte uzunluğunda bir değerle değiştir. Örnek üretim komutu:
+   `.env` içindeki `GAME_TICKET_SECRET` değerini rastgele en az 32 byte'lık bir değerle değiştir. `POSTGRES_PASSWORD` değişirse `DATABASE_URL` içindeki parolayı da aynı değere güncelle.
+3. Bağımlılıkları kur:
    ```powershell
-   node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
-   ```
-   `ADMIN_OWNER_EMAIL` alanına ilk ana yönetici olacak hesabın e-posta adresini yaz.
-4. Servisleri başlat ve veritabanı şemasını uygula:
-   ```powershell
-   corepack enable
+   npm install --global pnpm@9.15.0
    pnpm install
-   docker compose up -d
-   psql "postgresql://agarz:agarz_dev@localhost:5432/agarz" -f packages/database/migrations/0001_initial.sql
    ```
-   `psql` kurulu değilse migration SQL dosyasını PostgreSQL Docker container'ına aktar:
+4. PostgreSQL ve Redis'i başlat:
    ```powershell
-   Get-Content .\packages\database\migrations\0001_initial.sql | docker compose exec -T postgres psql -U agarz -d agarz
+   docker compose up -d postgres redis
+   docker compose ps
    ```
-5. Uygulamaları başlat:
+5. Veritabanı migration'larını **sırasıyla** uygula. İlk kurulumda boş veritabanı için `0001_initial.sql` dosyasını; ardından `0002`–`0011` dosyalarını çalıştır. Mevcut veritabanında `0001_initial.sql` dosyasını tekrar çalıştırma. Tam PowerShell komutları ve migration notları için [Yerel test rehberini](docs/LOCAL_TESTING.md) kullan.
+6. Owner hesabını kaydet ve rolü ata:
+   ```powershell
+   pnpm admin:bootstrap
+   ```
+   Önce `/account` sayfasından `.env` içindeki `ADMIN_OWNER_EMAIL` ile eşleşen hesabı oluştur. Owner rolü yalnızca bootstrap komutu ile ilk defa atanır.
+7. Web ve oyun sunucusunu başlat:
    ```powershell
    pnpm dev
    ```
 
-- Web: http://localhost:3000
-- Oyun istemcisi: http://localhost:3000/play
-- Hesap ekranı: http://localhost:3000/account
-- Admin paneli: http://localhost:3000/admin
-- Oyun sunucusu: ws://localhost:4000
-- Sağlık kontrolü: http://localhost:4000/health
+## Yerel adresler
 
-### İlk yönetici hesabı
+| Bölüm                 | URL                                |
+| --------------------- | ---------------------------------- |
+| Ana sayfa             | http://localhost:3000              |
+| Hesap                 | http://localhost:3000/account      |
+| Oyun / İzleyici       | http://localhost:3000/play         |
+| Klanlar               | http://localhost:3000/clans        |
+| Teams                 | http://localhost:3000/teams        |
+| Profil                | http://localhost:3000/profile      |
+| Gold yükleme          | http://localhost:3000/wallet/topup |
+| Skin Market           | http://localhost:3000/market       |
+| Global leaderboard    | http://localhost:3000/leaderboard  |
+| Maç geçmişi           | http://localhost:3000/history      |
+| Replay                | http://localhost:3000/replays      |
+| Turnuvalar            | http://localhost:3000/tournaments  |
+| Yönetim paneli        | http://localhost:3000/admin        |
+| Sağlık ekranı (admin) | http://localhost:3000/health       |
+| Oyun sunucusu health  | http://localhost:4000/health       |
 
-1. `/account` sayfasından `.env` içindeki `ADMIN_OWNER_EMAIL` ile eşleşen hesabı kaydet.
-2. Ayrı bir PowerShell penceresinde repository kökünde çalıştır:
-   ```powershell
-   pnpm admin:bootstrap
-   ```
-3. `/admin` sayfasından yönetim panelini aç.
+## Kontroller
 
-Bootstrap komutu yalnızca henüz bir `owner` rolü yoksa ilk yönetici rolünü verir. Mevcut owner rolünü başka hesaba devretmez.
-
-### Yerel doğrulama
+Repository kökünde:
 
 ```powershell
 pnpm typecheck
@@ -102,26 +110,27 @@ pnpm test
 pnpm build
 ```
 
-İki bağımsız WebSocket istemcisinin aynı FFA odasına bağlandığını kontrol etmek için önce `pnpm dev` açıkken ikinci terminalde:
+İki ayrı guest WebSocket istemcisiyle temel multiplayer smoke testi:
+
 ```powershell
 pnpm --filter @agarz/game-server smoke:multiplayer
 ```
 
-CI workflow bu komutları GitHub Actions üzerinde çalıştırmak üzere tanımlanmıştır. Sonuç alınmadan testlerin başarılı olduğu iddia edilmez.
+Bu smoke testi iki oyuncunun aynı FFA odasına bağlanmasını, genel sohbet dağıtımını, salt okunur izleyiciyi ve tek kullanımlık bilet tekrar kullanımının reddedilmesini doğrular. İki gerçek tarayıcı profili, Docker servisleri, moderasyon rolleri, replay ve turnuva akışları için [Windows yerel test rehberini](docs/LOCAL_TESTING.md) takip et.
 
-Dockerfile'lar repository kökünden build context verilerek kullanılmalıdır:
-```powershell
-docker build -f apps/game-server/Dockerfile -t agarz-game-server .
-docker build -f apps/web/Dockerfile -t agarz-web .
-```
+## Açık entegrasyon sınırları
 
-## Güvenlik
+- Gerçek Gold yükleme iyzico Checkout Form üzerinden hazırdır; `IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, HTTPS callback ve `GOLD_PACKAGES_JSON` yapılandırılmadan gerçek ödeme başlatılmaz.
+- E-posta doğrulaması ve tek kullanımlık parola kurtarma Resend üzerinden çalışır; `RESEND_API_KEY` ve `AUTH_EMAIL_FROM` gerekir.
+- Turnuva maçları özel WebSocket odalarına yönlendirilir; süre tamamlandığında oyun sunucusu sonucu kaydeder ve sonraki turu üretir.
+- Takım ve klan üyelikleri ayrıdır; oyuncu Team ve Clan ilişkisini ayrı hücre/minimap/sohbet kapsamıyla görür.
+- Redis, ticket tekilleştirme, chat yayını ve tekil oda lease sahipliği için entegredir. Production failover/soak testleri ayrıca çalıştırılmalıdır.
+- Replay, beş saniyede bir alınan sınırlı durum karelerini oynatır; tam video kaydı değildir.
 
-- Gerçek sırlar commit edilmez; yalnızca `.env.example` örnek değişkenleri içerir.
-- İstemci hiçbir zaman skor, kütle, Gold veya admin yetkisi için güvenilir kaynak değildir.
-- Admin işlemleri sunucu tarafında yetkilendirilir ve audit log'a yazılır.
-- Kullanıcı girdileri doğrulanır, rate limit ve mesaj boyutu sınırları uygulanır.
+## Güvenlik ve veri koruma
 
-## Geliştirme ilkesi
-
-Her özellik için uygulama, test ve doğrulama kanıtı aranır. Mock veya yerel botlarla yapılan testler gerçek internet multiplayer testi olarak raporlanmaz. Production deploy ve ölçek testleri ayrıca doğrulanır.
+- Gerçek sırlar `.env` içinde tutulur ve repository'ye gönderilmez.
+- İstemci kaynaklı skor, Gold, oyun durumu veya admin yetkisi güvenilir kabul edilmez.
+- Moderasyon, rol, Gold ve yönetim işlemleri sunucu tarafında doğrulanır ve denetim kaydına yazılır.
+- Docker veritabanı ve Redis portları varsayılan olarak yalnızca `127.0.0.1` adresine açılır.
+- Migration'lar eklemeli olacak şekilde tasarlanır; yerel veritabanı volume'unu silmek kurulum adımı değildir.

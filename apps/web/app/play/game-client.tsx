@@ -1,95 +1,458 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
 
 type Cell = { id: string; x: number; y: number; mass: number };
-type Player = { id: string; name: string; cells: Cell[] };
-type Food = { id: string; x: number; y: number; color: string };
+type Player = {
+  id: string;
+  name: string;
+  accountId?: string | null;
+  clanTag?: string | null;
+  teamId?: string | null;
+  teamCode?: string | null;
+  skinUrl?: string | null;
+  cells: Cell[];
+};
+type Food = { id: string; x: number; y: number; mass: number; color: string };
 type Virus = { id: string; x: number; y: number; mass: number };
-type Snapshot = { type: "snapshot"; tick: number; players: Player[]; food: Food[]; viruses: Virus[] };
+type Snapshot = {
+  type: "snapshot";
+  tick: number;
+  players: Player[];
+  food: Food[];
+  viruses: Virus[];
+  world?: { width: number; height: number };
+};
+type ChatMessage = {
+  id: string;
+  channel: "everyone" | "team" | "clan";
+  sender: string;
+  clanTag: string | null;
+  teamId: string | null;
+  message: string;
+  sentAt: number;
+};
+type TeamInfo = {
+  teamId: string;
+  code: string;
+  expiresAt: string;
+  memberCount: number;
+  isLeader: boolean;
+  members?: { userId: string; publicName: string }[];
+};
+type GameTheme = "light" | "dark";
+type OwnedSkin = {
+  id: string;
+  name: string;
+  imageUrl: string;
+  moderationStatus: string;
+};
 
 const WS_URL = process.env.NEXT_PUBLIC_GAME_WS_URL ?? "ws://localhost:4000";
+
+const playerSkinImages = new Map<string, HTMLImageElement>();
+
+function getPlayerSkinImage(url: string): HTMLImageElement {
+  const existing = playerSkinImages.get(url);
+  if (existing) return existing;
+  const image = new Image();
+  image.src = url;
+  playerSkinImages.set(url, image);
+  return image;
+}
 
 export default function GameClient() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const socketRef = useRef<WebSocket | null>(null);
-  const snapshotRef = useRef<Snapshot>({ type: "snapshot", tick: 0, players: [], food: [], viruses: [] });
+  const snapshotRef = useRef<Snapshot>({
+    type: "snapshot",
+    tick: 0,
+    players: [],
+    food: [],
+    viruses: [],
+  });
   const previousSnapshotRef = useRef<Snapshot | null>(null);
   const snapshotReceivedAtRef = useRef(0);
   const playerIdRef = useRef("");
+  const observedPlayerIdRef = useRef("");
   const pointerRef = useRef({ x: 0, y: 0 });
   const sequenceRef = useRef(0);
   const zoomRef = useRef(1);
+  const zoomTargetRef = useRef(1);
+  const cameraRef = useRef({ x: 5_000, y: 5_000 });
+  const worldSizeRef = useRef({ width: 10_000, height: 10_000 });
   const [name, setName] = useState("");
   const [room, setRoom] = useState("ffa-1");
+  const [mode, setMode] = useState<"player" | "observer">("player");
+  const [tournamentGameId, setTournamentGameId] = useState<string | null>(null);
+  const [spectator, setSpectator] = useState(false);
   const [connected, setConnected] = useState(false);
   const [status, setStatus] = useState("Bağlantı bekleniyor");
   const [joined, setJoined] = useState(false);
   const [score, setScore] = useState(0);
+  const [goldBalance, setGoldBalance] = useState(0);
   const [leaders, setLeaders] = useState<Player[]>([]);
   const [playerCount, setPlayerCount] = useState(0);
   const [isAlive, setIsAlive] = useState(true);
+  const [myClanTag, setMyClanTag] = useState<string | null>(null);
+  const [myTeamId, setMyTeamId] = useState<string | null>(null);
+  const [myTeamCode, setMyTeamCode] = useState<string | null>(null);
+  const [teamInfo, setTeamInfo] = useState<TeamInfo | null>(null);
+  const [teamCodeInput, setTeamCodeInput] = useState("");
+  const [teamBusy, setTeamBusy] = useState(false);
+  const [ownedSkins, setOwnedSkins] = useState<OwnedSkin[]>([]);
+  const [skinId, setSkinId] = useState("");
+  const [skinLoading, setSkinLoading] = useState(false);
+  const [theme, setTheme] = useState<GameTheme>("light");
+  const [showSettings, setShowSettings] = useState(false);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatChannel, setChatChannel] = useState<"everyone" | "team" | "clan">(
+    "everyone",
+  );
+  const [chatText, setChatText] = useState("");
+  const [chatOpen, setChatOpen] = useState(true);
+  const [reportTarget, setReportTarget] = useState<{
+    id: string;
+    accountId?: string | null;
+    name: string;
+  } | null>(null);
+  const [reportCategory, setReportCategory] = useState("cheating");
+  const [reportDetails, setReportDetails] = useState("");
+  const [reportSending, setReportSending] = useState(false);
+  const [reportNotice, setReportNotice] = useState("");
 
   const connect = useCallback(async () => {
-    if (socketRef.current && socketRef.current.readyState <= WebSocket.OPEN) return;
+    if (socketRef.current && socketRef.current.readyState <= WebSocket.OPEN)
+      return;
     setStatus("Oyun bileti alınıyor...");
     try {
       const ticketResponse = await fetch("/api/game-ticket", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim().slice(0, 24) || "Guest", room }),
+        body: JSON.stringify({
+          name: name.trim().slice(0, 24) || "Guest",
+          room,
+          mode,
+          ...(skinId ? { skinId } : {}),
+          ...(tournamentGameId ? { tournamentGameId } : {}),
+        }),
         cache: "no-store",
       });
       if (!ticketResponse.ok) {
         const problem = await ticketResponse.json().catch(() => null);
         throw new Error(problem?.error ?? "Oyun bileti alınamadı.");
       }
-      const { ticket } = await ticketResponse.json() as { ticket: string };
-      if (!ticket) throw new Error("Sunucudan geçersiz oyun bileti alındı.");
-      setStatus("Sunucuya bağlanılıyor...");
-      const socket = new WebSocket(`${WS_URL}?room=${encodeURIComponent(room)}`);
-      socketRef.current = socket;
-    socket.addEventListener("open", () => {
-      setConnected(true);
-      setStatus("Güvenli oyun bağlantısı kuruluyor...");
-      socket.send(JSON.stringify({ type: "auth", ticket }));
-    });
-    socket.addEventListener("message", (event) => {
-      let data: any;
-      try { data = JSON.parse(event.data); } catch { return; }
-      if (data.type === "welcome") {
-        playerIdRef.current = data.playerId;
-        setJoined(true);
-        setStatus("Canlı oyun · Hareket etmek için fareyi kullan");
-      } else if (data.type === "snapshot") {
-        previousSnapshotRef.current = snapshotRef.current;
-        snapshotRef.current = data as Snapshot;
-        snapshotReceivedAtRef.current = performance.now();
-        const me = data.players.find((player: Player) => player.id === playerIdRef.current);
-        setScore(me ? Math.floor(me.cells.reduce((sum: number, cell: Cell) => sum + cell.mass, 0)) : 0);
-        setIsAlive(Boolean(me?.cells.length));
-        setPlayerCount(data.players.length);
-        setLeaders([...data.players].sort((a: Player, b: Player) => b.cells.reduce((sum, cell) => sum + cell.mass, 0) - a.cells.reduce((sum, cell) => sum + cell.mass, 0)).slice(0, 10));
-      } else if (data.type === "pong") {
-        // Latency samples will be displayed when the network HUD is added.
+      const ticketData = (await ticketResponse.json()) as {
+        ticket: string;
+        gameServerUrl?: string;
+        roomId?: string;
+      };
+      if (!ticketData.ticket)
+        throw new Error("Sunucudan geçersiz oyun bileti alındı.");
+      const targetUrl = new URL(ticketData.gameServerUrl ?? WS_URL);
+      if (targetUrl.protocol !== "ws:" && targetUrl.protocol !== "wss:") {
+        throw new Error("Oyun sunucusu WebSocket adresi geçersiz.");
       }
-    });
-    socket.addEventListener("close", () => {
-      setConnected(false);
-      setJoined(false);
-      setStatus("Bağlantı kesildi. Yeniden bağlanmak için tekrar katıl.");
-    });
-      socket.addEventListener("error", () => setStatus("Sunucuya ulaşılamıyor. Game server çalışıyor mu?"));
+      targetUrl.searchParams.set("room", ticketData.roomId ?? room);
+      setStatus("Sunucuya bağlanılıyor...");
+      const socket = new WebSocket(targetUrl.toString());
+      socketRef.current = socket;
+      socket.addEventListener("open", () => {
+        setConnected(true);
+        setStatus("Güvenli oyun bağlantısı kuruluyor...");
+        socket.send(
+          JSON.stringify({ type: "auth", ticket: ticketData.ticket }),
+        );
+      });
+      socket.addEventListener("message", (event) => {
+        let data: any;
+        try {
+          data = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+        if (data.type === "welcome") {
+          const watching = data.mode === "observer";
+          playerIdRef.current =
+            typeof data.playerId === "string" ? data.playerId : "";
+          setSpectator(watching);
+          setMyClanTag(data.clanTag ?? null);
+          setMyTeamId(data.teamId ?? null);
+          setMyTeamCode(data.teamCode ?? null);
+          if (data.world?.width && data.world?.height) {
+            worldSizeRef.current = {
+              width: data.world.width,
+              height: data.world.height,
+            };
+            cameraRef.current = {
+              x: data.world.width / 2,
+              y: data.world.height / 2,
+            };
+          }
+          setJoined(true);
+          setStatus(
+            watching
+              ? "İzleyici modu · Skor tablosundan oyuncu seçerek takip et"
+              : "Canlı oyun · Hareket etmek için fareyi kullan",
+          );
+        } else if (data.type === "snapshot") {
+          previousSnapshotRef.current = snapshotRef.current;
+          snapshotRef.current = data as Snapshot;
+          if (data.world?.width && data.world?.height)
+            worldSizeRef.current = data.world;
+          snapshotReceivedAtRef.current = performance.now();
+          const me = data.players.find(
+            (player: Player) => player.id === playerIdRef.current,
+          );
+          setScore(
+            me
+              ? Math.floor(
+                  me.cells.reduce(
+                    (sum: number, cell: Cell) => sum + cell.mass,
+                    0,
+                  ),
+                )
+              : 0,
+          );
+          setIsAlive(mode === "observer" || Boolean(me?.cells.length));
+          setPlayerCount(data.players.length);
+          setLeaders(
+            [...data.players]
+              .sort(
+                (a: Player, b: Player) =>
+                  b.cells.reduce((sum, cell) => sum + cell.mass, 0) -
+                  a.cells.reduce((sum, cell) => sum + cell.mass, 0),
+              )
+              .slice(0, 10),
+          );
+        } else if (data.type === "gold:balance") {
+          setGoldBalance(Number(data.balance ?? 0));
+          setStatus(
+            `+${data.massGain ?? 0} mass · ${Number(data.balance ?? 0).toLocaleString("tr-TR")} Gold remaining`,
+          );
+        } else if (data.type === "gold:error") {
+          if (typeof data.balance === "number") setGoldBalance(data.balance);
+          setStatus(data.message ?? "Gold transaction failed.");
+        } else if (data.type === "chat") {
+          setChatMessages((current) => [
+            ...current.slice(-39),
+            data as ChatMessage,
+          ]);
+        } else if (data.type === "chat:error") {
+          setStatus(data.message ?? "Sohbet mesajı gönderilemedi.");
+        } else if (data.type === "pong") {
+          // Latency samples will be displayed when the network HUD is added.
+        }
+      });
+      socket.addEventListener("close", () => {
+        setConnected(false);
+        setJoined(false);
+        setStatus("Bağlantı kesildi. Yeniden bağlanmak için tekrar katıl.");
+      });
+      socket.addEventListener("error", () =>
+        setStatus("Sunucuya ulaşılamıyor. Game server çalışıyor mu?"),
+      );
     } catch (error) {
       setConnected(false);
-      setStatus(error instanceof Error ? error.message : "Oyuna bağlanırken bilinmeyen bir hata oluştu.");
+      setStatus(
+        error instanceof Error
+          ? error.message
+          : "Oyuna bağlanırken bilinmeyen bir hata oluştu.",
+      );
     }
-  }, [name, room]);
+  }, [mode, name, room, skinId]);
 
-  useEffect(() => () => {
-    socketRef.current?.close();
+  const refreshSkins = useCallback(async () => {
+    setSkinLoading(true);
+    try {
+      const response = await fetch("/api/skins", { cache: "no-store" });
+      const data = await response.json().catch(() => null);
+      if (response.ok) {
+        setOwnedSkins(data.skins ?? []);
+        setSkinId(data.equippedSkinId ?? "");
+      } else if (response.status === 401) {
+        setOwnedSkins([]);
+        setSkinId("");
+      }
+    } catch {
+      setOwnedSkins([]);
+    } finally {
+      setSkinLoading(false);
+    }
   }, []);
+
+  const refreshWallet = useCallback(async () => {
+    try {
+      const response = await fetch("/api/wallet", { cache: "no-store" });
+      const data = await response.json().catch(() => null);
+      if (response.ok) setGoldBalance(Number(data.balance?.gold ?? 0));
+    } catch {
+      // Guests and temporarily offline wallets display zero until the next refresh.
+    }
+  }, []);
+
+  const refreshTeam = useCallback(async () => {
+    try {
+      const response = await fetch("/api/teams", { cache: "no-store" });
+      const data = await response.json().catch(() => null);
+      if (response.ok) setTeamInfo(data.team ?? null);
+    } catch {
+      // Team information is optional for guest play.
+    }
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const queryName = params.get("name");
+    const queryRoom = params.get("room");
+    const queryMode = params.get("mode");
+    const queryTeam = params.get("team");
+    const queryTournamentGame = params.get("tournamentGameId");
+    if (queryName) setName(queryName.slice(0, 24));
+    if (queryRoom && /^ffa-[1-5]$/.test(queryRoom)) setRoom(queryRoom);
+    if (queryMode === "observer" || queryMode === "player") setMode(queryMode);
+    if (queryTeam) setTeamCodeInput(queryTeam.slice(0, 8).toUpperCase());
+    if (queryTournamentGame && /^[0-9a-f-]{36}$/i.test(queryTournamentGame))
+      setTournamentGameId(queryTournamentGame);
+    const saved = window.localStorage.getItem("agarz-game-theme");
+    if (saved === "light" || saved === "dark") setTheme(saved);
+    void refreshTeam();
+    void refreshSkins();
+    void refreshWallet();
+  }, [refreshTeam, refreshSkins, refreshWallet]);
+
+  useEffect(() => {
+    window.localStorage.setItem("agarz-game-theme", theme);
+  }, [theme]);
+
+  async function createTeam() {
+    setTeamBusy(true);
+    setStatus("Takım oluşturuluyor...");
+    try {
+      const response = await fetch("/api/teams", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Takım oluşturulamadı.");
+      await refreshTeam();
+      setTeamCodeInput(data.team?.code ?? "");
+      setStatus(
+        data.alreadyInTeam
+          ? "Zaten bir takımın üyesisin."
+          : "Takım oluşturuldu. Kodu arkadaşlarınla paylaş.",
+      );
+    } catch (error) {
+      setStatus(
+        error instanceof Error ? error.message : "Takım oluşturulamadı.",
+      );
+    } finally {
+      setTeamBusy(false);
+    }
+  }
+
+  async function joinTeam(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setTeamBusy(true);
+    try {
+      const response = await fetch("/api/teams/join", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: teamCodeInput.trim().toUpperCase() }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Takıma katılınamadı.");
+      await refreshTeam();
+      setStatus(
+        data.alreadyMember
+          ? "Bu takımın zaten üyesisin."
+          : "Takıma katıldın. Takım arkadaşların sarı görünecek.",
+      );
+    } catch (error) {
+      setStatus(
+        error instanceof Error ? error.message : "Takıma katılınamadı.",
+      );
+    } finally {
+      setTeamBusy(false);
+    }
+  }
+
+  async function leaveTeam() {
+    setTeamBusy(true);
+    try {
+      const response = await fetch("/api/teams/leave", { method: "POST" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Takımdan ayrılamadın.");
+      setTeamInfo(null);
+      setMyTeamId(null);
+      setMyTeamCode(null);
+      setStatus("Takımdan ayrıldın.");
+    } catch (error) {
+      setStatus(
+        error instanceof Error ? error.message : "Takımdan ayrılamadın.",
+      );
+    } finally {
+      setTeamBusy(false);
+    }
+  }
+
+  async function submitPlayerReport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!reportTarget) return;
+    setReportSending(true);
+    setReportNotice("");
+    try {
+      const detailText = `Oyuncu: ${reportTarget.name} (oyuncu oturumu: ${reportTarget.id})\n\n${reportDetails.trim()}`;
+      const response = await fetch("/api/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: reportCategory,
+          details: detailText,
+          ...(reportTarget.accountId
+            ? { targetUserId: reportTarget.accountId }
+            : {}),
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Rapor gönderilemedi.");
+      setReportNotice("Raporun moderasyon ekibine iletildi.");
+      setReportDetails("");
+      window.setTimeout(() => setReportTarget(null), 1_300);
+    } catch (error) {
+      setReportNotice(
+        error instanceof Error ? error.message : "Rapor gönderilemedi.",
+      );
+    } finally {
+      setReportSending(false);
+    }
+  }
+
+  function sendChat(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const message = chatText.trim();
+    const socket = socketRef.current;
+    if (!message || !socket || socket.readyState !== WebSocket.OPEN) return;
+    socket.send(
+      JSON.stringify({ type: "chat", channel: chatChannel, message }),
+    );
+    setChatText("");
+  }
+
+  useEffect(
+    () => () => {
+      socketRef.current?.close();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!joined) return;
@@ -114,45 +477,101 @@ export default function GameClient() {
       const height = canvas.clientHeight;
       const state = snapshotRef.current;
       const previous = previousSnapshotRef.current;
-      const alpha = Math.min(1, Math.max(0, (performance.now() - snapshotReceivedAtRef.current) / 66.67));
+      const alpha = Math.min(
+        1,
+        Math.max(
+          0,
+          (performance.now() - snapshotReceivedAtRef.current) / 66.67,
+        ),
+      );
       const interpolatedPosition = (playerId: string, cell: Cell) => {
-        const oldPlayer = previous?.players.find((player) => player.id === playerId);
-        const oldCell = oldPlayer?.cells.find((candidate) => candidate.id === cell.id);
+        const oldPlayer = previous?.players.find(
+          (player) => player.id === playerId,
+        );
+        const oldCell = oldPlayer?.cells.find(
+          (candidate) => candidate.id === cell.id,
+        );
         if (!oldCell) return { x: cell.x, y: cell.y };
         return {
           x: oldCell.x + (cell.x - oldCell.x) * alpha,
           y: oldCell.y + (cell.y - oldCell.y) * alpha,
         };
       };
-      const me = state.players.find((player) => player.id === playerIdRef.current);
-      const mainCell = me?.cells[0];
-      const cameraPosition = mainCell ? interpolatedPosition(me!.id, mainCell) : null;
-      const cameraX = cameraPosition?.x ?? 3_000;
-      const cameraY = cameraPosition?.y ?? 3_000;
+      const me = state.players.find(
+        (player) => player.id === playerIdRef.current,
+      );
+      const followedPlayer = spectator
+        ? (state.players.find(
+            (player) => player.id === observedPlayerIdRef.current,
+          ) ??
+          [...state.players].sort(
+            (a, b) =>
+              b.cells.reduce((sum, cell) => sum + cell.mass, 0) -
+              a.cells.reduce((sum, cell) => sum + cell.mass, 0),
+          )[0])
+        : me;
+      const mainCell = followedPlayer?.cells[0];
+      const cameraPosition =
+        mainCell && followedPlayer
+          ? interpolatedPosition(followedPlayer.id, mainCell)
+          : null;
+      const targetCameraX = cameraPosition?.x ?? worldSizeRef.current.width / 2;
+      const targetCameraY =
+        cameraPosition?.y ?? worldSizeRef.current.height / 2;
+      cameraRef.current.x += (targetCameraX - cameraRef.current.x) * 0.16;
+      cameraRef.current.y += (targetCameraY - cameraRef.current.y) * 0.16;
+      zoomRef.current += (zoomTargetRef.current - zoomRef.current) * 0.12;
+      const cameraX = cameraRef.current.x;
+      const cameraY = cameraRef.current.y;
       const scale = (Math.min(width, height) / 1_100) * zoomRef.current;
       context.clearRect(0, 0, width, height);
-      context.fillStyle = "#09111e";
+      context.fillStyle = theme === "light" ? "#f5f7fb" : "#080d16";
       context.fillRect(0, 0, width, height);
 
       context.save();
-      context.translate(width / 2 - cameraX * scale, height / 2 - cameraY * scale);
+      context.translate(
+        width / 2 - cameraX * scale,
+        height / 2 - cameraY * scale,
+      );
       context.scale(scale, scale);
 
-      context.strokeStyle = "#18283d";
+      context.strokeStyle = theme === "light" ? "#dce2ea" : "#18283d";
       context.lineWidth = 1 / scale;
-      for (let x = 0; x <= 6_000; x += 100) {
-        context.beginPath(); context.moveTo(x, 0); context.lineTo(x, 6_000); context.stroke();
+      for (let x = 0; x <= worldSizeRef.current.width; x += 120) {
+        context.beginPath();
+        context.moveTo(x, 0);
+        context.lineTo(x, worldSizeRef.current.height);
+        context.stroke();
       }
-      for (let y = 0; y <= 6_000; y += 100) {
-        context.beginPath(); context.moveTo(0, y); context.lineTo(6_000, y); context.stroke();
+      for (let y = 0; y <= worldSizeRef.current.height; y += 120) {
+        context.beginPath();
+        context.moveTo(0, y);
+        context.lineTo(worldSizeRef.current.width, y);
+        context.stroke();
       }
-      context.strokeStyle = "#40536e";
+      context.strokeStyle = theme === "light" ? "#9aa6b5" : "#40536e";
       context.lineWidth = 8 / scale;
-      context.strokeRect(0, 0, 6_000, 6_000);
+      context.strokeRect(
+        0,
+        0,
+        worldSizeRef.current.width,
+        worldSizeRef.current.height,
+      );
 
       for (const food of state.food) {
-        context.beginPath(); context.arc(food.x, food.y, 5, 0, Math.PI * 2);
-        context.fillStyle = food.color; context.fill();
+        const foodRadius = Math.max(
+          4,
+          Math.min(15, Math.sqrt(food.mass) * 2.5),
+        );
+        context.beginPath();
+        context.arc(food.x, food.y, foodRadius, 0, Math.PI * 2);
+        context.fillStyle = food.color;
+        context.fill();
+        if (food.mass >= 10) {
+          context.strokeStyle = "#fff2b0";
+          context.lineWidth = 2;
+          context.stroke();
+        }
       }
       for (const virus of state.viruses ?? []) {
         const radius = Math.sqrt(virus.mass * 100);
@@ -162,7 +581,8 @@ export default function GameClient() {
           const r = radius * (point % 2 === 0 ? 1 : 0.88);
           const x = virus.x + Math.cos(angle) * r;
           const y = virus.y + Math.sin(angle) * r;
-          if (point === 0) context.moveTo(x, y); else context.lineTo(x, y);
+          if (point === 0) context.moveTo(x, y);
+          else context.lineTo(x, y);
         }
         context.closePath();
         context.fillStyle = "#64d69b";
@@ -175,39 +595,108 @@ export default function GameClient() {
         for (const cell of player.cells) {
           const position = interpolatedPosition(player.id, cell);
           const radius = Math.sqrt(cell.mass * 100);
-          context.beginPath(); context.arc(position.x, position.y, radius, 0, Math.PI * 2);
-          context.fillStyle = player.id === playerIdRef.current ? "#6ba5ff" : "#e28b8b";
-          context.fill();
-          context.lineWidth = 5;
-          context.strokeStyle = player.id === playerIdRef.current ? "#b4d1ff" : "#ffd0d0";
+          context.beginPath();
+          context.arc(position.x, position.y, radius, 0, Math.PI * 2);
+          const isSelf =
+            player.id ===
+            (spectator ? followedPlayer?.id : playerIdRef.current);
+          const isTeammate = Boolean(
+            player.teamId &&
+            (spectator ? followedPlayer?.teamId : myTeamId) === player.teamId,
+          );
+          const isClanmate = Boolean(
+            player.clanTag &&
+            (spectator ? followedPlayer?.clanTag : myClanTag) ===
+              player.clanTag,
+          );
+          const relationshipColor = isSelf
+            ? "#3b82f6"
+            : isTeammate
+              ? "#f4c542"
+              : isClanmate
+                ? "#153e75"
+                : "#dc7474";
+          const skinImage = player.skinUrl
+            ? getPlayerSkinImage(player.skinUrl)
+            : null;
+          if (skinImage?.complete && skinImage.naturalWidth > 0) {
+            context.save();
+            context.clip();
+            context.drawImage(
+              skinImage,
+              position.x - radius,
+              position.y - radius,
+              radius * 2,
+              radius * 2,
+            );
+            context.restore();
+          } else {
+            context.fillStyle = relationshipColor;
+            context.fill();
+          }
+          context.lineWidth = 6;
+          context.strokeStyle = relationshipColor;
           context.stroke();
-          context.fillStyle = "#fff";
+          context.fillStyle = theme === "light" ? "#17202b" : "#fff";
           context.textAlign = "center";
           context.font = `${Math.max(12, radius * 0.28)}px sans-serif`;
-          context.fillText(player.name, position.x, position.y + 4);
+          context.fillText(
+            player.teamCode
+              ? `[${player.teamCode}] ${player.name}`
+              : player.clanTag
+                ? `[${player.clanTag}] ${player.name}`
+                : player.name,
+            position.x,
+            position.y + 4,
+          );
         }
       }
       context.restore();
 
-      const mapSize = Math.min(150, width * 0.28);
+      const mapSize = Math.min(196, width * 0.36);
       const mapX = width - mapSize - 18;
       const mapY = height - mapSize - 18;
-      context.fillStyle = "#07101ddd";
+      context.fillStyle =
+        theme === "light" ? "rgba(255,255,255,.94)" : "#07101ddd";
       context.fillRect(mapX, mapY, mapSize, mapSize);
-      context.strokeStyle = "#7188a8";
+      context.strokeStyle = theme === "light" ? "#8290a2" : "#7188a8";
       context.lineWidth = 1;
       context.strokeRect(mapX, mapY, mapSize, mapSize);
+      const mapFocus = spectator ? followedPlayer : me;
+      let allyLabels = 0;
       for (const player of state.players) {
         const first = player.cells[0];
-        if (!first) continue;
+        if (!first || !mapFocus) continue;
+        const isSelf = player.id === mapFocus.id;
+        const isTeammate = Boolean(
+          player.teamId && mapFocus.teamId && player.teamId === mapFocus.teamId,
+        );
+        const isClanmate = Boolean(
+          player.clanTag &&
+          mapFocus.clanTag &&
+          player.clanTag === mapFocus.clanTag,
+        );
+        // Normal enemies are deliberately hidden from the minimap.
+        if (!isSelf && !isTeammate && !isClanmate) continue;
         const position = interpolatedPosition(player.id, first);
+        const dotX = mapX + (position.x / worldSizeRef.current.width) * mapSize;
+        const dotY =
+          mapY + (position.y / worldSizeRef.current.height) * mapSize;
+        const color = isSelf ? "#3b82f6" : isTeammate ? "#f4c542" : "#153e75";
         context.beginPath();
-        context.arc(mapX + (position.x / 6_000) * mapSize, mapY + (position.y / 6_000) * mapSize, player.id === playerIdRef.current ? 3.5 : 2, 0, Math.PI * 2);
-        context.fillStyle = player.id === playerIdRef.current ? "#78a6ff" : "#e28b8b";
+        context.arc(dotX, dotY, isSelf ? 4.5 : 3.5, 0, Math.PI * 2);
+        context.fillStyle = color;
         context.fill();
+        if (!isSelf && allyLabels < 14) {
+          context.font = "9px sans-serif";
+          context.textAlign = "left";
+          context.fillStyle = theme === "light" ? "#17202b" : "#edf4ff";
+          context.fillText(player.name.slice(0, 12), dotX + 5, dotY - 5);
+          allyLabels += 1;
+        }
       }
 
-      context.fillStyle = "#dce9ff";
+      context.fillStyle = theme === "light" ? "#253245" : "#dce9ff";
       context.font = "12px sans-serif";
       context.textAlign = "left";
       context.fillText(`TICK ${state.tick}`, 18, 24);
@@ -219,7 +708,7 @@ export default function GameClient() {
       cancelAnimationFrame(animation);
       window.removeEventListener("resize", resize);
     };
-  }, [joined]);
+  }, [joined, spectator, theme, myTeamId, myClanTag]);
 
   useEffect(() => {
     if (!joined) return;
@@ -227,35 +716,117 @@ export default function GameClient() {
       const canvas = canvasRef.current;
       const socket = socketRef.current;
       if (!canvas || !socket || socket.readyState !== WebSocket.OPEN) return;
-      const me = snapshotRef.current.players.find((player) => player.id === playerIdRef.current);
+      const me = snapshotRef.current.players.find(
+        (player) => player.id === playerIdRef.current,
+      );
       const cell = me?.cells[0];
       if (!cell) return;
       const rect = canvas.getBoundingClientRect();
-      const scale = (Math.min(rect.width, rect.height) / 1_100) * zoomRef.current;
+      const scale =
+        (Math.min(rect.width, rect.height) / 1_100) * zoomRef.current;
       const x = cell.x + (pointerRef.current.x - rect.width / 2) / scale;
       const y = cell.y + (pointerRef.current.y - rect.height / 2) / scale;
-      socket.send(JSON.stringify({ type: "input", sequence: ++sequenceRef.current, x: Math.max(0, Math.min(6_000, x)), y: Math.max(0, Math.min(6_000, y)) }));
+      socket.send(
+        JSON.stringify({
+          type: "input",
+          sequence: ++sequenceRef.current,
+          x: Math.max(0, Math.min(worldSizeRef.current.width, x)),
+          y: Math.max(0, Math.min(worldSizeRef.current.height, y)),
+        }),
+      );
     };
-    const inputTimer = window.setInterval(sendInput, 33);
+    const inputTimer = spectator ? 0 : window.setInterval(sendInput, 33);
     let ejectTimer = 0;
+    let rapidEjectTimer = 0;
+    const sendAction = (message: Record<string, unknown>) => {
+      const socket = socketRef.current;
+      if (socket?.readyState === WebSocket.OPEN)
+        socket.send(JSON.stringify(message));
+    };
+    const followRank = (rank: number) => {
+      const ranked = [...snapshotRef.current.players].sort(
+        (a, b) =>
+          b.cells.reduce((sum, cell) => sum + cell.mass, 0) -
+          a.cells.reduce((sum, cell) => sum + cell.mass, 0),
+      );
+      if (ranked[rank]) {
+        observedPlayerIdRef.current = ranked[rank]!.id;
+        setStatus(`Following ${ranked[rank]!.name}.`);
+      }
+    };
+    const cycleFollow = () => {
+      const ranked = [...snapshotRef.current.players].sort(
+        (a, b) =>
+          b.cells.reduce((sum, cell) => sum + cell.mass, 0) -
+          a.cells.reduce((sum, cell) => sum + cell.mass, 0),
+      );
+      if (!ranked.length) return;
+      const currentIndex = ranked.findIndex(
+        (player) => player.id === observedPlayerIdRef.current,
+      );
+      followRank((currentIndex + 1) % ranked.length);
+    };
     const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.target instanceof HTMLElement &&
+        ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)
+      )
+        return;
+      if (spectator) {
+        if (event.key === "1") followRank(0);
+        if (event.key === "2") followRank(1);
+        if (event.key.toLowerCase() === "q") cycleFollow();
+        return;
+      }
       if (event.code === "Space") {
         event.preventDefault();
-        socketRef.current?.send(JSON.stringify({ type: "split" }));
+        sendAction({ type: "split" });
       }
-      if (event.key.toLowerCase() === "w") socketRef.current?.send(JSON.stringify({ type: "eject" }));
-      if (event.key.toLowerCase() === "e" && !ejectTimer) ejectTimer = window.setInterval(() => socketRef.current?.send(JSON.stringify({ type: "eject" })), 110);
+      const key = event.key.toLowerCase();
+      if (key === "w") sendAction({ type: "eject" });
+      if (key === "e" && !ejectTimer)
+        ejectTimer = window.setInterval(
+          () => sendAction({ type: "eject" }),
+          110,
+        );
+      if (key === "r" && !rapidEjectTimer) {
+        sendAction({ type: "eject" });
+        rapidEjectTimer = window.setInterval(
+          () => sendAction({ type: "eject" }),
+          75,
+        );
+      }
+      if (key === "a") sendAction({ type: "goldBoost", tier: "small" });
+      if (key === "s") sendAction({ type: "goldBoost", tier: "large" });
     };
     const onKeyUp = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() === "e" && ejectTimer) { window.clearInterval(ejectTimer); ejectTimer = 0; }
+      const key = event.key.toLowerCase();
+      if (key === "e" && ejectTimer) {
+        window.clearInterval(ejectTimer);
+        ejectTimer = 0;
+      }
+      if (key === "r" && rapidEjectTimer) {
+        window.clearInterval(rapidEjectTimer);
+        rapidEjectTimer = 0;
+      }
     };
     const onPointerMove = (event: PointerEvent) => {
       const rect = canvasRef.current?.getBoundingClientRect();
-      if (rect) pointerRef.current = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      if (rect)
+        pointerRef.current = {
+          x: event.clientX - rect.left,
+          y: event.clientY - rect.top,
+        };
     };
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
-      zoomRef.current = Math.max(0.55, Math.min(1.8, zoomRef.current * (event.deltaY > 0 ? 0.92 : 1.08)));
+      zoomTargetRef.current = Math.max(
+        0.62,
+        Math.min(
+          1.65,
+          zoomTargetRef.current * (event.deltaY > 0 ? 0.975 : 1.025),
+        ),
+      );
     };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
@@ -266,14 +837,597 @@ export default function GameClient() {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       if (ejectTimer) window.clearInterval(ejectTimer);
+      if (rapidEjectTimer) window.clearInterval(rapidEjectTimer);
       canvasRef.current?.removeEventListener("pointermove", onPointerMove);
       canvasRef.current?.removeEventListener("wheel", onWheel);
     };
-  }, [joined]);
+  }, [joined, spectator]);
 
   if (!joined) {
-    return <main className="game-entry"><Link href="/" className="back-link">← Ana sayfa</Link><section className="entry-card"><div className="entry-logo">A</div><p className="entry-kicker">AGARZ REPLICA · TEST ARENA</p><h1>Arenaya katıl</h1><p>Şu an erken erişim oyun sunucusuna misafir olarak bağlanabilirsin.</p><label htmlFor="game-name">Oyuncu adı</label><input id="game-name" maxLength={24} value={name} onChange={(event) => setName(event.target.value)} placeholder="Oyuncu adın" /><label htmlFor="game-room">Oyun odası</label><select id="game-room" value={room} onChange={(event) => setRoom(event.target.value)}><option value="ffa-1">FFA-1</option><option value="ffa-2">FFA-2</option><option value="ffa-3">FFA-3</option><option value="ffa-4">FFA-4</option><option value="ffa-5">FFA-5</option></select><button onClick={connect} disabled={connected}>{connected ? "Bağlanıyor..." : "Oyuna katıl"}</button><span className="connection-status">{status}</span></section></main>;
+    return (
+      <main className="agarz-lobby">
+        <header className="agarz-lobby-header">
+          <Link href="/" className="agarz-logo">
+            <span>A</span>
+            <strong>AGARZ</strong>
+            <small>ARENA</small>
+          </Link>
+          <nav aria-label="Ana menü">
+            <Link href="/leaderboard">Hall of Fame</Link>
+            <Link href="/clans">Clans</Link>
+            <Link href="/market">Skin Market</Link>
+            <Link href="/replays">Replay</Link>
+            <Link href="/account">Account</Link>
+          </nav>
+          <div className="agarz-header-actions">
+            <button
+              type="button"
+              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+            >
+              {theme === "light" ? "Dark mode" : "White mode"}
+            </button>
+            <Link href="/account">Login</Link>
+          </div>
+        </header>
+
+        <section className="agarz-lobby-main">
+          <div className="agarz-lobby-title">
+            <p className="agarz-eyebrow">REAL-TIME MULTIPLAYER CELL ARENA</p>
+            <h1>Grow. Split. Survive.</h1>
+            <p>Choose a room, set your player identity and join the arena.</p>
+          </div>
+
+          <div className="agarz-lobby-grid">
+            <section className="agarz-lobby-panel agarz-play-panel">
+              <div className="agarz-panel-heading">
+                <h2>PLAY</h2>
+                <span>FFA ROOMS</span>
+              </div>
+              <label htmlFor="game-name">Player name</label>
+              <input
+                id="game-name"
+                maxLength={24}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="Enter your nickname"
+              />
+              <div className="agarz-room-heading">
+                <label>Choose room</label>
+                <small>1 – 5</small>
+              </div>
+              <div className="agarz-room-grid">
+                {["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"].map(
+                  (roomId, index) => (
+                    <button
+                      key={roomId}
+                      type="button"
+                      className={room === roomId ? "selected" : ""}
+                      onClick={() => setRoom(roomId)}
+                    >
+                      <strong>{index + 1}</strong>
+                      <span>{roomId.toUpperCase()}</span>
+                    </button>
+                  ),
+                )}
+              </div>
+              <label htmlFor="game-skin">Skin</label>
+              <select
+                id="game-skin"
+                value={skinId}
+                onChange={(event) => setSkinId(event.target.value)}
+                disabled={skinLoading || !ownedSkins.length}
+              >
+                <option value="">Default cell</option>
+                {ownedSkins
+                  .filter((skin) => skin.moderationStatus === "approved")
+                  .map((skin) => (
+                    <option key={skin.id} value={skin.id}>
+                      {skin.name}
+                    </option>
+                  ))}
+              </select>
+              <div className="agarz-lobby-inline-links">
+                <Link href="/market">Browse skins ↗</Link>
+                <Link href="/account">My profile ↗</Link>
+              </div>
+              <div className="agarz-lobby-mode">
+                <button
+                  type="button"
+                  className={mode === "player" ? "active" : ""}
+                  onClick={() => setMode("player")}
+                >
+                  Play
+                </button>
+                <button
+                  type="button"
+                  className={mode === "observer" ? "active" : ""}
+                  onClick={() => setMode("observer")}
+                >
+                  Observer
+                </button>
+                <Link href="/replays">Replay</Link>
+              </div>
+              <button
+                className="agarz-play-button"
+                type="button"
+                onClick={() => void connect()}
+                disabled={connected || (mode === "player" && !name.trim())}
+              >
+                {connected
+                  ? "CONNECTING..."
+                  : mode === "observer"
+                    ? "WATCH ARENA"
+                    : "PLAY NOW"}
+              </button>
+              <p className="connection-status" role="status">
+                {status}
+              </p>
+            </section>
+
+            <section className="agarz-lobby-side">
+              <div className="agarz-lobby-panel">
+                <div className="agarz-panel-heading">
+                  <h2>TEAM</h2>
+                  <span>12 HOUR CODE</span>
+                </div>
+                {teamInfo ? (
+                  <>
+                    <div className="agarz-team-code">
+                      <span>YOUR TEAM CODE</span>
+                      <strong>{teamInfo.code}</strong>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(teamInfo.code);
+                          setStatus("Team code copied.");
+                        }}
+                      >
+                        COPY
+                      </button>
+                    </div>
+                    <p className="agarz-team-meta">
+                      {teamInfo.memberCount}/8 members · expires{" "}
+                      {new Date(teamInfo.expiresAt).toLocaleTimeString("tr-TR")}
+                    </p>
+                    <div className="agarz-team-members">
+                      {teamInfo.members?.map((member) => (
+                        <span key={member.userId}>{member.publicName}</span>
+                      ))}
+                    </div>
+                    <button
+                      className="agarz-outline-button"
+                      type="button"
+                      onClick={() => void leaveTeam()}
+                      disabled={teamBusy}
+                    >
+                      Leave team
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p className="agarz-panel-copy">
+                      Create a temporary team or join friends with a
+                      six-character code. Team members appear yellow in the
+                      arena.
+                    </p>
+                    <button
+                      className="agarz-action-button"
+                      type="button"
+                      onClick={() => void createTeam()}
+                      disabled={teamBusy}
+                    >
+                      CREATE TEAM
+                    </button>
+                    <form className="agarz-team-join" onSubmit={joinTeam}>
+                      <input
+                        aria-label="Team code"
+                        value={teamCodeInput}
+                        onChange={(event) =>
+                          setTeamCodeInput(
+                            event.target.value
+                              .toUpperCase()
+                              .replace(/[^A-HJ-NP-Z2-9]/g, "")
+                              .slice(0, 6),
+                          )
+                        }
+                        placeholder="TEAM CODE"
+                        maxLength={6}
+                      />
+                      <button
+                        type="submit"
+                        disabled={teamBusy || teamCodeInput.length !== 6}
+                      >
+                        JOIN
+                      </button>
+                    </form>
+                  </>
+                )}
+              </div>
+
+              <div className="agarz-lobby-panel agarz-shortcuts-panel">
+                <div className="agarz-panel-heading">
+                  <h2>MENU</h2>
+                  <span>MORE</span>
+                </div>
+                <Link href="/clans">
+                  Clan directory <span>↗</span>
+                </Link>
+                <Link href="/market">
+                  Gold & Skin market <span>↗</span>
+                </Link>
+                <Link href="/leaderboard">
+                  Best players <span>↗</span>
+                </Link>
+                <Link href="/history">
+                  Last records <span>↗</span>
+                </Link>
+                <Link href="/tournaments">
+                  Tournaments <span>↗</span>
+                </Link>
+              </div>
+
+              <div className="agarz-lobby-panel agarz-controls-panel">
+                <div className="agarz-panel-heading">
+                  <h2>SETTINGS</h2>
+                  <button
+                    type="button"
+                    onClick={() => setShowSettings((value) => !value)}
+                  >
+                    {showSettings ? "CLOSE" : "OPEN"}
+                  </button>
+                </div>
+                <div className="agarz-theme-switch">
+                  <button
+                    type="button"
+                    className={theme === "light" ? "active" : ""}
+                    onClick={() => setTheme("light")}
+                  >
+                    WHITE
+                  </button>
+                  <button
+                    type="button"
+                    className={theme === "dark" ? "active" : ""}
+                    onClick={() => setTheme("dark")}
+                  >
+                    BLACK
+                  </button>
+                </div>
+                {showSettings && (
+                  <div className="agarz-control-list">
+                    <span>
+                      <kbd>SPACE</kbd> Split
+                    </span>
+                    <span>
+                      <kbd>W</kbd> Eject one
+                    </span>
+                    <span>
+                      <kbd>E</kbd> Eject continuously
+                    </span>
+                    <span>
+                      <kbd>R</kbd> Fast eject
+                    </span>
+                    <span>
+                      <kbd>A / S</kbd> Gold boost
+                    </span>
+                  </div>
+                )}
+              </div>
+            </section>
+          </div>
+          <footer className="agarz-lobby-footer">
+            <span>AGARZ REPLICA · Independent multiplayer project</span>
+            <span>Choose a room and play responsibly.</span>
+          </footer>
+        </section>
+      </main>
+    );
   }
 
-  return <main className="game-screen"><canvas ref={canvasRef} className="game-canvas" /><div className="game-hud"><Link href="/" className="hud-brand">AGARZ REPLICA</Link><span>{status}</span><strong>{room.toUpperCase()} · Kütle: {score} · {playerCount} oyuncu</strong><button onClick={() => socketRef.current?.close()}>Çıkış</button></div><aside className="game-leaderboard"><b>SKOR TABLOSU</b>{leaders.map((player, index) => <div key={player.id}><span>{index + 1}. {player.name}</span><strong>{Math.floor(player.cells.reduce((sum, cell) => sum + cell.mass, 0))}</strong></div>)}</aside>{!isAlive && <div className="death-notice">Yeniden doğuyorsun...</div>}<div className="game-help">Mouse / Dokun: hareket · Space: bölün · W: tek atış · E: sürekli fırlat</div><div className="mobile-controls"><button onClick={() => socketRef.current?.send(JSON.stringify({ type: "split" }))}>Bölün</button><button onClick={() => socketRef.current?.send(JSON.stringify({ type: "eject" }))}>Yem at</button></div></main>;
+  return (
+    <main
+      className={
+        theme === "light" ? "game-screen theme-light" : "game-screen theme-dark"
+      }
+    >
+      <canvas ref={canvasRef} className="game-canvas" />
+      <header className="agarz-game-topbar">
+        <Link href="/" className="agarz-game-logo">
+          <span>A</span> AGARZ
+        </Link>
+        <div className="agarz-game-room">
+          <strong>{room.toUpperCase()}</strong>
+          <span>{spectator ? "OBSERVER" : "LIVE ARENA"}</span>
+        </div>
+        <div className="agarz-game-status">
+          <b>{playerCount}</b>
+          <span>PLAYERS</span>
+          <b>{score.toLocaleString("tr-TR")}</b>
+          <span>MASS</span>
+          <b className="gold-stat">{goldBalance.toLocaleString("tr-TR")}</b>
+          <span>GOLD</span>
+        </div>
+        <nav>
+          <Link href="/clans">Clans</Link>
+          <Link href="/teams">Teams</Link>
+          <Link href="/market">Market</Link>
+          <Link href="/leaderboard">Ranking</Link>
+          <Link href="/replays">Replay</Link>
+        </nav>
+        <button
+          type="button"
+          onClick={() => setShowSettings((value) => !value)}
+        >
+          Settings
+        </button>
+        <button
+          type="button"
+          className="agarz-exit-button"
+          onClick={() => socketRef.current?.close()}
+        >
+          EXIT
+        </button>
+      </header>
+
+      {showSettings && (
+        <section className="agarz-game-settings">
+          <strong>GAME SETTINGS</strong>
+          <div className="agarz-theme-switch">
+            <button
+              type="button"
+              className={theme === "light" ? "active" : ""}
+              onClick={() => setTheme("light")}
+            >
+              WHITE
+            </button>
+            <button
+              type="button"
+              className={theme === "dark" ? "active" : ""}
+              onClick={() => setTheme("dark")}
+            >
+              BLACK
+            </button>
+          </div>
+          <button type="button" onClick={() => setShowSettings(false)}>
+            Close
+          </button>
+        </section>
+      )}
+
+      <aside className="game-leaderboard agarz-leaderboard">
+        <div className="agarz-side-heading">
+          <strong>TOP PLAYERS</strong>
+          <span>{room.toUpperCase()}</span>
+        </div>
+        {leaders.map((player, index) => (
+          <button
+            className="game-leaderboard-player"
+            type="button"
+            key={player.id}
+            onClick={() => {
+              if (spectator) {
+                observedPlayerIdRef.current = player.id;
+                setStatus(`Following ${player.name}.`);
+              } else {
+                setReportTarget({
+                  id: player.id,
+                  accountId: player.accountId,
+                  name: player.name,
+                });
+                setReportNotice("");
+                setReportDetails("");
+              }
+            }}
+            title={
+              spectator ? `Follow ${player.name}` : `Report ${player.name}`
+            }
+          >
+            <span>
+              <i>{index + 1}</i>
+              {player.teamCode ? (
+                <em className="team-name">[{player.teamCode}]</em>
+              ) : player.clanTag ? (
+                <em className="clan-name">[{player.clanTag}]</em>
+              ) : null}
+              {player.name}
+            </span>
+            <strong>
+              {Math.floor(
+                player.cells.reduce((sum, cell) => sum + cell.mass, 0),
+              ).toLocaleString("tr-TR")}
+            </strong>
+          </button>
+        ))}
+      </aside>
+
+      <div className="agarz-arena-badges">
+        {myTeamCode && <span className="team-badge">TEAM {myTeamCode}</span>}
+        {myClanTag && <span className="clan-badge">CLAN {myClanTag}</span>}
+      </div>
+
+      {!spectator && !isAlive && (
+        <div className="death-notice">Respawning...</div>
+      )}
+      <div className="game-help agarz-game-help">
+        {spectator
+          ? "Observer · press 1 / Q / 2 to change target"
+          : "Mouse: move · SPACE: split · W/E/R: eject · A/S: Gold boost"}
+      </div>
+
+      <aside className="game-chat agarz-game-chat">
+        <header>
+          <strong>CHAT</strong>
+          <button type="button" onClick={() => setChatOpen((value) => !value)}>
+            {chatOpen ? "−" : "+"}
+          </button>
+        </header>
+        {chatOpen && (
+          <>
+            <div className="agarz-chat-channel">
+              <button
+                type="button"
+                className={chatChannel === "everyone" ? "active" : ""}
+                onClick={() => setChatChannel("everyone")}
+              >
+                Everyone
+              </button>
+              <button
+                type="button"
+                className={chatChannel === "team" ? "active" : ""}
+                disabled={!myTeamId}
+                onClick={() => setChatChannel("team")}
+              >
+                Team
+              </button>
+              <button
+                type="button"
+                className={chatChannel === "clan" ? "active" : ""}
+                disabled={!myClanTag}
+                onClick={() => setChatChannel("clan")}
+              >
+                Clan
+              </button>
+            </div>
+            <div className="game-chat-messages">
+              {chatMessages.slice(-30).map((item) => (
+                <p key={item.id}>
+                  <small>{item.channel.toUpperCase()}</small>
+                  <b>
+                    {item.channel === "clan" && item.clanTag
+                      ? `[${item.clanTag}] `
+                      : item.channel === "team"
+                        ? "TEAM "
+                        : ""}
+                    {item.sender}
+                  </b>{" "}
+                  {item.message}
+                </p>
+              ))}
+            </div>
+            {!spectator && (
+              <form onSubmit={sendChat}>
+                <input
+                  value={chatText}
+                  onChange={(event) => setChatText(event.target.value)}
+                  maxLength={200}
+                  placeholder="Type a message..."
+                />
+                <button type="submit" disabled={!chatText.trim()}>
+                  SEND
+                </button>
+              </form>
+            )}
+          </>
+        )}
+      </aside>
+
+      {!spectator && (
+        <div className="agarz-game-actions">
+          <button
+            type="button"
+            onClick={() =>
+              socketRef.current?.send(JSON.stringify({ type: "split" }))
+            }
+          >
+            SPLIT
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              socketRef.current?.send(JSON.stringify({ type: "eject" }))
+            }
+          >
+            EJECT
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              socketRef.current?.send(
+                JSON.stringify({ type: "goldBoost", tier: "small" }),
+              )
+            }
+          >
+            A · +50 / 10G
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              socketRef.current?.send(
+                JSON.stringify({ type: "goldBoost", tier: "large" }),
+              )
+            }
+          >
+            S · +250 / 100G
+          </button>
+          <button type="button" onClick={() => setShowSettings(true)}>
+            SETTINGS
+          </button>
+        </div>
+      )}
+
+      {!spectator && reportTarget && (
+        <div className="game-report-backdrop">
+          <section
+            className="game-report-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="game-report-title"
+          >
+            <button
+              type="button"
+              className="game-report-close"
+              onClick={() => setReportTarget(null)}
+              disabled={reportSending}
+              aria-label="Close"
+            >
+              ×
+            </button>
+            <p className="entry-kicker">PLAYER SAFETY</p>
+            <h2 id="game-report-title">Report {reportTarget.name}</h2>
+            <form onSubmit={submitPlayerReport}>
+              <label htmlFor="report-category">Category</label>
+              <select
+                id="report-category"
+                value={reportCategory}
+                onChange={(event) => setReportCategory(event.target.value)}
+              >
+                <option value="cheating">Cheating / manipulation</option>
+                <option value="harassment">Harassment</option>
+                <option value="inappropriate-name">Inappropriate name</option>
+                <option value="bug">Bug</option>
+                <option value="other">Other</option>
+              </select>
+              <label htmlFor="report-details">Details</label>
+              <textarea
+                id="report-details"
+                minLength={10}
+                maxLength={1800}
+                required
+                value={reportDetails}
+                onChange={(event) => setReportDetails(event.target.value)}
+                placeholder="Describe what happened."
+              />
+              <p className="game-report-notice" role="status">
+                {reportNotice}
+              </p>
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setReportTarget(null)}
+                  disabled={reportSending}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={reportSending || reportDetails.trim().length < 10}
+                >
+                  {reportSending ? "Sending..." : "Send report"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+    </main>
+  );
 }
