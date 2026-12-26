@@ -82,7 +82,12 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("Name ownership lookup failed", error);
     return NextResponse.json(
-      { error: error instanceof Error && error.message.includes("DATABASE_URL") ? error.message : "İsim sahipliği şu anda sorgulanamıyor." },
+      {
+        error:
+          error instanceof Error && error.message.includes("DATABASE_URL")
+            ? error.message
+            : "İsim sahipliği şu anda sorgulanamıyor.",
+      },
       { status: 503 },
     );
   }

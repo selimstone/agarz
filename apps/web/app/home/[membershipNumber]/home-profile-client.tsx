@@ -240,7 +240,9 @@ export default function HomeProfileClient({
                   <div key={record.roomId}>
                     <strong>{record.roomId.toUpperCase()}</strong>
                     <span>{record.score.toLocaleString("tr-TR")} skor</span>
-                    <time>{new Date(record.createdAt).toLocaleString("tr-TR")}</time>
+                    <time>
+                      {new Date(record.createdAt).toLocaleString("tr-TR")}
+                    </time>
                   </div>
                 ))}
                 {isOwner && (
