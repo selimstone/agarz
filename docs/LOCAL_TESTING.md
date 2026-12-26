@@ -579,3 +579,10 @@ Test kapsamı değişkenleri:
 - `LOAD_TEST_DURATION_MS=15000` — 3.000–120.000 ms.
 
 İlk testi yerel ortamda düşük varsayılan değerlerle çalıştır. Aynı gerçek oyuncuların kullandığı production odasında yük testi yapma. Script'in eklenmiş olması testin çalıştırıldığı anlamına gelmez; rapor çıktısını sakla.
+
+
+## 24. Hesap tercihleri ve tema senkronizasyonu
+
+Giriş yapan kullanıcının oyun seçenekleri ve tema tercihi hesap bazında saklanır. Aynı hesap farklı cihazda açıldığında kayıtlı ayarlar /api/preferences üzerinden alınır. Misafir kullanıcı ayarları yalnızca o tarayıcının localStorage alanında tutulur.
+
+Bu özellik için packages/database/migrations/0030_user_preferences.sql migration'ı hedef PostgreSQL veritabanına uygulanmış olmalıdır. Açık/koyu tema ana sayfa ve oyunun ortak tema değişkenini kullanır; kalan tüm sayfalarda görsel kontrastı ayrıca gözden geçir.
