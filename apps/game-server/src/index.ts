@@ -915,6 +915,10 @@ function send(socket: WebSocket, payload: unknown): void {
 
 const server = createServer((request, response) => {
   if (request.url === "/health") {
+    // Materialize every room owned by this instance so an empty room can still
+    // be observed and its server-side match timer remains authoritative.
+    const localRoomIds = redisClient ? [...ownedRooms.keys()] : [...configuredRooms];
+    for (const roomId of localRoomIds) getRoom(roomId);
     const playerCount = [...rooms.values()].reduce(
       (total, room) => total + room.world.players.size,
       0,
@@ -952,6 +956,17 @@ const server = createServer((request, response) => {
                   : "idle",
               players: room?.world.players.size ?? 0,
               observers: room?.observers.size ?? 0,
+              remainingSeconds: room
+                ? Math.max(
+                    0,
+                    Math.ceil(
+                      (room.matchStartedAt.getTime() +
+                        runtimeSettings.matchDurationMinutes * 60_000 -
+                        Date.now()) /
+                        1_000,
+                    ),
+                  )
+                : null,
             };
           }),
         settings: {
