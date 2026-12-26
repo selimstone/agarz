@@ -32,6 +32,7 @@ import {
   resolveFoodConsumption,
   resolvePlayerConsumption,
   resolveVirusCollisions,
+  resolveVirusFeeding,
   splitPlayer,
   type Food,
   type Player,
@@ -1604,6 +1605,7 @@ setInterval(() => {
     }
 
     moveEjectedFood(world, delta);
+    resolveVirusFeeding(world);
     resolveFoodConsumption(world);
     resolvePlayerConsumption(world);
     resolveVirusCollisions(world);
