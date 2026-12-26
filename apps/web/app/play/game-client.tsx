@@ -231,7 +231,8 @@ export default function GameClient() {
           setLastWinner(data.lastWinner ?? null);
           setRoomRecord(data.roomRecord ?? null);
           setLeaders(
-            [...data.players]
+            data.players
+              .filter((player: Player) => player.cells.length > 0)
               .sort(
                 (a: Player, b: Player) =>
                   b.cells.reduce((sum, cell) => sum + cell.mass, 0) -
