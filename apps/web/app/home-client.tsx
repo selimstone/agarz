@@ -400,7 +400,7 @@ export default function HomePage() {
               <Link href="/tr/lastrecords">Son Rekorlar</Link>
               <Link href="/tr/howtoplay">Nasıl Oynanır</Link>
               <Link href="/tr/lastupdates">Son Güncellemeler</Link>
-              <Link href="/tr/isimara">İsim Ara</Link>
+              <Link href="/tr/isimara">İsim Ara / Satın Al</Link>
               <Link href="/skins">Skin Galerisi</Link>
             </nav>
 

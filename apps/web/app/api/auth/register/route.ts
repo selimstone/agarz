@@ -20,7 +20,8 @@ const registerSchema = z
       .trim()
       .min(3)
       .max(24)
-      .regex(/^[\p{L}\p{N}_-]+$/u),
+      .regex(/^[\p{L}\p{N}_-]+$/u)
+      .refine((value) => value.normalize("NFKC").toLowerCase() !== "guest"),
   })
   .strict();
 

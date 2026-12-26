@@ -52,19 +52,64 @@ const copy: Record<
   },
 };
 
+type NameSearchResult = {
+  name: string;
+  available: boolean;
+  reserved: boolean;
+  ownedByMe: boolean;
+  priceGold: number;
+};
+
 export default function SitePage({ kind }: { kind: PageKind }) {
   const page = copy[kind];
   const [term, setTerm] = useState("");
   const [message, setMessage] = useState("");
-  function search(event: FormEvent<HTMLFormElement>) {
+  const [nameResult, setNameResult] = useState<NameSearchResult | null>(null);
+  const [nameBusy, setNameBusy] = useState(false);
+
+  async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (term.trim().length < 3) {
+    const requestedName = term.trim().normalize("NFKC");
+    if (requestedName.length < 3) {
       setMessage("Arama için en az 3 karakter gir.");
+      setNameResult(null);
       return;
     }
-    setMessage(
-      "Arama arayüzü hazır. Hesap adı sahipliği ve satış bilgileri, hesap verisi API bağlantısı tamamlandığında gösterilecek.",
-    );
+    setNameBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/names?q=" + encodeURIComponent(requestedName), { cache: "no-store" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "İsim sorgulanamadı.");
+      setNameResult(data as NameSearchResult);
+      setMessage(data.ownedByMe ? "Bu isim zaten hesabına ait." : data.reserved ? "Bu isim sistem tarafından korunuyor." : data.available ? "Bu isim satın alınabilir." : "Bu isim başka bir oyuncuya ait.");
+    } catch (error) {
+      setNameResult(null);
+      setMessage(error instanceof Error ? error.message : "İsim sorgulanamadı.");
+    } finally {
+      setNameBusy(false);
+    }
+  }
+
+  async function purchaseName() {
+    if (!nameResult?.available) return;
+    setNameBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/names", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: nameResult.name }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "İsim satın alınamadı.");
+      setNameResult({ ...nameResult, available: false, ownedByMe: true });
+      setMessage(nameResult.name + " artık hesabına ait. Profilinde etkin.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "İsim satın alınamadı.");
+    } finally {
+      setNameBusy(false);
+    }
   }
   return (
     <main className="site-page">
@@ -151,7 +196,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                   maxLength={24}
                   placeholder="Kontrol etmek istediğin ismi yaz"
                 />
-                <button type="submit">İsim Ara</button>
+                <button type="submit" disabled={nameBusy}>{nameBusy ? "Sorgulanıyor..." : "İsim Ara"}</button>
               </div>
             </form>
             {message && (
@@ -159,10 +204,22 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                 {message}
               </p>
             )}
+            {nameResult && (
+              <div className="site-info-note">
+                <strong>{nameResult.name}</strong>
+                <p>
+                  {nameResult.ownedByMe ? "Bu isim hesabına kayıtlı." : nameResult.reserved ? "Sistem tarafından ayrılmış isim." : nameResult.available ? "Satın alma bedeli: " + nameResult.priceGold.toLocaleString("tr-TR") + " Gold" : "İsim daha önce satın alınmış."}
+                </p>
+                {nameResult.available && (
+                  <button type="button" onClick={() => void purchaseName()} disabled={nameBusy}>
+                    {nameBusy ? "İşleniyor..." : "Gold ile satın al"}
+                  </button>
+                )}
+                {nameResult.available && <p className="site-muted">Satın alma için hesabına giriş yapmış olmalısın.</p>}
+              </div>
+            )}
             <p className="site-muted">
-              Arama sonucu, hesap sahipliği ve varsa satış bilgisi gerçek hesap
-              kayıtlarından gelecektir. Şu an canlı hesap sorgusu etkin
-              değildir.
+              Satın alınan isimler hesabınla kalıcı olarak eşleştirilir ve FFA sunucularında da sahiplik kontrolünden geçirilir.
             </p>
           </section>
         ) : kind === "updates" ? (
