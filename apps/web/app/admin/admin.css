@@ -1131,3 +1131,12 @@
 .admin-gold-history strong { color:#f1d78b;font-size:13px; }
 .admin-gold-history span { color:#888;font-size:10px; }
 .admin-gold-history small { color:#aaa;font-size:10px;line-height:1.5; }
+
+.admin-clan-row { display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #ffffff12; }
+.admin-clan-icon { width:36px;height:36px;display:grid;place-items:center;border-radius:8px;background:#1b2c43;color:#9fc3ef; }
+.admin-clan-info { flex:1;min-width:0;display:grid;gap:4px; }
+.admin-clan-info strong { color:#eee;font-size:12px; }
+.admin-clan-info strong small,.admin-clan-info span,.admin-clan-info>small { color:#888;font-size:10px; }
+.admin-clan-row button { border:1px solid #414141;border-radius:6px;background:#202020;color:#ddd;padding:8px 10px;font-size:10px;cursor:pointer; }
+.admin-clan-row button:last-child { color:#f1a0a0;border-color:#654343; }
+@media(max-width:650px){.admin-clan-row{flex-wrap:wrap}.admin-clan-info{flex-basis:calc(100% - 55px)}.admin-clan-row button{flex:1}}
