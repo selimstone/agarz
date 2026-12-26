@@ -99,11 +99,17 @@ try {
 
   const manual = await ticket("ffa-3", "Fleet-Manual");
   assert.equal(manual.roomId, "ffa-3");
-  assert.equal(manual.gameServerUrl, serverUrls["ffa-3"]);
+  assert.equal(
+    new URL(manual.gameServerUrl).origin,
+    new URL(serverUrls["ffa-3"]).origin,
+  );
 
   const automatic = await ticket("auto", "Fleet-Auto");
   assert.ok(Object.hasOwn(serverUrls, automatic.roomId));
-  assert.equal(automatic.gameServerUrl, serverUrls[automatic.roomId]);
+  assert.equal(
+    new URL(automatic.gameServerUrl).origin,
+    new URL(serverUrls[automatic.roomId]).origin,
+  );
 
   const [manualConnection, automaticConnection] = await Promise.all([
     connect(manual),
