@@ -4,6 +4,7 @@ export * from "./schema.js";
 export { creditGold, debitGold } from "./wallet.js";
 export {
   authenticateAccount,
+  changeAccountPassword,
   createAccount,
   createSession,
   getSession,
