@@ -46,8 +46,7 @@ type RoomSettings = z.infer<typeof roomSchema>;
 function defaults(roomId: string): RoomSettings {
   return {
     enabled: true,
-    durationMinutes:
-      roomId === "ffa-1" || roomId === "ffa-2" ? 30 : 10,
+    durationMinutes: roomId === "ffa-1" || roomId === "ffa-2" ? 30 : 10,
     maxPlayers: 100,
     startingMass: 30,
     foodTargetCount: 1_450,
@@ -62,17 +61,13 @@ function defaults(roomId: string): RoomSettings {
 function normalizeSettings(value: Record<string, unknown> | undefined) {
   const raw = value?.rooms;
   const source =
-    raw && typeof raw === "object"
-      ? (raw as Record<string, unknown>)
-      : {};
+    raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   return Object.fromEntries(
-    (["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"] as const).map(
-      (roomId) => {
-        const candidate = source[roomId];
-        const parsed = roomSchema.safeParse(candidate);
-        return [roomId, parsed.success ? parsed.data : defaults(roomId)];
-      },
-    ),
+    (["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"] as const).map((roomId) => {
+      const candidate = source[roomId];
+      const parsed = roomSchema.safeParse(candidate);
+      return [roomId, parsed.success ? parsed.data : defaults(roomId)];
+    }),
   ) as z.infer<typeof roomMapSchema>;
 }
 
@@ -101,7 +96,7 @@ export async function GET(request: NextRequest) {
       url: result.url,
       ok: result.ok,
       status: result.ok
-        ? (result.data?.status as string) ?? "online"
+        ? ((result.data?.status as string) ?? "online")
         : "offline",
       instanceId:
         typeof result.data?.instanceId === "string"
@@ -176,7 +171,10 @@ export async function PATCH(request: NextRequest) {
             updatedAt: new Date(),
           },
         })
-        .returning({ value: appSettings.value, updatedAt: appSettings.updatedAt });
+        .returning({
+          value: appSettings.value,
+          updatedAt: appSettings.updatedAt,
+        });
 
       await tx.insert(adminAuditLog).values({
         actorUserId: access.user.id,

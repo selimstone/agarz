@@ -45,7 +45,10 @@ export async function POST(request: NextRequest) {
   const urls = getGameServerAdminUrls();
   if (!urls.length)
     return NextResponse.json(
-      { error: "GAME_SERVER_ADMIN_URLS veya GAME_SERVER_PUBLIC_URL ayarlanmamış." },
+      {
+        error:
+          "GAME_SERVER_ADMIN_URLS veya GAME_SERVER_PUBLIC_URL ayarlanmamış.",
+      },
       { status: 503 },
     );
 
