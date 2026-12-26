@@ -1148,6 +1148,28 @@ export default function GameClient() {
       }
     >
       <canvas ref={canvasRef} className="game-canvas" />
+      <aside className="agarz-gold-widget" aria-label="Gold balance">
+        <span>GOLD BALANCE</span>
+        <strong>{goldBalance.toLocaleString("tr-TR")}</strong>
+      </aside>
+      {lastWinner && (
+        <aside className="agarz-last-winner" aria-label="Last match winner">
+          <span>LAST WINNER · {lastWinner.roomId.toUpperCase()}</span>
+          <strong>{lastWinner.playerName}</strong>
+          <b>{lastWinner.score.toLocaleString("tr-TR")} MASS</b>
+        </aside>
+      )}
+      <aside className="agarz-record-widget" aria-label="Room record">
+        <span>ROOM RECORD</span>
+        {roomRecord ? (
+          <>
+            <strong>{roomRecord.playerName}</strong>
+            <b>{roomRecord.score.toLocaleString("tr-TR")}</b>
+          </>
+        ) : (
+          <small>No record yet</small>
+        )}
+      </aside>
       <header className="agarz-game-topbar">
         <Link href="/" className="agarz-game-logo">
           <span>A</span> AGARZ
@@ -1161,8 +1183,6 @@ export default function GameClient() {
           <span>PLAYERS</span>
           <b>{score.toLocaleString("tr-TR")}</b>
           <span>MASS</span>
-          <b className="gold-stat">{goldBalance.toLocaleString("tr-TR")}</b>
-          <span>GOLD</span>
         </div>
         <nav>
           <Link href="/clans">Clans</Link>
