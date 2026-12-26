@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@agarz/database";
-import { accountActivityLogs, clanMembers, clans, users } from "@agarz/database/schema";
+import {
+  accountActivityLogs,
+  clanMembers,
+  clans,
+  users,
+} from "@agarz/database/schema";
 import { getRequestUser, isSameOriginRequest } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
