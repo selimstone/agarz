@@ -1070,7 +1070,8 @@ export default function AdminClient({
                             Geçici hesabı kapat
                           </button>
                         )}
-                      {canManageWallet && (
+                      {canManageWallet &&
+                        (!user.isAdmin || isOwner) && (
                         <button
                           className="gold-adjust-button"
                           type="button"
