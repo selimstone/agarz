@@ -13,6 +13,7 @@ type Update = {
 
 export default function AdminUpdatesClient() {
   const [rows, setRows] = useState<Update[]>([]);
+  const [canDelete, setCanDelete] = useState(false);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -27,6 +28,7 @@ export default function AdminUpdatesClient() {
     if (!response.ok)
       throw new Error(data?.error ?? "Güncellemeler alınamadı.");
     setRows(data.updates ?? []);
+    setCanDelete(Boolean(data.permissions?.canDelete));
   }, []);
 
   useEffect(() => {
@@ -163,13 +165,15 @@ export default function AdminUpdatesClient() {
               >
                 Düzenle
               </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void remove(row.id)}
-              >
-                Sil
-              </button>
+              {canDelete && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void remove(row.id)}
+                >
+                  Sil
+                </button>
+              )}
             </div>
           </article>
         ))}
