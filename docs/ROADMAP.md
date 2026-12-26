@@ -12,7 +12,7 @@ Durum anahtarı:
 | # | Geliştirme | Durum | Kalan doğrulama / sınır |
 |---:|---|---|---|
 | 1 | Profil Fotoğrafı Yükleme Sisteminin Uçtan Uca Yeniden Yapılandırılması | Geliştirildi | Avatar API, private Storage, signed URL ve arayüz mevcut; farklı tarayıcı/format/bağlantı kesintisi testleri ayrıca yapılmalı. |
-| 2 | Kullanıcı Profili ve Hesap Yönetiminin Geliştirilmesi | Kod mevcut | Profil, biyografi, gizlilik, isim, avatar, skin ve Gold alanları var; hesap silme/veri dışa aktarma kapsamı ayrıca tamamlanmalı. |
+| 2 | Kullanıcı Profili ve Hesap Yönetiminin Geliştirilmesi | Geliştirildi | Profil, biyografi, gizlilik, isim, avatar, skin, Gold ve kimlik doğrulamalı kişisel veri dışa aktarma var; hesap silme/taşıma akışı ayrıca güvenli biçimde tasarlanmalı. |
 | 3 | Gelişmiş Kimlik Doğrulama ve Oturum Güvenliği | Kod mevcut | E-posta doğrulama, parola sıfırlama, session iptali, origin ve rate-limit kontrolleri var; e-posta sağlayıcısı ve abuse testleri gerekli. |
 | 4 | Yeni Nesil Lobby ve Ana Sayfa Tasarımı | Kod mevcut | Lobby, oda seçimi, sunucu durumu ve hesap giriş akışı var; gerçek cihazlarda görsel kabul testi gerekli. |
 | 5 | Oyun İçi HUD ve Kullanıcı Deneyimi Yenilemesi | Kod mevcut | Canvas HUD, leaderboard, minimap, sohbet ve oyun seçenekleri var; düşük donanım/mobil deneyimi ölçülmeli. |
@@ -35,8 +35,8 @@ Durum anahtarı:
 | 22 | Kapsamlı Yönetim Paneli Yenilemesi | Kod mevcut | Admin dashboard, kullanıcı, rapor, skin, sistem, FFA ve sunucu yönetimi var; görsel kabul testi ve rol bazlı uçtan uca test gerekli. |
 | 23 | Rol ve Yetki Yönetiminin Geliştirilmesi | Kod mevcut | Owner, administrator, moderator, support, auditor erişimleri mevcut; tüm API'lerde negatif izin testi sürdürülmeli. |
 | 24 | Yönetici İşlem Geçmişi ve Güvenlik Denetimi | Kod mevcut | Admin audit ve account activity log var; saklama/retention ve dışa aktarma politikası ayrıca belirlenmeli. |
-| 25 | Kullanıcı Gizlilik ve Tercih Ayarları | Geliştirildi | Profil gizliliği ve hesap bazlı kalıcı oyun tercihleri eklendi; kullanıcıya özel veri dışa aktarma/silme akışı ayrıca tamamlanmalı. |
-| 26 | Çoklu Tema ve Görünüm Sistemi | Geliştirildi | Açık/koyu tema tüm hostlarda kullanılabilir ve kullanıcı hesabında saklanır; kalan sayfalarda kontrast/tutarlılık kabul testi gerekli. |
+| 25 | Kullanıcı Gizlilik ve Tercih Ayarları | Geliştirildi | Profil gizliliği, hesap bazlı kalıcı tercihler ve kişisel veri dışa aktarma eklendi; hesabı silme talebi/retention politikası ayrıca ele alınmalı. |
+| 26 | Çoklu Tema ve Görünüm Sistemi | Geliştirildi | Dört tema (açık, koyu, gece mavisi, orman yeşili) tüm hostlarda kullanılabilir, oyuna uygulanır ve hesapta saklanır; görsel kabul testi gerekli. |
 | 27 | Mobil ve Tablet Deneyiminin İyileştirilmesi | Kod mevcut | Responsive stiller ve dokunmatik oyun kontrolleri var; fiziksel iOS/Android/tablet matrisiyle test edilmeli. |
 | 28 | Performans ve Bellek Optimizasyonu | Geliştirildi | Spatial hash ve RSS/tick/lag/WebSocket metrikleri var; gerçek load/soak sonuçları alınmalı. |
 | 29 | Veritabanı ve Veri Tutarlılığı İyileştirmeleri | Geliştirildi | Migration envanteri, RLS sınırları, unique index'ler ve sosyal/tercih tabloları eklendi; 0029–0030 hedef veritabanına henüz uygulanmadı. |
