@@ -639,6 +639,30 @@ export const appSettings = pgTable("app_settings", {
   updatedAt: updatedAt(),
 });
 
+export const siteUpdates = pgTable(
+  "site_updates",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    title: varchar("title", { length: 160 }).notNull(),
+    content: varchar("content", { length: 8000 }).notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    isPublished: boolean("is_published").notNull().default(true),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index("site_updates_published_idx").on(
+      table.isPublished,
+      table.publishedAt,
+    ),
+  ],
+);
+
 export const apiRateLimits = pgTable(
   "api_rate_limits",
   {
