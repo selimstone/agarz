@@ -378,6 +378,53 @@ export async function resetPasswordWithToken(
   });
 }
 
+export async function changeAccountPassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string,
+): Promise<boolean> {
+  if (!newPassword || newPassword.length < 10 || newPassword.length > 128) {
+    throw new Error("New password must contain between 10 and 128 characters.");
+  }
+
+  return db.transaction(async (tx) => {
+    const [account] = await tx
+      .select({ passwordHash: users.passwordHash })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for("update")
+      .limit(1);
+
+    if (
+      !account?.passwordHash ||
+      !(await verifyPassword(currentPassword, account.passwordHash))
+    ) {
+      return false;
+    }
+
+    const passwordHash = await hashPassword(newPassword);
+    await tx
+      .update(users)
+      .set({ passwordHash, updatedAt: new Date() })
+      .where(eq(users.id, userId));
+
+    await tx.delete(userSessions).where(eq(userSessions.userId, userId));
+    await tx.delete(authTokens).where(eq(authTokens.userId, userId));
+
+    await tx.insert(accountActivityLogs).values({
+      actorUserId: userId,
+      subjectUserId: userId,
+      action: "auth.password.change",
+      targetType: "user",
+      targetId: userId,
+      source: "account_security",
+      metadata: { allSessionsRevoked: true, authTokensRevoked: true },
+    });
+
+    return true;
+  });
+}
+
 export async function revokeSession(token: string): Promise<void> {
   const tokenHash = createHash("sha256").update(token).digest("hex");
   await db.delete(userSessions).where(eq(userSessions.tokenHash, tokenHash));
