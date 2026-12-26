@@ -14,17 +14,14 @@ CREATE TABLE IF NOT EXISTS public.site_demo_content (
 CREATE INDEX IF NOT EXISTS site_demo_content_page_idx
   ON public.site_demo_content(page_key, is_test_data);
 
-DO $
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+DO LANGUAGE plpgsql 'BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = ''anon'') THEN
     CREATE ROLE anon NOLOGIN;
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = ''authenticated'') THEN
     CREATE ROLE authenticated NOLOGIN;
   END IF;
-END
-$;
-
+END';
 ALTER TABLE public.site_demo_content ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.site_demo_content FROM anon, authenticated;
 GRANT SELECT ON TABLE public.site_demo_content TO anon, authenticated;
