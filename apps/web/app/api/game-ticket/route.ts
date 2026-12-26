@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
 
   const { name: guestName, room, mode, skinId, tournamentGameId } = parsedBody.data;
   const name = account?.publicName ?? guestName;
-  let ticketRoomId = room;
+  let ticketRoomId: string = room;
   let routingRoomId = room;
   if (tournamentGameId) {
     if (!account) return NextResponse.json({ error: "Turnuva maçına katılmak için giriş yapmalısın." }, { status: 401 });
