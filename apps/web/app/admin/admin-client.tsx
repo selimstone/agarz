@@ -541,7 +541,9 @@ export default function AdminClient({
             <RefreshCw size={15} /> Yenile
           </button>
           <Link href="/">Siteye dön</Link>
-          <button type="button" onClick={() => void logoutAdmin()}>Çıkış yap</button>
+          <button type="button" onClick={() => void logoutAdmin()}>
+            Çıkış yap
+          </button>
         </div>
       </header>
 
