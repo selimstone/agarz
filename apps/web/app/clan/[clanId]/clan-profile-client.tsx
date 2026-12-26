@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 type Win = {
@@ -15,6 +16,7 @@ type Win = {
 type ClanData = {
   clan: {
     id: string;
+    clanNumber: string;
     name: string;
     tag: string;
     memberCount: number;
@@ -26,6 +28,7 @@ type ClanData = {
 };
 
 export default function ClanProfileClient({ clanId }: { clanId: string }) {
+  const router = useRouter();
   const [data, setData] = useState<ClanData | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -38,7 +41,11 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
       .then(async (response) => {
         const result = await response.json().catch(() => null);
         if (!response.ok) throw new Error(result?.error ?? "Klan bulunamadı.");
-        if (active) setData(result);
+        if (active) {
+          setData(result);
+          if (String(result.clan.clanNumber) !== clanId)
+            router.replace("/clan/" + result.clan.clanNumber);
+        }
       })
       .catch((reason) => {
         if (active)
@@ -52,7 +59,7 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
     return () => {
       active = false;
     };
-  }, [clanId]);
+  }, [clanId, router]);
 
   return (
     <main className="agarz-white-page">
@@ -68,7 +75,7 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
                 <span>[{data.clan.tag}]</span>
               )}
               <div>
-                <p>KLÂN PROFİLİ · [{data.clan.tag}]</p>
+                <p>KLÂN PROFİLİ · #{data.clan.clanNumber} · [{data.clan.tag}]</p>
                 <h1>{data.clan.name}</h1>
                 <div className="pq6-clan-stats">
                   <strong>
