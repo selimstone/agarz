@@ -1196,8 +1196,16 @@ export default function AdminClient({
                             ? " · Hedef: " + report.targetName
                             : ""}
                         </small>
+                        {report.chatMuted && (
+                          <small>
+                            Sohbet yasağı aktif · Bitiş:{" "}
+                            {report.chatMuteExpiresAt
+                              ? new Date(report.chatMuteExpiresAt).toLocaleString("tr-TR")
+                              : "Süresiz"}
+                          </small>
+                        )}
                       </div>
-                      {(canResolveReports || report.targetUserId) &&
+                      {(canResolveReports || Boolean(report.targetUserId)) && (
                         <div className="admin-report-actions">
                           {report.targetUserId && (
                             <button
@@ -1214,39 +1222,39 @@ export default function AdminClient({
                             report.status !== "resolved" &&
                             report.status !== "dismissed" && (
                               <>
-                            {report.status === "open" && (
-                              <button
-                                type="button"
-                                disabled={reportBusyId === report.id}
-                                onClick={() =>
-                                  void updateReport(report.id, "reviewing")
-                                }
-                              >
-                                İncelemeye al
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              disabled={reportBusyId === report.id}
-                              onClick={() =>
-                                void updateReport(report.id, "resolved")
-                              }
-                            >
-                              Çözüldü
-                            </button>
-                            <button
-                              type="button"
-                              disabled={reportBusyId === report.id}
-                              onClick={() =>
-                                void updateReport(report.id, "dismissed")
-                              }
-                            >
-                              Reddet
-                            </button>
+                                {report.status === "open" && (
+                                  <button
+                                    type="button"
+                                    disabled={reportBusyId === report.id}
+                                    onClick={() =>
+                                      void updateReport(report.id, "reviewing")
+                                    }
+                                  >
+                                    İncelemeye al
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={reportBusyId === report.id}
+                                  onClick={() =>
+                                    void updateReport(report.id, "resolved")
+                                  }
+                                >
+                                  Çözüldü
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={reportBusyId === report.id}
+                                  onClick={() =>
+                                    void updateReport(report.id, "dismissed")
+                                  }
+                                >
+                                  Reddet
+                                </button>
                               </>
                             )}
                         </div>
-                      }
+                      )}
                     </article>
                   ))}
                   {!reports.length && (
