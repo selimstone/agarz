@@ -66,64 +66,65 @@ export async function GET(
         { headers: { "Cache-Control": "no-store" } },
       );
 
-    const [[stats], wins, [clan], recordOwnerships, ownedNames] = await Promise.all([
-      db
-        .select({
-          records: count(),
-          wins: count(sql`CASE WHEN ${playerRecords.rank} = 1 THEN 1 END`),
-          bestScore: max(playerRecords.score),
-        })
-        .from(playerRecords)
-        .where(eq(playerRecords.userId, profile.userId)),
-      db
-        .select({
-          id: playerRecords.id,
-          roomId: playerRecords.roomId,
-          score: playerRecords.score,
-          playerName: playerRecords.playerName,
-          createdAt: playerRecords.createdAt,
-        })
-        .from(playerRecords)
-        .where(
-          and(
-            eq(playerRecords.userId, profile.userId),
-            eq(playerRecords.rank, 1),
-          ),
-        )
-        .orderBy(desc(playerRecords.createdAt)),
-      db
-        .select({
-          id: clans.id,
-          name: clans.name,
-          tag: clans.tag,
-        })
-        .from(clanMembers)
-        .innerJoin(clans, eq(clans.id, clanMembers.clanId))
-        .where(eq(clanMembers.userId, profile.userId))
-        .limit(1),
-      Promise.all(
-        ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"].map(async (roomId) => {
-          const [holder] = await db
-            .select({
-              userId: playerRecords.userId,
-              score: playerRecords.score,
-              createdAt: playerRecords.createdAt,
-            })
-            .from(playerRecords)
-            .where(eq(playerRecords.roomId, roomId))
-            .orderBy(desc(playerRecords.score), desc(playerRecords.createdAt))
-            .limit(1);
-          return holder?.userId === profile.userId
-            ? { roomId, score: holder.score, createdAt: holder.createdAt }
-            : null;
-        }),
-      ),
-      db
-        .select({ name: nameOwnerships.name })
-        .from(nameOwnerships)
-        .where(eq(nameOwnerships.ownerUserId, profile.userId))
-        .orderBy(desc(nameOwnerships.createdAt)),
-    ]);
+    const [[stats], wins, [clan], recordOwnerships, ownedNames] =
+      await Promise.all([
+        db
+          .select({
+            records: count(),
+            wins: count(sql`CASE WHEN ${playerRecords.rank} = 1 THEN 1 END`),
+            bestScore: max(playerRecords.score),
+          })
+          .from(playerRecords)
+          .where(eq(playerRecords.userId, profile.userId)),
+        db
+          .select({
+            id: playerRecords.id,
+            roomId: playerRecords.roomId,
+            score: playerRecords.score,
+            playerName: playerRecords.playerName,
+            createdAt: playerRecords.createdAt,
+          })
+          .from(playerRecords)
+          .where(
+            and(
+              eq(playerRecords.userId, profile.userId),
+              eq(playerRecords.rank, 1),
+            ),
+          )
+          .orderBy(desc(playerRecords.createdAt)),
+        db
+          .select({
+            id: clans.id,
+            name: clans.name,
+            tag: clans.tag,
+          })
+          .from(clanMembers)
+          .innerJoin(clans, eq(clans.id, clanMembers.clanId))
+          .where(eq(clanMembers.userId, profile.userId))
+          .limit(1),
+        Promise.all(
+          ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"].map(async (roomId) => {
+            const [holder] = await db
+              .select({
+                userId: playerRecords.userId,
+                score: playerRecords.score,
+                createdAt: playerRecords.createdAt,
+              })
+              .from(playerRecords)
+              .where(eq(playerRecords.roomId, roomId))
+              .orderBy(desc(playerRecords.score), desc(playerRecords.createdAt))
+              .limit(1);
+            return holder?.userId === profile.userId
+              ? { roomId, score: holder.score, createdAt: holder.createdAt }
+              : null;
+          }),
+        ),
+        db
+          .select({ name: nameOwnerships.name })
+          .from(nameOwnerships)
+          .where(eq(nameOwnerships.ownerUserId, profile.userId))
+          .orderBy(desc(nameOwnerships.createdAt)),
+      ]);
 
     return NextResponse.json(
       {
