@@ -184,22 +184,35 @@ Komut tamamlandığında SQL işleminin `COMMIT` ile bittiğini görmelisin. Bu 
 - `0010_gold_payments.sql`, iyzico Gold ödeme siparişlerini ve idempotent ödeme kimliklerini saklar.
 - `0011_tournament_game_rooms.sql`, her turnuva maçına özel oda ve maç referansını ekler.
 - `0012_expand_match_room_ids.sql`, kalıcı maç tablolarındaki oda kimliği alanlarını turnuva odaları için 80 karaktere genişletir.
+- `0013_member_numbers_and_profile_codes.sql`, üyelik numarası ve profil kodu alanlarını ekler.
+- `0016_clan_join_requests.sql` ve `0018_secure_clan_join_requests.sql`, klan katılım taleplerini ve erişim sınırlarını oluşturur.
+- `0017_profile_avatars_storage.sql`, private `profile-avatars` Storage bucket'ını 5 MB ve JPG/PNG/WebP sınırlarıyla tanımlar.
+- `0019_name_ownership_private_skins.sql`, isim sahipliği ve private skin depolama yapısını ekler.
+- `0020_site_updates.sql` ve `0021_record_display_name.sql`, duyuruları ve oyuncuların rekor gösterim adlarını ekler.
+- `0022_clan_media_activity_and_temporary_users.sql`–`0025_harden_activity_functions_and_indexes.sql`, klan medyası, işlem geçmişi, geçici hesaplar ve güvenli audit trigger'larını ekler.
+- `0026_ffa_system_management.sql`, FFA yönetim ayarları ve skor düzeltme kayıtlarını ekler.
+- `0027_clan_invitations_and_ffa_defaults.sql`, klan davetlerini ve varsayılan FFA ayarlarını ekler.
+- `0028_record_titles_and_skin_sources.sql`, rekor başlıklarını ve skin kaynak türlerini ekler.
 
-İlk kurulumda 0001 tamamlandıktan sonra 0002–0012 migration dosyalarını artan sırayla çalıştır. Mevcut veritabanında 0001'i yeniden çalıştırma. 0002–0012 migration'ları tekrarlanabilir olacak şekilde hazırlanmıştır; mevcut yerel veritabanında bu komutlarla güvenle yeniden uygulanabilir:
+**Yeni, boş yerel veritabanında** önce `0001_initial.sql` dosyasını yalnızca bir kez uygula. Ardından depoda bulunan kalan SQL migration dosyalarını dosya adına göre artan sırayla çalıştır:
 
 ```powershell
-Get-Content -Raw .\packages\database\migrations\0002_reconcile_admin_roles_timestamp.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0003_skin_marketplace.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0004_app_settings.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0005_match_replays.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0006_tournaments.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0007_player_equipped_skin.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0008_teams.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0009_email_verification_and_password_reset.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0010_gold_payments.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0011_tournament_game_rooms.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0012_expand_match_room_ids.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+Get-ChildItem .\packages\database\migrations -Filter *.sql |
+  Where-Object { $_.Name -ne "0001_initial.sql" } |
+  Sort-Object Name |
+  ForEach-Object {
+    Write-Host "Applying $($_.Name)" -ForegroundColor Cyan
+    Get-Content -Raw $_.FullName |
+      docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+    if ($LASTEXITCODE -ne 0) {
+      throw "Migration failed: $($_.Name)"
+    }
+  }
 ```
+
+Mevcut veya production veritabanında `0001_initial.sql` dosyasını yeniden çalıştırma. Mevcut veritabanına yalnızca henüz uygulanmamış migration'ları uygula; migration geçmişinden emin değilsen önce veritabanı şemasını kontrol et. Bu komut yerel Docker PostgreSQL içindir, Supabase production veritabanına otomatik migration uygulamaz.
+
+`0014` ve `0015` numaralı SQL dosyaları depoda bulunmuyor; Supabase'e daha önce manuel uygulanmış bu değişiklikler `docs/SUPABASE_DATABASE.md` içinde belgelenmiştir. Sıfırdan bir Supabase projesi oluştururken bu iki migration'ın içeriği ayrıca geri kazanılmadan kurulumun eksiksiz olduğu varsayılmamalıdır.
 
 Tabloları kontrol etmek için:
 
