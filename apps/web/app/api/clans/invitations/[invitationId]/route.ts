@@ -8,6 +8,8 @@ import {
   clanMembers,
   clans,
   users,
+  playerProfiles,
+  userNotifications,
 } from "@agarz/database/schema";
 import {
   getRequestUser,
@@ -121,6 +123,22 @@ export async function PATCH(
             eq(clanInvitations.status, "pending"),
           ),
         );
+
+      if (parsed.data.decision === "accepted") {
+        const [member] = await tx
+          .select({ publicName: playerProfiles.publicName })
+          .from(playerProfiles)
+          .where(eq(playerProfiles.userId, user.id))
+          .limit(1);
+        await tx.insert(userNotifications).values({
+          userId: invitation.invitedByUserId,
+          kind: "clan_invitation_accepted",
+          title: "Klan davetin kabul edildi",
+          body: (member?.publicName ?? "Bir oyuncu") + " [" + clan.tag + "] " + clan.name + " klanına katıldı.",
+          href: "/notifications",
+          data: { invitationId, clanNumber: clan.clanNumber },
+        });
+      }
 
       await tx.insert(accountActivityLogs).values({
         actorUserId: user.id,
