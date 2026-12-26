@@ -49,7 +49,9 @@ export async function GET(request: NextRequest) {
         createdAt: skins.createdAt,
       })
       .from(skins)
-      .where(and(eq(skins.ownerUserId, user.id), eq(skins.source, "user_upload")))
+      .where(
+        and(eq(skins.ownerUserId, user.id), eq(skins.source, "user_upload")),
+      )
       .orderBy(desc(skins.createdAt))
       .limit(50);
     const skinsWithSignedImages = await Promise.all(

@@ -86,7 +86,10 @@ export async function POST(request: NextRequest) {
   const contentType = detectImageType(bytes);
   if (!contentType || file.type !== contentType)
     return NextResponse.json(
-      { error: "Yalnızca doğrulanmış JPG, PNG veya WebP dosyaları kabul edilir." },
+      {
+        error:
+          "Yalnızca doğrulanmış JPG, PNG veya WebP dosyaları kabul edilir.",
+      },
       { status: 415 },
     );
   const extension =
@@ -161,7 +164,8 @@ export async function POST(request: NextRequest) {
         success: true,
         skin: {
           ...created,
-          message: "Skin genel kataloğa eklendi ve /skins sayfasında yayınlandı.",
+          message:
+            "Skin genel kataloğa eklendi ve /skins sayfasında yayınlandı.",
         },
       },
       { status: 201, headers: { "Cache-Control": "no-store" } },

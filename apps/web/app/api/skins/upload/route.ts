@@ -139,7 +139,8 @@ export async function POST(request: NextRequest) {
       {
         success: true,
         skin: created,
-        message: "Skin yöneticinin onayına gönderildi. Onaylanana kadar genel galeride görünmez.",
+        message:
+          "Skin yöneticinin onayına gönderildi. Onaylanana kadar genel galeride görünmez.",
       },
       { status: 201 },
     );
