@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const contentType = imageType(bytes);
-  if (!contentType || file.type !== contentType)
+  if (!contentType)
     return NextResponse.json(
       {
         error:
