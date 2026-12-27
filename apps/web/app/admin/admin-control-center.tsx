@@ -281,6 +281,8 @@ function actionLabel(action: string) {
     "skin.catalog.deactivated": "Skin geçici olarak kaldırıldı",
     "skin.catalog.activated": "Skin yeniden etkinleştirildi",
     "skin.catalog.deleted": "Skin kalıcı olarak silindi",
+    "game announcement created": "Duyuru oluşturuldu",
+    "admin role grant": "Admin rolü verildi",
     "game.announcement.created": "Duyuru oluşturuldu",
     "game.announcement.updated": "Duyuru güncellendi",
     "game.announcement.deleted": "Duyuru silindi",
