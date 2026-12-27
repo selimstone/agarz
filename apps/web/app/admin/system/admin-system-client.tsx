@@ -310,8 +310,8 @@ export default function AdminSystemClient() {
     );
   }
 
-  function addRoom() {
-    if (!rooms || !canEdit) return;
+  async function addRoom() {
+    if (!rooms || !globalSettings || !canEdit || saving) return;
     if (Object.keys(rooms).length >= 100) {
       setMessage("En fazla 100 oyun odası tanımlanabilir.");
       return;
@@ -331,18 +331,43 @@ export default function AdminSystemClient() {
     const template =
       rooms[prefix === "ffa" ? "ffa-2" : "safe-zone-1"] ?? rooms["ffa-1"];
     if (!template) return;
-    setRooms({
+
+    const nextRooms = {
       ...rooms,
       [roomId]: {
         ...template,
         enabled: true,
         safeZoneEnabled: prefix === "safe-zone",
       },
-    });
-    setMessage(
-      roomId.toUpperCase() +
-        " odası eklendi. Ayarları kaydettiğinde oyun sunucusuna tanımlanır.",
-    );
+    };
+
+    setSaving(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/system", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rooms: nextRooms, globalSettings }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(data?.error ?? "Yeni FFA odası kaydedilemedi.");
+      setRooms(data.rooms ?? nextRooms);
+      await refresh();
+      setMessage(
+        roomId.toUpperCase() +
+          " odası Supabase'e kaydedildi ve oyun sunucularına bildirildi.",
+      );
+    } catch (error) {
+      setRooms(nextRooms);
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Yeni FFA odası kaydedilemedi.",
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function saveSettings() {
