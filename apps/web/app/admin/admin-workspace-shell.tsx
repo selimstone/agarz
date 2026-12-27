@@ -47,8 +47,6 @@ const STAFF = ["owner", "administrator", "moderator"];
 const CONTENT = ["owner", "administrator"];
 const ALL_STAFF = ["owner", "administrator", "moderator", "support"];
 
-
-
 function canSee(roles: string[], allowed?: string[]) {
   return !allowed || roles.some((role) => allowed.includes(role));
 }
