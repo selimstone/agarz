@@ -656,10 +656,9 @@ export default function GameClient({
         const savedGuestSkin =
           window.sessionStorage.getItem("agarz-guest-skin");
         setSkinId(
-          initialSkinId ??
-            (savedGuestSkin && /^[0-9a-f-]{36}$/i.test(savedGuestSkin)
-              ? savedGuestSkin
-              : ""),
+          savedGuestSkin && /^[0-9a-f-]{36}$/i.test(savedGuestSkin)
+            ? savedGuestSkin
+            : (initialSkinId ?? ""),
         );
       }
     } catch {
