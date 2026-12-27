@@ -253,8 +253,14 @@ const adminRolePower: Record<string, number> = {
 };
 
 function canManageUser(actorRoles: string[], targetRoles: string[]) {
-  const actorPower = Math.max(0, ...actorRoles.map((role) => adminRolePower[role] ?? 0));
-  const targetPower = Math.max(0, ...targetRoles.map((role) => adminRolePower[role] ?? 0));
+  const actorPower = Math.max(
+    0,
+    ...actorRoles.map((role) => adminRolePower[role] ?? 0),
+  );
+  const targetPower = Math.max(
+    0,
+    ...targetRoles.map((role) => adminRolePower[role] ?? 0),
+  );
   return actorPower > targetPower;
 }
 
