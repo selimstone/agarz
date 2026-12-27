@@ -24,6 +24,20 @@ function validWindow(startsAt?: string | null, endsAt?: string | null) {
   return !startsAt || !endsAt || new Date(endsAt) > new Date(startsAt);
 }
 
+function announcementErrorResponse(error: unknown, fallback: string) {
+  const value = error as { code?: string; message?: string };
+  const missingTable =
+    value?.code === "42P01" || value?.message?.includes("game_announcements");
+  return NextResponse.json(
+    {
+      error: missingTable
+        ? "Duyuru veritabanı tablosu eksik. Geliştirme veritabanında pnpm --filter @agarz/database repair:admin-ffa komutunu çalıştır."
+        : fallback,
+    },
+    { status: 503, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
 export async function GET(request: NextRequest) {
   const access = await requireAdmin(request, ["owner", "administrator"]);
   if (!access.ok) return access.response;
@@ -39,10 +53,7 @@ export async function GET(request: NextRequest) {
     );
   } catch (error) {
     console.error("Admin announcement lookup failed", error);
-    return NextResponse.json(
-      { error: "Duyurular alınamadı." },
-      { status: 503 },
-    );
+    return announcementErrorResponse(error, "Duyurular alınamadı.");
   }
 }
 
@@ -100,10 +111,7 @@ export async function POST(request: NextRequest) {
     );
   } catch (error) {
     console.error("Admin announcement create failed", error);
-    return NextResponse.json(
-      { error: "Duyuru oluşturulamadı." },
-      { status: 503 },
-    );
+    return announcementErrorResponse(error, "Duyuru oluşturulamadı.");
   }
 }
 
@@ -177,10 +185,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ success: true, announcement: result });
   } catch (error) {
     console.error("Admin announcement update failed", error);
-    return NextResponse.json(
-      { error: "Duyuru kaydedilemedi." },
-      { status: 503 },
-    );
+    return announcementErrorResponse(error, "Duyuru kaydedilemedi.");
   }
 }
 
@@ -218,6 +223,6 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Admin announcement delete failed", error);
-    return NextResponse.json({ error: "Duyuru silinemedi." }, { status: 503 });
+    return announcementErrorResponse(error, "Duyuru silinemedi.");
   }
 }
