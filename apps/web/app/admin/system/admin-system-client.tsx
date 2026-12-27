@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Gamepad2, Server, ShieldCheck, Users } from "lucide-react";
 
 type RoomId = "ffa-1" | "ffa-2" | "ffa-3" | "ffa-4" | "ffa-5";
 type RoomSettings = {
