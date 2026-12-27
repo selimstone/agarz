@@ -82,7 +82,10 @@ export async function POST(
     );
   if (result.error === "protected")
     return NextResponse.json(
-      { error: "Yetki seviyenden daha üstte veya seninle aynı seviyede olan hesapların yasağını kaldıramazsın." },
+      {
+        error:
+          "Yetki seviyenden daha üstte veya seninle aynı seviyede olan hesapların yasağını kaldıramazsın.",
+      },
       { status: 403 },
     );
   return NextResponse.json({ success: true, revokedCount: result.count });

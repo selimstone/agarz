@@ -18,7 +18,10 @@ export function canManageAdminTarget(
   targetRoles: readonly AdminRole[],
 ) {
   const actorPower = Math.max(0, ...actorRoles.map((role) => ROLE_POWER[role]));
-  const targetPower = Math.max(0, ...targetRoles.map((role) => ROLE_POWER[role]));
+  const targetPower = Math.max(
+    0,
+    ...targetRoles.map((role) => ROLE_POWER[role]),
+  );
   return actorPower > targetPower;
 }
 

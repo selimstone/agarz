@@ -140,7 +140,10 @@ export async function POST(
       );
     if (result.error === "protected")
       return NextResponse.json(
-        { error: "Yetki seviyenden daha üstte veya seninle aynı seviyede olan hesapları yasaklayamazsın." },
+        {
+          error:
+            "Yetki seviyenden daha üstte veya seninle aynı seviyede olan hesapları yasaklayamazsın.",
+        },
         { status: 403 },
       );
     if (result.error === "already-banned")
