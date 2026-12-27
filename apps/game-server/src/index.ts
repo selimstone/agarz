@@ -119,17 +119,20 @@ function defaultRoomRuntimeSettings(roomId: string): RoomRuntimeSettings {
     safeZoneDamagePerSecond: 0,
   };
 }
-const configuredRooms = new Set(
-  (
-    process.env.GAME_SERVER_ROOMS ??
-    "ffa-1,ffa-2,ffa-3,ffa-4,ffa-5,ffa-6,safe-zone-1,safe-zone-2"
-  )
-    .split(",")
-    .map((room) => room.trim())
-    .filter((room) => /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(room)),
-);
+const defaultConfiguredRoomIds = [
+  "ffa-1",
+  "ffa-2",
+  "ffa-3",
+  "ffa-4",
+  "ffa-5",
+  "ffa-6",
+  "safe-zone-1",
+  "safe-zone-2",
+] as const;
 
-const environmentConfiguredRooms = new Set(configuredRooms);
+// Supabase app_settings.game_system.rooms is authoritative. The built-in list
+// is only a safe startup fallback before the first database settings read.
+const configuredRooms = new Set<string>(defaultConfiguredRoomIds);
 
 const roomRuntimeSettings = new Map<string, RoomRuntimeSettings>(
   [...configuredRooms].map((roomId) => [
@@ -597,17 +600,17 @@ async function refreshRuntimeSettings(): Promise<void> {
     const databaseRoomIds = Object.keys(configured)
       .filter((roomId) => /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId))
       .slice(0, 100);
-    const databaseRoomSet = new Set(databaseRoomIds);
-    for (const roomId of databaseRoomIds) {
+    const activeRoomIds = databaseRoomIds.length
+      ? databaseRoomIds
+      : [...defaultConfiguredRoomIds];
+    const databaseRoomSet = new Set(activeRoomIds);
+    for (const roomId of activeRoomIds) {
       configuredRooms.add(roomId);
       if (!roomRuntimeSettings.has(roomId))
         roomRuntimeSettings.set(roomId, defaultRoomRuntimeSettings(roomId));
     }
     for (const roomId of [...configuredRooms]) {
-      if (
-        environmentConfiguredRooms.has(roomId) ||
-        databaseRoomSet.has(roomId)
-      ) {
+      if (databaseRoomSet.has(roomId)) {
         continue;
       }
       const room = rooms.get(roomId);
