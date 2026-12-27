@@ -152,6 +152,7 @@ export default function GameClient({
   });
   const previousSnapshotRef = useRef<Snapshot | null>(null);
   const snapshotReceivedAtRef = useRef(0);
+  const matchNoticeTimerRef = useRef<number | null>(null);
   const playerIdRef = useRef("");
   const observedPlayerIdRef = useRef("");
   const pointerRef = useRef({ x: 0, y: 0 });
@@ -176,6 +177,7 @@ export default function GameClient({
   const [partsCount, setPartsCount] = useState(0);
   const [largestCellSize, setLargestCellSize] = useState(0);
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
+  const [matchNotice, setMatchNotice] = useState("");
   const [winnerRewardGold, setWinnerRewardGold] = useState(50_000);
   const [visibleVirusCount, setVisibleVirusCount] = useState(0);
   const [spectatorCount, setSpectatorCount] = useState(0);
@@ -451,6 +453,20 @@ export default function GameClient({
           setSpectatorCount(
             typeof data.observerCount === "number" ? data.observerCount : 0,
           );
+        } else if (data.type === "match:ending") {
+          setMatchNotice("Süre doldu · maç sonucu kaydediliyor...");
+        } else if (data.type === "match:ended") {
+          const winnerName = typeof data.winner === "string" ? data.winner : null;
+          const winningScore = Number(data.score ?? 0);
+          setMatchNotice(winnerName
+            ? `MAÇ TAMAMLANDI · Kazanan: ${winnerName} · ${winningScore.toLocaleString("tr-TR")} skor`
+            : "MAÇ TAMAMLANDI · Bu maçta kazanan belirlenemedi.");
+          if (matchNoticeTimerRef.current !== null)
+            window.clearTimeout(matchNoticeTimerRef.current);
+          matchNoticeTimerRef.current = window.setTimeout(() => {
+            setMatchNotice("");
+            matchNoticeTimerRef.current = null;
+          }, 7_000);
         } else if (data.type === "rename:success") {
           const nextName = String(data.name ?? "").slice(0, 24);
           setName(nextName);
@@ -1070,7 +1086,7 @@ export default function GameClient({
             );
           }
           context.fillStyle = "#f7f9ff";
-          context.font = "bold 10px sans-serif";
+          context.font = `bold ${Math.max(14, Math.min(28, radius * 0.42))}px sans-serif`;
           context.fillText(
             Math.floor(cell.mass).toLocaleString("tr-TR"),
             position.x,
@@ -1223,6 +1239,9 @@ export default function GameClient({
 
   useEffect(() => {
     if (!joined) return;
+    const countdownTimer = window.setInterval(() => {
+      setRemainingSeconds((current) => current === null ? null : Math.max(0, current - 1));
+    }, 1_000);
     const sendInput = () => {
       const canvas = canvasRef.current;
       const socket = socketRef.current;
@@ -1403,6 +1422,7 @@ export default function GameClient({
     canvasRef.current?.addEventListener("pointermove", onPointerMove);
     canvasRef.current?.addEventListener("wheel", onWheel, { passive: false });
     return () => {
+      window.clearInterval(countdownTimer);
       window.clearInterval(inputTimer);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
@@ -1732,6 +1752,7 @@ export default function GameClient({
         <span>Maks.: {maxScore.toLocaleString("tr-TR")}</span>
         <span>Parçalar: {partsCount}/25</span>
       </aside>
+      {matchNotice && <aside className="agarz-match-notice" role="status">{matchNotice}</aside>}
       <section className="agarz-ffa-center-hud" aria-live="polite">
         <strong>
           {room.toUpperCase()} [
