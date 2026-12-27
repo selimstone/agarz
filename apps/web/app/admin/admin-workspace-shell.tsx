@@ -95,9 +95,7 @@ export default function AdminWorkspaceShell({
       setNotice("");
     } catch (error) {
       setNotice(
-        error instanceof Error
-          ? error.message
-          : "Yönetim bilgileri alınamadı.",
+        error instanceof Error ? error.message : "Yönetim bilgileri alınamadı.",
       );
     } finally {
       setLoading(false);
@@ -154,31 +152,76 @@ export default function AdminWorkspaceShell({
     {
       label: "OYUNCU YÖNETİMİ",
       items: [
-        { href: "/admin/users", label: "Kullanıcılar", icon: Users, roles: STAFF },
-        { href: "/admin/reports", label: "Raporlar", icon: Flag, roles: ALL_STAFF },
-        { href: "/admin/skins", label: "Skin Onayı", icon: Palette, roles: STAFF },
+        {
+          href: "/admin/users",
+          label: "Kullanıcılar",
+          icon: Users,
+          roles: STAFF,
+        },
+        {
+          href: "/admin/reports",
+          label: "Raporlar",
+          icon: Flag,
+          roles: ALL_STAFF,
+        },
+        {
+          href: "/admin/skins",
+          label: "Skin Onayı",
+          icon: Palette,
+          roles: STAFF,
+        },
       ],
     },
     {
       label: "OYUN & ALTYAPI",
       items: [
-        { href: "/admin/servers", label: "Sunucular", icon: Server, roles: OWNER },
-        { href: "/admin/system", label: "FFA Kontrolü", icon: Gamepad2, roles: OWNER },
-        { href: "/admin/settings", label: "Oyun Ayarları", icon: Settings, roles: OWNER },
+        {
+          href: "/admin/servers",
+          label: "Sunucular",
+          icon: Server,
+          roles: OWNER,
+        },
+        {
+          href: "/admin/system",
+          label: "FFA Kontrolü",
+          icon: Gamepad2,
+          roles: OWNER,
+        },
+        {
+          href: "/admin/settings",
+          label: "Oyun Ayarları",
+          icon: Settings,
+          roles: OWNER,
+        },
       ],
     },
     {
       label: "İÇERİK",
       items: [
-        { href: "/admin/announcements", label: "Duyurular", icon: Megaphone, roles: CONTENT },
-        { href: "/admin/lastupdates", label: "Güncellemeler", icon: History, roles: CONTENT },
+        {
+          href: "/admin/announcements",
+          label: "Duyurular",
+          icon: Megaphone,
+          roles: CONTENT,
+        },
+        {
+          href: "/admin/lastupdates",
+          label: "Güncellemeler",
+          icon: History,
+          roles: CONTENT,
+        },
         { href: "/admin/seo", label: "SEO", icon: Search, roles: OWNER },
       ],
     },
     {
       label: "GÜVENLİK",
       items: [
-        { href: "/admin/audit", label: "İşlem Geçmişi", icon: ClipboardList, roles: OWNER },
+        {
+          href: "/admin/audit",
+          label: "İşlem Geçmişi",
+          icon: ClipboardList,
+          roles: OWNER,
+        },
       ],
     },
   ];
@@ -215,9 +258,12 @@ export default function AdminWorkspaceShell({
             </span>
           </div>
           <span className="admin-workspace-user">
-            {overview?.currentUser.publicName ?? (loading ? "Kontrol ediliyor" : "Yönetici")}
+            {overview?.currentUser.publicName ??
+              (loading ? "Kontrol ediliyor" : "Yönetici")}
             {roles.length > 0 && (
-              <small>{roles.map((role) => role.toUpperCase()).join(" · ")}</small>
+              <small>
+                {roles.map((role) => role.toUpperCase()).join(" · ")}
+              </small>
             )}
           </span>
           <button
@@ -233,7 +279,9 @@ export default function AdminWorkspaceShell({
             type="button"
             className="admin-workspace-icon-button"
             onClick={toggleTheme}
-            aria-label={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
+            aria-label={
+              theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"
+            }
             title={theme === "dark" ? "Açık tema" : "Koyu tema"}
           >
             {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
@@ -332,7 +380,11 @@ export default function AdminWorkspaceShell({
           {notice && (
             <div className="admin-workspace-notice" role="status">
               {notice}
-              <button type="button" onClick={() => setNotice("")} aria-label="Bildirimi kapat">
+              <button
+                type="button"
+                onClick={() => setNotice("")}
+                aria-label="Bildirimi kapat"
+              >
                 ×
               </button>
             </div>
