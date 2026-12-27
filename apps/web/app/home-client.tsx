@@ -530,6 +530,21 @@ export default function HomePage() {
   const gameDisabled =
     !serverOnline || !gameStatus?.ffaEnabled || !selectedRoomAvailable;
 
+  const handleGameExit = useCallback(
+    (gameState: { name: string; room: string; skinId: string | null }) => {
+      window.sessionStorage.removeItem("agarz-active-game");
+      setName(gameState.name);
+      setRoom(gameState.room);
+      const selectedSkin = availableSkins.find(
+        (skin) => skin.id === gameState.skinId,
+      );
+      setSkinName(selectedSkin?.name ?? "");
+      setEquippedSkinId(gameState.skinId);
+      setLaunch(null);
+    },
+    [availableSkins],
+  );
+
   if (launch) {
     return (
       <GameClient
@@ -540,17 +555,7 @@ export default function HomePage() {
         initialTournamentGameId={launch.tournamentGameId ?? null}
         initialSkinId={launch.skinId ?? null}
         autoStart
-        onExit={(gameState) => {
-          window.sessionStorage.removeItem("agarz-active-game");
-          setName(gameState.name);
-          setRoom(gameState.room);
-          const selectedSkin = availableSkins.find(
-            (skin) => skin.id === gameState.skinId,
-          );
-          setSkinName(selectedSkin?.name ?? "");
-          setEquippedSkinId(gameState.skinId);
-          setLaunch(null);
-        }}
+        onExit={handleGameExit}
         preferences={preferences}
       />
     );
