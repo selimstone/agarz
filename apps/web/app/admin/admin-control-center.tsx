@@ -893,38 +893,44 @@ function OverviewSection({ overview }: { overview: Overview | null }) {
       title: "Kullanıcılar",
       copy: "Hesaplar, roller ve Gold bakiyesi",
       icon: Users,
+      roles: ["owner", "administrator", "moderator"],
     },
     {
       href: "/admin/reports",
       title: "Rapor merkezi",
       copy: "Şikâyetleri incele ve karara bağla",
       icon: Flag,
+      roles: ["owner", "administrator", "moderator", "support"],
     },
     {
       href: "/admin/skins",
       title: "Skin moderasyonu",
       copy: "Bekleyen skinleri onayla veya reddet",
       icon: Sparkles,
+      roles: ["owner", "administrator", "moderator"],
     },
     {
       href: "/admin/system",
       title: "FFA kontrolü",
       copy: "Oda ayarları ve canlı oyun yönetimi",
       icon: ShieldCheck,
+      roles: ["owner"],
     },
     {
       href: "/admin/servers",
       title: "Sunucular",
       copy: "Health, oda ve oyuncu durumları",
       icon: Activity,
+      roles: ["owner"],
     },
     {
       href: "/admin/audit",
       title: "İşlem kayıtları",
       copy: "Hesap ve yönetici hareketleri",
       icon: History,
+      roles: ["owner"],
     },
-  ];
+  ].filter((item) => item.roles.some((role) => overview.roles.includes(role)));
   const status = overview.stats.serverStatus;
   return (
     <div className="ac-stack">
