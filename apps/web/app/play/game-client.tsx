@@ -586,14 +586,16 @@ export default function GameClient({
       const personalSkins = accountData?.skins ?? [];
       const uniqueSkins = new Map<string, OwnedSkin>();
       for (const skin of [...publicSkins, ...personalSkins]) {
-        if (skin.moderationStatus === "approved") uniqueSkins.set(skin.id, skin);
+        if (skin.moderationStatus === "approved")
+          uniqueSkins.set(skin.id, skin);
       }
       setOwnedSkins([...uniqueSkins.values()]);
 
       if (accountResponse?.ok) {
         setSkinId(accountData?.equippedSkinId ?? "");
       } else {
-        const savedGuestSkin = window.sessionStorage.getItem("agarz-guest-skin");
+        const savedGuestSkin =
+          window.sessionStorage.getItem("agarz-guest-skin");
         setSkinId(
           initialSkinId ??
             (savedGuestSkin && /^[0-9a-f-]{36}$/i.test(savedGuestSkin)
