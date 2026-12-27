@@ -1,3 +1,4 @@
+import { getRoomWinnerHistory } from "./room-highlights.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ClientMessageSchema } from "@agarz/protocol";
@@ -75,4 +76,24 @@ test("server validates Gold boost tiers and rejects arbitrary client economy amo
       .success,
     false,
   );
+});
+
+test("FFA last winner and history are scoped to the current room", () => {
+  const globalWinnerHistory = [
+    { playerName: "Room 3 winner", score: 90, roomId: "ffa-3" },
+    { playerName: "Room 1 winner", score: 80, roomId: "ffa-1" },
+    { playerName: "Older room 1 winner", score: 70, roomId: "ffa-1" },
+    { playerName: "Room 2 winner", score: 60, roomId: "ffa-2" },
+  ];
+
+  const roomOne = getRoomWinnerHistory(globalWinnerHistory, "ffa-1");
+  assert.equal(roomOne.lastWinner?.playerName, "Room 1 winner");
+  assert.deepEqual(
+    roomOne.lastWinners.map((winner) => winner.playerName),
+    ["Room 1 winner", "Older room 1 winner"],
+  );
+
+  const roomFour = getRoomWinnerHistory(globalWinnerHistory, "ffa-4");
+  assert.equal(roomFour.lastWinner, null);
+  assert.deepEqual(roomFour.lastWinners, []);
 });
