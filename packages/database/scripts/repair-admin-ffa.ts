@@ -12,7 +12,9 @@ if (
     `Uzak DB hedefi (${hostname}) algılandı. Hedefin geliştirme veritabanı olduğunu doğrulamadan migration durduruldu; açık onay için ALLOW_REMOTE_DB_MIGRATIONS=true kullan.`,
   );
 }
-const isLocalDatabase = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(hostname);
+const isLocalDatabase = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(
+  hostname,
+);
 const client = postgres(databaseUrl, {
   max: 1,
   ssl: isLocalDatabase ? false : "require",
