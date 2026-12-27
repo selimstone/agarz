@@ -549,3 +549,11 @@ export function resolveVirusCollisions(world: World): void {
     }
   }
 }
+
+export {
+  applySafeZoneDamage,
+  createSafeZoneSnapshot,
+  isInsideSafeZone,
+  type SafeZoneConfig,
+  type SafeZoneSnapshot,
+} from "./safe-zone.js";
