@@ -609,18 +609,9 @@ export default function GameClient({
           setIsAlive(mode === "observer" || Boolean(me?.cells.length));
           const latestWinner: RoomHighlight | null = data.lastWinner ?? null;
           setLastWinner(latestWinner);
-          const latestWinnerName =
-            latestWinner?.playerName.normalize("NFKC").trim().toLowerCase() ??
-            "";
           setActiveLeaderboard(
             (data.players ?? [])
-              .filter(
-                (current: Player) =>
-                  current.cells.length > 0 &&
-                  (!latestWinnerName ||
-                    current.name.normalize("NFKC").trim().toLowerCase() !==
-                      latestWinnerName),
-              )
+              .filter((current: Player) => current.cells.length > 0)
               .map((current: Player) => ({
                 id: current.id,
                 name: current.name,
@@ -634,8 +625,7 @@ export default function GameClient({
               .sort(
                 (a: { score: number }, b: { score: number }) =>
                   b.score - a.score,
-              )
-              .slice(0, 20),
+              ),
           );
           setRoomRecord(data.roomRecord ?? null);
           setRemainingSeconds(
@@ -2108,14 +2098,19 @@ export default function GameClient({
         {lastWinner?.playerName && (
           <>
             <section className="agarz-rail-winner">
-              <small>SON MAÇIN KAZANANI</small>
-              <strong>{lastWinner.playerName}</strong>
-              <span>{lastWinner.score.toLocaleString("tr-TR")} skor</span>
+              <strong>
+                {lastWinner.playerName}{" "}
+                {lastWinner.score.toLocaleString("tr-TR")}
+              </strong>
             </section>
             <div className="agarz-live-ranking-divider" />
           </>
         )}
         <div className="agarz-rail-list">
+          <div className="agarz-rail-list-heading">
+            Oyundaki aktif kişiler
+            <span>{activeLeaderboard.length}</span>
+          </div>
           {activeLeaderboard.map((entry, index) => (
             <div className="agarz-last-winner-row" key={entry.id}>
               <i>{String(index + 1).padStart(2, "0")}</i>
