@@ -88,6 +88,131 @@ type PendingSocketAction = {
   reject: (error: Error) => void;
   timeoutId: number;
 };
+
+type ReferencePlayCardFieldsProps = {
+  name: string;
+  onNameChange: (value: string) => void;
+  skinName: string;
+  onSkinNameChange: (value: string) => void;
+  room: string;
+  onRoomChange: (value: string) => void;
+  skinOptions: Array<{ id: string; name: string }>;
+  skinLoading?: boolean;
+  skinHint?: string;
+  notice?: string;
+  disabled?: boolean;
+  onPlay: () => void;
+  onWatch: () => void;
+  skinListId: string;
+};
+
+export function ReferencePlayCardFields({
+  name,
+  onNameChange,
+  skinName,
+  onSkinNameChange,
+  room,
+  onRoomChange,
+  skinOptions,
+  skinLoading = false,
+  skinHint,
+  notice = "",
+  disabled = false,
+  onPlay,
+  onWatch,
+  skinListId,
+}: ReferencePlayCardFieldsProps) {
+  return (
+    <>
+      <div className="agarz-reference-logo">AGARZ</div>
+      <p className="agarz-reference-tagline">ÇOK OYUNCULU FFA ARENASI</p>
+
+      <label className="agarz-reference-field">
+        <span>Oyuncu Adı</span>
+        <input
+          value={name}
+          onChange={(event) => onNameChange(event.target.value)}
+          maxLength={24}
+          minLength={1}
+          autoComplete="off"
+          placeholder="Oyuncu adını yaz"
+          aria-describedby="agarz-reference-name-help"
+          disabled={disabled}
+        />
+      </label>
+      <small id="agarz-reference-name-help">
+        Boşta olan herhangi bir oyuncu adını kullanabilirsin.
+      </small>
+
+      <label className="agarz-reference-field">
+        <span>Skin Adı</span>
+        <input
+          list={skinListId}
+          value={skinName}
+          onChange={(event) => onSkinNameChange(event.target.value)}
+          placeholder="Skin adı yaz (boş: skinsiz)"
+          autoComplete="off"
+          aria-describedby="agarz-reference-skin-help"
+          disabled={disabled || skinLoading}
+        />
+        <datalist id={skinListId}>
+          {skinOptions.map((skin) => (
+            <option key={skin.id} value={skin.name} />
+          ))}
+        </datalist>
+      </label>
+      <div className="agarz-reference-skin-row">
+        <span id="agarz-reference-skin-help">
+          {skinLoading
+            ? "Skinler yükleniyor..."
+            : (skinHint ??
+              (skinName.trim()
+                ? "Yazdığın skin adı kontrol edilecek."
+                : "Skin kullanmadan oynayabilirsin."))}
+        </span>
+        <Link href="/skins">Skin Galerisi</Link>
+      </div>
+
+      <label className="agarz-reference-field">
+        <span>FFA Sunucusu</span>
+        <select
+          value={room}
+          onChange={(event) => onRoomChange(event.target.value)}
+          disabled={disabled}
+        >
+          {["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"].map((id) => (
+            <option key={id} value={id}>
+              {id.toUpperCase()}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <div className="agarz-reference-play-actions">
+        <button
+          type="button"
+          className="primary"
+          onClick={onPlay}
+          disabled={disabled || skinLoading}
+        >
+          Oyna
+        </button>
+        <button
+          type="button"
+          onClick={onWatch}
+          disabled={disabled || skinLoading}
+        >
+          İzle
+        </button>
+      </div>
+      {notice && (
+        <p className="agarz-reference-notice" role="status">
+          {notice}
+        </p>
+      )}
+    </>
+  );
+}
 export type GamePreferences = {
   theme: GameTheme;
   showNames: boolean;
