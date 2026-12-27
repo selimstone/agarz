@@ -7,6 +7,7 @@ import "./play/play.css";
 import "./theme.css";
 import "./halloffame.css";
 import ThemeProvider from "./theme-provider";
+import InternalLinksNewTab from "./internal-links-new-tab";
 
 export const metadata: Metadata = {
   title: "AGARZ REPLICA — Cell Arena",
@@ -19,6 +20,7 @@ export default function RootLayout({
   return (
     <html lang="tr" data-theme="light">
       <body>
+        <InternalLinksNewTab />
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
