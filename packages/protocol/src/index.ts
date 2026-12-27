@@ -32,7 +32,7 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
         .trim()
         .min(1)
         .max(24)
-        .regex(/^[\\p{L}\\p{N}_ .-]+$/u),
+        .regex(/^[\p{L}\p{N}_ .-]+$/u),
     })
     .strict(),
   z.object({ type: z.literal("ping"), sentAt: z.number().finite() }).strict(),

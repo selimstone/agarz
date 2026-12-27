@@ -2416,7 +2416,7 @@ wss.on("connection", (socket, request) => {
 
     if (data.type === "rename") {
       const nextName = data.name.normalize("NFKC").trim();
-      if (!/^[\\p{L}\\p{N}_ .-]{1,24}$/u.test(nextName)) {
+      if (!/^[\p{L}\p{N}_ .-]{1,24}$/u.test(nextName)) {
         send(socket, { type: "rename:error", message: "Oyuncu adı geçersiz." });
         return;
       }
