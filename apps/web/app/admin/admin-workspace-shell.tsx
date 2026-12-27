@@ -377,8 +377,6 @@ export default function AdminWorkspaceShell({
                     <Link
                       key={item.href}
                       href={item.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
                       className={"ac-nav-link" + (active ? " is-active" : "")}
                       aria-current={active ? "page" : undefined}
                       onClick={() => setNavigationOpen(false)}
