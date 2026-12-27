@@ -840,13 +840,18 @@
 
 .admin-workspace-health.unknown i {
   background: var(--workspace-muted);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--workspace-muted) 12%, transparent);
+  box-shadow: 0 0 0 4px
+    color-mix(in srgb, var(--workspace-muted) 12%, transparent);
 }
 .agarz-admin-root .pq6-account-page {
   min-height: 100svh;
   padding: clamp(18px, 5vw, 48px);
   background:
-    radial-gradient(ellipse at 15% 8%, color-mix(in srgb, var(--workspace-accent) 18%, transparent), transparent 42%),
+    radial-gradient(
+      ellipse at 15% 8%,
+      color-mix(in srgb, var(--workspace-accent) 18%, transparent),
+      transparent 42%
+    ),
     var(--workspace-bg) !important;
 }
 .agarz-admin-root .admin-login-card {
@@ -856,13 +861,13 @@
   border-radius: 19px !important;
   background: var(--workspace-surface) !important;
   color: var(--workspace-text) !important;
-  box-shadow: 0 24px 70px rgba(0,0,0,.18);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.18);
 }
 .agarz-admin-root .admin-login-card h1 {
   margin: 20px 0 8px;
   color: var(--workspace-text) !important;
   font-size: 29px;
-  letter-spacing: -.045em;
+  letter-spacing: -0.045em;
 }
 .agarz-admin-root .admin-login-card > p {
   color: var(--workspace-muted) !important;
@@ -878,7 +883,7 @@
   color: var(--workspace-accent);
   font-size: 9px;
   font-weight: 900;
-  letter-spacing: .13em;
+  letter-spacing: 0.13em;
 }
 .agarz-admin-root .admin-login-card form {
   display: grid;
@@ -911,7 +916,7 @@
   cursor: pointer;
 }
 .agarz-admin-root .admin-login-card form button[type="submit"]:disabled {
-  opacity: .55;
+  opacity: 0.55;
   cursor: wait;
 }
 .agarz-admin-root .admin-login-card [role="alert"] {

@@ -232,7 +232,9 @@ export default function AdminWorkspaceShell({
         </div>
 
         <div className="admin-workspace-topbar-right">
-          <div className={"admin-workspace-health " + (serverStatus ?? "unknown")}>
+          <div
+            className={"admin-workspace-health " + (serverStatus ?? "unknown")}
+          >
             <i />
             <span>
               {!overview
