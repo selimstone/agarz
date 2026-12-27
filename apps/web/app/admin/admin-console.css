@@ -1758,3 +1758,36 @@
     background: #fff;
   }
 }
+
+/* Admin sign-in uses the same theme surface as the protected workspace. */
+.agarz-admin-root .pq6-account-page {
+  min-height: 100vh;
+  background: var(--admin-bg);
+  color: var(--admin-text);
+}
+.agarz-admin-root .pq6-account-card,
+.agarz-admin-root .admin-login-card {
+  border: 1px solid var(--admin-border);
+  border-radius: 18px;
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .22);
+}
+.agarz-admin-root .admin-login-card h1,
+.agarz-admin-root .admin-login-card label {
+  color: var(--admin-text);
+}
+.agarz-admin-root .admin-login-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.agarz-admin-root[data-admin-theme="light"] .pq6-account-page {
+  background: var(--admin-bg);
+}
+.agarz-admin-root[data-admin-theme="light"] .admin-login-card h1,
+.agarz-admin-root[data-admin-theme="light"] .admin-login-card label,
+.agarz-admin-root[data-admin-theme="light"] .admin-login-card p {
+  color: var(--admin-text);
+}
