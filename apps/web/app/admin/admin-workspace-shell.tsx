@@ -96,12 +96,6 @@ const NAVIGATION: Array<{ label: string; items: Item[] }> = [
     label: "OYUN OPERASYONU",
     items: [
       {
-        href: "/admin/system",
-        label: "FFA Kontrolü",
-        icon: Gamepad2,
-        roles: OWNER,
-      },
-      {
         href: "/admin/servers",
         label: "Sunucu Sağlığı",
         icon: Server,
@@ -152,7 +146,6 @@ const PAGE_NAMES: Record<string, string> = {
   "/admin/reports": "Rapor Merkezi",
   "/admin/skins": "Skin Moderasyonu",
   "/admin/skins/library": "Yüklenmiş Skinler",
-  "/admin/system": "FFA Kontrolü",
   "/admin/servers": "Sunucu Sağlığı",
   "/admin/settings": "Oyun Ayarları",
   "/admin/announcements": "Duyurular",
@@ -269,6 +262,8 @@ export default function AdminWorkspaceShell({
         <Link
           href={roles.includes("support") ? "/admin/reports" : "/admin"}
           className="ac-brand"
+          target="_blank"
+          rel="noopener noreferrer"
         >
           <span className="ac-brand-mark">A</span>
           <span className="ac-brand-word">
@@ -324,7 +319,7 @@ export default function AdminWorkspaceShell({
           >
             <RefreshCw size={16} className={refreshing ? "ac-spin" : ""} />
           </button>
-          <Link href="/" className="ac-top-site">
+          <Link href="/" className="ac-top-site" target="_blank" rel="noopener noreferrer">
             Siteyi aç <ChevronRight size={14} />
           </Link>
           <button
@@ -378,6 +373,8 @@ export default function AdminWorkspaceShell({
                     <Link
                       key={item.href}
                       href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className={"ac-nav-link" + (active ? " is-active" : "")}
                       aria-current={active ? "page" : undefined}
                       onClick={() => setNavigationOpen(false)}
