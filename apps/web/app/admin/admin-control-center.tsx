@@ -1441,9 +1441,9 @@ function UsersSection(props: {
                 >
                   <History size={15} />
                 </button>
-                {(props.owner ||
-                  (props.actorRoles.includes("administrator") &&
-                    !user.roles.includes("owner"))) && (
+                {!user.roles.includes("owner") &&
+                  (props.owner ||
+                    props.actorRoles.includes("administrator")) && (
                   <button
                     className="ac-button ac-button-icon"
                     title="Profil kodu ve hesap numarasını düzenle"
