@@ -2236,6 +2236,105 @@ export default function GameClient({
         )}
       </aside>
 
+      {pauseMenuOpen && (
+        <div className="agarz-pause-menu-backdrop">
+          <section
+            className="agarz-pause-menu"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="agarz-pause-menu-title"
+          >
+            <header>
+              <div>
+                <p>AGARZ ARENA</p>
+                <h2 id="agarz-pause-menu-title">Oyuncu ayarları</h2>
+              </div>
+              <button
+                type="button"
+                className="agarz-pause-menu-close"
+                onClick={() => setPauseMenuOpen(false)}
+                aria-label="Menüyü kapat"
+              >
+                ×
+              </button>
+            </header>
+
+            <label htmlFor="agarz-pause-name">İsim</label>
+            <input
+              id="agarz-pause-name"
+              value={menuName}
+              maxLength={24}
+              autoComplete="off"
+              onChange={(event) => setMenuName(event.target.value)}
+              placeholder="Oyuncu adın"
+              disabled={menuBusy}
+            />
+
+            <label htmlFor="agarz-pause-skin">Skin</label>
+            <select
+              id="agarz-pause-skin"
+              value={menuSkinId}
+              onChange={(event) => setMenuSkinId(event.target.value)}
+              disabled={menuBusy || skinLoading}
+            >
+              <option value="">Skin yok</option>
+              {ownedSkins.map((skin) => (
+                <option key={skin.id} value={skin.id}>
+                  {skin.name}
+                </option>
+              ))}
+            </select>
+
+            <label htmlFor="agarz-pause-room">FFA</label>
+            <select
+              id="agarz-pause-room"
+              value={menuRoom}
+              onChange={(event) => setMenuRoom(event.target.value)}
+              disabled={menuBusy}
+            >
+              {["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"].map(
+                (roomId) => (
+                  <option key={roomId} value={roomId}>
+                    {roomId.toUpperCase()}
+                  </option>
+                ),
+              )}
+            </select>
+
+            {menuNotice && (
+              <p className="agarz-pause-menu-notice" role="status">
+                {menuNotice}
+              </p>
+            )}
+
+            <div className="agarz-pause-menu-actions">
+              <button
+                type="button"
+                onClick={() => void submitInGameMenu("player")}
+                disabled={menuBusy || !menuName.trim()}
+              >
+                {menuBusy ? "Uygulanıyor..." : "Oyna"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void submitInGameMenu("observer")}
+                disabled={menuBusy}
+              >
+                {menuBusy ? "Uygulanıyor..." : "İzle"}
+              </button>
+            </div>
+            <button
+              type="button"
+              className="agarz-pause-menu-exit"
+              onClick={() => onExit?.()}
+              disabled={menuBusy}
+            >
+              Lobiye dön
+            </button>
+          </section>
+        </div>
+      )}
+
       {!spectator && reportTarget && (
         <div className="game-report-backdrop">
           <section
