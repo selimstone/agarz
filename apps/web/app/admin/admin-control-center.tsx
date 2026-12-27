@@ -1625,47 +1625,6 @@ function SkinsSection(props: {
   return (
     <div className="ac-stack">
       <section className="ac-panel">
-          <div className="ac-panel-heading">
-            <div>
-              <span className="ac-eyebrow">KATALOG YÖNETİMİ</span>
-              <h2>Genel skin ekle</h2>
-              <p>
-                Yüklenen görsel doğrulanır ve genel skin galerisinde yayımlanır.
-              </p>
-            </div>
-          </div>
-          <form className="ac-upload-form" onSubmit={props.onUpload}>
-            <label>
-              Skin adı
-              <input
-                name="name"
-                minLength={2}
-                maxLength={48}
-                placeholder="Örn. Neon Orbit"
-                required
-              />
-            </label>
-            <label className="ac-file-field">
-              Görsel dosyası
-              <input
-                name="skin"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                required
-              />
-              <small>JPG, PNG veya WebP · en fazla 5 MB</small>
-            </label>
-            <button
-              className="ac-button ac-button-primary"
-              type="submit"
-              disabled={props.busy === "skin-upload"}
-            >
-              {props.busy === "skin-upload" ? "Yükleniyor..." : "Kataloğa ekle"}
-            </button>
-          </form>
-        </section>
-      )}
-      <section className="ac-panel">
         <div className="ac-panel-heading">
           <div>
             <span className="ac-eyebrow">İNCELEME SIRASI</span>
