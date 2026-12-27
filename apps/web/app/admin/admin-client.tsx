@@ -925,15 +925,23 @@ export default function AdminClient({
               </h1>
               <p>
                 {{
-                  overview: "AGARZ operasyonlarını, oyuncuları ve oyun altyapısını tek yerden yönetin.",
-                  users: "Hesapları, rolleri, Gold bakiyelerini ve oyuncu güvenliğini yönetin.",
-                  reports: "Oyuncu bildirimlerini inceleyin ve moderasyon kararlarını takip edin.",
-                  skins: "Oyuncu skinlerini doğrulayın, onaylayın veya reddedin.",
-                  settings: "Oyun kurallarını ve küresel FFA seçeneklerini kontrol edin.",
-                  audit: "Hesap ve yönetici işlemlerini denetlenebilir biçimde inceleyin.",
-                  servers: "Canlı sunucu örneklerini ve oda sağlığını takip edin.",
+                  overview:
+                    "AGARZ operasyonlarını, oyuncuları ve oyun altyapısını tek yerden yönetin.",
+                  users:
+                    "Hesapları, rolleri, Gold bakiyelerini ve oyuncu güvenliğini yönetin.",
+                  reports:
+                    "Oyuncu bildirimlerini inceleyin ve moderasyon kararlarını takip edin.",
+                  skins:
+                    "Oyuncu skinlerini doğrulayın, onaylayın veya reddedin.",
+                  settings:
+                    "Oyun kurallarını ve küresel FFA seçeneklerini kontrol edin.",
+                  audit:
+                    "Hesap ve yönetici işlemlerini denetlenebilir biçimde inceleyin.",
+                  servers:
+                    "Canlı sunucu örneklerini ve oda sağlığını takip edin.",
                   seo: "Sayfa meta verilerini ve arama görünürlüğünü yönetin.",
-                }[initialSection] ?? "Oyuncu güvenliği, hesaplar ve moderasyon kayıtları."}
+                }[initialSection] ??
+                  "Oyuncu güvenliği, hesaplar ve moderasyon kayıtları."}
               </p>
             </div>
             <ShieldCheck size={34} />
@@ -1115,818 +1123,847 @@ export default function AdminClient({
               {initialSection === "servers" && <AdminServers />}
               {initialSection === "seo" && <AdminSeo canEdit={isOwner} />}
 
-{initialSection === "users" && (
-              <section className="admin-section" id="users">
-                <div className="admin-section-title">
-                  <div>
-                    <h2>Oyuncu yönetimi</h2>
-                    <p>Hesap ara ve moderasyon uygula.</p>
-                  </div>
-                </div>
-                <form
-                  className="admin-search"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void searchUsers();
-                  }}
-                >
-                  <Search size={17} />
-                  <input
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Oyuncu adı veya e-posta ara..."
-                  />
-                  <button type="submit" disabled={searching}>
-                    {searching ? "Aranıyor..." : "Ara"}
-                  </button>
-                </form>
-                {isOwner && (
-                  <form
-                    className="admin-temporary-account-form"
-                    onSubmit={(event) => void createTemporaryAccount(event)}
-                  >
+              {initialSection === "users" && (
+                <section className="admin-section" id="users">
+                  <div className="admin-section-title">
                     <div>
-                      <h3>Geçici hesap oluştur</h3>
-                      <p>
-                        Hesap belirtilen süre sonunda otomatik olarak giriş
-                        yapamaz.
-                      </p>
+                      <h2>Oyuncu yönetimi</h2>
+                      <p>Hesap ara ve moderasyon uygula.</p>
                     </div>
-                    <label>
-                      Oyuncu adı
-                      <input
-                        value={temporaryName}
-                        onChange={(event) =>
-                          setTemporaryName(event.target.value)
-                        }
-                        minLength={3}
-                        maxLength={24}
-                        required
-                      />
-                    </label>
-                    <label>
-                      E-posta
-                      <input
-                        type="email"
-                        value={temporaryEmail}
-                        onChange={(event) =>
-                          setTemporaryEmail(event.target.value)
-                        }
-                        required
-                      />
-                    </label>
-                    <label>
-                      İlk parola
-                      <input
-                        type="password"
-                        value={temporaryPassword}
-                        onChange={(event) =>
-                          setTemporaryPassword(event.target.value)
-                        }
-                        minLength={10}
-                        maxLength={128}
-                        required
-                      />
-                    </label>
-                    <label>
-                      Geçerlilik (saat)
-                      <input
-                        type="number"
-                        min={1}
-                        max={2160}
-                        value={temporaryHours}
-                        onChange={(event) =>
-                          setTemporaryHours(event.target.value)
-                        }
-                        required
-                      />
-                    </label>
-                    <button type="submit" disabled={creatingTemporary}>
-                      {creatingTemporary
-                        ? "Oluşturuluyor..."
-                        : "Geçici hesap oluştur"}
-                    </button>
-                  </form>
-                )}
-                <div className="admin-user-list">
-                  {users.map((user) => (
-                    <article className="admin-user" key={user.id}>
-                      <div className="admin-user-avatar">
-                        {user.publicName.slice(0, 1).toUpperCase()}
-                      </div>
-                      <div className="admin-user-info">
-                        <strong>{user.publicName}</strong>
-                        <span>{user.email ?? "E-posta yok"}</span>
-                        <small>
-                          {new Date(user.createdAt).toLocaleDateString("tr-TR")}
-                        </small>
-                        {user.isTemporary && (
-                          <small>
-                            Geçici · Son:{" "}
-                            {user.temporaryExpiresAt
-                              ? new Date(
-                                  user.temporaryExpiresAt,
-                                ).toLocaleString("tr-TR")
-                              : "Süre tanımsız"}
-                          </small>
-                        )}
-                      </div>
-                      <div className="admin-user-state">
-                        <span>
-                          {user.status === "active"
-                            ? "AKTİF"
-                            : user.status === "suspended"
-                              ? "ASKIYA ALINDI"
-                              : user.status === "deleted"
-                                ? "SİLİNDİ"
-                                : user.status}
-                        </span>
-                        {user.isBanned && <b>YASAKLI</b>}
-                        {user.roles.map((role) => (
-                          <small key={role}>
-                            {ADMIN_ROLE_LABELS[role] ?? role}
-                          </small>
-                        ))}
-                      </div>
-                      {isOwner && user.id !== overview.currentUser.id && (
-                        <div className="admin-role-controls">
-                          <select
-                            aria-label={user.publicName + " için yönetici rolü"}
-                            id={"role-" + user.id}
-                            defaultValue={
-                              (
-                                [
-                                  "administrator",
-                                  "moderator",
-                                  "support",
-                                ] as const
-                              ).find((role) => !user.roles.includes(role)) ?? ""
-                            }
-                            disabled={
-                              roleBusyUserId === user.id ||
-                              user.roles.length >= 3
-                            }
-                          >
-                            {(
-                              ["administrator", "moderator", "support"] as const
-                            )
-                              .filter((role) => !user.roles.includes(role))
-                              .map((role) => (
-                                <option key={role} value={role}>
-                                  {ADMIN_ROLE_LABELS[role]}
-                                </option>
-                              ))}
-                          </select>
-                          <button
-                            type="button"
-                            disabled={
-                              roleBusyUserId === user.id ||
-                              !(
-                                [
-                                  "administrator",
-                                  "moderator",
-                                  "support",
-                                ] as const
-                              ).some((role) => !user.roles.includes(role))
-                            }
-                            onClick={() => {
-                              const select = document.getElementById(
-                                "role-" + user.id,
-                              ) as HTMLSelectElement | null;
-                              if (
-                                select?.value &&
-                                [
-                                  "administrator",
-                                  "moderator",
-                                  "support",
-                                ].includes(select.value)
-                              )
-                                void changeRole(
-                                  user,
-                                  select.value as
-                                    "administrator" | "moderator" | "support",
-                                  "grant",
-                                );
-                            }}
-                          >
-                            {roleBusyUserId === user.id
-                              ? "Kaydediliyor..."
-                              : "Rol ver"}
-                          </button>
-                          {user.roles
-                            .filter((role) => role !== "owner")
-                            .map((role) => (
-                              <button
-                                key={role}
-                                type="button"
-                                onClick={() =>
-                                  void changeRole(
-                                    user,
-                                    role as
-                                      "administrator" | "moderator" | "support",
-                                    "revoke",
-                                  )
-                                }
-                              >
-                                {ADMIN_ROLE_LABELS[role] ?? role} kaldır
-                              </button>
-                            ))}
-                        </div>
-                      )}
-                      <button
-                        className="ban-history-button"
-                        type="button"
-                        onClick={() => void openBanHistory(user)}
-                      >
-                        Ban geçmişi
-                      </button>
-                      {user.isTemporary &&
-                        user.status === "active" &&
-                        isOwner && (
-                          <button
-                            className="ban-button"
-                            type="button"
-                            onClick={() => void disableTemporaryAccount(user)}
-                          >
-                            Geçici hesabı kapat
-                          </button>
-                        )}
-                      {canManageWallet && (!user.isAdmin || isOwner) && (
-                        <button
-                          className="gold-adjust-button"
-                          type="button"
-                          onClick={() => {
-                            setGoldTarget(user);
-                            setGoldOperation("credit");
-                            setGoldAmount("100");
-                            setGoldReason("Yönetici Gold düzenlemesi");
-                            setGoldBalance(user.goldBalance);
-                            setGoldHistory([]);
-                            if (isOwner) {
-                              setGoldHistoryLoading(true);
-                              void fetch(
-                                "/api/admin/users/" + user.id + "/wallet",
-                                { cache: "no-store" },
-                              )
-                                .then(async (response) => {
-                                  const data = await response
-                                    .json()
-                                    .catch(() => null);
-                                  if (!response.ok)
-                                    throw new Error(
-                                      data?.error ?? "Gold geçmişi alınamadı.",
-                                    );
-                                  setGoldBalance(
-                                    Number(
-                                      data.balance?.gold ?? user.goldBalance,
-                                    ),
-                                  );
-                                  setGoldHistory(data.history ?? []);
-                                })
-                                .catch((error) =>
-                                  setStatus(
-                                    error instanceof Error
-                                      ? error.message
-                                      : "Gold geçmişi alınamadı.",
-                                  ),
-                                )
-                                .finally(() => setGoldHistoryLoading(false));
-                            } else {
-                              setGoldHistoryLoading(false);
-                            }
-                          }}
-                        >
-                          Gold düzenle
-                        </button>
-                      )}
-                      {canModerate &&
-                        user.id !== overview.currentUser.id &&
-                        (!user.isAdmin || overview.roles.includes("owner")) &&
-                        (user.isBanned ? (
-                          <button
-                            className="unban-button"
-                            type="button"
-                            onClick={() => void moderate(user, "unban")}
-                          >
-                            Yasağı kaldır
-                          </button>
-                        ) : (
-                          <button
-                            className="ban-button"
-                            type="button"
-                            onClick={() => void moderate(user, "ban")}
-                          >
-                            24 saat yasakla
-                          </button>
-                        ))}
-                    </article>
-                  ))}
-                  {!users.length && (
-                    <p className="admin-empty">
-                      {searching
-                        ? "Kullanıcılar aranıyor..."
-                        : "Gösterilecek kullanıcı bulunamadı."}
-                    </p>
-                  )}
-                </div>
-              </section>
-
-
-)}
-{initialSection === "reports" && (
-              <section className="admin-section" id="reports">
-                <div className="admin-section-title">
-                  <div>
-                    <h2>Oyuncu raporları</h2>
-                    <p>
-                      Raporları incele, değerlendirmeye al veya sonuçlandır.
-                    </p>
                   </div>
-                  <select
-                    className="admin-report-filter"
-                    aria-label="Rapor filtresi"
-                    value={reportFilter}
-                    onChange={(event) => {
-                      setReportFilter(event.target.value);
-                      void loadReports(event.target.value);
+                  <form
+                    className="admin-search"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void searchUsers();
                     }}
                   >
-                    <option value="open">Açık</option>
-                    <option value="reviewing">İnceleniyor</option>
-                    <option value="resolved">Çözüldü</option>
-                    <option value="dismissed">Reddedildi</option>
-                    <option value="all">Tümü</option>
-                  </select>
-                </div>
-                <div className="admin-report-list">
-                  {reports.map((report) => (
-                    <article className="admin-report" key={report.id}>
-                      <div className="admin-report-main">
-                        <div className="admin-report-meta">
-                          <strong>{report.category}</strong>
-                          <span>
-                            {report.status === "open"
-                              ? "Açık"
-                              : report.status === "reviewing"
-                                ? "İnceleniyor"
-                                : report.status === "resolved"
-                                  ? "Çözüldü"
-                                  : "Reddedildi"}
-                          </span>
-                          <time>
-                            {new Date(report.createdAt).toLocaleString("tr-TR")}
-                          </time>
-                        </div>
-                        <p>{report.details}</p>
-                        <small>
-                          Bildiren: {report.reporterName}
-                          {report.targetName
-                            ? " · Hedef: " + report.targetName
-                            : ""}
-                        </small>
-                        {report.chatMuted && (
-                          <small>
-                            Sohbet yasağı aktif · Bitiş:{" "}
-                            {report.chatMuteExpiresAt
-                              ? new Date(
-                                  report.chatMuteExpiresAt,
-                                ).toLocaleString("tr-TR")
-                              : "Süresiz"}
-                          </small>
-                        )}
+                    <Search size={17} />
+                    <input
+                      value={query}
+                      onChange={(event) => setQuery(event.target.value)}
+                      placeholder="Oyuncu adı veya e-posta ara..."
+                    />
+                    <button type="submit" disabled={searching}>
+                      {searching ? "Aranıyor..." : "Ara"}
+                    </button>
+                  </form>
+                  {isOwner && (
+                    <form
+                      className="admin-temporary-account-form"
+                      onSubmit={(event) => void createTemporaryAccount(event)}
+                    >
+                      <div>
+                        <h3>Geçici hesap oluştur</h3>
+                        <p>
+                          Hesap belirtilen süre sonunda otomatik olarak giriş
+                          yapamaz.
+                        </p>
                       </div>
-                      {(canResolveReports || Boolean(report.targetUserId)) && (
-                        <div className="admin-report-actions">
-                          {report.targetUserId && (
+                      <label>
+                        Oyuncu adı
+                        <input
+                          value={temporaryName}
+                          onChange={(event) =>
+                            setTemporaryName(event.target.value)
+                          }
+                          minLength={3}
+                          maxLength={24}
+                          required
+                        />
+                      </label>
+                      <label>
+                        E-posta
+                        <input
+                          type="email"
+                          value={temporaryEmail}
+                          onChange={(event) =>
+                            setTemporaryEmail(event.target.value)
+                          }
+                          required
+                        />
+                      </label>
+                      <label>
+                        İlk parola
+                        <input
+                          type="password"
+                          value={temporaryPassword}
+                          onChange={(event) =>
+                            setTemporaryPassword(event.target.value)
+                          }
+                          minLength={10}
+                          maxLength={128}
+                          required
+                        />
+                      </label>
+                      <label>
+                        Geçerlilik (saat)
+                        <input
+                          type="number"
+                          min={1}
+                          max={2160}
+                          value={temporaryHours}
+                          onChange={(event) =>
+                            setTemporaryHours(event.target.value)
+                          }
+                          required
+                        />
+                      </label>
+                      <button type="submit" disabled={creatingTemporary}>
+                        {creatingTemporary
+                          ? "Oluşturuluyor..."
+                          : "Geçici hesap oluştur"}
+                      </button>
+                    </form>
+                  )}
+                  <div className="admin-user-list">
+                    {users.map((user) => (
+                      <article className="admin-user" key={user.id}>
+                        <div className="admin-user-avatar">
+                          {user.publicName.slice(0, 1).toUpperCase()}
+                        </div>
+                        <div className="admin-user-info">
+                          <strong>{user.publicName}</strong>
+                          <span>{user.email ?? "E-posta yok"}</span>
+                          <small>
+                            {new Date(user.createdAt).toLocaleDateString(
+                              "tr-TR",
+                            )}
+                          </small>
+                          {user.isTemporary && (
+                            <small>
+                              Geçici · Son:{" "}
+                              {user.temporaryExpiresAt
+                                ? new Date(
+                                    user.temporaryExpiresAt,
+                                  ).toLocaleString("tr-TR")
+                                : "Süre tanımsız"}
+                            </small>
+                          )}
+                        </div>
+                        <div className="admin-user-state">
+                          <span>
+                            {user.status === "active"
+                              ? "AKTİF"
+                              : user.status === "suspended"
+                                ? "ASKIYA ALINDI"
+                                : user.status === "deleted"
+                                  ? "SİLİNDİ"
+                                  : user.status}
+                          </span>
+                          {user.isBanned && <b>YASAKLI</b>}
+                          {user.roles.map((role) => (
+                            <small key={role}>
+                              {ADMIN_ROLE_LABELS[role] ?? role}
+                            </small>
+                          ))}
+                        </div>
+                        {isOwner && user.id !== overview.currentUser.id && (
+                          <div className="admin-role-controls">
+                            <select
+                              aria-label={
+                                user.publicName + " için yönetici rolü"
+                              }
+                              id={"role-" + user.id}
+                              defaultValue={
+                                (
+                                  [
+                                    "administrator",
+                                    "moderator",
+                                    "support",
+                                  ] as const
+                                ).find((role) => !user.roles.includes(role)) ??
+                                ""
+                              }
+                              disabled={
+                                roleBusyUserId === user.id ||
+                                user.roles.length >= 3
+                              }
+                            >
+                              {(
+                                [
+                                  "administrator",
+                                  "moderator",
+                                  "support",
+                                ] as const
+                              )
+                                .filter((role) => !user.roles.includes(role))
+                                .map((role) => (
+                                  <option key={role} value={role}>
+                                    {ADMIN_ROLE_LABELS[role]}
+                                  </option>
+                                ))}
+                            </select>
                             <button
                               type="button"
-                              disabled={reportBusyId === report.id}
-                              onClick={() => void updateReportChatMute(report)}
+                              disabled={
+                                roleBusyUserId === user.id ||
+                                !(
+                                  [
+                                    "administrator",
+                                    "moderator",
+                                    "support",
+                                  ] as const
+                                ).some((role) => !user.roles.includes(role))
+                              }
+                              onClick={() => {
+                                const select = document.getElementById(
+                                  "role-" + user.id,
+                                ) as HTMLSelectElement | null;
+                                if (
+                                  select?.value &&
+                                  [
+                                    "administrator",
+                                    "moderator",
+                                    "support",
+                                  ].includes(select.value)
+                                )
+                                  void changeRole(
+                                    user,
+                                    select.value as
+                                      "administrator" | "moderator" | "support",
+                                    "grant",
+                                  );
+                              }}
                             >
-                              {report.chatMuted
-                                ? "Sohbet yasağını kaldır"
-                                : "Sohbeti yasakla"}
+                              {roleBusyUserId === user.id
+                                ? "Kaydediliyor..."
+                                : "Rol ver"}
+                            </button>
+                            {user.roles
+                              .filter((role) => role !== "owner")
+                              .map((role) => (
+                                <button
+                                  key={role}
+                                  type="button"
+                                  onClick={() =>
+                                    void changeRole(
+                                      user,
+                                      role as
+                                        | "administrator"
+                                        | "moderator"
+                                        | "support",
+                                      "revoke",
+                                    )
+                                  }
+                                >
+                                  {ADMIN_ROLE_LABELS[role] ?? role} kaldır
+                                </button>
+                              ))}
+                          </div>
+                        )}
+                        <button
+                          className="ban-history-button"
+                          type="button"
+                          onClick={() => void openBanHistory(user)}
+                        >
+                          Ban geçmişi
+                        </button>
+                        {user.isTemporary &&
+                          user.status === "active" &&
+                          isOwner && (
+                            <button
+                              className="ban-button"
+                              type="button"
+                              onClick={() => void disableTemporaryAccount(user)}
+                            >
+                              Geçici hesabı kapat
                             </button>
                           )}
-                          {canResolveReports &&
-                            report.status !== "resolved" &&
-                            report.status !== "dismissed" && (
-                              <>
-                                {report.status === "open" && (
+                        {canManageWallet && (!user.isAdmin || isOwner) && (
+                          <button
+                            className="gold-adjust-button"
+                            type="button"
+                            onClick={() => {
+                              setGoldTarget(user);
+                              setGoldOperation("credit");
+                              setGoldAmount("100");
+                              setGoldReason("Yönetici Gold düzenlemesi");
+                              setGoldBalance(user.goldBalance);
+                              setGoldHistory([]);
+                              if (isOwner) {
+                                setGoldHistoryLoading(true);
+                                void fetch(
+                                  "/api/admin/users/" + user.id + "/wallet",
+                                  { cache: "no-store" },
+                                )
+                                  .then(async (response) => {
+                                    const data = await response
+                                      .json()
+                                      .catch(() => null);
+                                    if (!response.ok)
+                                      throw new Error(
+                                        data?.error ??
+                                          "Gold geçmişi alınamadı.",
+                                      );
+                                    setGoldBalance(
+                                      Number(
+                                        data.balance?.gold ?? user.goldBalance,
+                                      ),
+                                    );
+                                    setGoldHistory(data.history ?? []);
+                                  })
+                                  .catch((error) =>
+                                    setStatus(
+                                      error instanceof Error
+                                        ? error.message
+                                        : "Gold geçmişi alınamadı.",
+                                    ),
+                                  )
+                                  .finally(() => setGoldHistoryLoading(false));
+                              } else {
+                                setGoldHistoryLoading(false);
+                              }
+                            }}
+                          >
+                            Gold düzenle
+                          </button>
+                        )}
+                        {canModerate &&
+                          user.id !== overview.currentUser.id &&
+                          (!user.isAdmin || overview.roles.includes("owner")) &&
+                          (user.isBanned ? (
+                            <button
+                              className="unban-button"
+                              type="button"
+                              onClick={() => void moderate(user, "unban")}
+                            >
+                              Yasağı kaldır
+                            </button>
+                          ) : (
+                            <button
+                              className="ban-button"
+                              type="button"
+                              onClick={() => void moderate(user, "ban")}
+                            >
+                              24 saat yasakla
+                            </button>
+                          ))}
+                      </article>
+                    ))}
+                    {!users.length && (
+                      <p className="admin-empty">
+                        {searching
+                          ? "Kullanıcılar aranıyor..."
+                          : "Gösterilecek kullanıcı bulunamadı."}
+                      </p>
+                    )}
+                  </div>
+                </section>
+              )}
+              {initialSection === "reports" && (
+                <section className="admin-section" id="reports">
+                  <div className="admin-section-title">
+                    <div>
+                      <h2>Oyuncu raporları</h2>
+                      <p>
+                        Raporları incele, değerlendirmeye al veya sonuçlandır.
+                      </p>
+                    </div>
+                    <select
+                      className="admin-report-filter"
+                      aria-label="Rapor filtresi"
+                      value={reportFilter}
+                      onChange={(event) => {
+                        setReportFilter(event.target.value);
+                        void loadReports(event.target.value);
+                      }}
+                    >
+                      <option value="open">Açık</option>
+                      <option value="reviewing">İnceleniyor</option>
+                      <option value="resolved">Çözüldü</option>
+                      <option value="dismissed">Reddedildi</option>
+                      <option value="all">Tümü</option>
+                    </select>
+                  </div>
+                  <div className="admin-report-list">
+                    {reports.map((report) => (
+                      <article className="admin-report" key={report.id}>
+                        <div className="admin-report-main">
+                          <div className="admin-report-meta">
+                            <strong>{report.category}</strong>
+                            <span>
+                              {report.status === "open"
+                                ? "Açık"
+                                : report.status === "reviewing"
+                                  ? "İnceleniyor"
+                                  : report.status === "resolved"
+                                    ? "Çözüldü"
+                                    : "Reddedildi"}
+                            </span>
+                            <time>
+                              {new Date(report.createdAt).toLocaleString(
+                                "tr-TR",
+                              )}
+                            </time>
+                          </div>
+                          <p>{report.details}</p>
+                          <small>
+                            Bildiren: {report.reporterName}
+                            {report.targetName
+                              ? " · Hedef: " + report.targetName
+                              : ""}
+                          </small>
+                          {report.chatMuted && (
+                            <small>
+                              Sohbet yasağı aktif · Bitiş:{" "}
+                              {report.chatMuteExpiresAt
+                                ? new Date(
+                                    report.chatMuteExpiresAt,
+                                  ).toLocaleString("tr-TR")
+                                : "Süresiz"}
+                            </small>
+                          )}
+                        </div>
+                        {(canResolveReports ||
+                          Boolean(report.targetUserId)) && (
+                          <div className="admin-report-actions">
+                            {report.targetUserId && (
+                              <button
+                                type="button"
+                                disabled={reportBusyId === report.id}
+                                onClick={() =>
+                                  void updateReportChatMute(report)
+                                }
+                              >
+                                {report.chatMuted
+                                  ? "Sohbet yasağını kaldır"
+                                  : "Sohbeti yasakla"}
+                              </button>
+                            )}
+                            {canResolveReports &&
+                              report.status !== "resolved" &&
+                              report.status !== "dismissed" && (
+                                <>
+                                  {report.status === "open" && (
+                                    <button
+                                      type="button"
+                                      disabled={reportBusyId === report.id}
+                                      onClick={() =>
+                                        void updateReport(
+                                          report.id,
+                                          "reviewing",
+                                        )
+                                      }
+                                    >
+                                      İncelemeye al
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
                                     disabled={reportBusyId === report.id}
                                     onClick={() =>
-                                      void updateReport(report.id, "reviewing")
+                                      void updateReport(report.id, "resolved")
                                     }
                                   >
-                                    İncelemeye al
+                                    Çözüldü
                                   </button>
-                                )}
-                                <button
-                                  type="button"
-                                  disabled={reportBusyId === report.id}
-                                  onClick={() =>
-                                    void updateReport(report.id, "resolved")
-                                  }
-                                >
-                                  Çözüldü
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={reportBusyId === report.id}
-                                  onClick={() =>
-                                    void updateReport(report.id, "dismissed")
-                                  }
-                                >
-                                  Reddet
-                                </button>
-                              </>
-                            )}
-                        </div>
-                      )}
-                    </article>
-                  ))}
-                  {!reports.length && (
-                    <p className="admin-empty">Bu filtrede rapor bulunmuyor.</p>
-                  )}
-                </div>
-                {!canResolveReports && (
-                  <p className="admin-muted">
-                    Support rolü bildirimleri görüntüleyebilir ve hedef
-                    oyuncunun sohbet yasağını yönetebilir; rapor durumunu
-                    değiştiremez.
-                  </p>
-                )}
-              </section>
-
-
-)}
-{initialSection === "skins" && (
-              <section className="admin-section" id="skins">
-                {canUploadCatalogSkins && (
-                  <form
-                    className="admin-catalog-skin-upload"
-                    onSubmit={(event) => void uploadCatalogSkin(event)}
-                  >
-                    <div>
-                      <h2>Genel skin yükle</h2>
-                      <p>
-                        Buraya yüklenen skinler onaylı genel katalogda
-                        yayınlanır; hiçbir kullanıcının kişisel skin listesine
-                        eklenmez.
-                      </p>
-                    </div>
-                    <label>
-                      Skin adı
-                      <input
-                        name="name"
-                        minLength={2}
-                        maxLength={48}
-                        required
-                      />
-                    </label>
-                    <label>
-                      Görsel dosyası
-                      <input
-                        name="skin"
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        required
-                      />
-                    </label>
-                    <button type="submit" disabled={catalogSkinUploading}>
-                      {catalogSkinUploading
-                        ? "Yükleniyor..."
-                        : "Genel kataloğa yükle"}
-                    </button>
-                  </form>
-                )}
-                <div className="admin-section-title">
-                  <div>
-                    <h2>Skin onay kuyruğu</h2>
-                    <p>Market ilanlarını incele ve yayınla veya reddet.</p>
-                  </div>
-                  <span className="admin-pending-count">
-                    {pendingSkins.length} bekliyor
-                  </span>
-                </div>
-                <div className="admin-skin-queue">
-                  {pendingSkins.map((skin) => (
-                    <article className="admin-skin-row" key={skin.id}>
-                      <img src={skin.imageUrl} alt={skin.name} loading="lazy" />
-                      <div>
-                        <strong>{skin.name}</strong>
-                        <span>
-                          Gönderen: {skin.ownerName} ·{" "}
-                          {skin.priceGold.toLocaleString("tr-TR")} Gold
-                        </span>
-                        <small>
-                          {new Date(skin.createdAt).toLocaleString("tr-TR")}
-                        </small>
-                      </div>
-                      {canModerateSkins && (
-                        <div className="admin-skin-actions">
-                          <button
-                            type="button"
-                            disabled={skinBusyId === skin.id}
-                            onClick={() => void moderateSkin(skin, "approve")}
-                          >
-                            Onayla
-                          </button>
-                          <button
-                            type="button"
-                            disabled={skinBusyId === skin.id}
-                            onClick={() => void moderateSkin(skin, "reject")}
-                          >
-                            Reddet
-                          </button>
-                        </div>
-                      )}
-                    </article>
-                  ))}
-                  {!pendingSkins.length && (
-                    <p className="admin-empty">
-                      Bekleyen skin ilanı bulunmuyor.
-                    </p>
-                  )}
-                </div>
-                {!canModerateSkins && (
-                  <p className="admin-muted">
-                    Salt okunur rol: skin ilanlarını görüntüleyebilirsin.
-                  </p>
-                )}
-              </section>
-
-
-)}
-{initialSection === "settings" && (
-              <section className="admin-section" id="settings">
-                <div className="admin-section-title">
-                  <div>
-                    <h2>Oyun ve sunucu ayarları</h2>
-                    <p>
-                      Canlı oyun sunucusu bu değerleri yaklaşık 10 saniyede bir
-                      yeniler.
-                    </p>
-                  </div>
-                </div>
-                {gameSettings && (
-                  <form
-                    className="admin-settings-form"
-                    onSubmit={saveGameSettings}
-                  >
-                    <label className="admin-setting-toggle">
-                      <span>
-                        <strong>Bakım modu</strong>
-                        <small>
-                          Etkinleşirse yeni oyuncular geçici olarak odaya
-                          alınmaz.
-                        </small>
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={gameSettings.maintenanceMode}
-                        onChange={(event) =>
-                          setGameSettings({
-                            ...gameSettings,
-                            maintenanceMode: event.target.checked,
-                          })
-                        }
-                        disabled={!canEditSettings}
-                      />
-                    </label>
-                    <label className="admin-setting-toggle">
-                      <span>
-                        <strong>FFA sunucusu</strong>
-                        <small>
-                          Kapatıldığında sunucu çalışmaya devam eder ancak yeni
-                          oyuncu ve izleyici bağlantılarını reddeder.
-                        </small>
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={gameSettings.ffaEnabled}
-                        onChange={(event) =>
-                          setGameSettings({
-                            ...gameSettings,
-                            ffaEnabled: event.target.checked,
-                          })
-                        }
-                        disabled={!canEditSettings}
-                      />
-                    </label>
-                    <label className="admin-setting-toggle">
-                      <span>
-                        <strong>Oyun içi sohbet</strong>
-                        <small>
-                          Oda içi tüm sohbet kanallarını açar veya kapatır.
-                        </small>
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={gameSettings.chatEnabled}
-                        onChange={(event) =>
-                          setGameSettings({
-                            ...gameSettings,
-                            chatEnabled: event.target.checked,
-                          })
-                        }
-                        disabled={!canEditSettings}
-                      />
-                    </label>
-                    <label>
-                      <span>Maksimum oda oyuncusu</span>
-                      <input
-                        type="number"
-                        min="2"
-                        max="100"
-                        value={gameSettings.maxPlayersPerRoom}
-                        onChange={(event) =>
-                          setGameSettings({
-                            ...gameSettings,
-                            maxPlayersPerRoom: Number(event.target.value),
-                          })
-                        }
-                        disabled={!canEditSettings}
-                      />
-                    </label>
-                    <label>
-                      <span>Maç süresi (dakika)</span>
-                      <input
-                        type="number"
-                        min="5"
-                        max="120"
-                        value={gameSettings.matchDurationMinutes}
-                        onChange={(event) =>
-                          setGameSettings({
-                            ...gameSettings,
-                            matchDurationMinutes: Number(event.target.value),
-                          })
-                        }
-                        disabled={!canEditSettings}
-                      />
-                    </label>
-                    {canEditSettings ? (
-                      <button type="submit" disabled={savingSettings}>
-                        {savingSettings ? "Kaydediliyor..." : "Ayarları kaydet"}
-                      </button>
-                    ) : (
-                      <p className="admin-muted">
-                        Salt okunur rol: bu ayarları yalnızca Owner veya
-                        Administrator değiştirebilir.
+                                  <button
+                                    type="button"
+                                    disabled={reportBusyId === report.id}
+                                    onClick={() =>
+                                      void updateReport(report.id, "dismissed")
+                                    }
+                                  >
+                                    Reddet
+                                  </button>
+                                </>
+                              )}
+                          </div>
+                        )}
+                      </article>
+                    ))}
+                    {!reports.length && (
+                      <p className="admin-empty">
+                        Bu filtrede rapor bulunmuyor.
                       </p>
                     )}
-                  </form>
-                )}
-              </section>
-
-
-)}
-{initialSection === "audit" && (
-              <section className="admin-section" id="audit">
-                {initialSection === "audit" && (
-                  <div className="admin-account-activity">
-                    <div className="admin-section-title">
+                  </div>
+                  {!canResolveReports && (
+                    <p className="admin-muted">
+                      Support rolü bildirimleri görüntüleyebilir ve hedef
+                      oyuncunun sohbet yasağını yönetebilir; rapor durumunu
+                      değiştiremez.
+                    </p>
+                  )}
+                </section>
+              )}
+              {initialSection === "skins" && (
+                <section className="admin-section" id="skins">
+                  {canUploadCatalogSkins && (
+                    <form
+                      className="admin-catalog-skin-upload"
+                      onSubmit={(event) => void uploadCatalogSkin(event)}
+                    >
                       <div>
-                        <h2>Tüm hesap işlem geçmişi</h2>
+                        <h2>Genel skin yükle</h2>
                         <p>
-                          {activityOffset + 1}–
-                          {activityOffset + activityEntries.length} kayıt
-                          gösteriliyor. Kayıtlar salt okunurdur.
+                          Buraya yüklenen skinler onaylı genel katalogda
+                          yayınlanır; hiçbir kullanıcının kişisel skin listesine
+                          eklenmez.
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => void loadActivity()}
-                        disabled={activityLoading}
-                      >
-                        {activityLoading ? "Yükleniyor..." : "Yenile"}
-                      </button>
-                    </div>
-                    <div className="admin-activity-pagination">
-                      <button
-                        type="button"
-                        disabled={activityLoading || activityOffset === 0}
-                        onClick={() =>
-                          void loadActivity(
-                            Math.max(0, activityOffset - activityLimit),
-                          )
-                        }
-                      >
-                        Önceki
-                      </button>
-                      <span>
-                        {activityLoading
+                      <label>
+                        Skin adı
+                        <input
+                          name="name"
+                          minLength={2}
+                          maxLength={48}
+                          required
+                        />
+                      </label>
+                      <label>
+                        Görsel dosyası
+                        <input
+                          name="skin"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          required
+                        />
+                      </label>
+                      <button type="submit" disabled={catalogSkinUploading}>
+                        {catalogSkinUploading
                           ? "Yükleniyor..."
-                          : "Sayfa " + (activityOffset / activityLimit + 1)}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={activityLoading || !activityHasMore}
-                        onClick={() =>
-                          void loadActivity(activityOffset + activityLimit)
-                        }
-                      >
-                        Sonraki
+                          : "Genel kataloğa yükle"}
                       </button>
+                    </form>
+                  )}
+                  <div className="admin-section-title">
+                    <div>
+                      <h2>Skin onay kuyruğu</h2>
+                      <p>Market ilanlarını incele ve yayınla veya reddet.</p>
                     </div>
-                    <div className="admin-audit-list">
-                      {activityEntries.map((entry) => (
-                        <article key={entry.id}>
-                          <div>
-                            <strong>{formatAuditAction(entry.action)}</strong>
-                            <span>
-                              {entry.actorName ??
-                                entry.actorEmail ??
-                                entry.actorUserId ??
-                                "Silinmiş hesap"}
-                              {" → "}
-                              {entry.targetType ?? "Hesap"}
-                              {entry.targetId ? " · " + entry.targetId : ""}
-                            </span>
-                            <small>
-                              {entry.outcome === "success"
-                                ? "Başarılı"
-                                : "Başarısız"}
-                              {entry.source ? " · " + entry.source : ""}
-                              {entry.subjectUserId
-                                ? " · Hesap: " + entry.subjectUserId
-                                : ""}
-                            </small>
-                            {(entry.beforeState || entry.afterState) && (
-                              <details>
-                                <summary>Önce / sonra</summary>
-                                {entry.beforeState && (
-                                  <pre>
-                                    Önce:{" "}
-                                    {JSON.stringify(entry.beforeState, null, 2)}
-                                  </pre>
-                                )}
-                                {entry.afterState && (
-                                  <pre>
-                                    Sonra:{" "}
-                                    {JSON.stringify(entry.afterState, null, 2)}
-                                  </pre>
-                                )}
-                                {Object.keys(entry.metadata ?? {}).length >
-                                  0 && (
-                                  <pre>
-                                    Ek bilgiler:{" "}
-                                    {JSON.stringify(entry.metadata, null, 2)}
-                                  </pre>
-                                )}
-                              </details>
-                            )}
+                    <span className="admin-pending-count">
+                      {pendingSkins.length} bekliyor
+                    </span>
+                  </div>
+                  <div className="admin-skin-queue">
+                    {pendingSkins.map((skin) => (
+                      <article className="admin-skin-row" key={skin.id}>
+                        <img
+                          src={skin.imageUrl}
+                          alt={skin.name}
+                          loading="lazy"
+                        />
+                        <div>
+                          <strong>{skin.name}</strong>
+                          <span>
+                            Gönderen: {skin.ownerName} ·{" "}
+                            {skin.priceGold.toLocaleString("tr-TR")} Gold
+                          </span>
+                          <small>
+                            {new Date(skin.createdAt).toLocaleString("tr-TR")}
+                          </small>
+                        </div>
+                        {canModerateSkins && (
+                          <div className="admin-skin-actions">
+                            <button
+                              type="button"
+                              disabled={skinBusyId === skin.id}
+                              onClick={() => void moderateSkin(skin, "approve")}
+                            >
+                              Onayla
+                            </button>
+                            <button
+                              type="button"
+                              disabled={skinBusyId === skin.id}
+                              onClick={() => void moderateSkin(skin, "reject")}
+                            >
+                              Reddet
+                            </button>
                           </div>
-                          <time>
-                            {new Date(entry.createdAt).toLocaleString("tr-TR")}
-                          </time>
-                        </article>
-                      ))}
-                      {!activityLoading && activityEntries.length === 0 && (
-                        <p className="admin-empty">
-                          Henüz hesap işlem kaydı bulunmuyor.
-                        </p>
-                      )}
+                        )}
+                      </article>
+                    ))}
+                    {!pendingSkins.length && (
+                      <p className="admin-empty">
+                        Bekleyen skin ilanı bulunmuyor.
+                      </p>
+                    )}
+                  </div>
+                  {!canModerateSkins && (
+                    <p className="admin-muted">
+                      Salt okunur rol: skin ilanlarını görüntüleyebilirsin.
+                    </p>
+                  )}
+                </section>
+              )}
+              {initialSection === "settings" && (
+                <section className="admin-section" id="settings">
+                  <div className="admin-section-title">
+                    <div>
+                      <h2>Oyun ve sunucu ayarları</h2>
+                      <p>
+                        Canlı oyun sunucusu bu değerleri yaklaşık 10 saniyede
+                        bir yeniler.
+                      </p>
                     </div>
                   </div>
-                )}
-                {isOwner && (
-                  <>
-                    <div className="admin-section-title">
-                      <div>
-                        <h2>Yönetici işlem geçmişi</h2>
-                        <p>Son kaydedilen hassas işlemler.</p>
-                      </div>
-                      <Crown size={18} />
-                    </div>
-                    <div className="admin-audit-list">
-                      {overview.audit.map((item) => (
-                        <article key={item.id}>
-                          <div>
-                            <strong>{formatAuditAction(item.action)}</strong>
-                            <span>
-                              {item.targetType} · {item.targetId ?? "—"}
-                            </span>
-                            {item.reason && <small>{item.reason}</small>}
-                          </div>
-                          <time>
-                            {new Date(item.createdAt).toLocaleString("tr-TR")}
-                          </time>
-                        </article>
-                      ))}
-                      {!overview.audit.length && (
-                        <p className="admin-empty">
-                          Henüz yönetici işlemi kaydedilmedi.
+                  {gameSettings && (
+                    <form
+                      className="admin-settings-form"
+                      onSubmit={saveGameSettings}
+                    >
+                      <label className="admin-setting-toggle">
+                        <span>
+                          <strong>Bakım modu</strong>
+                          <small>
+                            Etkinleşirse yeni oyuncular geçici olarak odaya
+                            alınmaz.
+                          </small>
+                        </span>
+                        <input
+                          type="checkbox"
+                          checked={gameSettings.maintenanceMode}
+                          onChange={(event) =>
+                            setGameSettings({
+                              ...gameSettings,
+                              maintenanceMode: event.target.checked,
+                            })
+                          }
+                          disabled={!canEditSettings}
+                        />
+                      </label>
+                      <label className="admin-setting-toggle">
+                        <span>
+                          <strong>FFA sunucusu</strong>
+                          <small>
+                            Kapatıldığında sunucu çalışmaya devam eder ancak
+                            yeni oyuncu ve izleyici bağlantılarını reddeder.
+                          </small>
+                        </span>
+                        <input
+                          type="checkbox"
+                          checked={gameSettings.ffaEnabled}
+                          onChange={(event) =>
+                            setGameSettings({
+                              ...gameSettings,
+                              ffaEnabled: event.target.checked,
+                            })
+                          }
+                          disabled={!canEditSettings}
+                        />
+                      </label>
+                      <label className="admin-setting-toggle">
+                        <span>
+                          <strong>Oyun içi sohbet</strong>
+                          <small>
+                            Oda içi tüm sohbet kanallarını açar veya kapatır.
+                          </small>
+                        </span>
+                        <input
+                          type="checkbox"
+                          checked={gameSettings.chatEnabled}
+                          onChange={(event) =>
+                            setGameSettings({
+                              ...gameSettings,
+                              chatEnabled: event.target.checked,
+                            })
+                          }
+                          disabled={!canEditSettings}
+                        />
+                      </label>
+                      <label>
+                        <span>Maksimum oda oyuncusu</span>
+                        <input
+                          type="number"
+                          min="2"
+                          max="100"
+                          value={gameSettings.maxPlayersPerRoom}
+                          onChange={(event) =>
+                            setGameSettings({
+                              ...gameSettings,
+                              maxPlayersPerRoom: Number(event.target.value),
+                            })
+                          }
+                          disabled={!canEditSettings}
+                        />
+                      </label>
+                      <label>
+                        <span>Maç süresi (dakika)</span>
+                        <input
+                          type="number"
+                          min="5"
+                          max="120"
+                          value={gameSettings.matchDurationMinutes}
+                          onChange={(event) =>
+                            setGameSettings({
+                              ...gameSettings,
+                              matchDurationMinutes: Number(event.target.value),
+                            })
+                          }
+                          disabled={!canEditSettings}
+                        />
+                      </label>
+                      {canEditSettings ? (
+                        <button type="submit" disabled={savingSettings}>
+                          {savingSettings
+                            ? "Kaydediliyor..."
+                            : "Ayarları kaydet"}
+                        </button>
+                      ) : (
+                        <p className="admin-muted">
+                          Salt okunur rol: bu ayarları yalnızca Owner veya
+                          Administrator değiştirebilir.
                         </p>
                       )}
+                    </form>
+                  )}
+                </section>
+              )}
+              {initialSection === "audit" && (
+                <section className="admin-section" id="audit">
+                  {initialSection === "audit" && (
+                    <div className="admin-account-activity">
+                      <div className="admin-section-title">
+                        <div>
+                          <h2>Tüm hesap işlem geçmişi</h2>
+                          <p>
+                            {activityOffset + 1}–
+                            {activityOffset + activityEntries.length} kayıt
+                            gösteriliyor. Kayıtlar salt okunurdur.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void loadActivity()}
+                          disabled={activityLoading}
+                        >
+                          {activityLoading ? "Yükleniyor..." : "Yenile"}
+                        </button>
+                      </div>
+                      <div className="admin-activity-pagination">
+                        <button
+                          type="button"
+                          disabled={activityLoading || activityOffset === 0}
+                          onClick={() =>
+                            void loadActivity(
+                              Math.max(0, activityOffset - activityLimit),
+                            )
+                          }
+                        >
+                          Önceki
+                        </button>
+                        <span>
+                          {activityLoading
+                            ? "Yükleniyor..."
+                            : "Sayfa " + (activityOffset / activityLimit + 1)}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={activityLoading || !activityHasMore}
+                          onClick={() =>
+                            void loadActivity(activityOffset + activityLimit)
+                          }
+                        >
+                          Sonraki
+                        </button>
+                      </div>
+                      <div className="admin-audit-list">
+                        {activityEntries.map((entry) => (
+                          <article key={entry.id}>
+                            <div>
+                              <strong>{formatAuditAction(entry.action)}</strong>
+                              <span>
+                                {entry.actorName ??
+                                  entry.actorEmail ??
+                                  entry.actorUserId ??
+                                  "Silinmiş hesap"}
+                                {" → "}
+                                {entry.targetType ?? "Hesap"}
+                                {entry.targetId ? " · " + entry.targetId : ""}
+                              </span>
+                              <small>
+                                {entry.outcome === "success"
+                                  ? "Başarılı"
+                                  : "Başarısız"}
+                                {entry.source ? " · " + entry.source : ""}
+                                {entry.subjectUserId
+                                  ? " · Hesap: " + entry.subjectUserId
+                                  : ""}
+                              </small>
+                              {(entry.beforeState || entry.afterState) && (
+                                <details>
+                                  <summary>Önce / sonra</summary>
+                                  {entry.beforeState && (
+                                    <pre>
+                                      Önce:{" "}
+                                      {JSON.stringify(
+                                        entry.beforeState,
+                                        null,
+                                        2,
+                                      )}
+                                    </pre>
+                                  )}
+                                  {entry.afterState && (
+                                    <pre>
+                                      Sonra:{" "}
+                                      {JSON.stringify(
+                                        entry.afterState,
+                                        null,
+                                        2,
+                                      )}
+                                    </pre>
+                                  )}
+                                  {Object.keys(entry.metadata ?? {}).length >
+                                    0 && (
+                                    <pre>
+                                      Ek bilgiler:{" "}
+                                      {JSON.stringify(entry.metadata, null, 2)}
+                                    </pre>
+                                  )}
+                                </details>
+                              )}
+                            </div>
+                            <time>
+                              {new Date(entry.createdAt).toLocaleString(
+                                "tr-TR",
+                              )}
+                            </time>
+                          </article>
+                        ))}
+                        {!activityLoading && activityEntries.length === 0 && (
+                          <p className="admin-empty">
+                            Henüz hesap işlem kaydı bulunmuyor.
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  </>
-                )}
-              </section>
-)}
-
+                  )}
+                  {isOwner && (
+                    <>
+                      <div className="admin-section-title">
+                        <div>
+                          <h2>Yönetici işlem geçmişi</h2>
+                          <p>Son kaydedilen hassas işlemler.</p>
+                        </div>
+                        <Crown size={18} />
+                      </div>
+                      <div className="admin-audit-list">
+                        {overview.audit.map((item) => (
+                          <article key={item.id}>
+                            <div>
+                              <strong>{formatAuditAction(item.action)}</strong>
+                              <span>
+                                {item.targetType} · {item.targetId ?? "—"}
+                              </span>
+                              {item.reason && <small>{item.reason}</small>}
+                            </div>
+                            <time>
+                              {new Date(item.createdAt).toLocaleString("tr-TR")}
+                            </time>
+                          </article>
+                        ))}
+                        {!overview.audit.length && (
+                          <p className="admin-empty">
+                            Henüz yönetici işlemi kaydedilmedi.
+                          </p>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </section>
+              )}
             </>
           )}
           {banHistoryTarget && (
