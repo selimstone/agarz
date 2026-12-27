@@ -861,8 +861,7 @@ export default function GameClient({
       }
 
       await persistMenuSkinSelection(menuSkinId);
-      renameAfterReconnectRef.current =
-        nextMode === "player" ? nextName : null;
+      renameAfterReconnectRef.current = nextMode === "player" ? nextName : null;
       setName(nextName);
       setRoom(menuRoom);
       setMode(nextMode);
@@ -2292,13 +2291,11 @@ export default function GameClient({
               onChange={(event) => setMenuRoom(event.target.value)}
               disabled={menuBusy}
             >
-              {["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"].map(
-                (roomId) => (
-                  <option key={roomId} value={roomId}>
-                    {roomId.toUpperCase()}
-                  </option>
-                ),
-              )}
+              {["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"].map((roomId) => (
+                <option key={roomId} value={roomId}>
+                  {roomId.toUpperCase()}
+                </option>
+              ))}
             </select>
 
             {menuNotice && (
