@@ -366,12 +366,11 @@ export default function HomePage() {
   async function enterGame(mode: "player" | "observer") {
     if (!canJoin()) return;
     const nextName = (
-      name.trim() || account?.publicName.slice(0, 15) || "Guest"
+      name.trim() ||
+      account?.publicName.slice(0, 15) ||
+      "Guest"
     ).normalize("NFKC");
-    if (
-      nextName.length > 15 ||
-      !/^[\p{L}\p{N}_ .-]+$/u.test(nextName)
-    ) {
+    if (nextName.length > 15 || !/^[\p{L}\p{N}_ .-]+$/u.test(nextName)) {
       setNotice(
         "Oyuncu adı 1–15 karakter olmalı; yalnızca harf, rakam, boşluk, nokta, tire ve alt çizgi kullanabilirsin.",
       );
@@ -381,7 +380,9 @@ export default function HomePage() {
     const requestedTeamCode = teamCode.trim().toUpperCase();
     if (mode === "player" && requestedTeamCode) {
       if (!account) {
-        setNotice("Takım koduyla katılmak için önce hesabına giriş yapmalısın.");
+        setNotice(
+          "Takım koduyla katılmak için önce hesabına giriş yapmalısın.",
+        );
         return;
       }
       if (!/^[A-HJ-NP-Z2-9]{6}$/.test(requestedTeamCode)) {
@@ -480,10 +481,9 @@ export default function HomePage() {
           : {}),
       });
       setName(
-        (
-          response.ok && data?.profile?.publicName
-            ? data.profile.publicName
-            : user.publicName
+        (response.ok && data?.profile?.publicName
+          ? data.profile.publicName
+          : user.publicName
         ).slice(0, 15),
       );
     } catch {
@@ -764,7 +764,12 @@ export default function HomePage() {
               }}
               teamCode={teamCode}
               onTeamCodeChange={(value) => {
-                setTeamCode(value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "").slice(0, 6));
+                setTeamCode(
+                  value
+                    .toUpperCase()
+                    .replace(/[^A-HJ-NP-Z2-9]/g, "")
+                    .slice(0, 6),
+                );
                 setNotice("");
               }}
               skinOptions={availableSkins}

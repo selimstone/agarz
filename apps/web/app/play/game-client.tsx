@@ -194,7 +194,9 @@ export function ReferencePlayCardFields({
           type="button"
           value="F"
           aria-label={
-            isFavorite ? "Seçili skini favorilerden çıkar" : "Seçili skini favorilere ekle"
+            isFavorite
+              ? "Seçili skini favorilerden çıkar"
+              : "Seçili skini favorilere ekle"
           }
           aria-pressed={isFavorite}
           title={isFavorite ? "Favorilerden çıkar" : "Favorilere ekle"}
