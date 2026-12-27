@@ -443,7 +443,7 @@ export default function AdminSystemClient() {
                   {servers.reduce(
                     (total, server) =>
                       total +
-                      server.rooms.filter((room) => room.status === "active")
+                      server.rooms.filter((room) => Boolean(room.matchId))
                         .length,
                     0,
                   )}
