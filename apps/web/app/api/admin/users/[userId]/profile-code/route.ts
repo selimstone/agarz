@@ -115,7 +115,7 @@ export async function PATCH(
   } catch (error) {
     const databaseError = error as {
       code?: string;
-      cause?: { code?: string; constraint?: string };
+      cause?: { code?: string; constraint?: string; constraint_name?: string };
     };
     if (
       databaseError.code === "23505" ||
@@ -124,7 +124,8 @@ export async function PATCH(
       return NextResponse.json(
         {
           error:
-            databaseError.cause?.constraint === "player_profiles_profile_code_uidx"
+            (databaseError.cause?.constraint ??
+              databaseError.cause?.constraint_name) === "player_profiles_profile_code_uidx"
               ? "Bu profil kodu başka bir kullanıcı tarafından kullanılıyor. Farklı bir kod seç."
               : "Bu üyelik numarası başka bir kullanıcı tarafından kullanılıyor. Farklı bir numara seç.",
         },
