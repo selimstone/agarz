@@ -28,14 +28,16 @@ export async function GET() {
       .orderBy(desc(skins.createdAt))
       .limit(200);
     const publicSkins = await Promise.all(
-      items.map(async (skin) => ({
-        ...skin,
-        // One broken/missing Storage object must not hide every published skin.
-        imageUrl: await signPrivateSkinUrl(skin.imageUrl).catch((error) => {
+      items.map(async (skin) => {
+        let imageUrl: string | null = null;
+        try {
+          imageUrl = await signPrivateSkinUrl(skin.imageUrl);
+        } catch (error) {
+          // One broken/missing Storage object must not hide every published skin.
           console.error("Skin image signing failed", skin.id, error);
-          return null;
-        }),
-      })),
+        }
+        return { ...skin, imageUrl };
+      }),
     );
     return NextResponse.json(
       {
