@@ -205,6 +205,7 @@ export default function GameClient({
   const [ownedSkins, setOwnedSkins] = useState<OwnedSkin[]>([]);
   const [skinId, setSkinId] = useState(initialSkinId ?? "");
   const [skinLoading, setSkinLoading] = useState(false);
+  const [skinReady, setSkinReady] = useState(false);
   const [theme, setTheme] = useState<GameTheme>(preferences?.theme ?? "light");
   const [showNames, setShowNames] = useState(preferences?.showNames ?? true);
   const [showSkins, setShowSkins] = useState(preferences?.showSkins ?? true);
@@ -546,38 +547,68 @@ export default function GameClient({
   }, [preferences]);
 
   useEffect(() => {
-    if (!autoStart) return;
+    if (!autoStart || !skinReady) return;
     intentionalCloseRef.current = false;
-    void connect();
+    connectFunctionRef.current();
     const handleOnline = () => {
       if (reconnectTimerRef.current !== null) {
         window.clearTimeout(reconnectTimerRef.current);
         reconnectTimerRef.current = null;
       }
-      void connect();
+      connectFunctionRef.current();
     };
     window.addEventListener("online", handleOnline);
     return () => window.removeEventListener("online", handleOnline);
-  }, [autoStart, connect]);
+  }, [autoStart, skinReady]);
 
   const refreshSkins = useCallback(async () => {
     setSkinLoading(true);
     try {
-      const response = await fetch("/api/skins", { cache: "no-store" });
-      const data = await response.json().catch(() => null);
-      if (response.ok) {
-        setOwnedSkins(data.skins ?? []);
-        setSkinId(data.equippedSkinId ?? "");
-      } else if (response.status === 401) {
-        setOwnedSkins([]);
-        setSkinId(initialSkinId ?? "");
+      const [galleryResponse, accountResponse] = await Promise.all([
+        fetch("/api/skins/gallery", { cache: "no-store" }).catch(() => null),
+        fetch("/api/skins", { cache: "no-store" }).catch(() => null),
+      ]);
+      const galleryData = galleryResponse?.ok
+        ? await galleryResponse.json().catch(() => null)
+        : null;
+      const accountData = accountResponse?.ok
+        ? await accountResponse.json().catch(() => null)
+        : null;
+
+      const publicSkins = (galleryData?.skins ?? []).map(
+        (skin: { id: string; name: string; imageUrl?: string | null }) => ({
+          id: skin.id,
+          name: skin.name,
+          imageUrl: skin.imageUrl ?? "",
+          moderationStatus: "approved",
+        }),
+      );
+      const personalSkins = accountData?.skins ?? [];
+      const uniqueSkins = new Map<string, OwnedSkin>();
+      for (const skin of [...publicSkins, ...personalSkins]) {
+        if (skin.moderationStatus === "approved") uniqueSkins.set(skin.id, skin);
+      }
+      setOwnedSkins([...uniqueSkins.values()]);
+
+      if (accountResponse?.ok) {
+        setSkinId(accountData?.equippedSkinId ?? "");
+      } else {
+        const savedGuestSkin = window.sessionStorage.getItem("agarz-guest-skin");
+        setSkinId(
+          initialSkinId ??
+            (savedGuestSkin && /^[0-9a-f-]{36}$/i.test(savedGuestSkin)
+              ? savedGuestSkin
+              : ""),
+        );
       }
     } catch {
       setOwnedSkins([]);
+      if (!skinId) setSkinId(initialSkinId ?? "");
     } finally {
       setSkinLoading(false);
+      setSkinReady(true);
     }
-  }, [initialSkinId]);
+  }, [initialSkinId, skinId]);
 
   const refreshWallet = useCallback(async () => {
     try {
