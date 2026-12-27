@@ -31,7 +31,10 @@ export async function GET() {
       items.map(async (skin) => ({
         ...skin,
         // One broken/missing Storage object must not hide every published skin.
-        imageUrl: await signPrivateSkinUrl(skin.imageUrl),
+        imageUrl: await signPrivateSkinUrl(skin.imageUrl).catch((error) => {
+          console.error("Skin image signing failed", skin.id, error);
+          return null;
+        }),
       })),
     );
     return NextResponse.json(
