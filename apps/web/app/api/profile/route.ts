@@ -26,14 +26,14 @@ const updateSchema = z
       .trim()
       .min(3)
       .max(24)
-      .regex(/^[\p{L}\p{N}_ .-]+$/u)
+      .regex(/^[\p{L}\p{N}_-]+$/u)
       .optional(),
     recordDisplayName: z
       .string()
       .trim()
       .min(3)
       .max(24)
-      .regex(/^[\p{L}\p{N}_-]+$/u)
+      .regex(/^[\p{L}\p{N}_ .-]+$/u)
       .refine((value) => value.normalize("NFKC").toLowerCase() !== "guest")
       .optional(),
     bio: z.string().trim().max(500).optional(),
