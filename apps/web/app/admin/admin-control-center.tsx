@@ -1441,7 +1441,7 @@ function UsersSection(props: {
                 >
                   <History size={15} />
                 </button>
-                {props.owner && (
+                {(props.owner || props.actorRoles.includes("administrator")) && (
                   <button
                     className="ac-button ac-button-icon"
                     title="Profil bağlantısı"
@@ -1624,8 +1624,7 @@ function SkinsSection(props: {
 }) {
   return (
     <div className="ac-stack">
-      {props.canUpload && (
-        <section className="ac-panel">
+      <section className="ac-panel">
           <div className="ac-panel-heading">
             <div>
               <span className="ac-eyebrow">KATALOG YÖNETİMİ</span>
