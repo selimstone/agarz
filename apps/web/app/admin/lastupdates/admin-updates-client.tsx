@@ -101,7 +101,11 @@ export default function AdminUpdatesClient() {
           <h1>Son Güncellemeler</h1>
         </div>
         <div className="admin-updates-toolbar">
-          <button type="button" className="admin-theme-toggle" onClick={toggleTheme}>
+          <button
+            type="button"
+            className="admin-theme-toggle"
+            onClick={toggleTheme}
+          >
             {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
             {theme === "dark" ? "Açık tema" : "Koyu tema"}
           </button>
