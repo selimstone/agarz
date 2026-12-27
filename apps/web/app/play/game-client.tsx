@@ -849,13 +849,11 @@ export default function GameClient({
       if (sameLiveSession) {
         if (mode === "player" && nextName !== name)
           await requestRenameOnSocket(nextName);
-        else if (mode === "observer")
-          setName(nextName);
+        else if (mode === "observer") setName(nextName);
 
         if (menuSkinId !== skinId) {
           await persistMenuSkinSelection(menuSkinId);
-          if (mode === "player")
-            await requestSkinOnSocket(menuSkinId || null);
+          if (mode === "player") await requestSkinOnSocket(menuSkinId || null);
           setSkinId(menuSkinId);
         }
         setPauseMenuOpen(false);
