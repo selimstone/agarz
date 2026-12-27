@@ -2067,7 +2067,10 @@ export default function GameClient({
             </div>
           ))}
           {!activeLeaderboard.length && (
-            <p className="agarz-rail-empty" aria-label="Henüz sıralamada oyuncu yok">
+            <p
+              className="agarz-rail-empty"
+              aria-label="Henüz sıralamada oyuncu yok"
+            >
               —
             </p>
           )}
