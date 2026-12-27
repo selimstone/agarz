@@ -2585,6 +2585,56 @@ wss.on("connection", (socket, request) => {
           message: "Oyuncu adı şu anda doğrulanamadı.",
         });
       }
+    } else if (data.type === "skin") {
+      try {
+        let nextSkinUrl: string | undefined;
+        if (data.skinId) {
+          const skinAccess = player.accountId
+            ? or(
+                eq(skins.ownerUserId, player.accountId),
+                eq(skins.visibility, "public"),
+              )
+            : eq(skins.visibility, "public");
+          const [selectedSkin] = await db
+            .select({ imageUrl: skins.imageUrl })
+            .from(skins)
+            .where(
+              and(
+                eq(skins.id, data.skinId),
+                eq(skins.moderationStatus, "approved"),
+                skinAccess,
+              ),
+            )
+            .limit(1);
+          if (!selectedSkin) {
+            send(socket, {
+              type: "skin:error",
+              message: "Bu skin artık kullanılamıyor.",
+            });
+            return;
+          }
+          nextSkinUrl = selectedSkin.imageUrl.startsWith("private-skins/")
+            ? await signPrivateSkinImage(selectedSkin.imageUrl)
+            : selectedSkin.imageUrl;
+          if (!nextSkinUrl) {
+            send(socket, {
+              type: "skin:error",
+              message: "Skin görseli oyun sunucusundan yüklenemedi.",
+            });
+            return;
+          }
+        }
+        player.skinUrl = nextSkinUrl;
+        send(socket, { type: "skin:success", skinId: data.skinId });
+      } catch (error) {
+        process.stderr.write(
+          `In-session skin update failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+        );
+        send(socket, {
+          type: "skin:error",
+          message: "Skin şu anda değiştirilemedi.",
+        });
+      }
     } else if (data.type === "input") {
       if (data.sequence <= lastSequence) return;
       lastSequence = data.sequence;
