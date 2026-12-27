@@ -214,7 +214,7 @@ export default function GameClient({
   const [pauseMenuOpen, setPauseMenuOpen] = useState(false);
   const [menuName, setMenuName] = useState(initialName);
   const [menuRoom, setMenuRoom] = useState(initialRoom);
-  const [menuSkinId, setMenuSkinId] = useState(initialSkinId ?? "");
+  const [menuSkinName, setMenuSkinName] = useState("");
   const [menuBusy, setMenuBusy] = useState(false);
   const [menuNotice, setMenuNotice] = useState("");
   const [reconnectAfterMenu, setReconnectAfterMenu] = useState(false);
@@ -841,6 +841,21 @@ export default function GameClient({
       setMenuNotice("Geçerli bir FFA odası seçmelisin.");
       return;
     }
+    const requestedSkinName = menuSkinName.trim();
+    const selectedSkin = requestedSkinName
+      ? ownedSkins.find(
+          (skin) =>
+            skin.name.normalize("NFKC").trim().toLowerCase() ===
+            requestedSkinName.normalize("NFKC").toLowerCase(),
+        )
+      : undefined;
+    if (requestedSkinName && !selectedSkin) {
+      setMenuNotice(
+        "Bu isimde kullanılabilir bir skin bulunamadı. Skin adını galeride göründüğü şekilde yaz.",
+      );
+      return;
+    }
+    const nextSkinId = selectedSkin?.id ?? "";
 
     setMenuBusy(true);
     setMenuNotice("");
@@ -855,22 +870,23 @@ export default function GameClient({
           await requestRenameOnSocket(nextName);
         else if (mode === "observer") setName(nextName);
 
-        if (menuSkinId !== skinId) {
-          await persistMenuSkinSelection(menuSkinId);
-          if (mode === "player") await requestSkinOnSocket(menuSkinId || null);
-          setSkinId(menuSkinId);
+        if (nextSkinId !== skinId) {
+          await persistMenuSkinSelection(nextSkinId);
+          if (mode === "player")
+            await requestSkinOnSocket(nextSkinId || null);
+          setSkinId(nextSkinId);
         }
         setPauseMenuOpen(false);
         setMenuNotice("");
         return;
       }
 
-      await persistMenuSkinSelection(menuSkinId);
+      await persistMenuSkinSelection(nextSkinId);
       renameAfterReconnectRef.current = nextMode === "player" ? nextName : null;
       setName(nextName);
       setRoom(menuRoom);
       setMode(nextMode);
-      setSkinId(menuSkinId);
+      setSkinId(nextSkinId);
       setPauseMenuOpen(false);
       setStatus(
         menuRoom === room && nextMode === mode
@@ -1599,7 +1615,9 @@ export default function GameClient({
         if (!pauseMenuOpen) {
           setMenuName(name);
           setMenuRoom(room);
-          setMenuSkinId(skinId);
+          setMenuSkinName(
+            ownedSkins.find((skin) => skin.id === skinId)?.name ?? "",
+          );
           setMenuNotice("");
 
           // Hold the current target near the player while the menu is open.
@@ -2310,20 +2328,21 @@ export default function GameClient({
               disabled={menuBusy}
             />
 
-            <label htmlFor="agarz-pause-skin">Skin</label>
-            <select
+            <label htmlFor="agarz-pause-skin">Skin Adı</label>
+            <input
               id="agarz-pause-skin"
-              value={menuSkinId}
-              onChange={(event) => setMenuSkinId(event.target.value)}
+              list="agarz-pause-skin-options"
+              value={menuSkinName}
+              onChange={(event) => setMenuSkinName(event.target.value)}
+              placeholder="Skin adını yaz (boş: skinsiz)"
+              autoComplete="off"
               disabled={menuBusy || skinLoading}
-            >
-              <option value="">Skin yok</option>
+            />
+            <datalist id="agarz-pause-skin-options">
               {ownedSkins.map((skin) => (
-                <option key={skin.id} value={skin.id}>
-                  {skin.name}
-                </option>
+                <option key={skin.id} value={skin.name} />
               ))}
-            </select>
+            </datalist>
 
             <label htmlFor="agarz-pause-room">FFA</label>
             <select
