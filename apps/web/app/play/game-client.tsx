@@ -83,12 +83,6 @@ type OwnedSkin = {
   imageUrl: string;
   moderationStatus: string;
 };
-type PendingSocketAction = {
-  resolve: () => void;
-  reject: (error: Error) => void;
-  timeoutId: number;
-};
-
 type ReferencePlayCardFieldsProps = {
   name: string;
   onNameChange: (value: string) => void;
@@ -243,7 +237,11 @@ type GameClientProps = {
   initialTournamentGameId?: string | null;
   initialSkinId?: string | null;
   autoStart?: boolean;
-  onExit?: () => void;
+  onExit?: (state: {
+    name: string;
+    room: string;
+    skinId: string | null;
+  }) => void;
   preferences?: GamePreferences;
 };
 
@@ -342,16 +340,6 @@ export default function GameClient({
   const [skinId, setSkinId] = useState(initialSkinId ?? "");
   const [skinLoading, setSkinLoading] = useState(false);
   const [skinReady, setSkinReady] = useState(false);
-  const [pauseMenuOpen, setPauseMenuOpen] = useState(false);
-  const [menuName, setMenuName] = useState(initialName);
-  const [menuRoom, setMenuRoom] = useState(initialRoom);
-  const [menuSkinName, setMenuSkinName] = useState("");
-  const [menuBusy, setMenuBusy] = useState(false);
-  const [menuNotice, setMenuNotice] = useState("");
-  const [reconnectAfterMenu, setReconnectAfterMenu] = useState(false);
-  const pendingRenameRef = useRef<PendingSocketAction | null>(null);
-  const pendingSkinChangeRef = useRef<PendingSocketAction | null>(null);
-  const renameAfterReconnectRef = useRef<string | null>(null);
   const [theme, setTheme] = useState<GameTheme>(preferences?.theme ?? "light");
   const [showNames, setShowNames] = useState(preferences?.showNames ?? true);
   const [showSkins, setShowSkins] = useState(preferences?.showSkins ?? true);
@@ -531,11 +519,6 @@ export default function GameClient({
             };
           }
           setJoined(true);
-          const pendingName = renameAfterReconnectRef.current;
-          if (!watching && pendingName) {
-            renameAfterReconnectRef.current = null;
-            socket.send(JSON.stringify({ type: "rename", name: pendingName }));
-          }
           setStatus(
             watching
               ? "İzleyici modu · Skor tablosundan oyuncu seçerek takip et"
@@ -629,40 +612,13 @@ export default function GameClient({
           const nextName = String(data.name ?? "").slice(0, 24);
           setName(nextName);
           setStatus("Oyuncu adın güncellendi; oyun bağlantın korundu.");
-          const pending = pendingRenameRef.current;
-          if (pending) {
-            window.clearTimeout(pending.timeoutId);
-            pendingRenameRef.current = null;
-            pending.resolve();
-          }
         } else if (data.type === "rename:error") {
-          const message = data.message ?? "Oyuncu adı değiştirilemedi.";
-          setStatus(message);
-          const pending = pendingRenameRef.current;
-          if (pending) {
-            window.clearTimeout(pending.timeoutId);
-            pendingRenameRef.current = null;
-            pending.reject(new Error(message));
-          }
+          setStatus(data.message ?? "Oyuncu adı değiştirilemedi.");
         } else if (data.type === "skin:success") {
-          const nextSkinId = typeof data.skinId === "string" ? data.skinId : "";
-          setSkinId(nextSkinId);
+          setSkinId(typeof data.skinId === "string" ? data.skinId : "");
           setStatus("Skin oyun içinde güncellendi.");
-          const pending = pendingSkinChangeRef.current;
-          if (pending) {
-            window.clearTimeout(pending.timeoutId);
-            pendingSkinChangeRef.current = null;
-            pending.resolve();
-          }
         } else if (data.type === "skin:error") {
-          const message = data.message ?? "Skin değiştirilemedi.";
-          setStatus(message);
-          const pending = pendingSkinChangeRef.current;
-          if (pending) {
-            window.clearTimeout(pending.timeoutId);
-            pendingSkinChangeRef.current = null;
-            pending.reject(new Error(message));
-          }
+          setStatus(data.message ?? "Skin değiştirilemedi.");
         } else if (data.type === "gold:balance") {
           setGoldBalance(Number(data.balance ?? 0));
           setStatus(
@@ -718,13 +674,6 @@ export default function GameClient({
       void connect();
     };
   }, [connect]);
-
-  useEffect(() => {
-    if (!reconnectAfterMenu) return;
-    setReconnectAfterMenu(false);
-    intentionalCloseRef.current = false;
-    connectFunctionRef.current();
-  }, [reconnectAfterMenu, room, mode, name, skinId]);
 
   useEffect(() => {
     if (!preferences) return;
@@ -849,198 +798,6 @@ export default function GameClient({
       // Team information is optional for guest play.
     }
   }, []);
-
-  function requestRenameOnSocket(nextName: string) {
-    const socket = socketRef.current;
-    if (!socket || socket.readyState !== WebSocket.OPEN)
-      return Promise.reject(new Error("Oyun bağlantısı hazır değil."));
-
-    return new Promise<void>((resolve, reject) => {
-      if (pendingRenameRef.current) {
-        window.clearTimeout(pendingRenameRef.current.timeoutId);
-        pendingRenameRef.current.reject(
-          new Error("Önceki isim değişikliği iptal edildi."),
-        );
-      }
-      const timeoutId = window.setTimeout(() => {
-        if (pendingRenameRef.current?.timeoutId !== timeoutId) return;
-        pendingRenameRef.current = null;
-        reject(new Error("İsim değişikliği sunucudan doğrulanamadı."));
-      }, 5_000);
-      pendingRenameRef.current = { resolve, reject, timeoutId };
-      try {
-        socket.send(JSON.stringify({ type: "rename", name: nextName }));
-      } catch {
-        window.clearTimeout(timeoutId);
-        pendingRenameRef.current = null;
-        reject(new Error("İsim değişikliği sunucuya gönderilemedi."));
-      }
-    });
-  }
-
-  function requestSkinOnSocket(nextSkinId: string | null) {
-    const socket = socketRef.current;
-    if (!socket || socket.readyState !== WebSocket.OPEN)
-      return Promise.reject(new Error("Oyun bağlantısı hazır değil."));
-
-    return new Promise<void>((resolve, reject) => {
-      if (pendingSkinChangeRef.current) {
-        window.clearTimeout(pendingSkinChangeRef.current.timeoutId);
-        pendingSkinChangeRef.current.reject(
-          new Error("Önceki skin değişikliği iptal edildi."),
-        );
-      }
-      const timeoutId = window.setTimeout(() => {
-        if (pendingSkinChangeRef.current?.timeoutId !== timeoutId) return;
-        pendingSkinChangeRef.current = null;
-        reject(new Error("Skin değişikliği sunucudan doğrulanamadı."));
-      }, 5_000);
-      pendingSkinChangeRef.current = { resolve, reject, timeoutId };
-      try {
-        socket.send(JSON.stringify({ type: "skin", skinId: nextSkinId }));
-      } catch {
-        window.clearTimeout(timeoutId);
-        pendingSkinChangeRef.current = null;
-        reject(new Error("Skin değişikliği sunucuya gönderilemedi."));
-      }
-    });
-  }
-
-  async function persistMenuSkinSelection(nextSkinId: string) {
-    if (nextSkinId === skinId) return;
-
-    if (nextSkinId) {
-      const response = await fetch("/api/skins/" + nextSkinId + "/equip", {
-        method: "PATCH",
-      });
-      if (response.status === 401) {
-        window.sessionStorage.setItem("agarz-guest-skin", nextSkinId);
-      } else {
-        const data = await response.json().catch(() => null);
-        if (!response.ok)
-          throw new Error(data?.error ?? "Skin seçimi kaydedilemedi.");
-        window.sessionStorage.removeItem("agarz-guest-skin");
-      }
-      return;
-    }
-
-    if (skinId) {
-      const response = await fetch("/api/skins/" + skinId + "/equip", {
-        method: "DELETE",
-      });
-      if (response.status !== 401) {
-        const data = await response.json().catch(() => null);
-        if (!response.ok)
-          throw new Error(data?.error ?? "Skin seçimi kaldırılamadı.");
-      }
-    }
-    window.sessionStorage.removeItem("agarz-guest-skin");
-  }
-
-  async function closeSocketForMenuReconnect() {
-    const socket = socketRef.current;
-    if (!socket || socket.readyState === WebSocket.CLOSED) return;
-    if (reconnectTimerRef.current !== null) {
-      window.clearTimeout(reconnectTimerRef.current);
-      reconnectTimerRef.current = null;
-    }
-    await new Promise<void>((resolve) => {
-      let settled = false;
-      const finish = () => {
-        if (settled) return;
-        settled = true;
-        window.clearTimeout(timeoutId);
-        resolve();
-      };
-      const timeoutId = window.setTimeout(finish, 3_000);
-      socket.addEventListener("close", finish, { once: true });
-      try {
-        socket.close(1000, "leave");
-      } catch {
-        finish();
-      }
-    });
-  }
-
-  async function submitInGameMenu(nextMode: "player" | "observer") {
-    const nextName = menuName.normalize("NFKC").trim();
-    if (
-      nextName.length < 1 ||
-      nextName.length > 24 ||
-      !/^[\p{L}\p{N}_ .-]+$/u.test(nextName)
-    ) {
-      setMenuNotice(
-        "İsim 1–24 karakter olmalı; harf, rakam, boşluk, nokta, tire ve alt çizgi kullanabilirsin.",
-      );
-      return;
-    }
-    if (!/^ffa-[1-5]$/.test(menuRoom)) {
-      setMenuNotice("Geçerli bir FFA odası seçmelisin.");
-      return;
-    }
-    const requestedSkinName = menuSkinName.trim();
-    const selectedSkin = requestedSkinName
-      ? ownedSkins.find(
-          (skin) =>
-            skin.name.normalize("NFKC").trim().toLowerCase() ===
-            requestedSkinName.normalize("NFKC").toLowerCase(),
-        )
-      : undefined;
-    if (requestedSkinName && !selectedSkin) {
-      setMenuNotice(
-        "Bu isimde kullanılabilir bir skin bulunamadı. Skin adını galeride göründüğü şekilde yaz.",
-      );
-      return;
-    }
-    const nextSkinId = selectedSkin?.id ?? "";
-
-    setMenuBusy(true);
-    setMenuNotice("");
-    try {
-      const sameLiveSession =
-        nextMode === mode &&
-        menuRoom === room &&
-        socketRef.current?.readyState === WebSocket.OPEN;
-
-      if (sameLiveSession) {
-        if (mode === "player" && nextName !== name)
-          await requestRenameOnSocket(nextName);
-        else if (mode === "observer") setName(nextName);
-
-        if (nextSkinId !== skinId) {
-          await persistMenuSkinSelection(nextSkinId);
-          if (mode === "player") await requestSkinOnSocket(nextSkinId || null);
-          setSkinId(nextSkinId);
-        }
-        setPauseMenuOpen(false);
-        setMenuNotice("");
-        return;
-      }
-
-      await persistMenuSkinSelection(nextSkinId);
-      renameAfterReconnectRef.current = nextMode === "player" ? nextName : null;
-      setName(nextName);
-      setRoom(menuRoom);
-      setMode(nextMode);
-      setSkinId(nextSkinId);
-      setPauseMenuOpen(false);
-      setStatus(
-        menuRoom === room && nextMode === mode
-          ? "Oyun bağlantısı yeniden kuruluyor..."
-          : "Seçtiğin FFA odasına bağlanılıyor...",
-      );
-      await closeSocketForMenuReconnect();
-      setReconnectAfterMenu(true);
-    } catch (error) {
-      setMenuNotice(
-        error instanceof Error
-          ? error.message
-          : "Oyun tercihleri kaydedilemedi.",
-      );
-    } finally {
-      setMenuBusy(false);
-    }
-  }
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -1676,7 +1433,6 @@ export default function GameClient({
       );
     }, 1_000);
     const sendInput = () => {
-      if (pauseMenuOpen) return;
       const canvas = canvasRef.current;
       const socket = socketRef.current;
       if (!canvas || !socket || socket.readyState !== WebSocket.OPEN) return;
@@ -1748,53 +1504,35 @@ export default function GameClient({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        if (!pauseMenuOpen) {
-          setMenuName(name);
-          setMenuRoom(room);
-          setMenuSkinName(
-            ownedSkins.find((skin) => skin.id === skinId)?.name ?? "",
-          );
-          setMenuNotice("");
-
-          // Hold the current target near the player while the menu is open.
-          if (ejectTimer) {
-            window.clearInterval(ejectTimer);
-            ejectTimer = 0;
-          }
-          if (rapidEjectTimer) {
-            window.clearInterval(rapidEjectTimer);
-            rapidEjectTimer = 0;
-          }
-          const socket = socketRef.current;
-          const currentPlayer = snapshotRef.current.players.find(
-            (player) => player.id === playerIdRef.current,
-          );
-          if (
-            socket?.readyState === WebSocket.OPEN &&
-            currentPlayer?.cells.length
-          ) {
-            const center = currentPlayer.cells.reduce(
-              (sum, cell) => ({
-                x: sum.x + cell.x / currentPlayer.cells.length,
-                y: sum.y + cell.y / currentPlayer.cells.length,
-              }),
-              { x: 0, y: 0 },
-            );
-            socket.send(
-              JSON.stringify({
-                type: "input",
-                sequence: ++sequenceRef.current,
-                x: center.x,
-                y: center.y,
-              }),
-            );
-          }
-          void refreshSkins();
+        if (ejectTimer) {
+          window.clearInterval(ejectTimer);
+          ejectTimer = 0;
         }
-        setPauseMenuOpen((current) => !current);
+        if (rapidEjectTimer) {
+          window.clearInterval(rapidEjectTimer);
+          rapidEjectTimer = 0;
+        }
+
+        // ESC exits the game and returns to the single homepage lobby.
+        // "leave" removes the player immediately instead of keeping a
+        // disconnected player in the reconnect grace period.
+        intentionalCloseRef.current = true;
+        const socket = socketRef.current;
+        if (socket && socket.readyState < WebSocket.CLOSING) {
+          try {
+            socket.close(1000, "leave");
+          } catch {
+            // The unmount cleanup below remains a safe fallback.
+          }
+        }
+
+        if (onExit) {
+          onExit({ name, room, skinId: skinId || null });
+        } else {
+          window.location.assign("/");
+        }
         return;
       }
-      if (pauseMenuOpen) return;
       if (
         event.target instanceof HTMLElement &&
         ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)
@@ -1919,8 +1657,7 @@ export default function GameClient({
     name,
     room,
     skinId,
-    pauseMenuOpen,
-    refreshSkins,
+    onExit,
   ]);
 
   if (!joined && !autoStart) {
@@ -2429,47 +2166,6 @@ export default function GameClient({
           </>
         )}
       </aside>
-
-      {pauseMenuOpen && (
-        <div className="agarz-pause-menu-backdrop">
-          <section
-            className="agarz-reference-play-card agarz-game-play-card-overlay"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Oyuncu ayarları"
-          >
-            <ReferencePlayCardFields
-              name={menuName}
-              onNameChange={setMenuName}
-              skinName={menuSkinName}
-              onSkinNameChange={setMenuSkinName}
-              room={menuRoom}
-              onRoomChange={setMenuRoom}
-              skinOptions={ownedSkins}
-              skinLoading={skinLoading}
-              skinHint={
-                menuSkinName.trim()
-                  ? "Yazdığın skin adı kontrol edilecek."
-                  : "Skin kullanmadan oynayabilirsin."
-              }
-              notice={menuNotice}
-              disabled={menuBusy}
-              fieldsDisabled={menuBusy}
-              onPlay={() => void submitInGameMenu("player")}
-              onWatch={() => void submitInGameMenu("observer")}
-              skinListId="agarz-pause-skin-options"
-            />
-            <button
-              type="button"
-              className="agarz-pause-menu-exit"
-              onClick={() => setPauseMenuOpen(false)}
-              disabled={menuBusy}
-            >
-              Menüyü kapat
-            </button>
-          </section>
-        </div>
-      )}
 
       {!spectator && reportTarget && (
         <div className="game-report-backdrop">
