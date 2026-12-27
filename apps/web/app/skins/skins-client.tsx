@@ -12,6 +12,7 @@ export default function SkinsClient() {
   const [message, setMessage] = useState("");
   const [equipped, setEquipped] = useState<string | null>(null);
   const [busy, setBusy] = useState("");
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   useEffect(() => {
     let active = true;
     const savedGuestSkin = window.sessionStorage.getItem("agarz-guest-skin");
@@ -99,8 +100,18 @@ export default function SkinsClient() {
           {skins.map((s) => (
             <article key={s.id}>
               <div className="agarz-public-skin-image">
-                {s.imageUrl ? (
-                  <img src={s.imageUrl} alt={s.name} loading="lazy" />
+                {s.imageUrl && !failedImages[s.id] ? (
+                  <img
+                    src={s.imageUrl}
+                    alt={s.name}
+                    loading="lazy"
+                    onError={() =>
+                      setFailedImages((current) => ({
+                        ...current,
+                        [s.id]: true,
+                      }))
+                    }
+                  />
                 ) : (
                   <span className="agarz-skin-image-fallback">
                     Görsel şu anda yüklenemiyor
