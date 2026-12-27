@@ -974,6 +974,87 @@ export default function AdminClient({
                 )}
               </div>
 
+              {initialSection === "overview" && (
+                <section className="admin-dashboard-overview">
+                  <div className="admin-dashboard-intro">
+                    <div>
+                      <p className="admin-kicker">OPERATIONS OVERVIEW</p>
+                      <h2>Yönetim merkezi</h2>
+                      <p>Oyuncu hesaplarını, moderasyonu ve sunucu durumunu tek yerden yönetin.</p>
+                    </div>
+                    <span className="admin-dashboard-live">
+                      <i />
+                      {overview.stats.serverStatus === "online"
+                        ? "Sistem çevrimiçi"
+                        : overview.stats.serverStatus === "degraded"
+                          ? "Sistem kontrol edilmeli"
+                          : "Sunucu çevrimdışı"}
+                    </span>
+                  </div>
+                  <div className="admin-dashboard-cards">
+                    <Link href="/admin/users" className="admin-dashboard-card">
+                      <span className="admin-dashboard-icon">
+                        <Users size={20} />
+                      </span>
+                      <span className="admin-dashboard-copy">
+                        <small>ACCOUNTS</small>
+                        <strong>Kullanıcı yönetimi</strong>
+                        <em>Hesapları, rolleri ve oyuncu durumlarını yönetin.</em>
+                      </span>
+                      <b>{overview.stats.users.toLocaleString("tr-TR")}</b>
+                    </Link>
+                    <Link href="/admin/reports" className="admin-dashboard-card">
+                      <span className="admin-dashboard-icon">
+                        <Flag size={20} />
+                      </span>
+                      <span className="admin-dashboard-copy">
+                        <small>MODERATION</small>
+                        <strong>Rapor kuyruğu</strong>
+                        <em>İnceleme bekleyen oyuncu bildirimlerini açın.</em>
+                      </span>
+                      <b>{overview.stats.openReports.toLocaleString("tr-TR")}</b>
+                    </Link>
+                    <Link href="/admin/users" className="admin-dashboard-card">
+                      <span className="admin-dashboard-icon">
+                        <ShieldCheck size={20} />
+                      </span>
+                      <span className="admin-dashboard-copy">
+                        <small>SAFETY</small>
+                        <strong>Aktif yaptırımlar</strong>
+                        <em>Yürürlükteki oyuncu yasaklarını görüntüleyin.</em>
+                      </span>
+                      <b>{overview.stats.activeBans.toLocaleString("tr-TR")}</b>
+                    </Link>
+                    {isOwner && (
+                      <Link href="/admin/servers" className="admin-dashboard-card">
+                        <span className="admin-dashboard-icon">
+                          <Server size={20} />
+                        </span>
+                        <span className="admin-dashboard-copy">
+                          <small>INFRASTRUCTURE</small>
+                          <strong>Sunucu yönetimi</strong>
+                          <em>Sunucu sağlığını ve çalışma metriklerini inceleyin.</em>
+                        </span>
+                        <b>OPEN</b>
+                      </Link>
+                    )}
+                    {isOwner && (
+                      <Link href="/admin/settings" className="admin-dashboard-card">
+                        <span className="admin-dashboard-icon">
+                          <Settings size={20} />
+                        </span>
+                        <span className="admin-dashboard-copy">
+                          <small>CONFIGURATION</small>
+                          <strong>Oyun ayarları</strong>
+                          <em>Oyun kurallarını ve sistem seçeneklerini düzenleyin.</em>
+                        </span>
+                        <b>OPEN</b>
+                      </Link>
+                    )}
+                  </div>
+                </section>
+              )}
+
               {initialSection === "servers" && <AdminServers />}
               {initialSection === "seo" && <AdminSeo canEdit={isOwner} />}
 
