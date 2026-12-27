@@ -28,15 +28,17 @@ export async function GET() {
       .orderBy(desc(skins.createdAt))
       .limit(200);
     const publicSkins = await Promise.all(
-      items.map(async (skin) => {
-        const imageUrl = await signPrivateSkinUrl(skin.imageUrl);
-        if (!imageUrl)
-          throw new Error("Skin görseli için Storage URL imzalanamadı.");
-        return { ...skin, imageUrl };
-      }),
+      items.map(async (skin) => ({
+        ...skin,
+        // One broken/missing Storage object must not hide every published skin.
+        imageUrl: await signPrivateSkinUrl(skin.imageUrl),
+      })),
     );
     return NextResponse.json(
-      { skins: publicSkins },
+      {
+        skins: publicSkins,
+        unavailableImages: publicSkins.filter((skin) => !skin.imageUrl).length,
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
