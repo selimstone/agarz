@@ -295,7 +295,12 @@ function actionLabel(action: string) {
     "skin.unequip": "Skin çıkarıldı",
     "skin.purchase": "Skin satın alındı",
   };
-  return labels[action] ?? "Diğer işlem kaydedildi";
+  // admin_audit_log events are mirrored as "admin." + action in the
+  // account activity stream. Also keep compatibility with older unprefixed rows.
+  const normalizedAction = action.startsWith("admin.")
+    ? action.slice("admin.".length)
+    : action;
+  return labels[action] ?? labels[normalizedAction] ?? "Diğer işlem kaydedildi";
 }
 
 export default function AdminControlCenter({ section }: { section: Section }) {
