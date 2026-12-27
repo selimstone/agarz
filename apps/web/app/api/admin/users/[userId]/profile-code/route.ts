@@ -113,11 +113,20 @@ export async function PATCH(
       );
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
-    if ((error as { code?: string }).code === "23505")
+    const databaseError = error as {
+      code?: string;
+      cause?: { code?: string; constraint?: string };
+    };
+    if (
+      databaseError.code === "23505" ||
+      databaseError.cause?.code === "23505"
+    )
       return NextResponse.json(
         {
           error:
-            "Bu profil kodu veya üyelik numarası başka bir kullanıcı tarafından kullanılıyor.",
+            databaseError.cause?.constraint === "player_profiles_profile_code_uidx"
+              ? "Bu profil kodu başka bir kullanıcı tarafından kullanılıyor. Farklı bir kod seç."
+              : "Bu üyelik numarası başka bir kullanıcı tarafından kullanılıyor. Farklı bir numara seç.",
         },
         { status: 409 },
       );
