@@ -841,20 +841,23 @@ export default function GameClient({
     setMenuBusy(true);
     setMenuNotice("");
     try {
-      const sameLivePlayer =
-        mode === "player" &&
-        nextMode === "player" &&
+      const sameLiveSession =
+        nextMode === mode &&
         menuRoom === room &&
         socketRef.current?.readyState === WebSocket.OPEN;
 
-      if (sameLivePlayer) {
-        if (nextName !== name) await requestRenameOnSocket(nextName);
+      if (sameLiveSession) {
+        if (mode === "player" && nextName !== name)
+          await requestRenameOnSocket(nextName);
+        else if (mode === "observer")
+          setName(nextName);
+
         if (menuSkinId !== skinId) {
           await persistMenuSkinSelection(menuSkinId);
-          await requestSkinOnSocket(menuSkinId || null);
+          if (mode === "player")
+            await requestSkinOnSocket(menuSkinId || null);
           setSkinId(menuSkinId);
         }
-        setMenuRoom(room);
         setPauseMenuOpen(false);
         setMenuNotice("");
         return;
