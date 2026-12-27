@@ -218,7 +218,7 @@ export default function AdminWorkspaceShell({
       items: group.items.filter((item) => canSee(roles, item.roles)),
     }))
     .filter((group) => group.items.length > 0);
-  const serverStatus = overview?.stats.serverStatus ?? "offline";
+  const serverStatus = overview?.stats.serverStatus;
 
   return (
     <div className="admin-workspace-shell">
@@ -232,14 +232,20 @@ export default function AdminWorkspaceShell({
         </div>
 
         <div className="admin-workspace-topbar-right">
-          <div className={"admin-workspace-health " + serverStatus}>
+          <div className={"admin-workspace-health " + (serverStatus ?? "unknown")}>
             <i />
             <span>
-              {serverStatus === "online"
-                ? "Oyun sunucusu çevrimiçi"
-                : serverStatus === "degraded"
-                  ? "Sunucu bağlantısı sorunlu"
-                  : "Sunucu çevrimdışı"}
+              {!overview
+                ? loading
+                  ? "Yönetim bağlantısı kontrol ediliyor"
+                  : "Yönetim bağlantısı hazır"
+                : serverStatus === null
+                  ? "Sunucu metrikleri Owner'a açık"
+                  : serverStatus === "online"
+                    ? "Oyun sunucusu çevrimiçi"
+                    : serverStatus === "degraded"
+                      ? "Sunucu bağlantısı sorunlu"
+                      : "Sunucu çevrimdışı"}
             </span>
           </div>
           <span className="admin-workspace-user">
