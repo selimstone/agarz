@@ -960,6 +960,15 @@ async function persistMatchAndRotate(
       .sort((a, b) => b.score - a.score);
     const now = new Date();
     const winner = ranked[0] ?? null;
+    const [rewardSchema] = await db.select({
+      available: sql<boolean>`to_regclass('public.match_rewards') IS NOT NULL`,
+    });
+    const matchRewardsAvailable = rewardSchema?.available === true;
+    if (!matchRewardsAvailable) {
+      process.stderr.write(
+        "FFA match_rewards table is missing; this round will finish without a Gold payout. Apply migration 0030_admin_ffa_schema_repair.sql.\\n",
+      );
+    }
     const outcome = await db.transaction(async (tx) => {
       let paidReward: {
         userId: string;
@@ -1002,7 +1011,12 @@ async function persistMatchAndRotate(
       }
       let rewardPaid = false;
       const rewardAmount = room.settings.winnerRewardGold;
-      if (winner?.userId && /^ffa-[1-5]$/.test(room.id) && rewardAmount > 0) {
+      if (
+        matchRewardsAvailable &&
+        winner?.userId &&
+        /^ffa-[1-5]$/.test(room.id) &&
+        rewardAmount > 0
+      ) {
         const [reward] = await tx
           .insert(matchRewards)
           .values({
@@ -1192,6 +1206,8 @@ async function persistMatchAndRotate(
           score: entry.score,
         })),
         rewardGold: outcome.paidReward?.amount ?? 0,
+        rewardUnavailable:
+          !matchRewardsAvailable && Boolean(winner?.userId && room.settings.winnerRewardGold > 0),
       });
     }
     const paidReward = outcome.paidReward;
