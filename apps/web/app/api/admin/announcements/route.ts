@@ -31,7 +31,7 @@ function announcementErrorResponse(error: unknown, fallback: string) {
   return NextResponse.json(
     {
       error: missingTable
-        ? "Duyuru veritabanı tablosu eksik. Geliştirme veritabanında pnpm --filter @agarz/database repair:admin-ffa komutunu çalıştır."
+        ? "Duyuru veritabanı tablosu eksik. Geliştirme veritabanında pnpm db:repair:admin-ffa komutunu çalıştır."
         : fallback,
     },
     { status: 503, headers: { "Cache-Control": "no-store" } },
