@@ -1988,7 +1988,7 @@ wss.on("connection", (socket, request) => {
       messageCount = 0;
     }
     messageCount += 1;
-    if (messageCount > (authenticated ? 40 : 5)) {
+    if (messageCount > (authenticated ? 60 : 5)) {
       socket.close(1008, "Message rate exceeded");
       return;
     }
