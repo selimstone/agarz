@@ -389,21 +389,6 @@ export default function HomePage() {
         setNotice("Takım kodu 6 karakter olmalı.");
         return;
       }
-      try {
-        const teamResponse = await fetch("/api/teams/join", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code: requestedTeamCode }),
-        });
-        const teamData = await teamResponse.json().catch(() => null);
-        if (!teamResponse.ok)
-          throw new Error(teamData?.error ?? "Takıma katılınamadı.");
-      } catch (error) {
-        setNotice(
-          error instanceof Error ? error.message : "Takıma katılınamadı.",
-        );
-        return;
-      }
     }
 
     const requestedSkinName = skinName.trim();
@@ -455,6 +440,24 @@ export default function HomePage() {
         error instanceof Error ? error.message : "Skin seçimi kaydedilemedi.",
       );
       return;
+    }
+
+    if (mode === "player" && requestedTeamCode) {
+      try {
+        const teamResponse = await fetch("/api/teams/join", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: requestedTeamCode }),
+        });
+        const teamData = await teamResponse.json().catch(() => null);
+        if (!teamResponse.ok)
+          throw new Error(teamData?.error ?? "Takıma katılınamadı.");
+      } catch (error) {
+        setNotice(
+          error instanceof Error ? error.message : "Takıma katılınamadı.",
+        );
+        return;
+      }
     }
 
     const nextLaunch: Launch = {
