@@ -1,17 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@agarz/database";
-import { appSettings, playerProfiles, playerRecords } from "@agarz/database/schema";
+import {
+  appSettings,
+  playerProfiles,
+  playerRecords,
+} from "@agarz/database/schema";
 import { signAvatarUrl } from "@/lib/avatar-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const defaultRoomIds = [
-  "ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6",
-  "safe-zone-1", "safe-zone-2",
+  "ffa-1",
+  "ffa-2",
+  "ffa-3",
+  "ffa-4",
+  "ffa-5",
+  "ffa-6",
+  "safe-zone-1",
+  "safe-zone-2",
 ];
-
 
 export async function GET(_request: NextRequest) {
   try {
@@ -23,7 +32,9 @@ export async function GET(_request: NextRequest) {
     const rawRooms = systemRow?.value?.rooms;
     const configuredRooms =
       rawRooms && typeof rawRooms === "object"
-        ? Object.keys(rawRooms).filter((roomId) => /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId))
+        ? Object.keys(rawRooms).filter((roomId) =>
+            /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
+          )
         : [];
     const roomIds = configuredRooms.length ? configuredRooms : defaultRoomIds;
     const rows = await db

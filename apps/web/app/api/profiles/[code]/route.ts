@@ -75,11 +75,22 @@ export async function GET(
     const rawRooms = systemRow?.value?.rooms;
     const configuredRooms =
       rawRooms && typeof rawRooms === "object"
-        ? Object.keys(rawRooms).filter((roomId) => /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId))
+        ? Object.keys(rawRooms).filter((roomId) =>
+            /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
+          )
         : [];
     const profileRoomIds = configuredRooms.length
       ? configuredRooms
-      : ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6", "safe-zone-1", "safe-zone-2"];
+      : [
+          "ffa-1",
+          "ffa-2",
+          "ffa-3",
+          "ffa-4",
+          "ffa-5",
+          "ffa-6",
+          "safe-zone-1",
+          "safe-zone-2",
+        ];
 
     const [[stats], wins, [clan], recordOwnerships, ownedNames] =
       await Promise.all([
