@@ -2421,96 +2421,38 @@ export default function GameClient({
       {pauseMenuOpen && (
         <div className="agarz-pause-menu-backdrop">
           <section
-            className="agarz-pause-menu"
+            className="agarz-reference-play-card agarz-game-play-card-overlay"
             role="dialog"
             aria-modal="true"
-            aria-labelledby="agarz-pause-menu-title"
+            aria-label="Oyuncu ayarları"
           >
-            <header>
-              <div>
-                <p>AGARZ ARENA</p>
-                <h2 id="agarz-pause-menu-title">Oyuncu ayarları</h2>
-              </div>
-              <button
-                type="button"
-                className="agarz-pause-menu-close"
-                onClick={() => setPauseMenuOpen(false)}
-                aria-label="Menüyü kapat"
-              >
-                ×
-              </button>
-            </header>
-
-            <label htmlFor="agarz-pause-name">İsim</label>
-            <input
-              id="agarz-pause-name"
-              value={menuName}
-              maxLength={24}
-              autoComplete="off"
-              onChange={(event) => setMenuName(event.target.value)}
-              placeholder="Oyuncu adın"
+            <ReferencePlayCardFields
+              name={menuName}
+              onNameChange={setMenuName}
+              skinName={menuSkinName}
+              onSkinNameChange={setMenuSkinName}
+              room={menuRoom}
+              onRoomChange={setMenuRoom}
+              skinOptions={ownedSkins}
+              skinLoading={skinLoading}
+              skinHint={
+                menuSkinName.trim()
+                  ? "Yazdığın skin adı kontrol edilecek."
+                  : "Skin kullanmadan oynayabilirsin."
+              }
+              notice={menuNotice}
               disabled={menuBusy}
+              onPlay={() => void submitInGameMenu("player")}
+              onWatch={() => void submitInGameMenu("observer")}
+              skinListId="agarz-pause-skin-options"
             />
-
-            <label htmlFor="agarz-pause-skin">Skin Adı</label>
-            <input
-              id="agarz-pause-skin"
-              list="agarz-pause-skin-options"
-              value={menuSkinName}
-              onChange={(event) => setMenuSkinName(event.target.value)}
-              placeholder="Skin adını yaz (boş: skinsiz)"
-              autoComplete="off"
-              disabled={menuBusy || skinLoading}
-            />
-            <datalist id="agarz-pause-skin-options">
-              {ownedSkins.map((skin) => (
-                <option key={skin.id} value={skin.name} />
-              ))}
-            </datalist>
-
-            <label htmlFor="agarz-pause-room">FFA</label>
-            <select
-              id="agarz-pause-room"
-              value={menuRoom}
-              onChange={(event) => setMenuRoom(event.target.value)}
-              disabled={menuBusy}
-            >
-              {["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"].map((roomId) => (
-                <option key={roomId} value={roomId}>
-                  {roomId.toUpperCase()}
-                </option>
-              ))}
-            </select>
-
-            {menuNotice && (
-              <p className="agarz-pause-menu-notice" role="status">
-                {menuNotice}
-              </p>
-            )}
-
-            <div className="agarz-pause-menu-actions">
-              <button
-                type="button"
-                onClick={() => void submitInGameMenu("player")}
-                disabled={menuBusy || !menuName.trim()}
-              >
-                {menuBusy ? "Uygulanıyor..." : "Oyna"}
-              </button>
-              <button
-                type="button"
-                onClick={() => void submitInGameMenu("observer")}
-                disabled={menuBusy}
-              >
-                {menuBusy ? "Uygulanıyor..." : "İzle"}
-              </button>
-            </div>
             <button
               type="button"
               className="agarz-pause-menu-exit"
-              onClick={() => onExit?.()}
+              onClick={() => setPauseMenuOpen(false)}
               disabled={menuBusy}
             >
-              Lobiye dön
+              Menüyü kapat
             </button>
           </section>
         </div>
