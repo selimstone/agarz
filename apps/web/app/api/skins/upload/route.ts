@@ -116,18 +116,30 @@ export async function POST(request: NextRequest) {
       contentType,
     );
     const result = await db.transaction(async (tx) => {
-      await tx.insert(walletBalances).values({ userId: user.id }).onConflictDoNothing();
+      await tx
+        .insert(walletBalances)
+        .values({ userId: user.id })
+        .onConflictDoNothing();
       const [balance] = await tx
         .select({ gold: walletBalances.gold })
         .from(walletBalances)
         .where(eq(walletBalances.userId, user.id))
         .for("update")
         .limit(1);
-      if (!balance || balance.gold < 1_000) throw new Error("INSUFFICIENT_GOLD");
+      if (!balance || balance.gold < 1_000)
+        throw new Error("INSUFFICIENT_GOLD");
       const [updatedBalance] = await tx
         .update(walletBalances)
-        .set({ gold: sql`${walletBalances.gold} - 1000`, updatedAt: new Date() })
-        .where(and(eq(walletBalances.userId, user.id), gte(walletBalances.gold, 1_000)))
+        .set({
+          gold: sql`${walletBalances.gold} - 1000`,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(walletBalances.userId, user.id),
+            gte(walletBalances.gold, 1_000),
+          ),
+        )
         .returning({ gold: walletBalances.gold });
       if (!updatedBalance) throw new Error("INSUFFICIENT_GOLD");
       const [created] = await tx
@@ -164,8 +176,11 @@ export async function POST(request: NextRequest) {
       targetId: created.id,
       source: "private_skins",
       afterState: {
-        name, imageUrl: objectPath, moderationStatus: "pending",
-        chargedGold: 1_000, balanceAfter: result.goldBalance,
+        name,
+        imageUrl: objectPath,
+        moderationStatus: "pending",
+        chargedGold: 1_000,
+        balanceAfter: result.goldBalance,
       },
     }).catch((activityError) => {
       console.error("Private skin activity log failed", activityError);

@@ -33,7 +33,6 @@ export default function SkinsClient() {
     };
   }, []);
 
-
   return (
     <main className="agarz-white-page">
       <section className="agarz-white-content">

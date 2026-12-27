@@ -166,7 +166,8 @@ export default function PrivateSkinsClient({
                 />
               </label>
               <p className="agarz-white-state">
-                Yükleme ücreti: <strong>1.000 Gold</strong>. Skinler önce yönetici incelemesine gönderilir.
+                Yükleme ücreti: <strong>1.000 Gold</strong>. Skinler önce
+                yönetici incelemesine gönderilir.
               </p>
               <button type="submit" disabled={uploading || !skinFile}>
                 {uploading ? "Yükleniyor..." : "1.000 Gold karşılığında yükle"}

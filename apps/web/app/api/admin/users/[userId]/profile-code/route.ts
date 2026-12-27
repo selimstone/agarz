@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { adminAuditLog, adminRoles, playerProfiles } from "@agarz/database/schema";
+import {
+  adminAuditLog,
+  adminRoles,
+  playerProfiles,
+} from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 
@@ -97,7 +101,9 @@ export async function PATCH(
     });
     if (result.error === "owner-protected")
       return NextResponse.json(
-        { error: "Owner hesabının üyelik numarası bu ekrandan değiştirilemez." },
+        {
+          error: "Owner hesabının üyelik numarası bu ekrandan değiştirilemez.",
+        },
         { status: 403 },
       );
     if (result.error)
@@ -110,7 +116,8 @@ export async function PATCH(
     if ((error as { code?: string }).code === "23505")
       return NextResponse.json(
         {
-          error: "Bu profil kodu veya üyelik numarası başka bir kullanıcı tarafından kullanılıyor.",
+          error:
+            "Bu profil kodu veya üyelik numarası başka bir kullanıcı tarafından kullanılıyor.",
         },
         { status: 409 },
       );

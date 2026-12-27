@@ -192,22 +192,58 @@ export default function SkinLibraryClient() {
       <form
         className="ac-card ac-skin-library-upload"
         onSubmit={uploadCatalogSkin}
-        style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1.4fr) auto", gap: 12, alignItems: "end", padding: 16, marginBottom: 20 }}
+        style={{
+          display: "grid",
+          gridTemplateColumns: "minmax(0,1fr) minmax(0,1.4fr) auto",
+          gap: 12,
+          alignItems: "end",
+          padding: 16,
+          marginBottom: 20,
+        }}
       >
         <label style={{ display: "grid", gap: 6 }}>
           Skin adı
-          <input value={uploadName} onChange={(event) => setUploadName(event.target.value)} minLength={2} maxLength={48} required />
+          <input
+            value={uploadName}
+            onChange={(event) => setUploadName(event.target.value)}
+            minLength={2}
+            maxLength={48}
+            required
+          />
         </label>
         <label style={{ display: "grid", gap: 6 }}>
           Görsel (JPG, PNG, WebP · 5 MB)
-          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setUploadFile(event.target.files?.[0] ?? null)} required />
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(event) => setUploadFile(event.target.files?.[0] ?? null)}
+            required
+          />
         </label>
-        <button className="ac-button ac-button-primary" type="submit" disabled={uploading || uploadName.trim().length < 2 || !uploadFile}>
+        <button
+          className="ac-button ac-button-primary"
+          type="submit"
+          disabled={uploading || uploadName.trim().length < 2 || !uploadFile}
+        >
           {uploading ? "Yükleniyor..." : "Kataloğa yükle"}
         </button>
         {previewUrl && (
-          <div style={{ gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: 12 }}>
-            <Image src={previewUrl} alt="Skin önizlemesi" width={96} height={96} unoptimized style={{ objectFit: "contain", borderRadius: 12 }} />
+          <div
+            style={{
+              gridColumn: "1 / -1",
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+            }}
+          >
+            <Image
+              src={previewUrl}
+              alt="Skin önizlemesi"
+              width={96}
+              height={96}
+              unoptimized
+              style={{ objectFit: "contain", borderRadius: 12 }}
+            />
             <span>{uploadFile?.name}</span>
           </div>
         )}

@@ -291,8 +291,10 @@ function actionLabel(action: string) {
     "game.global_settings.updated": "Genel oyun ayarları güncellendi",
     "settings.game_updated": "Oyun ayarları güncellendi",
     "member.profile_code_changed": "Profil bağlantı kodu değiştirildi",
-    "member.profile_and_membership_updated": "Profil kodu ve üyelik numarası değiştirildi",
-    "admin.member.profile_and_membership_updated": "Profil kodu ve üyelik numarası değiştirildi",
+    "member.profile_and_membership_updated":
+      "Profil kodu ve üyelik numarası değiştirildi",
+    "admin.member.profile_and_membership_updated":
+      "Profil kodu ve üyelik numarası değiştirildi",
     "auth.login": "Hesaba giriş yapıldı",
     "auth.logout": "Hesaptan çıkış yapıldı",
     "account.create": "Hesap oluşturuldu",
@@ -306,12 +308,14 @@ function actionLabel(action: string) {
     "admin.admin.role.grant": "Yönetici rolü verildi",
     "admin.admin.role.revoke": "Yönetici rolü kaldırıldı",
     "admin.game.score.adjusted": "Oyuncu skoru yönetici tarafından düzenlendi",
-    "admin.game.gold.adjusted": "Oyuncunun Gold bakiyesi yönetici tarafından düzenlendi",
+    "admin.game.gold.adjusted":
+      "Oyuncunun Gold bakiyesi yönetici tarafından düzenlendi",
     "admin.game.match.admin_ended": "Maç yönetici tarafından bitirildi",
     "admin.game.match.admin_started": "Maç yönetici tarafından başlatıldı",
     "admin.settings.seo_updated": "SEO ayarları güncellendi",
     "admin.member.profile_code_changed": "Profil bağlantı kodu değiştirildi",
-    "admin.wallet.gold_adjusted": "Gold bakiyesi yönetici tarafından düzenlendi",
+    "admin.wallet.gold_adjusted":
+      "Gold bakiyesi yönetici tarafından düzenlendi",
     "admin.temporary_account.create": "Geçici test hesabı oluşturuldu",
     "admin.temporary_account.disable": "Geçici hesap kapatıldı",
     "temporary_account.disable": "Geçici hesap kapatıldı",
@@ -633,12 +637,19 @@ export default function AdminControlCenter({ section }: { section: Section }) {
     await runAction("profile:" + user.id, async () => {
       const data = await api<{ profileCode: string; membershipNumber: number }>(
         "/api/admin/users/" + user.id + "/profile-code",
-        json("PATCH", { profileCode, membershipNumber: Number(membershipNumber), reason: profileReason }),
+        json("PATCH", {
+          profileCode,
+          membershipNumber: Number(membershipNumber),
+          reason: profileReason,
+        }),
       );
       setModal(null);
       setResult(
-        "Profil kodu /home/" + data.profileCode +
-          " ve üyelik numarası #" + number(data.membershipNumber) + " olarak güncellendi.",
+        "Profil kodu /home/" +
+          data.profileCode +
+          " ve üyelik numarası #" +
+          number(data.membershipNumber) +
+          " olarak güncellendi.",
       );
       await loadUsers(userQuery);
     });
@@ -2169,7 +2180,9 @@ function UserActionModal(props: {
                 max={Number.MAX_SAFE_INTEGER}
                 step={1}
                 value={props.membershipNumber}
-                onChange={(event) => props.setMembershipNumber(event.target.value)}
+                onChange={(event) =>
+                  props.setMembershipNumber(event.target.value)
+                }
                 required
               />
             </label>
@@ -2185,7 +2198,8 @@ function UserActionModal(props: {
               />
             </label>
             <p className="ac-modal-hint">
-              Profil kodu profil bağlantısını, üyelik numarası ise /home/ adresindeki hesap numarasını değiştirir.
+              Profil kodu profil bağlantısını, üyelik numarası ise /home/
+              adresindeki hesap numarasını değiştirir.
             </p>
             <div className="ac-modal-actions">
               <button
