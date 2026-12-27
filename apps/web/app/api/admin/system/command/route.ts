@@ -14,23 +14,14 @@ const commandSchema = z.discriminatedUnion("action", [
   z
     .object({
       action: z.enum(["start-match", "end-match"]),
-      roomId: z.enum([
-        "ffa-1",
-        "ffa-2",
-        "ffa-3",
-        "ffa-4",
-        "ffa-5",
-        "ffa-6",
-        "safe-zone-1",
-        "safe-zone-2",
-      ]),
+      roomId: z.string().regex(/^(?:ffa|safe-zone)-[1-9]\d{0,2}$/),
       reason: z.string().trim().min(5).max(240).optional(),
     })
     .strict(),
   z
     .object({
       action: z.enum(["score-add", "gold-add"]),
-      roomId: z.enum(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6"]),
+      roomId: z.string().regex(/^ffa-[1-9]\d{0,2}$/),
       accountId: z.string().uuid(),
       amount: z.number().int().min(1).max(1_000_000),
       reason: z.string().trim().min(5).max(240),
