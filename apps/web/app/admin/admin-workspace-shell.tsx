@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Activity,
+  Menu,
   ClipboardList,
   Flag,
   Gamepad2,
@@ -47,19 +47,7 @@ const STAFF = ["owner", "administrator", "moderator"];
 const CONTENT = ["owner", "administrator"];
 const ALL_STAFF = ["owner", "administrator", "moderator", "support"];
 
-const PAGE_TITLES: Record<string, string> = {
-  "/admin": "Genel Bakış",
-  "/admin/users": "Kullanıcı Yönetimi",
-  "/admin/reports": "Oyuncu Raporları",
-  "/admin/skins": "Skin Moderasyonu",
-  "/admin/servers": "Sunucu Durumu",
-  "/admin/system": "FFA Sistem Yönetimi",
-  "/admin/announcements": "Oyuncu Duyuruları",
-  "/admin/lastupdates": "Son Güncellemeler",
-  "/admin/settings": "Oyun Ayarları",
-  "/admin/seo": "SEO Yönetimi",
-  "/admin/audit": "İşlem Geçmişi",
-};
+
 
 function canSee(roles: string[], allowed?: string[]) {
   return !allowed || roles.some((role) => allowed.includes(role));
@@ -233,7 +221,6 @@ export default function AdminWorkspaceShell({
     }))
     .filter((group) => group.items.length > 0);
   const serverStatus = overview?.stats.serverStatus ?? "offline";
-  const pageTitle = PAGE_TITLES[pathname] ?? "Yönetim Paneli";
 
   return (
     <div className="admin-workspace-shell">
@@ -262,7 +249,17 @@ export default function AdminWorkspaceShell({
               (loading ? "Kontrol ediliyor" : "Yönetici")}
             {roles.length > 0 && (
               <small>
-                {roles.map((role) => role.toUpperCase()).join(" · ")}
+                {roles
+                  .map(
+                    (role) =>
+                      ({
+                        owner: "ANA YÖNETİCİ",
+                        administrator: "YÖNETİCİ",
+                        moderator: "MODERATÖR",
+                        support: "DESTEK",
+                      })[role] ?? role,
+                  )
+                  .join(" · ")}
               </small>
             )}
           </span>
@@ -273,7 +270,7 @@ export default function AdminWorkspaceShell({
             aria-label={mobileNavOpen ? "Menüyü kapat" : "Menüyü aç"}
             aria-expanded={mobileNavOpen}
           >
-            {mobileNavOpen ? <X size={18} /> : <Activity size={18} />}
+            {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
           <button
             type="button"
@@ -373,10 +370,6 @@ export default function AdminWorkspaceShell({
         </aside>
 
         <div className="admin-workspace-main">
-          <div className="admin-workspace-mobile-title">
-            <span>AGARZ CONTROL</span>
-            <strong>{pageTitle}</strong>
-          </div>
           {notice && (
             <div className="admin-workspace-notice" role="status">
               {notice}
