@@ -1504,6 +1504,7 @@ export default function GameClient({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
+        if (intentionalCloseRef.current) return;
         if (ejectTimer) {
           window.clearInterval(ejectTimer);
           ejectTimer = 0;
@@ -1529,6 +1530,7 @@ export default function GameClient({
         if (onExit) {
           onExit({ name, room, skinId: skinId || null });
         } else {
+          window.sessionStorage.removeItem("agarz-active-game");
           window.location.assign("/");
         }
         return;
