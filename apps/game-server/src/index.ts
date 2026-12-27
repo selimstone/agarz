@@ -137,7 +137,7 @@ const environmentAssignedRoomIds = new Set(
   (process.env.GAME_SERVER_ROOMS ?? "")
     .split(",")
     .map((roomId) => roomId.trim())
-    .filter((roomId) => /^(?:ffa|safe-zone)-[1-9]\\d{0,2}$/.test(roomId)),
+    .filter((roomId) => /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId)),
 );
 
 function isRoomAssignedToThisInstance(roomId: string): boolean {
