@@ -1438,3 +1438,12 @@ html[data-theme] .agarz-reference-play-actions a:hover {
   background: transparent;
   color: #e8edf5;
 }
+
+.agarz-global-record-holder {
+  display: block;
+  margin-top: 8px;
+  color: #f0c878;
+  font-size: clamp(16px, 2vw, 22px);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
