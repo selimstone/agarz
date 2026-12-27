@@ -1791,3 +1791,22 @@
 .agarz-admin-root[data-admin-theme="light"] .admin-login-card p {
   color: var(--admin-text);
 }
+
+.agarz-admin-root[data-admin-theme="light"] .pq6-admin-updates-form,
+.agarz-admin-root[data-admin-theme="light"] .pq6-admin-updates-list {
+  border-color: var(--admin-border);
+  background: #fff;
+  color: var(--admin-text);
+}
+.agarz-admin-root[data-admin-theme="light"] .pq6-admin-updates h1,
+.agarz-admin-root[data-admin-theme="light"] .pq6-admin-updates h2,
+.agarz-admin-root[data-admin-theme="light"] .pq6-admin-updates label,
+.agarz-admin-root[data-admin-theme="light"] .pq6-admin-updates-top p {
+  color: var(--admin-text);
+}
+.agarz-admin-root[data-admin-theme="light"] .pq6-admin-updates input,
+.agarz-admin-root[data-admin-theme="light"] .pq6-admin-updates textarea {
+  border-color: var(--admin-border);
+  background: #fff;
+  color: var(--admin-text);
+}
