@@ -1771,7 +1771,7 @@
   border-radius: 18px;
   background: var(--admin-surface);
   color: var(--admin-text);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, .22);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.22);
 }
 .agarz-admin-root .admin-login-card h1,
 .agarz-admin-root .admin-login-card label {
