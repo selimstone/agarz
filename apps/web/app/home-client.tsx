@@ -254,15 +254,36 @@ export default function HomePage() {
     return true;
   }
 
-  function enterGame(mode: "player" | "observer") {
+  async function enterGame(mode: "player" | "observer") {
     if (!canJoin()) return;
+    const nextName = (name.trim() || account?.publicName || "Guest").normalize("NFKC");
+    if (nextName.length > 24 || !/^[\p{L}\p{N}_ .-]+$/u.test(nextName)) {
+      setNotice("Oyuncu adı 1–24 karakter olmalı; yalnızca harf, rakam, boşluk, nokta, tire ve alt çizgi kullanabilirsin.");
+      return;
+    }
+    if (account && nextName !== account.publicName) {
+      try {
+        const response = await fetch("/api/profile", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ publicName: nextName }),
+          cache: "no-store",
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(data?.error ?? "Oyuncu adı güncellenemedi.");
+        setAccount((current) => current ? { ...current, publicName: data.profile?.publicName ?? nextName } : current);
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : "Oyuncu adı güncellenemedi.");
+        return;
+      }
+    }
     const guestSkinId = account
       ? null
       : window.sessionStorage.getItem("agarz-guest-skin");
     const nextLaunch: Launch = {
       room,
       mode,
-      name: account?.publicName ?? (name.trim() || "Guest"),
+      name: nextName,
       ...(guestSkinId && /^[0-9a-f-]{36}$/i.test(guestSkinId)
         ? { skinId: guestSkinId }
         : {}),
@@ -284,6 +305,7 @@ export default function HomePage() {
           ? { membershipNumber: data.profile.membershipNumber }
           : {}),
       });
+      setName(response.ok && data?.profile?.publicName ? data.profile.publicName : user.publicName);
     } catch {
       setAccount(user);
     }
@@ -411,6 +433,7 @@ export default function HomePage() {
         autoStart
         onExit={() => {
           window.sessionStorage.removeItem("agarz-active-game");
+          setName(launch.name);
           setLaunch(null);
         }}
         preferences={preferences}
@@ -537,13 +560,15 @@ export default function HomePage() {
             <label className="agarz-reference-field">
               <span>Oyuncu Adı</span>
               <input
-                value={account?.publicName ?? name}
+                value={name}
                 onChange={(event) => setName(event.target.value)}
                 maxLength={24}
+                minLength={1}
                 placeholder="Oyuncu adını yaz"
-                disabled={Boolean(account)}
+                aria-describedby={account ? "agarz-name-help" : undefined}
               />
             </label>
+            {account && <small id="agarz-name-help">Hesap adını değiştirmek için hesabına ait, sahip olduğun bir oyuncu adını seçmelisin.</small>}
 
             <label className="agarz-reference-field">
               <span>FFA Sunucusu</span>
