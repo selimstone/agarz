@@ -248,11 +248,13 @@ async function signPrivateSkinImage(
     if (!response.ok) return undefined;
     const result = (await response.json()) as { signedURL?: string };
     if (!result.signedURL) return undefined;
-    return result.signedURL.startsWith("http")
+    if (result.signedURL.startsWith("http")) return result.signedURL;
+    const signedPath = result.signedURL.startsWith("/storage/v1/")
       ? result.signedURL
-      : baseUrl +
-          (result.signedURL.startsWith("/") ? "" : "/") +
-          result.signedURL;
+      : "/storage/v1" +
+        (result.signedURL.startsWith("/") ? "" : "/") +
+        result.signedURL;
+    return baseUrl + signedPath;
   } catch {
     return undefined;
   }
