@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 type PublicSkin = {
   id: string;
   name: string;
-  imageUrl: string;
+  imageUrl: string | null;
   ownerName: string;
 };
 export default function SkinsClient() {
@@ -99,7 +99,13 @@ export default function SkinsClient() {
           {skins.map((s) => (
             <article key={s.id}>
               <div className="agarz-public-skin-image">
-                <img src={s.imageUrl} alt={s.name} loading="lazy" />
+                {s.imageUrl ? (
+                  <img src={s.imageUrl} alt={s.name} loading="lazy" />
+                ) : (
+                  <span className="agarz-skin-image-fallback">
+                    Görsel şu anda yüklenemiyor
+                  </span>
+                )}
               </div>
               <strong>{s.name}</strong>
               <small>Paylaşan: {s.ownerName}</small>
