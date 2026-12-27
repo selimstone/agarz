@@ -1,0 +1,4 @@
+# Generated Next.js output and dependencies are not source files.
+.next/
+node_modules/
+coverage/
