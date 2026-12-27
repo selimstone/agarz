@@ -813,7 +813,7 @@ function rememberMatchParticipant(room: RoomState, player: Player): void {
     Math.floor(player.cells.reduce((total, cell) => total + cell.mass, 0)),
   );
   const previous = room.participants.get(player.id);
-  const isNewHighScore = !previous || score >= previous.score;
+  const isNewHighScore = !previous || score > previous.score;
   room.participants.set(player.id, {
     userId: player.accountId ?? previous?.userId ?? null,
     playerName: isNewHighScore ? player.name.slice(0, 24) : previous.playerName,
