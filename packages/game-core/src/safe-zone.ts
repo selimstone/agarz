@@ -90,10 +90,7 @@ export function createSafeZoneSnapshot(
       minimumRadius,
       initialRadius * Math.pow(shrinkFactor, phase),
     );
-    const targetRadius = Math.max(
-      minimumRadius,
-      phaseRadius * shrinkFactor,
-    );
+    const targetRadius = Math.max(minimumRadius, phaseRadius * shrinkFactor);
     const radius = phaseRadius + (targetRadius - phaseRadius) * progress;
     const centerX = world.width * point.x;
     const centerY = world.height * point.y;
