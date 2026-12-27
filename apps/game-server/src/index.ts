@@ -1211,7 +1211,8 @@ async function persistMatchAndRotate(
         })),
         rewardGold: outcome.paidReward?.amount ?? 0,
         rewardUnavailable:
-          !matchRewardsAvailable && Boolean(winner?.userId && room.settings.winnerRewardGold > 0),
+          !matchRewardsAvailable &&
+          Boolean(winner?.userId && room.settings.winnerRewardGold > 0),
       });
     }
     const paidReward = outcome.paidReward;

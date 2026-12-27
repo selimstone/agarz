@@ -8,7 +8,9 @@ export const dynamic = "force-dynamic";
 
 function isMissingAnnouncementsTable(error: unknown) {
   const value = error as { code?: string; message?: string };
-  return value?.code === "42P01" || value?.message?.includes("game_announcements");
+  return (
+    value?.code === "42P01" || value?.message?.includes("game_announcements")
+  );
 }
 
 export async function GET(_request: NextRequest) {
