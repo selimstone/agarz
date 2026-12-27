@@ -2,6 +2,7 @@ import type { Player, World } from "./index.js";
 
 export type SafeZoneConfig = {
   enabled: boolean;
+  zoneCount: number;
   startDelayMs: number;
   shrinkIntervalMs: number;
   shrinkFactor: number;
@@ -43,11 +44,30 @@ export function createSafeZoneSnapshot(
     return [];
   }
 
-  const initialRadius = Math.min(world.width, world.height) * 0.48;
-  const minimumRadius = Math.min(
-    initialRadius,
-    Math.max(0, finiteOr(config.minimumRadius, 0)),
+  const layouts = [
+    [{ x: 0.5, y: 0.5, radius: 0.48 }],
+    [
+      { x: 0.32, y: 0.5, radius: 0.3 },
+      { x: 0.68, y: 0.5, radius: 0.3 },
+    ],
+    [
+      { x: 0.5, y: 0.28, radius: 0.27 },
+      { x: 0.28, y: 0.68, radius: 0.27 },
+      { x: 0.72, y: 0.68, radius: 0.27 },
+    ],
+    [
+      { x: 0.3, y: 0.3, radius: 0.24 },
+      { x: 0.7, y: 0.3, radius: 0.24 },
+      { x: 0.3, y: 0.7, radius: 0.24 },
+      { x: 0.7, y: 0.7, radius: 0.24 },
+    ],
+  ] as const;
+  const zoneCount = Math.max(
+    1,
+    Math.min(4, Math.floor(finiteOr(config.zoneCount, 1))),
   );
+  const layout = layouts[zoneCount - 1]!;
+  const worldSize = Math.min(world.width, world.height);
   const startDelayMs = Math.max(0, finiteOr(config.startDelayMs, 0));
   const intervalMs = Math.max(1_000, finiteOr(config.shrinkIntervalMs, 90_000));
   const shrinkFactor = Math.min(
@@ -58,19 +78,28 @@ export function createSafeZoneSnapshot(
   const elapsed = Math.max(0, finiteOr(now, startAt) - startAt);
   const phase = Math.floor(elapsed / intervalMs);
   const progress = (elapsed % intervalMs) / intervalMs;
-  const phaseRadius = Math.max(
-    minimumRadius,
-    initialRadius * Math.pow(shrinkFactor, phase),
-  );
-  const targetRadius = Math.max(minimumRadius, phaseRadius * shrinkFactor);
-  const radius = phaseRadius + (targetRadius - phaseRadius) * progress;
-  const centerX = world.width / 2;
-  const centerY = world.height / 2;
   const phaseStartsAt = startAt + phase * intervalMs;
 
-  return [
-    {
-      id: "safe-zone-main",
+  return layout.map((point, index) => {
+    const initialRadius = worldSize * point.radius;
+    const minimumRadius = Math.min(
+      initialRadius,
+      Math.max(0, finiteOr(config.minimumRadius, 0)),
+    );
+    const phaseRadius = Math.max(
+      minimumRadius,
+      initialRadius * Math.pow(shrinkFactor, phase),
+    );
+    const targetRadius = Math.max(
+      minimumRadius,
+      phaseRadius * shrinkFactor,
+    );
+    const radius = phaseRadius + (targetRadius - phaseRadius) * progress;
+    const centerX = world.width * point.x;
+    const centerY = world.height * point.y;
+
+    return {
+      id: `safe-zone-${index + 1}`,
       x: centerX,
       y: centerY,
       radius,
@@ -80,8 +109,8 @@ export function createSafeZoneSnapshot(
       phase,
       startsAt: phaseStartsAt,
       endsAt: phaseStartsAt + intervalMs,
-    },
-  ];
+    };
+  });
 }
 
 export function isInsideSafeZone(

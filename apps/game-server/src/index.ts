@@ -84,6 +84,7 @@ type RoomRuntimeSettings = {
   goldBoostLargeMass: number;
   winnerRewardGold: number;
   safeZoneEnabled: boolean;
+  safeZoneCount: number;
   safeZoneStartDelaySeconds: number;
   safeZoneShrinkIntervalSeconds: number;
   safeZoneShrinkFactor: number;
@@ -105,6 +106,7 @@ function defaultRoomRuntimeSettings(roomId: string): RoomRuntimeSettings {
     goldBoostLargeMass: 250,
     winnerRewardGold: 50_000,
     safeZoneEnabled: false,
+    safeZoneCount: 1,
     safeZoneStartDelaySeconds: 60,
     safeZoneShrinkIntervalSeconds: 90,
     safeZoneShrinkFactor: 0.82,
@@ -180,6 +182,7 @@ function getRoomSafeZones(room: RoomState, now = Date.now()) {
     now,
     {
       enabled: room.settings.safeZoneEnabled,
+      zoneCount: room.settings.safeZoneCount,
       startDelayMs: room.settings.safeZoneStartDelaySeconds * 1_000,
       shrinkIntervalMs: room.settings.safeZoneShrinkIntervalSeconds * 1_000,
       shrinkFactor: room.settings.safeZoneShrinkFactor,
@@ -639,6 +642,10 @@ async function refreshRuntimeSettings(): Promise<void> {
           typeof record.safeZoneEnabled === "boolean"
             ? record.safeZoneEnabled
             : defaults.safeZoneEnabled,
+        safeZoneCount:
+          typeof record.safeZoneCount === "number"
+            ? Math.max(1, Math.min(4, Math.floor(record.safeZoneCount)))
+            : defaults.safeZoneCount,
         safeZoneStartDelaySeconds:
           typeof record.safeZoneStartDelaySeconds === "number"
             ? Math.max(

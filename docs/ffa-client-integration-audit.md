@@ -18,11 +18,12 @@ The reference `main.js` is a browser client bundle. It helps identify client ren
 
 Safe Zone is configured only through `app_settings.key = game_system`, under `value.rooms.<roomId>`, and only through the Owner-authorized `/admin/system` API. No new settings table is introduced. It is disabled by default, with zero damage, to preserve existing room behavior.
 
-The game server derives a match-time-based circular zone, interpolates shrink phases, publishes the current and target geometry in live snapshots and replay frames, and applies mass drain outside the zone. The browser only renders the supplied geometry.
+The game server derives one to four deterministic arena zones from the match schedule, interpolates each zone's shrink phases, publishes current and target geometry in live snapshots and replay frames, and applies mass drain only when a cell is outside every active zone. The browser only renders the supplied geometry.
 
 ## Runtime settings
 
 - `safeZoneEnabled`: enable or disable the zone
+- `safeZoneCount`: select one to four deterministic arena zones
 - `safeZoneStartDelaySeconds`: delay after match start
 - `safeZoneShrinkIntervalSeconds`: duration of each shrink phase
 - `safeZoneShrinkFactor`: radius multiplier per phase
@@ -31,4 +32,4 @@ The game server derives a match-time-based circular zone, interpolates shrink ph
 
 ## Limits of reference recovery
 
-The deobfuscated browser client is not the original game server. It cannot establish original random placement, exact damage formulas, or multi-zone generation rules. This implementation deliberately uses one centered circle and exposes the geometry as an array so a future, independently verified multi-zone design can be added without changing the client contract.
+The deobfuscated browser client is not the original game server. It cannot establish original random placement, exact damage formulas, or multi-zone generation rules. The browser reference does not establish the original zone-placement algorithm. This implementation therefore uses deterministic layouts for one to four zones, configurable through the existing room settings, without claiming to reproduce the original server's placement logic.

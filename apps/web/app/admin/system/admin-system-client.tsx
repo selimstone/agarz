@@ -17,6 +17,7 @@ type RoomSettings = {
   goldBoostLargeMass: number;
   winnerRewardGold: number;
   safeZoneEnabled: boolean;
+  safeZoneCount: number;
   safeZoneStartDelaySeconds: number;
   safeZoneShrinkIntervalSeconds: number;
   safeZoneShrinkFactor: number;
@@ -113,6 +114,12 @@ const fields: Array<{
     label: "Maç birincisi Gold ödülü",
     min: 0,
     max: 1_000_000,
+  },
+  {
+    key: "safeZoneCount",
+    label: "Safe Zone bölge sayısı",
+    min: 1,
+    max: 4,
   },
   {
     key: "safeZoneStartDelaySeconds",

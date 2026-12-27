@@ -10,6 +10,7 @@ import { createPlayer, type World } from "./index.js";
 const world = { width: 10_000, height: 10_000 };
 const config = {
   enabled: true,
+  zoneCount: 1,
   startDelayMs: 0,
   shrinkIntervalMs: 1_000,
   shrinkFactor: 0.5,
@@ -41,6 +42,19 @@ test("safe-zone radius stops at the configured minimum", () => {
   const final = createSafeZoneSnapshot(world, 0, 100_000, config)[0]!;
   assert.equal(final.radius, 500);
   assert.equal(final.targetRadius, 500);
+});
+
+test("multiple safe zones publish separate current and target circles", () => {
+  const zones = createSafeZoneSnapshot(world, 0, 0, {
+    ...config,
+    zoneCount: 3,
+  });
+  assert.equal(zones.length, 3);
+  assert.deepEqual(
+    zones.map((zone) => zone.id),
+    ["safe-zone-1", "safe-zone-2", "safe-zone-3"],
+  );
+  assert.notEqual(zones[0]!.x, zones[1]!.x);
 });
 
 test("safe-zone containment includes its boundary", () => {
