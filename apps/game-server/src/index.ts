@@ -1142,6 +1142,41 @@ async function persistMatchAndRotate(
       room.participants.clear();
       room.replayFrameNumber = 0;
       room.lastReplayFrameAt = 0;
+
+      // Reset the round while preserving each Player object held by its socket callback.
+      const previousPlayers = [...room.world.players.values()];
+      const nextWorld: World = {
+        width: GAME_RULES.worldWidth,
+        height: GAME_RULES.worldHeight,
+        players: new Map(),
+        food: new Map(),
+        viruses: new Map(),
+        tick: 0,
+      };
+      room.world = nextWorld;
+      for (const currentPlayer of previousPlayers) {
+        const freshPlayer = createPlayer(
+          currentPlayer.id,
+          currentPlayer.name,
+          randomPosition(nextWorld),
+          currentPlayer.accountId,
+          currentPlayer.clanTag,
+          currentPlayer.skinUrl,
+          currentPlayer.teamId,
+          currentPlayer.teamCode,
+        );
+        Object.assign(currentPlayer, freshPlayer);
+        if (currentPlayer.cells[0])
+          currentPlayer.cells[0].mass = room.settings.startingMass;
+        nextWorld.players.set(currentPlayer.id, currentPlayer);
+      }
+      for (let index = 0; index < room.settings.foodTargetCount; index += 1) {
+        addFood(room, {
+          position: randomPosition(nextWorld),
+          mass: GAME_RULES.foodMass,
+          color: ["#f7b267", "#70c1b3", "#b2dbbf", "#f79d84"][index % 4]!,
+        });
+      }
     } else if (outcome.tournamentRoom) {
       for (const socket of room.sockets.values())
         socket.close(1000, "Tournament match completed");
@@ -2379,7 +2414,39 @@ wss.on("connection", (socket, request) => {
       return;
     }
 
-    if (data.type === "input") {
+    if (data.type === "rename") {
+      const nextName = data.name.normalize("NFKC").trim();
+      if (!/^[\\p{L}\\p{N}_ .-]{1,24}$/u.test(nextName)) {
+        send(socket, { type: "rename:error", message: "Oyuncu adı geçersiz." });
+        return;
+      }
+      try {
+        const nameKey = nextName.toLocaleLowerCase("tr-TR");
+        const [ownership] = await db
+          .select({ ownerUserId: nameOwnerships.ownerUserId, reserved: nameOwnerships.reserved })
+          .from(nameOwnerships)
+          .where(eq(nameOwnerships.nameKey, nameKey))
+          .limit(1);
+        if (ownership && (ownership.reserved || ownership.ownerUserId !== player.accountId)) {
+          send(socket, { type: "rename:error", message: "Bu oyuncu adı başka bir hesaba ait." });
+          return;
+        }
+        const [profileOwner] = await db
+          .select({ userId: playerProfiles.userId })
+          .from(playerProfiles)
+          .where(sql`lower(${playerProfiles.publicName}) = ${nameKey}`)
+          .limit(1);
+        if (profileOwner && profileOwner.userId !== player.accountId) {
+          send(socket, { type: "rename:error", message: "Bu oyuncu adı başka bir hesaba ait." });
+          return;
+        }
+        player.name = nextName;
+        send(socket, { type: "rename:success", name: nextName });
+      } catch (error) {
+        process.stderr.write(`In-session player rename failed: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+        send(socket, { type: "rename:error", message: "Oyuncu adı şu anda doğrulanamadı." });
+      }
+    } else if (data.type === "input") {
       if (data.sequence <= lastSequence) return;
       lastSequence = data.sequence;
       player.target = { x: data.x, y: data.y };
@@ -2657,7 +2724,7 @@ setInterval(() => {
       void ensureMatchRecord(room);
     }
   }
-}, 15_000);
+}, 1_000);
 
 const tickMs = 1_000 / 30;
 let previous = performance.now();

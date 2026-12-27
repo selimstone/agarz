@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, type ReactNode } from "react";
 
 export type AdminTheme = "dark" | "light";
 
@@ -17,27 +10,14 @@ type AdminThemeContextValue = {
 };
 
 const AdminThemeContext = createContext<AdminThemeContextValue | null>(null);
-const STORAGE_KEY = "agarz-admin-theme";
 
 export default function AdminThemeProvider({
   children,
 }: {
   children: ReactNode;
 }) {
-  const [theme, setTheme] = useState<AdminTheme>("dark");
-
-  useEffect(() => {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored === "dark" || stored === "light") setTheme(stored);
-  }, []);
-
-  const toggleTheme = useCallback(() => {
-    setTheme((current) => {
-      const next = current === "dark" ? "light" : "dark";
-      window.localStorage.setItem(STORAGE_KEY, next);
-      return next;
-    });
-  }, []);
+  const theme: AdminTheme = "dark";
+  const toggleTheme = () => undefined;
 
   return (
     <AdminThemeContext.Provider value={{ theme, toggleTheme }}>

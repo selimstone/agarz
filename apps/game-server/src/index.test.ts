@@ -33,6 +33,12 @@ test("server protocol accepts bounded movement and rejects invalid sequences", (
   );
 });
 
+test("client can request only a bounded in-session display-name change", () => {
+  assert.equal(ClientMessageSchema.safeParse({ type: "rename", name: "Oyuncu 16" }).success, true);
+  assert.equal(ClientMessageSchema.safeParse({ type: "rename", name: "A".repeat(25) }).success, false);
+  assert.equal(ClientMessageSchema.safeParse({ type: "rename", name: "<admin>" }).success, false);
+});
+
 test("client cannot rename or grant itself elevated privileges", () => {
   assert.equal(
     ClientMessageSchema.safeParse({ type: "join", name: "Spoofed" }).success,

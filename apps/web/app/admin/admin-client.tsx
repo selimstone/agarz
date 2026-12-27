@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import AdminServers from "./admin-servers";
 import AdminSeo from "./admin-seo";
-import { useAdminTheme } from "./admin-theme-provider";
 import {
   Activity,
   Ban,
@@ -127,7 +126,6 @@ export default function AdminClient({
 }: {
   initialSection?: string;
 }) {
-  const { theme, toggleTheme } = useAdminTheme();
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [reports, setReports] = useState<AdminReport[]>([]);
@@ -155,6 +153,7 @@ export default function AdminClient({
   const [goldBalance, setGoldBalance] = useState(0);
   const [goldHistoryLoading, setGoldHistoryLoading] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
+  const [roleBusyUserId, setRoleBusyUserId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("Yönetim erişimi kontrol ediliyor...");
   const [loading, setLoading] = useState(true);
@@ -680,6 +679,8 @@ export default function AdminClient({
     role: "administrator" | "moderator" | "support",
     action: "grant" | "revoke",
   ) {
+    if (roleBusyUserId) return;
+    setRoleBusyUserId(user.id);
     setStatus("Yönetici rolü güncelleniyor...");
     try {
       const response = await fetch("/api/admin/users/" + user.id + "/roles", {
@@ -693,11 +694,13 @@ export default function AdminClient({
       await searchUsers();
       setStatus(
         action === "grant"
-          ? user.publicName + " kullanıcısına " + role + " rolü verildi."
-          : user.publicName + " kullanıcısından " + role + " rolü kaldırıldı.",
+          ? user.publicName + " kullanıcısına " + ADMIN_ROLE_LABELS[role] + " rolü verildi."
+          : user.publicName + " kullanıcısından " + ADMIN_ROLE_LABELS[role] + " rolü kaldırıldı.",
       );
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Rol güncellenemedi.");
+    } finally {
+      setRoleBusyUserId(null);
     }
   }
   async function moderate(user: AdminUser, action: "ban" | "unban") {
@@ -777,16 +780,6 @@ export default function AdminClient({
                 .join(", ")}
             </span>
           )}
-          <button
-            className="admin-theme-toggle"
-            type="button"
-            onClick={toggleTheme}
-            aria-label={
-              theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"
-            }
-          >
-            {theme === "dark" ? "☀ Açık tema" : "◐ Koyu tema"}
-          </button>
           <button type="button" onClick={refresh} disabled={loading}>
             <RefreshCw size={15} /> Yenile
           </button>
@@ -1030,7 +1023,15 @@ export default function AdminClient({
                         )}
                       </div>
                       <div className="admin-user-state">
-                        <span>{user.status}</span>
+                        <span>
+                          {user.status === "active"
+                            ? "AKTİF"
+                            : user.status === "suspended"
+                              ? "ASKIYA ALINDI"
+                              : user.status === "deleted"
+                                ? "SİLİNDİ"
+                                : user.status}
+                        </span>
                         {user.isBanned && <b>YASAKLI</b>}
                         {user.roles.map((role) => (
                           <small key={role}>
@@ -1043,28 +1044,44 @@ export default function AdminClient({
                           <select
                             aria-label={user.publicName + " için yönetici rolü"}
                             id={"role-" + user.id}
-                            defaultValue="moderator"
+                            defaultValue={
+                              (["administrator", "moderator", "support"] as const)
+                                .find((role) => !user.roles.includes(role)) ?? ""
+                            }
+                            disabled={roleBusyUserId === user.id || user.roles.length >= 3}
                           >
-                            <option value="administrator">Admin</option>
-                            <option value="moderator">Moderator</option>
-                            <option value="support">Support</option>
+                            {(["administrator", "moderator", "support"] as const)
+                              .filter((role) => !user.roles.includes(role))
+                              .map((role) => (
+                                <option key={role} value={role}>
+                                  {ADMIN_ROLE_LABELS[role]}
+                                </option>
+                              ))}
                           </select>
                           <button
                             type="button"
+                            disabled={
+                              roleBusyUserId === user.id ||
+                              !(["administrator", "moderator", "support"] as const).some(
+                                (role) => !user.roles.includes(role),
+                              )
+                            }
                             onClick={() => {
                               const select = document.getElementById(
                                 "role-" + user.id,
                               ) as HTMLSelectElement | null;
-                              if (select)
+                              if (
+                                select?.value &&
+                                ["administrator", "moderator", "support"].includes(select.value)
+                              )
                                 void changeRole(
                                   user,
-                                  select.value as
-                                    "administrator" | "moderator" | "support",
+                                  select.value as "administrator" | "moderator" | "support",
                                   "grant",
                                 );
                             }}
                           >
-                            Rol ver
+                            {roleBusyUserId === user.id ? "Kaydediliyor..." : "Rol ver"}
                           </button>
                           {user.roles
                             .filter((role) => role !== "owner")
@@ -1081,7 +1098,7 @@ export default function AdminClient({
                                   )
                                 }
                               >
-                                {role} kaldır
+                                {ADMIN_ROLE_LABELS[role] ?? role} kaldır
                               </button>
                             ))}
                         </div>
@@ -1576,7 +1593,7 @@ export default function AdminClient({
                       {activityEntries.map((entry) => (
                         <article key={entry.id}>
                           <div>
-                            <strong>{entry.action}</strong>
+                            <strong>{formatAuditAction(entry.action)}</strong>
                             <span>
                               {entry.actorName ??
                                 entry.actorEmail ??
@@ -1646,7 +1663,7 @@ export default function AdminClient({
                       {overview.audit.map((item) => (
                         <article key={item.id}>
                           <div>
-                            <strong>{item.action}</strong>
+                            <strong>{formatAuditAction(item.action)}</strong>
                             <span>
                               {item.targetType} · {item.targetId ?? "—"}
                             </span>
@@ -1983,4 +2000,24 @@ export default function AdminClient({
       </div>
     </main>
   );
+}
+
+const AUDIT_ACTION_LABELS: Record<string,string> = {
+ "admin.admin.role.grant":"Yönetici rolü verildi",
+ "admin.admin.role.revoke":"Yönetici rolü kaldırıldı",
+ "admin.settings.updated":"Oyun ayarları güncellendi",
+ "admin.settings.seo_updated":"SEO ayarları güncellendi",
+ "admin.skin.approved":"Skin onaylandı",
+ "admin.skin.rejected":"Skin reddedildi",
+ "admin.skin.catalog.upload":"Kataloğa skin yüklendi",
+ "admin.game.announcement.created":"Oyun duyurusu oluşturuldu",
+ "admin.game.announcement.updated":"Oyun duyurusu güncellendi",
+ "admin.game.announcement.deleted":"Oyun duyurusu silindi",
+ "admin.game.match.admin_ended":"FFA maçı yönetici tarafından bitirildi",
+};
+function formatAuditAction(action:string) {
+ const normalized=action.trim().toLowerCase().replace(/\\s+/g,".");
+ if(AUDIT_ACTION_LABELS[normalized]) return AUDIT_ACTION_LABELS[normalized];
+ const readable=normalized.replace(/^admin\\./,"").replace(/[._-]+/g," ").trim();
+ return readable ? readable.charAt(0).toLocaleUpperCase("tr-TR")+readable.slice(1) : "Yönetici işlemi";
 }

@@ -28,10 +28,11 @@ export async function GET() {
       .orderBy(desc(skins.createdAt))
       .limit(200);
     const publicSkins = await Promise.all(
-      items.map(async (skin) => ({
-        ...skin,
-        imageUrl: (await signPrivateSkinUrl(skin.imageUrl)) ?? skin.imageUrl,
-      })),
+      items.map(async (skin) => {
+        const imageUrl = await signPrivateSkinUrl(skin.imageUrl);
+        if (!imageUrl) throw new Error("Skin görseli için Storage URL imzalanamadı.");
+        return { ...skin, imageUrl };
+      }),
     );
     return NextResponse.json(
       { skins: publicSkins },
