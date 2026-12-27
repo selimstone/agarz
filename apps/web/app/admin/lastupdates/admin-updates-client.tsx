@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useAdminTheme } from "../admin-theme-provider";
 
 type Update = {
   id: string;
@@ -13,7 +12,6 @@ type Update = {
 };
 
 export default function AdminUpdatesClient() {
-  const { theme, toggleTheme } = useAdminTheme();
   const [rows, setRows] = useState<Update[]>([]);
   const [canDelete, setCanDelete] = useState(false);
   const [title, setTitle] = useState("");
@@ -100,16 +98,6 @@ export default function AdminUpdatesClient() {
           <h1>Son Güncellemeler</h1>
         </div>
         <div className="admin-updates-toolbar">
-          <button
-            type="button"
-            className="admin-theme-toggle"
-            onClick={toggleTheme}
-            aria-label={
-              theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"
-            }
-          >
-            {theme === "dark" ? "☀ Açık tema" : "◐ Koyu tema"}
-          </button>
           <Link href="/admin">Yönetim paneline dön</Link>
         </div>
       </div>
