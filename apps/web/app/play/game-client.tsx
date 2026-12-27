@@ -1822,20 +1822,35 @@ export default function GameClient({
       <aside
         className="game-leaderboard agarz-leaderboard"
         style={{ display: showLeaderboard ? undefined : "none" }}
-        aria-label="Son kazanan ve aktif oyuncu sıralaması"
+        aria-label="Canlı FFA oyuncu sıralaması"
       >
+        <header className="agarz-rail-heading">
+          <div>
+            <small>AGARZ ARENA</small>
+            <strong>CANLI SIRALAMA</strong>
+          </div>
+          <span>TOP 20</span>
+        </header>
         {lastWinner?.playerName && (
-          <strong className="agarz-last-winner-name">
-            {lastWinner.playerName}
-          </strong>
+          <section className="agarz-rail-winner">
+            <small>SON MAÇIN KAZANANI</small>
+            <strong>{lastWinner.playerName}</strong>
+            <span>{lastWinner.score.toLocaleString("tr-TR")} skor</span>
+          </section>
         )}
         <div className="agarz-live-ranking-divider" />
-        {activeLeaderboard.map((entry, index) => (
-          <div className="agarz-last-winner-row" key={entry.id}>
-            <i>{index + 1}.</i>
-            <span>{entry.name}</span>
-          </div>
-        ))}
+        <div className="agarz-rail-list">
+          {activeLeaderboard.map((entry, index) => (
+            <div className="agarz-last-winner-row" key={entry.id}>
+              <i>{String(index + 1).padStart(2, "0")}</i>
+              <span>{entry.name}</span>
+              <b>{entry.score.toLocaleString("tr-TR")}</b>
+            </div>
+          ))}
+          {!activeLeaderboard.length && (
+            <p className="agarz-rail-empty">Oyuncular bağlandığında sıralama burada görünecek.</p>
+          )}
+        </div>
       </aside>
 
       <div
