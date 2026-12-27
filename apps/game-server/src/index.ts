@@ -1179,7 +1179,7 @@ async function persistMatchAndRotate(
       return { nextMatch: created ?? null, tournamentRoom: false, paidReward };
     });
 
-    for (const socket of room.sockets.values()) {
+    for (const socket of [...room.sockets.values(), ...room.observers.values()]) {
       send(socket, {
         type: "match:ended",
         winner: winner?.playerName ?? null,
@@ -2831,7 +2831,7 @@ setInterval(() => {
     ) {
       if (!room.matchEndingNotified) {
         room.matchEndingNotified = true;
-        for (const socket of room.sockets.values())
+        for (const socket of [...room.sockets.values(), ...room.observers.values()])
           send(socket, { type: "match:ending" });
       }
       void persistMatchAndRotate(room);
@@ -2855,7 +2855,7 @@ setInterval(() => {
     if (matchExpired || room.rotationInFlight) {
       if (matchExpired && !room.matchEndingNotified) {
         room.matchEndingNotified = true;
-        for (const socket of room.sockets.values())
+        for (const socket of [...room.sockets.values(), ...room.observers.values()])
           send(socket, { type: "match:ending" });
         void persistMatchAndRotate(room);
       }
