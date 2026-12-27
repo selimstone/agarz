@@ -1365,3 +1365,22 @@ html[data-theme] .agarz-reference-gallery-row a:hover,
 html[data-theme] .agarz-reference-play-actions a:hover {
   color: #fff;
 }
+
+.agarz-skin-gallery-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 15px;
+  padding: 9px 15px;
+  border: 1px solid #dbe3eb;
+  border-radius: 7px;
+  background: #fff;
+  color: #357fb7;
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+}
+.agarz-skin-gallery-back:hover {
+  border-color: #357fb7;
+  background: #f5f9fd;
+}
