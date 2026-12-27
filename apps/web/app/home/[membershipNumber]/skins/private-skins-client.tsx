@@ -18,7 +18,6 @@ export default function PrivateSkinsClient({
 }) {
   const router = useRouter();
   const [skins, setSkins] = useState<Skin[]>([]);
-  const [equipped, setEquipped] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
@@ -47,7 +46,6 @@ export default function PrivateSkinsClient({
         if (!s.ok) throw new Error(sd.error ?? "Skin listesi alınamadı");
         if (active) {
           setSkins(sd.skins ?? []);
-          setEquipped(sd.equippedSkinId ?? null);
         }
       } catch (e) {
         if (active)
@@ -84,10 +82,10 @@ export default function PrivateSkinsClient({
       const refreshed = await refresh.json().catch(() => null);
       if (refresh.ok) {
         setSkins(refreshed.skins ?? []);
-        setEquipped(refreshed.equippedSkinId ?? null);
       }
       setNotice(
-        "Skin yüklendi ve koleksiyonuna eklendi. Güvenlik incelemesi tamamlanıp yönetici onayı verildikten sonra kuşanabileceksin.",
+        (data?.message ?? "Skin yüklendi. Yönetici incelemesi bekleniyor.") +
+          " 1.000 Gold tahsil edildi.",
       );
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Skin yüklenemedi.");
@@ -106,7 +104,6 @@ export default function PrivateSkinsClient({
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Skin silinemedi.");
       setSkins((current) => current.filter((item) => item.id !== skin.id));
-      if (equipped === skin.id) setEquipped(null);
       setNotice("Skin koleksiyonundan kaldırıldı.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Skin silinemedi.");
@@ -115,23 +112,6 @@ export default function PrivateSkinsClient({
     }
   }
 
-  async function equip(skin: Skin) {
-    setBusy(skin.id);
-    try {
-      const isOn = equipped === skin.id;
-      const r = await fetch("/api/skins/" + skin.id + "/equip", {
-        method: isOn ? "DELETE" : "PATCH",
-      });
-      const d = await r.json().catch(() => null);
-      if (!r.ok) throw new Error(d?.error ?? "Skin durumu değiştirilemedi");
-      setEquipped(d.equippedSkinId ?? null);
-      setNotice(isOn ? "Skin çıkarıldı." : skin.name + " kuşanıldı.");
-    } catch (e) {
-      setNotice(e instanceof Error ? e.message : "İşlem başarısız");
-    } finally {
-      setBusy("");
-    }
-  }
   return (
     <main className="agarz-white-page">
       <header className="agarz-white-header">
@@ -185,8 +165,11 @@ export default function PrivateSkinsClient({
                   required
                 />
               </label>
+              <p className="agarz-white-state">
+                Yükleme ücreti: <strong>1.000 Gold</strong>. Skinler önce yönetici incelemesine gönderilir.
+              </p>
               <button type="submit" disabled={uploading || !skinFile}>
-                {uploading ? "Yükleniyor..." : "Özel skin yükle"}
+                {uploading ? "Yükleniyor..." : "1.000 Gold karşılığında yükle"}
               </button>
             </form>
             {loading && (
@@ -208,20 +191,6 @@ export default function PrivateSkinsClient({
                           ? "İncelemede"
                           : "Reddedildi"}
                   </small>
-                  <button
-                    disabled={
-                      busy === s.id ||
-                      !s.isActive ||
-                      s.moderationStatus !== "approved"
-                    }
-                    onClick={() => void equip(s)}
-                  >
-                    {busy === s.id
-                      ? "İşleniyor..."
-                      : equipped === s.id
-                        ? "Skin'i çıkar"
-                        : "Kuşan"}
-                  </button>
                   {s.visibility === "private" && (
                     <button
                       type="button"

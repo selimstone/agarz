@@ -44,6 +44,10 @@ export default function SkinLibraryClient() {
   const [editedPrice, setEditedPrice] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [uploadName, setUploadName] = useState("");
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [uploading, setUploading] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -65,6 +69,43 @@ export default function SkinLibraryClient() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    if (!uploadFile) {
+      setPreviewUrl("");
+      return;
+    }
+    const url = URL.createObjectURL(uploadFile);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [uploadFile]);
+
+  async function uploadCatalogSkin(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!uploadFile || uploadName.trim().length < 2) {
+      setError("Skin adı ve görsel dosyası gerekli.");
+      return;
+    }
+    setUploading(true);
+    setNotice("");
+    setError("");
+    try {
+      const form = new FormData();
+      form.set("name", uploadName.trim());
+      form.set("skin", uploadFile);
+      await readResponse(
+        await fetch("/api/admin/skins/upload", { method: "POST", body: form }),
+      );
+      setUploadName("");
+      setUploadFile(null);
+      setNotice("Skin genel kataloğa yüklendi ve yayına alındı.");
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Skin yüklenemedi.");
+    } finally {
+      setUploading(false);
+    }
+  }
 
   async function updateSkin(
     skin: SkinItem,
@@ -147,6 +188,30 @@ export default function SkinLibraryClient() {
           <RefreshCw size={14} className={loading ? "ac-spin" : ""} /> Yenile
         </button>
       </div>
+
+      <form
+        className="ac-card ac-skin-library-upload"
+        onSubmit={uploadCatalogSkin}
+        style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1.4fr) auto", gap: 12, alignItems: "end", padding: 16, marginBottom: 20 }}
+      >
+        <label style={{ display: "grid", gap: 6 }}>
+          Skin adı
+          <input value={uploadName} onChange={(event) => setUploadName(event.target.value)} minLength={2} maxLength={48} required />
+        </label>
+        <label style={{ display: "grid", gap: 6 }}>
+          Görsel (JPG, PNG, WebP · 5 MB)
+          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setUploadFile(event.target.files?.[0] ?? null)} required />
+        </label>
+        <button className="ac-button ac-button-primary" type="submit" disabled={uploading || uploadName.trim().length < 2 || !uploadFile}>
+          {uploading ? "Yükleniyor..." : "Kataloğa yükle"}
+        </button>
+        {previewUrl && (
+          <div style={{ gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: 12 }}>
+            <Image src={previewUrl} alt="Skin önizlemesi" width={96} height={96} unoptimized style={{ objectFit: "contain", borderRadius: 12 }} />
+            <span>{uploadFile?.name}</span>
+          </div>
+        )}
+      </form>
 
       <div className="ac-skin-library-summary">
         <span>

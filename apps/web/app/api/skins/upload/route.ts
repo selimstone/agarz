@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
-import { skins } from "@agarz/database/schema";
+import { skins, walletBalances, walletLedger } from "@agarz/database/schema";
 import { getRequestUser, isSameOriginRequest } from "@/lib/auth-session";
 import {
   deletePrivateSkinObject,
@@ -114,18 +115,47 @@ export async function POST(request: NextRequest) {
       bytes,
       contentType,
     );
-    const [created] = await db
-      .insert(skins)
-      .values({
-        ownerUserId: user.id,
-        name,
-        imageUrl: objectPath,
-        source: "user_upload",
-        visibility: "private",
-        moderationStatus: "pending",
-        priceGold: 0,
-      })
-      .returning({ id: skins.id, name: skins.name });
+    const result = await db.transaction(async (tx) => {
+      await tx.insert(walletBalances).values({ userId: user.id }).onConflictDoNothing();
+      const [balance] = await tx
+        .select({ gold: walletBalances.gold })
+        .from(walletBalances)
+        .where(eq(walletBalances.userId, user.id))
+        .for("update")
+        .limit(1);
+      if (!balance || balance.gold < 1_000) throw new Error("INSUFFICIENT_GOLD");
+      const [updatedBalance] = await tx
+        .update(walletBalances)
+        .set({ gold: sql`${walletBalances.gold} - 1000`, updatedAt: new Date() })
+        .where(and(eq(walletBalances.userId, user.id), gte(walletBalances.gold, 1_000)))
+        .returning({ gold: walletBalances.gold });
+      if (!updatedBalance) throw new Error("INSUFFICIENT_GOLD");
+      const [created] = await tx
+        .insert(skins)
+        .values({
+          ownerUserId: user.id,
+          name,
+          imageUrl: objectPath!,
+          source: "user_upload",
+          visibility: "private",
+          moderationStatus: "pending",
+          priceGold: 0,
+        })
+        .returning({ id: skins.id, name: skins.name });
+      if (!created) throw new Error("SKIN_CREATE_FAILED");
+      await tx.insert(walletLedger).values({
+        userId: user.id,
+        actorUserId: user.id,
+        currency: "gold",
+        entryType: "debit",
+        amount: 1_000,
+        balanceAfter: updatedBalance.gold,
+        reason: "Özel skin yükleme ücreti",
+        referenceId: created.id,
+      });
+      return { skin: created, goldBalance: updatedBalance.gold };
+    });
+    const created = result.skin;
     await recordAccountActivity({
       actorUserId: user.id,
       subjectUserId: user.id,
@@ -133,19 +163,30 @@ export async function POST(request: NextRequest) {
       targetType: "skin",
       targetId: created.id,
       source: "private_skins",
-      afterState: { name, imageUrl: objectPath, moderationStatus: "pending" },
+      afterState: {
+        name, imageUrl: objectPath, moderationStatus: "pending",
+        chargedGold: 1_000, balanceAfter: result.goldBalance,
+      },
+    }).catch((activityError) => {
+      console.error("Private skin activity log failed", activityError);
     });
     return NextResponse.json(
       {
         success: true,
         skin: created,
+        goldBalance: result.goldBalance,
         message:
-          "Skin yöneticinin onayına gönderildi. Onaylanana kadar genel galeride görünmez.",
+          "Skin yöneticinin onayına gönderildi. 1.000 Gold tahsil edildi; onaylanana kadar genel galeride görünmez.",
       },
       { status: 201 },
     );
   } catch (error) {
     if (objectPath) await deletePrivateSkinObject(objectPath);
+    if (error instanceof Error && error.message === "INSUFFICIENT_GOLD")
+      return NextResponse.json(
+        { error: "Özel skin yüklemek için en az 1.000 Gold bakiyen olmalı." },
+        { status: 400 },
+      );
     console.error("Private skin upload failed", error);
     return NextResponse.json(
       {
