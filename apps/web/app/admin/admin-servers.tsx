@@ -23,6 +23,10 @@ type ServerStatus = {
   redis: string;
   instanceId: string | null;
 };
+function formatNumber(value: number | null | undefined) {
+  return typeof value === "number" ? value.toLocaleString("tr-TR") : "—";
+}
+
 function duration(seconds: number | null) {
   if (seconds === null) return "Bilinmiyor";
   const value = Math.max(0, seconds);
@@ -118,7 +122,7 @@ export default function AdminServers() {
           <div>
             <small>Çevrimiçi sunucu</small>
             <strong>
-              {number(onlineServers)} / {number(servers.length)}
+              {formatNumber(onlineServers)} / {formatNumber(servers.length)}
             </strong>
           </div>
         </article>
@@ -128,7 +132,7 @@ export default function AdminServers() {
           </span>
           <div>
             <small>Canlı oyuncu</small>
-            <strong>{number(totalPlayers)}</strong>
+            <strong>{formatNumber(totalPlayers)}</strong>
           </div>
         </article>
         <article className="ac-stat-card">
@@ -137,7 +141,7 @@ export default function AdminServers() {
           </span>
           <div>
             <small>Aktif oda</small>
-            <strong>{number(totalRooms)}</strong>
+            <strong>{formatNumber(totalRooms)}</strong>
           </div>
         </article>
         <article className="ac-stat-card">
@@ -200,15 +204,15 @@ export default function AdminServers() {
                   <small>Çalışma süresi</small>
                 </div>
                 <div>
-                  <strong>{number(server.latencyMs)} ms</strong>
+                  <strong>{formatNumber(server.latencyMs)} ms</strong>
                   <small>Yanıt süresi</small>
                 </div>
                 <div>
-                  <strong>{number(server.rooms)}</strong>
+                  <strong>{formatNumber(server.rooms)}</strong>
                   <small>Oda</small>
                 </div>
                 <div>
-                  <strong>{number(server.players)}</strong>
+                  <strong>{formatNumber(server.players)}</strong>
                   <small>Oyuncu</small>
                 </div>
               </div>
