@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "@/lib/localized-link";
+import ClansManagementClient from "@/app/home/[membershipNumber]/clans/clans-management-client";
 
 type Win = {
   id: string;
@@ -23,6 +24,8 @@ type ClanData = {
     wins: number;
     imageUrl: string | null;
     isLeader: boolean;
+    viewerRole: "leader" | "officer" | "member" | null;
+    viewerMembershipNumber: number | null;
   };
   members: Array<{ publicName: string; membershipNumber: number | null }>;
   wins: Win[];
@@ -35,6 +38,7 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [imageUploading, setImageUploading] = useState(false);
+  const [managementOpen, setManagementOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -95,6 +99,16 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
     }
   }
 
+  if (managementOpen && data?.clan.viewerMembershipNumber) {
+    return (
+      <ClansManagementClient
+        membershipNumber={String(data.clan.viewerMembershipNumber)}
+        embedded
+        onBack={() => setManagementOpen(false)}
+      />
+    );
+  }
+
   return (
     <main className="agarz-white-page">
       <section className="agarz-white-content pq6-clan-profile">
@@ -132,6 +146,15 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
                         : "JPG, PNG veya WebP · en fazla 5 MB"}
                     </small>
                   </label>
+                )}
+                {data.clan.viewerRole && (
+                  <button
+                    type="button"
+                    onClick={() => setManagementOpen(true)}
+                    className="agarz-clan-manage-link"
+                  >
+                    Klanı yönet
+                  </button>
                 )}
                 <div className="pq6-clan-stats">
                   <strong>
