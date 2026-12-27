@@ -2489,7 +2489,6 @@
   }
 }
 
-
 /* Dedicated new views: FFA rooms, announcements, release notes, SEO and infrastructure. */
 .ac-field {
   display: flex;
@@ -2818,7 +2817,7 @@
   color: var(--ac-text);
   font-size: 17px;
   font-weight: 900;
-  letter-spacing: -.04em;
+  letter-spacing: -0.04em;
 }
 .ac-ffa-live-strip {
   display: grid;
