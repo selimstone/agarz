@@ -550,9 +550,20 @@ export default function GameClient({
               : 0,
           );
           setIsAlive(mode === "observer" || Boolean(me?.cells.length));
-          setLastWinner(data.lastWinner ?? null);
+          const latestWinner: RoomHighlight | null = data.lastWinner ?? null;
+          setLastWinner(latestWinner);
+          const latestWinnerName =
+            latestWinner?.playerName.normalize("NFKC").trim().toLowerCase() ??
+            "";
           setActiveLeaderboard(
             (data.players ?? [])
+              .filter(
+                (current: Player) =>
+                  current.cells.length > 0 &&
+                  (!latestWinnerName ||
+                    current.name.normalize("NFKC").trim().toLowerCase() !==
+                      latestWinnerName),
+              )
               .map((current: Player) => ({
                 id: current.id,
                 name: current.name,
@@ -1965,11 +1976,11 @@ export default function GameClient({
         )}
         <strong>Gold: {goldBalance.toLocaleString("tr-TR")}</strong>
         <small>Ödül: {winnerRewardGold.toLocaleString("tr-TR")} Gold</small>
+        {showInfo && myClanTag && <small>Clan: {myClanTag}</small>}
       </aside>
       <aside className="agarz-player-hud" aria-label="Oyuncu skor bilgileri">
         <strong>Skor: {score.toLocaleString("tr-TR")}</strong>
         <span>Maks.: {maxScore.toLocaleString("tr-TR")}</span>
-        <span>Parçalar: {partsCount}/25</span>
       </aside>
       {matchNotice && (
         <aside className="agarz-match-notice" role="status">
@@ -2002,9 +2013,8 @@ export default function GameClient({
       <aside className="agarz-ffa-stats" aria-label="Canlı oyun istatistikleri">
         <span>Ping: {pingMs === null ? "—" : pingMs + " ms"}</span>
         <span>FPS: {fps || "—"}</span>
-        <span>Parça boyutu: {largestCellSize.toLocaleString("tr-TR")}</span>
-        <span>Parça sayısı: {partsCount}</span>
-        <span>Maksimum parça: 25</span>
+        <span>En büyük hücre: {largestCellSize.toLocaleString("tr-TR")}</span>
+        <span>Parça: {partsCount}/25</span>
         <span>Diken: {visibleVirusCount}</span>
         <span>İzleyici sayısı: {spectatorCount}</span>
       </aside>
@@ -2038,13 +2048,6 @@ export default function GameClient({
         style={{ display: showLeaderboard ? undefined : "none" }}
         aria-label="Canlı FFA oyuncu sıralaması"
       >
-        <header className="agarz-rail-heading">
-          <div>
-            <small>AGARZ ARENA</small>
-            <strong>CANLI SIRALAMA</strong>
-          </div>
-          <span>TOP 20</span>
-        </header>
         {lastWinner?.playerName && (
           <section className="agarz-rail-winner">
             <small>SON MAÇIN KAZANANI</small>
@@ -2062,20 +2065,18 @@ export default function GameClient({
             </div>
           ))}
           {!activeLeaderboard.length && (
-            <p className="agarz-rail-empty">
-              Oyuncular bağlandığında sıralama burada görünecek.
+            <p className="agarz-rail-empty" aria-label="Henüz sıralamada oyuncu yok">
+              —
             </p>
           )}
         </div>
       </aside>
 
-      <div
-        className="agarz-arena-badges"
-        style={{ display: showInfo ? undefined : "none" }}
-      >
-        {myTeamCode && <span className="team-badge">TEAM {myTeamCode}</span>}
-        {myClanTag && <span className="clan-badge">CLAN {myClanTag}</span>}
-      </div>
+      {showInfo && myTeamCode && (
+        <div className="agarz-arena-badges">
+          <span className="team-badge">TEAM {myTeamCode}</span>
+        </div>
+      )}
 
       {!spectator && !isAlive && (
         <div className="death-notice">Respawning...</div>
