@@ -4,14 +4,12 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   Activity,
-  ArrowDownLeft,
   ArrowUpRight,
   Ban,
   Check,
   ChevronLeft,
   ChevronRight,
   Coins,
-  FileSearch,
   Flag,
   History,
   RefreshCw,
@@ -1131,7 +1129,7 @@ function UsersSection(props: {
                   }
                   minLength={3}
                   maxLength={24}
-                  pattern="[A-Za-z0-9_-]+"
+                  
                   required
                 />
               </label>
@@ -1307,6 +1305,16 @@ function UsersSection(props: {
                     onClick={() => props.onOpenModal({ kind: "gold", user })}
                   >
                     <Coins size={14} /> Gold
+                  </button>
+                )}
+                {props.owner && (
+                  <button
+                    className="ac-button ac-button-icon"
+                    title="Gold işlem geçmişi"
+                    type="button"
+                    onClick={() => props.onWalletHistory(user)}
+                  >
+                    <History size={15} />
                   </button>
                 )}
                 <button
