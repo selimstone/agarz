@@ -3110,8 +3110,7 @@ setInterval(() => {
         teamId: current.teamId ?? null,
         teamCode: current.teamCode ?? null,
         skinUrl: current.skinUrl ?? null,
-        connected:
-          room.sockets.get(current.id)?.readyState === WebSocket.OPEN,
+        connected: room.sockets.get(current.id)?.readyState === WebSocket.OPEN,
         cells: current.cells.map((cell) => ({
           id: cell.id,
           x: cell.position.x,
