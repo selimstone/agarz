@@ -979,7 +979,13 @@ export default function GameClient({
         const mapCenterX = mapX + zone.x * mapScale;
         const mapCenterY = mapY + zone.y * mapScale;
         context.beginPath();
-        context.arc(mapCenterX, mapCenterY, zone.radius * mapScale, 0, Math.PI * 2);
+        context.arc(
+          mapCenterX,
+          mapCenterY,
+          zone.radius * mapScale,
+          0,
+          Math.PI * 2,
+        );
         context.strokeStyle = "#34d399";
         context.lineWidth = 2;
         context.setLineDash([5, 3]);

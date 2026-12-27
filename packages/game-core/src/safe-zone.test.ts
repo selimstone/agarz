@@ -50,7 +50,10 @@ test("safe-zone containment includes its boundary", () => {
 });
 
 test("safe-zone damage drains only cells outside the zone", () => {
-  const player = createPlayer("safe-player", "Safe Player", { x: 5_000, y: 5_000 });
+  const player = createPlayer("safe-player", "Safe Player", {
+    x: 5_000,
+    y: 5_000,
+  });
   player.cells[0]!.mass = 100;
   player.cells[0]!.position = { x: 5_000, y: 5_000 };
   const outside = {
@@ -93,7 +96,10 @@ test("damage is capped per simulation update to avoid lag spikes", () => {
 });
 
 test("safe-zone helpers accept a world-shaped input without mutable world state", () => {
-  const player = createPlayer("world-shape", "World Shape", { x: 5_000, y: 5_000 });
+  const player = createPlayer("world-shape", "World Shape", {
+    x: 5_000,
+    y: 5_000,
+  });
   const sampleWorld: Pick<World, "width" | "height"> = world;
   const zone = createSafeZoneSnapshot(sampleWorld, 0, 0, config)[0]!;
   assert.equal(isInsideSafeZone(player.cells[0]!.position, zone), true);

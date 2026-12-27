@@ -623,11 +623,20 @@ async function refreshRuntimeSettings(): Promise<void> {
             : defaults.safeZoneEnabled,
         safeZoneStartDelaySeconds:
           typeof record.safeZoneStartDelaySeconds === "number"
-            ? Math.max(0, Math.min(3_600, Math.floor(record.safeZoneStartDelaySeconds)))
+            ? Math.max(
+                0,
+                Math.min(3_600, Math.floor(record.safeZoneStartDelaySeconds)),
+              )
             : defaults.safeZoneStartDelaySeconds,
         safeZoneShrinkIntervalSeconds:
           typeof record.safeZoneShrinkIntervalSeconds === "number"
-            ? Math.max(10, Math.min(3_600, Math.floor(record.safeZoneShrinkIntervalSeconds)))
+            ? Math.max(
+                10,
+                Math.min(
+                  3_600,
+                  Math.floor(record.safeZoneShrinkIntervalSeconds),
+                ),
+              )
             : defaults.safeZoneShrinkIntervalSeconds,
         safeZoneShrinkFactor:
           typeof record.safeZoneShrinkFactor === "number"
@@ -635,7 +644,10 @@ async function refreshRuntimeSettings(): Promise<void> {
             : defaults.safeZoneShrinkFactor,
         safeZoneMinimumRadius:
           typeof record.safeZoneMinimumRadius === "number"
-            ? Math.max(100, Math.min(5_000, Math.floor(record.safeZoneMinimumRadius)))
+            ? Math.max(
+                100,
+                Math.min(5_000, Math.floor(record.safeZoneMinimumRadius)),
+              )
             : defaults.safeZoneMinimumRadius,
         safeZoneDamagePerSecond:
           typeof record.safeZoneDamagePerSecond === "number"

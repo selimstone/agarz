@@ -6,17 +6,17 @@ The reference `main.js` is a browser client bundle. It is useful for understandi
 
 ## Existing AGARZ systems confirmed during this audit
 
-| Area | Existing implementation |
-| --- | --- |
-| FFA rooms and match lifecycle | Configurable rooms, match creation/rotation, player records, winners, and room records |
-| Game simulation | Server-authoritative movement, split/eject, food, viruses, cell merge, player consumption |
-| Client rendering | Canvas rendering, camera smoothing, snapshot interpolation, skins, names, and relationship colors |
-| Mini map | Player dots, self/team/clan identification, optional nearby enemies, and player labels |
-| Controls | Pointer movement, zoom, split/eject shortcuts, Gold boosts, macro and automatic movement |
-| Leaderboard and HUD | Top players, score, player count, last winner, room record, Gold balance |
-| Social | Everyone/team/clan chat, team/clan identity, player reporting |
-| Observer mode | Read-only socket flow, leaderboard selection, followed-player camera |
-| Persistence and replay | Match records, player records, periodic replay frames, replay routes |
+| Area                          | Existing implementation                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- |
+| FFA rooms and match lifecycle | Configurable rooms, match creation/rotation, player records, winners, and room records            |
+| Game simulation               | Server-authoritative movement, split/eject, food, viruses, cell merge, player consumption         |
+| Client rendering              | Canvas rendering, camera smoothing, snapshot interpolation, skins, names, and relationship colors |
+| Mini map                      | Player dots, self/team/clan identification, optional nearby enemies, and player labels            |
+| Controls                      | Pointer movement, zoom, split/eject shortcuts, Gold boosts, macro and automatic movement          |
+| Leaderboard and HUD           | Top players, score, player count, last winner, room record, Gold balance                          |
+| Social                        | Everyone/team/clan chat, team/clan identity, player reporting                                     |
+| Observer mode                 | Read-only socket flow, leaderboard selection, followed-player camera                              |
+| Persistence and replay        | Match records, player records, periodic replay frames, replay routes                              |
 
 These systems were retained. This change does not replace their existing implementations.
 
