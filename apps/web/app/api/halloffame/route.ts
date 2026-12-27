@@ -110,6 +110,7 @@ export async function GET(request: Request) {
                   !(record.userId && record.isPublic === false)
                     ? turkishAssetPath(
                         await signPrivateSkinUrl(record.skinImageUrl),
+                        siteHost,
                       )
                     : null,
               }
@@ -153,6 +154,7 @@ export async function GET(request: Request) {
             !(globalRow.userId && globalRow.isPublic === false)
               ? turkishAssetPath(
                   await signPrivateSkinUrl(globalRow.skinImageUrl),
+                  siteHost,
                 )
               : null,
         }
