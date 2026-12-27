@@ -2400,6 +2400,9 @@ wss.on("connection", (socket, request) => {
 
           room = selectedRoom;
           player = existingPlayer;
+          // A new lobby launch can resume the same browser session ID. Apply
+          // its newly validated nickname instead of retaining the old one.
+          existingPlayer.name = verifiedPlayerName;
           playerId = subject;
           selectedRoom.sockets.set(subject, socket);
           authenticated = true;
