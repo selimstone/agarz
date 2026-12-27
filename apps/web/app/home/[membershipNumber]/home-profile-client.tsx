@@ -371,13 +371,16 @@ export default function HomeProfileClient({
                     Rekor ismi
                     <input
                       value={recordDisplayName}
-                      onChange={(event) => setRecordDisplayName(event.target.value)}
+                      onChange={(event) =>
+                        setRecordDisplayName(event.target.value)
+                      }
                       minLength={3}
                       maxLength={24}
                       required
                     />
                     <small>
-                      Bu isim Onur Tablosu'nda kullanılır; satın aldığın oyuncu adından bağımsızdır.
+                      Bu isim Onur Tablosu'nda kullanılır; satın aldığın oyuncu
+                      adından bağımsızdır.
                     </small>
                   </label>
                   <label>

@@ -358,7 +358,11 @@ export default function AdminSystemClient() {
           ? data.message
           : "Oyun sunucusu oda ayarlarını yenileyecek.";
       await refresh();
-      setMessage(roomId.toUpperCase() + " odası Supabase'e kaydedildi. " + runtimeMessage);
+      setMessage(
+        roomId.toUpperCase() +
+          " odası Supabase'e kaydedildi. " +
+          runtimeMessage,
+      );
     } catch (error) {
       setRooms(rooms);
       setMessage(

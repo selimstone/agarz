@@ -20,7 +20,12 @@ export default function AdminSettingsWorkspace() {
           </div>
           <div className="ac-inline-actions">
             <button
-              className={"ac-button " + (tab === "general" ? "ac-button-primary" : "ac-button-secondary")}
+              className={
+                "ac-button " +
+                (tab === "general"
+                  ? "ac-button-primary"
+                  : "ac-button-secondary")
+              }
               type="button"
               aria-pressed={tab === "general"}
               onClick={() => setTab("general")}
@@ -28,7 +33,10 @@ export default function AdminSettingsWorkspace() {
               Genel Ayarlar
             </button>
             <button
-              className={"ac-button " + (tab === "rooms" ? "ac-button-primary" : "ac-button-secondary")}
+              className={
+                "ac-button " +
+                (tab === "rooms" ? "ac-button-primary" : "ac-button-secondary")
+              }
               type="button"
               aria-pressed={tab === "rooms"}
               onClick={() => setTab("rooms")}
