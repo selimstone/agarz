@@ -1444,17 +1444,17 @@ function UsersSection(props: {
                 {!user.roles.includes("owner") &&
                   (props.owner ||
                     props.actorRoles.includes("administrator")) && (
-                  <button
-                    className="ac-button ac-button-icon"
-                    title="Profil kodu ve hesap numarasını düzenle"
-                    type="button"
-                    onClick={() => {
-                      props.onOpenModal({ kind: "profile", user });
-                    }}
-                  >
-                    <ArrowUpRight size={15} />
-                  </button>
-                )}
+                    <button
+                      className="ac-button ac-button-icon"
+                      title="Profil kodu ve hesap numarasını düzenle"
+                      type="button"
+                      onClick={() => {
+                        props.onOpenModal({ kind: "profile", user });
+                      }}
+                    >
+                      <ArrowUpRight size={15} />
+                    </button>
+                  )}
                 {user.isTemporary && props.owner && (
                   <button
                     className="ac-button ac-button-icon is-danger"
