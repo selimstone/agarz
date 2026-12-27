@@ -1384,3 +1384,57 @@ html[data-theme] .agarz-reference-play-actions a:hover {
   border-color: #357fb7;
   background: #f5f9fd;
 }
+
+/* In-game pause menu: keep the live arena visible and the socket untouched. */
+.agarz-player-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(4 8 14 / 38%);
+  backdrop-filter: blur(1px);
+}
+
+.agarz-player-menu {
+  width: min(440px, 100%);
+  padding: 28px;
+  border: 1px solid rgb(145 170 205 / 28%);
+  border-radius: 18px;
+  background: rgb(12 19 30 / 92%);
+  color: #f2f6fc;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 42%);
+}
+
+.agarz-player-menu h2 {
+  margin: 8px 0;
+  color: #fff;
+}
+
+.agarz-player-menu p {
+  color: #c1ccda;
+}
+
+.agarz-player-menu-resume,
+.agarz-player-menu-exit {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.agarz-player-menu-resume {
+  border: 0;
+  background: #8ba5ff;
+  color: #101827;
+}
+
+.agarz-player-menu-exit {
+  border: 1px solid rgb(255 255 255 / 18%);
+  background: transparent;
+  color: #e8edf5;
+}
