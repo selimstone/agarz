@@ -34,11 +34,17 @@ export async function PATCH(
 
   const { skinId } = await context.params;
   if (!z.string().uuid().safeParse(skinId).success)
-    return NextResponse.json({ error: "Geçersiz skin kimliği." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Geçersiz skin kimliği." },
+      { status: 400 },
+    );
 
   const parsed = updateSchema.safeParse(await readJsonBody(request));
   if (!parsed.success)
-    return NextResponse.json({ error: "Skin güncelleme alanları geçersiz." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Skin güncelleme alanları geçersiz." },
+      { status: 400 },
+    );
 
   try {
     const result = await db.transaction(async (tx) => {
@@ -111,7 +117,10 @@ export async function PATCH(
     );
   } catch (error) {
     console.error("Admin skin update failed", error);
-    return NextResponse.json({ error: "Skin güncellenemedi." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Skin güncellenemedi." },
+      { status: 503 },
+    );
   }
 }
 
@@ -126,7 +135,10 @@ export async function DELETE(
 
   const { skinId } = await context.params;
   if (!z.string().uuid().safeParse(skinId).success)
-    return NextResponse.json({ error: "Geçersiz skin kimliği." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Geçersiz skin kimliği." },
+      { status: 400 },
+    );
 
   try {
     const result = await db.transaction(async (tx) => {
@@ -178,6 +190,9 @@ export async function DELETE(
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Admin skin deletion failed", error);
-    return NextResponse.json({ error: "Skin kalıcı olarak silinemedi." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Skin kalıcı olarak silinemedi." },
+      { status: 503 },
+    );
   }
 }
