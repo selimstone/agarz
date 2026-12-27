@@ -18,7 +18,7 @@ export default function AdminSettingsWorkspace() {
             <h1>Ayarlar</h1>
             <p>Genel platform ayarları ve FFA oda yönetimi aynı sayfada.</p>
           </div>
-          <div className="ac-inline-actions">
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <button
               className={
                 "ac-button " +
