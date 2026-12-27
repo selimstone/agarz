@@ -14,7 +14,7 @@ const commandSchema = z.discriminatedUnion("action", [
   z
     .object({
       action: z.enum(["start-match", "end-match"]),
-      roomId: z.enum(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]),
+      roomId: z.enum(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6", "safe-zone-1", "safe-zone-2"]),
       reason: z.string().trim().min(5).max(240).optional(),
     })
     .strict(),

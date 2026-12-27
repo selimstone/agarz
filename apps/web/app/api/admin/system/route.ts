@@ -44,6 +44,9 @@ const roomMapSchema = z
     "ffa-3": roomSchema,
     "ffa-4": roomSchema,
     "ffa-5": roomSchema,
+    "ffa-6": roomSchema,
+    "safe-zone-1": roomSchema,
+    "safe-zone-2": roomSchema,
   })
   .strict();
 
@@ -88,7 +91,7 @@ function defaults(roomId: string): RoomSettings {
     goldBoostLargeCost: 100,
     goldBoostLargeMass: 250,
     winnerRewardGold: 50_000,
-    safeZoneEnabled: false,
+    safeZoneEnabled: roomId.startsWith("safe-zone-"),
     safeZoneCount: 1,
     safeZoneStartDelaySeconds: 60,
     safeZoneShrinkIntervalSeconds: 90,
@@ -110,14 +113,20 @@ function normalizeSettings(value: Record<string, unknown> | undefined) {
   const source =
     raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   return Object.fromEntries(
-    (["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"] as const).map((roomId) => {
+    (["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6", "safe-zone-1", "safe-zone-2"] as const).map((roomId) => {
       const candidate = source[roomId];
       const mergedCandidate =
         candidate && typeof candidate === "object"
           ? { ...defaults(roomId), ...(candidate as Record<string, unknown>) }
           : defaults(roomId);
       const parsed = roomSchema.safeParse(mergedCandidate);
-      return [roomId, parsed.success ? parsed.data : defaults(roomId)];
+      return [
+        roomId,
+        {
+          ...(parsed.success ? parsed.data : defaults(roomId)),
+          safeZoneEnabled: roomId.startsWith("safe-zone-"),
+        },
+      ];
     }),
   ) as z.infer<typeof roomMapSchema>;
 }
@@ -239,6 +248,9 @@ export async function PATCH(request: NextRequest) {
         "ffa-3",
         "ffa-4",
         "ffa-5",
+        "ffa-6",
+        "safe-zone-1",
+        "safe-zone-2",
       ] as const) {
         const previousRoom = previousRooms[roomId];
         mergedRooms[roomId] = {
@@ -246,6 +258,7 @@ export async function PATCH(request: NextRequest) {
             ? (previousRoom as Record<string, unknown>)
             : {}),
           ...parsed.data.rooms[roomId],
+          safeZoneEnabled: roomId.startsWith("safe-zone-"),
         };
       }
       const roomValue = { ...previousValue, rooms: mergedRooms };

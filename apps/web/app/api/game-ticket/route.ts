@@ -26,7 +26,10 @@ const requestSchema = z
       .max(24)
       .regex(/^[\p{L}\p{N}_ .-]+$/u)
       .default("Guest"),
-    room: z.enum(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]),
+    room: z.enum([
+      "ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6",
+      "safe-zone-1", "safe-zone-2",
+    ]),
     mode: z.enum(["player", "observer"]).default("player"),
     skinId: z.string().uuid().optional(),
     sessionId: z.string().uuid().optional(),

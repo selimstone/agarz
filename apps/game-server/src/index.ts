@@ -94,6 +94,7 @@ type RoomRuntimeSettings = {
 };
 
 function defaultRoomRuntimeSettings(roomId: string): RoomRuntimeSettings {
+  const isSafeZoneRoom = roomId.startsWith("safe-zone-");
   return {
     enabled: true,
     durationMinutes: roomId === "ffa-1" || roomId === "ffa-2" ? 30 : 10,
@@ -106,7 +107,7 @@ function defaultRoomRuntimeSettings(roomId: string): RoomRuntimeSettings {
     goldBoostLargeCost: 100,
     goldBoostLargeMass: 250,
     winnerRewardGold: 50_000,
-    safeZoneEnabled: false,
+    safeZoneEnabled: isSafeZoneRoom,
     safeZoneCount: 1,
     safeZoneStartDelaySeconds: 60,
     safeZoneShrinkIntervalSeconds: 90,
@@ -116,10 +117,11 @@ function defaultRoomRuntimeSettings(roomId: string): RoomRuntimeSettings {
   };
 }
 const configuredRooms = new Set(
-  (process.env.GAME_SERVER_ROOMS ?? "ffa-1,ffa-2,ffa-3,ffa-4,ffa-5")
+  (process.env.GAME_SERVER_ROOMS ??
+    "ffa-1,ffa-2,ffa-3,ffa-4,ffa-5,ffa-6,safe-zone-1,safe-zone-2")
     .split(",")
     .map((room) => room.trim())
-    .filter((room) => /^ffa-[1-5]$/.test(room)),
+    .filter((room) => /^(?:ffa-[1-6]|safe-zone-[1-2])$/.test(room)),
 );
 
 const roomRuntimeSettings = new Map<string, RoomRuntimeSettings>(
@@ -654,10 +656,7 @@ async function refreshRuntimeSettings(): Promise<void> {
                 Math.min(1_000_000, Math.floor(record.winnerRewardGold)),
               )
             : defaults.winnerRewardGold,
-        safeZoneEnabled:
-          typeof record.safeZoneEnabled === "boolean"
-            ? record.safeZoneEnabled
-            : defaults.safeZoneEnabled,
+        safeZoneEnabled: roomId.startsWith("safe-zone-"),
         safeZoneCount:
           typeof record.safeZoneCount === "number"
             ? Math.max(1, Math.min(4, Math.floor(record.safeZoneCount)))
@@ -1040,7 +1039,7 @@ async function persistMatchAndRotate(
       if (
         matchRewardsAvailable &&
         winner?.userId &&
-        /^ffa-[1-5]$/.test(room.id) &&
+        /^ffa-[1-6]$/.test(room.id) &&
         rewardAmount > 0
       ) {
         const [reward] = await tx
@@ -1597,7 +1596,6 @@ async function handleInternalAdminRequest(
           : "Admin tarafından FFA maç zamanlayıcısı güncellendi.";
       if (
         typeof roomId !== "string" ||
-        !/^ffa-[1-5]$/.test(roomId) ||
         !configuredRooms.has(roomId) ||
         (action !== "end" && action !== "start") ||
         typeof actorUserId !== "string" ||
@@ -1711,7 +1709,7 @@ async function handleInternalAdminRequest(
       const goldDelta = typeof body.goldDelta === "number" ? body.goldDelta : 0;
       if (
         typeof roomId !== "string" ||
-        !/^ffa-[1-5]$/.test(roomId) ||
+        !/^ffa-[1-6]$/.test(roomId) ||
         typeof accountId !== "string" ||
         !/^[0-9a-f-]{36}$/i.test(accountId) ||
         typeof actorUserId !== "string" ||
@@ -2397,6 +2395,7 @@ wss.on("connection", (socket, request) => {
                 .where(
                   and(
                     eq(skins.id, resumedSkinId),
+                    eq(skins.isActive, true),
                     eq(skins.moderationStatus, "approved"),
                     skinAccess,
                   ),
@@ -2480,7 +2479,8 @@ wss.on("connection", (socket, request) => {
                     skins.id,
                     requestedSkinId ?? playerProfiles.equippedSkinId,
                   ),
-                  eq(skins.moderationStatus, "approved"),
+                  eq(skins.isActive, true),
+                    eq(skins.moderationStatus, "approved"),
                   or(
                     eq(skins.ownerUserId, accountId),
                     eq(skins.visibility, "public"),
@@ -2526,7 +2526,8 @@ wss.on("connection", (socket, request) => {
               .where(
                 and(
                   eq(skins.id, requestedSkinId),
-                  eq(skins.moderationStatus, "approved"),
+                  eq(skins.isActive, true),
+                    eq(skins.moderationStatus, "approved"),
                   eq(skins.visibility, "public"),
                 ),
               )
@@ -2708,7 +2709,8 @@ wss.on("connection", (socket, request) => {
             .where(
               and(
                 eq(skins.id, data.skinId),
-                eq(skins.moderationStatus, "approved"),
+                eq(skins.isActive, true),
+                    eq(skins.moderationStatus, "approved"),
                 skinAccess,
               ),
             )

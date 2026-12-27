@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Gamepad2, Server, ShieldCheck, Users } from "lucide-react";
 
-type RoomId = "ffa-1" | "ffa-2" | "ffa-3" | "ffa-4" | "ffa-5";
+type RoomId =
+  | "ffa-1" | "ffa-2" | "ffa-3" | "ffa-4" | "ffa-5" | "ffa-6"
+  | "safe-zone-1" | "safe-zone-2";
 type RoomSettings = {
   enabled: boolean;
   durationMinutes: number;
@@ -67,9 +69,17 @@ type GlobalSettings = {
   maxPlayersPerRoom: number;
   matchDurationMinutes: number;
 };
-const roomIds: RoomId[] = ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"];
+const roomIds: RoomId[] = [
+  "ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6",
+  "safe-zone-1", "safe-zone-2",
+];
 const fields: Array<{
-  key: Exclude<keyof RoomSettings, "enabled" | "safeZoneEnabled">;
+  key: Exclude<
+    keyof RoomSettings,
+    | "enabled" | "safeZoneEnabled" | "safeZoneCount" | "safeZoneStartDelaySeconds"
+    | "safeZoneShrinkIntervalSeconds" | "safeZoneShrinkFactor"
+    | "safeZoneMinimumRadius" | "safeZoneDamagePerSecond"
+  >;
   label: string;
   min: number;
   max: number;
@@ -115,6 +125,14 @@ const fields: Array<{
     min: 0,
     max: 1_000_000,
   },
+];
+const safeZoneFields: Array<{
+  key: "safeZoneCount" | "safeZoneStartDelaySeconds" | "safeZoneShrinkIntervalSeconds" | "safeZoneShrinkFactor" | "safeZoneMinimumRadius" | "safeZoneDamagePerSecond";
+  label: string;
+  min: number;
+  max: number;
+  step?: number;
+}> = [
   {
     key: "safeZoneCount",
     label: "Safe Zone bölge sayısı",
@@ -154,6 +172,7 @@ const fields: Array<{
     step: 0.1,
   },
 ];
+
 function formatTime(value: number) {
   const seconds = Math.max(0, value);
   const minutes = Math.floor(seconds / 60);
@@ -364,8 +383,8 @@ export default function AdminSystemClient() {
           <span className="ac-eyebrow">CANLI OYUN OPERASYONU</span>
           <h1>FFA kontrol merkezi</h1>
           <p>
-            Beş oyun odasının ayarlarını, canlı oyuncularını ve maç komutlarını
-            buradan yönet.
+            Altı mücadeleci FFA ve iki bağımsız Safe Zone odasının ayarlarını,
+            canlı oyuncularını ve maç komutlarını buradan yönet.
           </p>
         </div>
         <button
@@ -551,7 +570,7 @@ export default function AdminSystemClient() {
           <div className="ac-section-heading">
             <div>
               <span className="ac-eyebrow">ODA OPERASYONLARI</span>
-              <h2>FFA odaları</h2>
+              <h2>Oyun odaları</h2>
             </div>
             <span className="ac-count">{roomIds.length} oda</span>
           </div>
@@ -576,9 +595,9 @@ export default function AdminSystemClient() {
                   <header className="ac-ffa-room-header">
                     <div>
                       <span className="ac-eyebrow">
-                        ARENA / {roomId.toUpperCase()}
+                        {roomId.startsWith("safe-zone-") ? "SAFE ZONE / BAĞIMSIZ MOD" : "ARENA / MÜCADELE FFA"}
                       </span>
-                      <h3>{roomId.toUpperCase()}</h3>
+                      <h3>{roomId.startsWith("safe-zone-") ? "SAFE ZONE " + roomId.slice(-1) : roomId.toUpperCase()}</h3>
                     </div>
                     <span
                       className={
@@ -631,25 +650,11 @@ export default function AdminSystemClient() {
                       />
                       <i />
                     </label>
-                    <label className="ac-setting-switch">
-                      <span>
-                        <strong>Safe Zone</strong>
-                        <small>Maç alanını zamanla daralt.</small>
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={settings.safeZoneEnabled}
-                        disabled={!canEdit}
-                        onChange={(event) =>
-                          changeRoom(
-                            roomId,
-                            "safeZoneEnabled",
-                            event.target.checked,
-                          )
-                        }
-                      />
-                      <i />
-                    </label>
+                    {roomId.startsWith("safe-zone-") && (
+                      <div className="ac-safe-zone-tag">
+                        Safe Zone modu etkin · Mücadeleci FFA odalarından bağımsız
+                      </div>
+                    )}
                   </div>
 
                   <details className="ac-ffa-details">
@@ -677,6 +682,33 @@ export default function AdminSystemClient() {
                       ))}
                     </div>
                   </details>
+                  {roomId.startsWith("safe-zone-") && (
+                    <details className="ac-ffa-details" open>
+                      <summary>Safe Zone kuralları</summary>
+                      <div className="ac-ffa-settings-grid">
+                        {safeZoneFields.map((field) => (
+                          <label key={field.key}>
+                            {field.label}
+                            <input
+                              type="number"
+                              min={field.min}
+                              max={field.max}
+                              step={field.step ?? 1}
+                              value={settings[field.key]}
+                              disabled={!canEdit}
+                              onChange={(event) =>
+                                changeRoom(
+                                  roomId,
+                                  field.key,
+                                  Number(event.target.value),
+                                )
+                              }
+                            />
+                          </label>
+                        ))}
+                      </div>
+                    </details>
+                  )}
 
                   <div className="ac-ffa-command-row">
                     <button
@@ -736,7 +768,7 @@ export default function AdminSystemClient() {
                                 : player.gold.toLocaleString("tr-TR") + " Gold"}
                             </small>
                           </div>
-                          {player.accountId && player.alive && (
+                          {roomId.startsWith("ffa-") && player.accountId && player.alive && (
                             <div className="ac-ffa-player-actions">
                               <button
                                 type="button"
