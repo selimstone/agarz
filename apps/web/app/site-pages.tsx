@@ -393,9 +393,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
           <>
             <section className="agarz-global-record">
               <div className="agarz-global-record-copy">
-                <span className="agarz-gold-eyebrow">
-                  ŞU ANA KADARKİ EN YÜKSEK SKOR VERİSİ
-                </span>
+                <span className="agarz-gold-eyebrow">En iyi skor</span>
                 <strong className="agarz-global-score">
                   {globalRecord
                     ? globalRecord.score.toLocaleString("tr-TR")
@@ -403,18 +401,22 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                 </strong>
                 <p className="agarz-record-identity">
                   {globalRecord ? (
-                    <>
-                      Rekor sahibi:{" "}
-                      {globalRecord.membershipNumber ? (
-                        <Link href={"/home/" + globalRecord.membershipNumber}>
-                          {globalRecord.playerName}
-                        </Link>
-                      ) : (
-                        <strong>{globalRecord.playerName}</strong>
-                      )}
-                    </>
+                    globalRecord.membershipNumber ? (
+                      <Link
+                        href={"/home/" + globalRecord.membershipNumber}
+                        title={"Rekor sahibi: " + globalRecord.playerName}
+                        aria-label={
+                          "Şu ana kadarki en yüksek skor verisi. Rekor sahibi: " +
+                          globalRecord.playerName
+                        }
+                      >
+                        ŞU ANA KADARKİ EN YÜKSEK SKOR VERİSİ
+                      </Link>
+                    ) : (
+                      <strong>ŞU ANA KADARKİ EN YÜKSEK SKOR VERİSİ</strong>
+                    )
                   ) : (
-                    "Henüz genel FFA rekoru kaydedilmedi."
+                    "Henüz genel oda rekoru kaydedilmedi."
                   )}
                 </p>
               </div>
@@ -442,16 +444,11 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                 <table className="agarz-hall-table">
                   <thead>
                     <tr>
-                      <th rowSpan={2}>FFA</th>
+                      <th aria-hidden="true" />
                       <th colSpan={2}>Son Kazanan</th>
-                      <th colSpan={2}>En Yüksek Skor</th>
-                      <th rowSpan={2}>Kalan Süre</th>
-                    </tr>
-                    <tr>
-                      <th>Kazandığı İsim</th>
-                      <th>Skor</th>
-                      <th>Rekor İsmi</th>
-                      <th>Skor</th>
+                      <th aria-hidden="true" />
+                      <th colSpan={2}>En yüksek skor</th>
+                      <th>Kalan Süre</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -469,7 +466,9 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                       return (
                         <tr key={row.roomId}>
                           <td className="agarz-room-name">
-                            {row.roomId.toUpperCase()}
+                            {row.roomId.startsWith("safe-zone-")
+                              ? "SAFE ZONE " + row.roomId.slice("safe-zone-".length)
+                              : row.roomId.toUpperCase()}
                           </td>
                           <td>
                             {row.lastWinner ? (
@@ -495,6 +494,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                               ? row.lastWinner.score.toLocaleString("tr-TR")
                               : "—"}
                           </td>
+                          <td aria-hidden="true" />
                           <td>
                             {row.recordHolder ? (
                               row.recordHolder.membershipNumber ? (
@@ -536,7 +536,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                 </table>
               </div>
               {!hallRows.length && !hallError && (
-                <p className="agarz-hall-empty">FFA kayıtları yükleniyor...</p>
+                <p className="agarz-hall-empty">Oda kayıtları yükleniyor...</p>
               )}
             </section>
           </>

@@ -278,6 +278,7 @@ function actionLabel(action: string) {
     "skin.rejected": "Skin reddedildi",
     "skin.catalog.upload": "Skin kataloğa yüklendi",
     "skin.catalog.renamed": "Skin adı değiştirildi",
+    "skin.catalog.price_updated": "Skin satış fiyatı güncellendi",
     "skin.catalog.deactivated": "Skin geçici olarak kaldırıldı",
     "skin.catalog.activated": "Skin yeniden etkinleştirildi",
     "skin.catalog.deleted": "Skin kalıcı olarak silindi",

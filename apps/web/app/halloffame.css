@@ -405,3 +405,146 @@
     font-size: 38px;
   }
 }
+
+/* Hall of Fame: keep the supplied standalone HTML composition on the live page. */
+.agarz-hall-page .site-header,
+.agarz-hall-page .site-breadcrumb,
+.agarz-hall-page .site-page-links,
+.agarz-hall-page .site-footer {
+  display: none;
+}
+
+.agarz-hall-page .site-page-inner {
+  width: min(1180px, calc(100% - 30px));
+  padding: 35px 0 35px;
+}
+
+.agarz-hall-page .site-page-heading {
+  margin: 0;
+  padding: 0;
+  text-align: center;
+}
+
+.agarz-hall-page .site-page-heading > span,
+.agarz-hall-page .site-page-heading p {
+  display: none;
+}
+
+.agarz-hall-page .site-page-heading h1 {
+  margin: 0;
+  padding: 0 0 12px;
+  border-bottom: 2px solid #c99b4b;
+  color: #f5cc72;
+  font-family: Ubuntu, Arial, sans-serif;
+  font-size: 42px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  line-height: 1.2;
+  text-shadow: 0 0 25px #e9aa3c55;
+  text-transform: uppercase;
+}
+
+.agarz-hall-page .agarz-global-record {
+  gap: 0;
+}
+
+.agarz-hall-page .agarz-global-record-copy {
+  gap: 0;
+  line-height: 1.8;
+}
+
+.agarz-hall-page .agarz-gold-eyebrow {
+  color: #f5cc72;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.agarz-hall-page .agarz-global-score {
+  color: #fff;
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 1.8;
+  text-shadow: none;
+}
+
+.agarz-hall-page .agarz-record-identity {
+  margin: 0;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.8;
+  text-transform: uppercase;
+}
+
+.agarz-hall-page .agarz-record-identity a,
+.agarz-hall-page .agarz-record-identity strong {
+  color: #fff;
+  font-weight: 800;
+}
+
+.agarz-hall-page .agarz-record-identity a:hover {
+  color: #ffd779;
+}
+
+.agarz-hall-page .agarz-global-skin-frame {
+  margin-top: 15px;
+}
+
+.agarz-hall-page .agarz-hall-table-scroll {
+  margin-top: 20px;
+}
+
+.agarz-hall-page .agarz-hall-table th {
+  padding: 9px 12px;
+  border-top: 1px solid #b58a3a55;
+  border-bottom: 1px solid #b58a3a55;
+  background: #111d30;
+  color: #f5cc72;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.agarz-hall-page .agarz-hall-table td {
+  padding: 17px 14px;
+  font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .agarz-hall-page .site-page-inner {
+    width: calc(100% - 16px);
+    padding: 20px 0;
+  }
+
+  .agarz-hall-page .site-page-heading h1 {
+    font-size: 29px;
+  }
+
+  .agarz-hall-page .agarz-global-record {
+    padding: 20px 10px;
+  }
+
+  .agarz-hall-page .agarz-global-skin-frame {
+    width: 180px;
+    height: 180px;
+  }
+
+  .agarz-hall-page .agarz-hall-table {
+    min-width: 850px;
+  }
+
+  .agarz-hall-page .agarz-hall-table td {
+    padding: 13px 10px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 450px) {
+  .agarz-hall-page .site-page-heading h1 {
+    font-size: 24px;
+    letter-spacing: 1.5px;
+  }
+}

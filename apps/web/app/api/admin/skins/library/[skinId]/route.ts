@@ -19,9 +19,15 @@ const updateSchema = z
   .object({
     name: z.string().trim().min(2).max(48).optional(),
     isActive: z.boolean().optional(),
+    priceGold: z.number().int().min(0).max(100_000_000).optional(),
   })
   .strict()
-  .refine((value) => value.name !== undefined || value.isActive !== undefined);
+  .refine(
+    (value) =>
+      value.name !== undefined ||
+      value.isActive !== undefined ||
+      value.priceGold !== undefined,
+  );
 
 export async function PATCH(
   request: NextRequest,
@@ -53,6 +59,8 @@ export async function PATCH(
           id: skins.id,
           name: skins.name,
           isActive: skins.isActive,
+          priceGold: skins.priceGold,
+          source: skins.source,
           imageUrl: skins.imageUrl,
         })
         .from(skins)
@@ -60,6 +68,12 @@ export async function PATCH(
         .for("update")
         .limit(1);
       if (!before) return null;
+      if (
+        parsed.data.priceGold !== undefined &&
+        before.source !== "admin_catalog"
+      ) {
+        return "not-catalog" as const;
+      }
 
       const [updated] = await tx
         .update(skins)
@@ -68,12 +82,16 @@ export async function PATCH(
           ...(parsed.data.isActive !== undefined
             ? { isActive: parsed.data.isActive }
             : {}),
+          ...(parsed.data.priceGold !== undefined
+            ? { priceGold: parsed.data.priceGold }
+            : {}),
         })
         .where(eq(skins.id, skinId))
         .returning({
           id: skins.id,
           name: skins.name,
           isActive: skins.isActive,
+          priceGold: skins.priceGold,
         });
       if (!updated) return null;
 
@@ -93,6 +111,20 @@ export async function PATCH(
           reason: "Skin adı yönetim panelinden değiştirildi.",
           beforeState: { name: before.name },
           afterState: { name: updated.name },
+        });
+      }
+      if (
+        parsed.data.priceGold !== undefined &&
+        parsed.data.priceGold !== before.priceGold
+      ) {
+        await tx.insert(adminAuditLog).values({
+          actorUserId: access.user.id,
+          action: "skin.catalog.price_updated",
+          targetType: "skin",
+          targetId: skinId,
+          reason: "Skin satış fiyatı yönetim panelinden değiştirildi.",
+          beforeState: { priceGold: before.priceGold },
+          afterState: { priceGold: updated.priceGold },
         });
       }
       if (
@@ -116,6 +148,11 @@ export async function PATCH(
       return updated;
     });
 
+    if (result === "not-catalog")
+      return NextResponse.json(
+        { error: "Yalnızca genel katalog skinlerinin satış fiyatı değiştirilebilir." },
+        { status: 400 },
+      );
     if (!result)
       return NextResponse.json({ error: "Skin bulunamadı." }, { status: 404 });
     return NextResponse.json(

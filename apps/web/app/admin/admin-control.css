@@ -3233,3 +3233,55 @@
   font-size: 9px;
   font-weight: 800;
 }
+
+.ac-skin-library-price {
+  padding: 9px;
+  border: 1px solid var(--ac-border-soft);
+  border-radius: 8px;
+  background: var(--ac-panel-raised);
+}
+.ac-skin-library-price-current {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.ac-skin-library-price-current > span,
+.ac-skin-library-price label {
+  color: var(--ac-muted);
+  font-size: 9px;
+  font-weight: 750;
+}
+.ac-skin-library-price-current strong {
+  color: var(--ac-text);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.ac-skin-library-price-current .ac-button {
+  margin-left: auto;
+}
+.ac-skin-library-price form {
+  display: grid;
+  gap: 6px;
+}
+.ac-skin-library-price-form {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.ac-skin-library-price-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  padding: 7px 9px;
+  border: 1px solid var(--ac-border);
+  border-radius: 7px;
+  outline: none;
+  background: var(--ac-bg);
+  color: var(--ac-text);
+  font-size: 10px;
+}
+.ac-skin-library-price small {
+  color: var(--ac-dim);
+  font-size: 8px;
+}

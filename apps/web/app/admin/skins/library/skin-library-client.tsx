@@ -40,6 +40,8 @@ export default function SkinLibraryClient() {
   const [busy, setBusy] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editedName, setEditedName] = useState("");
+  const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
+  const [editedPrice, setEditedPrice] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -66,7 +68,7 @@ export default function SkinLibraryClient() {
 
   async function updateSkin(
     skin: SkinItem,
-    body: { name?: string; isActive?: boolean },
+    body: { name?: string; isActive?: boolean; priceGold?: number },
   ) {
     setBusy(skin.id);
     setNotice("");
@@ -80,12 +82,15 @@ export default function SkinLibraryClient() {
         }),
       );
       setEditingId(null);
+      setEditingPriceId(null);
       setNotice(
         body.name !== undefined
           ? "Skin adı güncellendi."
-          : body.isActive
-            ? "Skin yeniden etkinleştirildi."
-            : "Skin geçici olarak kaldırıldı.",
+          : body.priceGold !== undefined
+            ? "Skin fiyatı güncellendi."
+            : body.isActive
+              ? "Skin yeniden etkinleştirildi."
+              : "Skin geçici olarak kaldırıldı.",
       );
       await refresh();
     } catch (cause) {
@@ -282,6 +287,78 @@ export default function SkinLibraryClient() {
                         : "Reddedildi"}
                   </span>
                 </div>
+                {skin.source === "admin_catalog" && (
+                  <div className="ac-skin-library-price">
+                    {editingPriceId === skin.id ? (
+                      <form
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          const nextPrice = Number(editedPrice);
+                          if (
+                            !Number.isSafeInteger(nextPrice) ||
+                            nextPrice < 0 ||
+                            nextPrice > 100_000_000
+                          ) {
+                            setError("Fiyat 0 ile 100.000.000 Gold arasında tam sayı olmalı.");
+                            return;
+                          }
+                          void updateSkin(skin, { priceGold: nextPrice });
+                        }}
+                      >
+                        <label htmlFor={"skin-price-" + skin.id}>
+                          Satış fiyatı (Gold)
+                        </label>
+                        <div className="ac-skin-library-price-form">
+                          <input
+                            id={"skin-price-" + skin.id}
+                            type="number"
+                            min={0}
+                            max={100_000_000}
+                            step={1}
+                            value={editedPrice}
+                            onChange={(event) => setEditedPrice(event.target.value)}
+                            disabled={busy === skin.id}
+                            required
+                          />
+                          <button
+                            className="ac-button ac-button-icon"
+                            type="submit"
+                            disabled={busy === skin.id || editedPrice.trim() === ""}
+                            aria-label="Skin fiyatını kaydet"
+                          >
+                            <Check size={15} />
+                          </button>
+                          <button
+                            className="ac-button ac-button-icon"
+                            type="button"
+                            onClick={() => setEditingPriceId(null)}
+                            disabled={busy === skin.id}
+                            aria-label="Fiyat düzenlemesini iptal et"
+                          >
+                            <X size={15} />
+                          </button>
+                        </div>
+                        <small>0 girilirse skin mağazada listelenmez.</small>
+                      </form>
+                    ) : (
+                      <div className="ac-skin-library-price-current">
+                        <span>Satış fiyatı</span>
+                        <strong>{skin.priceGold.toLocaleString("tr-TR")} Gold</strong>
+                        <button
+                          className="ac-button ac-button-secondary"
+                          type="button"
+                          disabled={busy === skin.id}
+                          onClick={() => {
+                            setEditingPriceId(skin.id);
+                            setEditedPrice(String(skin.priceGold));
+                          }}
+                        >
+                          Fiyatı değiştir
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
                 <div className="ac-skin-library-actions">
                   <button
                     className="ac-button ac-button-secondary"
