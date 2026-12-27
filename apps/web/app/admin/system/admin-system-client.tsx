@@ -285,6 +285,23 @@ export default function AdminSystemClient() {
     );
   }
 
+  function removeRoom(
+    roomId: RoomId,
+    playerCount: number,
+    hasOpenMatch: boolean,
+  ) {
+    if (!rooms || !canEdit || defaultRoomIds.includes(roomId)) return;
+    if (playerCount > 0 || hasOpenMatch) {
+      setMessage("Canlı oyuncusu veya açık maçı olan oda kaldırılamaz.");
+      return;
+    }
+    if (!window.confirm(roomId.toUpperCase() + " odasını kaldırmak istediğine emin misin?")) return;
+    const next = { ...rooms };
+    delete next[roomId];
+    setRooms(next);
+    setMessage(roomId.toUpperCase() + " kaldırıldı. Kalıcı olması için bütün ayarları kaydet.");
+  }
+
   function addRoom() {
     if (!rooms || !canEdit) return;
     if (Object.keys(rooms).length >= 100) {
@@ -682,9 +699,27 @@ export default function AdminSystemClient() {
                       </span>
                       <h3>
                         {roomId.startsWith("safe-zone-")
-                          ? "SAFE ZONE " + roomId.slice(-1)
+                          ? "SAFE ZONE " + roomId.slice("safe-zone-".length)
                           : roomId.toUpperCase()}
                       </h3>
+                      {!defaultRoomIds.includes(roomId) && (
+                        <button
+                          type="button"
+                          className="ac-button ac-button-quiet"
+                          onClick={() =>
+                            removeRoom(roomId, currentCount, Boolean(liveRoom?.matchId))
+                          }
+                          disabled={
+                            !canEdit ||
+                            saving ||
+                            !serverAdminConfigured ||
+                            currentCount > 0 ||
+                            Boolean(liveRoom?.matchId)
+                          }
+                        >
+                          Odayı kaldır
+                        </button>
+                      )}
                     </div>
                     <span
                       className={

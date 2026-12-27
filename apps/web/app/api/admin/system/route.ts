@@ -234,6 +234,59 @@ export async function PATCH(request: NextRequest) {
     );
 
   try {
+    const [currentRoomRow] = await db
+      .select({ value: appSettings.value })
+      .from(appSettings)
+      .where(eq(appSettings.key, "game_system"))
+      .limit(1);
+    const currentRoomValue =
+      currentRoomRow?.value && typeof currentRoomRow.value === "object"
+        ? (currentRoomRow.value as Record<string, unknown>)
+        : {};
+    const currentRooms =
+      currentRoomValue.rooms && typeof currentRoomValue.rooms === "object"
+        ? (currentRoomValue.rooms as Record<string, unknown>)
+        : {};
+    const removedDynamicRooms = Object.keys(currentRooms).filter(
+      (roomId) =>
+        /^(?:ffa|safe-zone)-[1-9]\\d{0,2}$/.test(roomId) &&
+        !baseRoomIds.includes(roomId as (typeof baseRoomIds)[number]) &&
+        !(roomId in parsed.data.rooms),
+    );
+    if (removedDynamicRooms.length) {
+      const serverUrls = getGameServerAdminUrls();
+      if (!hasGameServerAdminToken() || serverUrls.length === 0)
+        return NextResponse.json(
+          { error: "Dinamik oda silinmeden önce canlı sunucu durumu doğrulanmalı." },
+          { status: 409 },
+        );
+      const liveStates = await Promise.all(
+        serverUrls.map((url) =>
+          callGameServerAdmin<Record<string, unknown>>(url, "/admin/state"),
+        ),
+      );
+      if (liveStates.some((state) => !state.ok))
+        return NextResponse.json(
+          { error: "Oda silinemedi: tüm oyun sunucularının durumu doğrulanamadı." },
+          { status: 503 },
+        );
+      for (const roomId of removedDynamicRooms) {
+        const liveRoom = liveStates
+          .flatMap((state) =>
+            Array.isArray(state.data?.rooms)
+              ? (state.data.rooms as Array<Record<string, unknown>>)
+              : [],
+          )
+          .find((room) => room.roomId === roomId);
+        const players = Array.isArray(liveRoom?.players) ? liveRoom.players : [];
+        if (players.length > 0 || Boolean(liveRoom?.matchId)) {
+          return NextResponse.json(
+            { error: roomId.toUpperCase() + " odasında oyuncu veya açık maç var; oda silinemez." },
+            { status: 409 },
+          );
+        }
+      }
+    }
     const saved = await db.transaction(async (tx) => {
       const [beforeRooms, beforeGlobal] = await Promise.all([
         tx
@@ -259,7 +312,7 @@ export async function PATCH(request: NextRequest) {
         previousValue.rooms && typeof previousValue.rooms === "object"
           ? (previousValue.rooms as Record<string, unknown>)
           : {};
-      const mergedRooms: Record<string, unknown> = { ...previousRooms };
+      const mergedRooms: Record<string, unknown> = {};
       for (const [roomId, roomSettings] of Object.entries(parsed.data.rooms)) {
         const previousRoom = previousRooms[roomId];
         mergedRooms[roomId] = {

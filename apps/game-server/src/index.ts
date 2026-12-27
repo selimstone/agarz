@@ -126,6 +126,8 @@ const configuredRooms = new Set(
     .filter((room) => /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(room)),
 );
 
+const environmentConfiguredRooms = new Set(configuredRooms);
+
 const roomRuntimeSettings = new Map<string, RoomRuntimeSettings>(
   [...configuredRooms].map((roomId) => [
     roomId,
@@ -592,10 +594,33 @@ async function refreshRuntimeSettings(): Promise<void> {
     const databaseRoomIds = Object.keys(configured)
       .filter((roomId) => /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId))
       .slice(0, 100);
+    const databaseRoomSet = new Set(databaseRoomIds);
     for (const roomId of databaseRoomIds) {
       configuredRooms.add(roomId);
       if (!roomRuntimeSettings.has(roomId))
         roomRuntimeSettings.set(roomId, defaultRoomRuntimeSettings(roomId));
+    }
+    for (const roomId of [...configuredRooms]) {
+      if (
+        environmentConfiguredRooms.has(roomId) ||
+        databaseRoomSet.has(roomId)
+      ) {
+        continue;
+      }
+      const room = rooms.get(roomId);
+      if (
+        room &&
+        (room.world.players.size > 0 ||
+          room.observers.size > 0 ||
+          room.matchId !== null)
+      ) {
+        room.settings.enabled = false;
+        continue;
+      }
+      await releaseSpecificRoomLease(roomId);
+      rooms.delete(roomId);
+      configuredRooms.delete(roomId);
+      roomRuntimeSettings.delete(roomId);
     }
 
     for (const roomId of configuredRooms) {
