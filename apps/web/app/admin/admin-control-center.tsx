@@ -291,6 +291,29 @@ function actionLabel(action: string) {
     "game.global_settings.updated": "Genel oyun ayarları güncellendi",
     "settings.game_updated": "Oyun ayarları güncellendi",
     "member.profile_code_changed": "Profil bağlantı kodu değiştirildi",
+    "member.profile_and_membership_updated": "Profil kodu ve üyelik numarası değiştirildi",
+    "admin.member.profile_and_membership_updated": "Profil kodu ve üyelik numarası değiştirildi",
+    "auth.login": "Hesaba giriş yapıldı",
+    "auth.logout": "Hesaptan çıkış yapıldı",
+    "account.create": "Hesap oluşturuldu",
+    "wallet.gold.credit": "Gold eklendi",
+    "wallet.gold.debit": "Gold harcandı",
+    "admin.game.ffa.settings.updated": "FFA oda ayarları güncellendi",
+    "admin.game.global_settings.updated": "Genel oyun ayarları güncellendi",
+    "admin.game.announcement.created": "Oyun duyurusu oluşturuldu",
+    "admin.game.announcement.updated": "Oyun duyurusu güncellendi",
+    "admin.game.announcement.deleted": "Oyun duyurusu silindi",
+    "admin.admin.role.grant": "Yönetici rolü verildi",
+    "admin.admin.role.revoke": "Yönetici rolü kaldırıldı",
+    "admin.game.score.adjusted": "Oyuncu skoru yönetici tarafından düzenlendi",
+    "admin.game.gold.adjusted": "Oyuncunun Gold bakiyesi yönetici tarafından düzenlendi",
+    "admin.game.match.admin_ended": "Maç yönetici tarafından bitirildi",
+    "admin.game.match.admin_started": "Maç yönetici tarafından başlatıldı",
+    "admin.settings.seo_updated": "SEO ayarları güncellendi",
+    "admin.member.profile_code_changed": "Profil bağlantı kodu değiştirildi",
+    "admin.wallet.gold_adjusted": "Gold bakiyesi yönetici tarafından düzenlendi",
+    "admin.temporary_account.create": "Geçici test hesabı oluşturuldu",
+    "admin.temporary_account.disable": "Geçici hesap kapatıldı",
     "temporary_account.disable": "Geçici hesap kapatıldı",
     "skin.rename": "Skin adı değiştirildi",
     "skin.delete": "Skin silindi",
@@ -378,6 +401,7 @@ export default function AdminControlCenter({ section }: { section: Section }) {
   const [banHours, setBanHours] = useState("24");
   const [banUntil, setBanUntil] = useState("");
   const [profileCode, setProfileCode] = useState("");
+  const [membershipNumber, setMembershipNumber] = useState("");
   const [profileReason, setProfileReason] = useState("");
   const [goldOperation, setGoldOperation] = useState<"credit" | "debit">(
     "credit",
@@ -609,13 +633,12 @@ export default function AdminControlCenter({ section }: { section: Section }) {
     await runAction("profile:" + user.id, async () => {
       const data = await api<{ profileCode: string; membershipNumber: number }>(
         "/api/admin/users/" + user.id + "/profile-code",
-        json("PATCH", { profileCode, reason: profileReason }),
+        json("PATCH", { profileCode, membershipNumber: Number(membershipNumber), reason: profileReason }),
       );
       setModal(null);
       setResult(
-        "Profil bağlantısı /home/" +
-          data.profileCode +
-          " olarak güncellendi. Üyelik numarası değişmedi.",
+        "Profil kodu /home/" + data.profileCode +
+          " ve üyelik numarası #" + number(data.membershipNumber) + " olarak güncellendi.",
       );
       await loadUsers(userQuery);
     });
@@ -830,7 +853,14 @@ export default function AdminControlCenter({ section }: { section: Section }) {
               onCreateTemporary={createTemporary}
               onDisableTemporary={disableTemporary}
               onRoleChange={changeRole}
-              onOpenModal={setModal}
+              onOpenModal={(nextModal) => {
+                if (nextModal?.kind === "profile") {
+                  setProfileCode(nextModal.user.profileCode);
+                  setMembershipNumber(String(nextModal.user.membershipNumber));
+                  setProfileReason("");
+                }
+                setModal(nextModal);
+              }}
               onUnban={unban}
               onBanHistory={openBanHistory}
               onWalletHistory={openWallet}
@@ -893,6 +923,8 @@ export default function AdminControlCenter({ section }: { section: Section }) {
           setBanUntil={setBanUntil}
           profileCode={profileCode}
           setProfileCode={setProfileCode}
+          membershipNumber={membershipNumber}
+          setMembershipNumber={setMembershipNumber}
           profileReason={profileReason}
           setProfileReason={setProfileReason}
           goldOperation={goldOperation}
@@ -1959,6 +1991,8 @@ function UserActionModal(props: {
   setBanUntil: (value: string) => void;
   profileCode: string;
   setProfileCode: (value: string) => void;
+  membershipNumber: string;
+  setMembershipNumber: (value: string) => void;
   profileReason: string;
   setProfileReason: (value: string) => void;
   goldOperation: "credit" | "debit";
@@ -1984,7 +2018,7 @@ function UserActionModal(props: {
     props.modal.kind === "ban"
       ? "Oyuncuyu yasakla"
       : props.modal.kind === "profile"
-        ? "Profil bağlantısını düzenle"
+        ? "Profil ve hesap numarasını düzenle"
         : props.modal.kind === "gold"
           ? "Gold bakiyesini düzenle"
           : props.modal.kind === "wallet"
@@ -2128,6 +2162,18 @@ function UserActionModal(props: {
               />
             </label>
             <label>
+              Yeni üyelik numarası
+              <input
+                type="number"
+                min={1}
+                max={Number.MAX_SAFE_INTEGER}
+                step={1}
+                value={props.membershipNumber}
+                onChange={(event) => props.setMembershipNumber(event.target.value)}
+                required
+              />
+            </label>
+            <label>
               İşlem gerekçesi
               <textarea
                 rows={3}
@@ -2139,7 +2185,7 @@ function UserActionModal(props: {
               />
             </label>
             <p className="ac-modal-hint">
-              Üyelik numarası değişmez. Sadece profil bağlantısı yenilenir.
+              Profil kodu profil bağlantısını, üyelik numarası ise /home/ adresindeki hesap numarasını değiştirir.
             </p>
             <div className="ac-modal-actions">
               <button

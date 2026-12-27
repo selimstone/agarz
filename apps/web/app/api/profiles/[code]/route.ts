@@ -104,7 +104,10 @@ export async function GET(
           .where(eq(clanMembers.userId, profile.userId))
           .limit(1),
         Promise.all(
-          ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"].map(async (roomId) => {
+          [
+            "ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6",
+            "safe-zone-1", "safe-zone-2",
+          ].map(async (roomId) => {
             const [holder] = await db
               .select({
                 id: playerRecords.id,

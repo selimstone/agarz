@@ -1,4 +1,5 @@
-import { redirect } from "next/navigation";
+import ResetPassClient from "@/app/resetpass/resetpass-client";
+
 export default function ResetPasswordPage() {
-  redirect("/?auth=forgot");
+  return <ResetPassClient />;
 }

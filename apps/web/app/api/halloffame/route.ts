@@ -69,6 +69,7 @@ export async function GET(request: Request) {
           .select({
             userId: playerRecords.userId,
             playerName: playerRecords.playerName,
+            recordTitle: playerRecords.recordTitle,
             score: playerRecords.score,
             membershipNumber: playerProfiles.membershipNumber,
             isPublic: playerProfiles.isPublic,
@@ -108,7 +109,7 @@ export async function GET(request: Request) {
                 playerName:
                   record.userId && record.isPublic === false
                     ? "Gizli oyuncu"
-                    : record.playerName,
+                    : record.recordTitle || record.playerName,
                 membershipNumber:
                   record.userId && record.isPublic === false
                     ? null
@@ -131,6 +132,7 @@ export async function GET(request: Request) {
       .select({
         userId: playerRecords.userId,
         playerName: playerRecords.playerName,
+        recordTitle: playerRecords.recordTitle,
         score: playerRecords.score,
         membershipNumber: playerProfiles.membershipNumber,
         isPublic: playerProfiles.isPublic,
@@ -152,7 +154,7 @@ export async function GET(request: Request) {
           playerName:
             globalRow.userId && globalRow.isPublic === false
               ? "Gizli oyuncu"
-              : globalRow.playerName,
+              : globalRow.recordTitle || globalRow.playerName,
           membershipNumber:
             globalRow.userId && globalRow.isPublic === false
               ? null
