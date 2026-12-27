@@ -187,7 +187,7 @@ Komut tamamlandığında SQL işleminin `COMMIT` ile bittiğini görmelisin. Bu 
 
 İlk kurulumda 0001 tamamlandıktan sonra 0002–0012 migration dosyalarını artan sırayla çalıştır. Mevcut veritabanında 0001'i yeniden çalıştırma. 0002–0012 migration'ları tekrarlanabilir olacak şekilde hazırlanmıştır; mevcut yerel veritabanında bu komutlarla güvenle yeniden uygulanabilir:
 
-```powershell
+````powershell
 Get-Content -Raw .\packages\database\migrations\0002_reconcile_admin_roles_timestamp.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 Get-Content -Raw .\packages\database\migrations\0003_skin_marketplace.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 Get-Content -Raw .\packages\database\migrations\0004_app_settings.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
@@ -206,17 +206,17 @@ Mevcut yerel veritabanında admin duyuruları veya FFA Gold ödülleri için `ga
 
 ```powershell
 pnpm db:repair:admin-ffa
-```
+````
 
 Komut, kök `.env` dosyasındaki `DIRECT_URL` veya `DATABASE_URL` bağlantısını kullanır ve yalnızca yerel veritabanı adreslerinde onarım yapar. Uzak bir veritabanına otomatik olarak dokunmaz. Uzak geliştirme veritabanı kullanıyorsan önce bağlantı adresini ve hedef projeyi doğrula; üretim veritabanında bu komutu çalıştırma.
 
-```
+````
 
 Tabloları kontrol etmek için:
 
 ```powershell
 docker compose exec postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\\dt"'
-```
+````
 
 ### E-posta doğrulama, parola kurtarma ve Gold ödemeleri
 
