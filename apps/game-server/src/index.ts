@@ -2423,12 +2423,21 @@ wss.on("connection", (socket, request) => {
       try {
         const nameKey = nextName.toLocaleLowerCase("tr-TR");
         const [ownership] = await db
-          .select({ ownerUserId: nameOwnerships.ownerUserId, reserved: nameOwnerships.reserved })
+          .select({
+            ownerUserId: nameOwnerships.ownerUserId,
+            reserved: nameOwnerships.reserved,
+          })
           .from(nameOwnerships)
           .where(eq(nameOwnerships.nameKey, nameKey))
           .limit(1);
-        if (ownership && (ownership.reserved || ownership.ownerUserId !== player.accountId)) {
-          send(socket, { type: "rename:error", message: "Bu oyuncu adı başka bir hesaba ait." });
+        if (
+          ownership &&
+          (ownership.reserved || ownership.ownerUserId !== player.accountId)
+        ) {
+          send(socket, {
+            type: "rename:error",
+            message: "Bu oyuncu adı başka bir hesaba ait.",
+          });
           return;
         }
         const [profileOwner] = await db
@@ -2437,14 +2446,22 @@ wss.on("connection", (socket, request) => {
           .where(sql`lower(${playerProfiles.publicName}) = ${nameKey}`)
           .limit(1);
         if (profileOwner && profileOwner.userId !== player.accountId) {
-          send(socket, { type: "rename:error", message: "Bu oyuncu adı başka bir hesaba ait." });
+          send(socket, {
+            type: "rename:error",
+            message: "Bu oyuncu adı başka bir hesaba ait.",
+          });
           return;
         }
         player.name = nextName;
         send(socket, { type: "rename:success", name: nextName });
       } catch (error) {
-        process.stderr.write(`In-session player rename failed: ${error instanceof Error ? error.message : "unknown error"}\\n`);
-        send(socket, { type: "rename:error", message: "Oyuncu adı şu anda doğrulanamadı." });
+        process.stderr.write(
+          `In-session player rename failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+        );
+        send(socket, {
+          type: "rename:error",
+          message: "Oyuncu adı şu anda doğrulanamadı.",
+        });
       }
     } else if (data.type === "input") {
       if (data.sequence <= lastSequence) return;

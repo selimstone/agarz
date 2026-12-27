@@ -30,7 +30,8 @@ export async function GET() {
     const publicSkins = await Promise.all(
       items.map(async (skin) => {
         const imageUrl = await signPrivateSkinUrl(skin.imageUrl);
-        if (!imageUrl) throw new Error("Skin görseli için Storage URL imzalanamadı.");
+        if (!imageUrl)
+          throw new Error("Skin görseli için Storage URL imzalanamadı.");
         return { ...skin, imageUrl };
       }),
     );

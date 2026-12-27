@@ -175,7 +175,9 @@ export default function GameClient({
     "owner" | "administrator" | "moderator" | "support" | null
   >(null);
   const [lastWinner, setLastWinner] = useState<RoomHighlight | null>(null);
-  const [activeLeaderboard, setActiveLeaderboard] = useState<Array<{ id: string; name: string; score: number }>>([]);
+  const [activeLeaderboard, setActiveLeaderboard] = useState<
+    Array<{ id: string; name: string; score: number }>
+  >([]);
   const [showPauseMenu, setShowPauseMenu] = useState(false);
   const [pauseName, setPauseName] = useState(initialName);
   const [pauseNotice, setPauseNotice] = useState("");
@@ -406,9 +408,17 @@ export default function GameClient({
               .map((current: Player) => ({
                 id: current.id,
                 name: current.name,
-                score: Math.floor(current.cells.reduce((sum: number, cell: Cell) => sum + cell.mass, 0)),
+                score: Math.floor(
+                  current.cells.reduce(
+                    (sum: number, cell: Cell) => sum + cell.mass,
+                    0,
+                  ),
+                ),
               }))
-              .sort((a: { score: number }, b: { score: number }) => b.score - a.score)
+              .sort(
+                (a: { score: number }, b: { score: number }) =>
+                  b.score - a.score,
+              )
               .slice(0, 20),
           );
           setRoomRecord(data.roomRecord ?? null);
@@ -1038,9 +1048,11 @@ export default function GameClient({
       const mapSize = Math.min(96, width * 0.22);
       const mapX = 8;
       const mapY = 58;
-      context.fillStyle = theme === "light" ? "rgba(255,255,255,.28)" : "rgba(7,16,29,.28)";
+      context.fillStyle =
+        theme === "light" ? "rgba(255,255,255,.28)" : "rgba(7,16,29,.28)";
       context.fillRect(mapX, mapY, mapSize, mapSize);
-      context.strokeStyle = theme === "light" ? "rgba(130,144,162,.45)" : "rgba(113,136,168,.42)";
+      context.strokeStyle =
+        theme === "light" ? "rgba(130,144,162,.45)" : "rgba(113,136,168,.42)";
       context.lineWidth = 1;
       context.strokeRect(mapX, mapY, mapSize, mapSize);
       const mapFocus = spectator ? followedPlayer : me;
@@ -1316,7 +1328,10 @@ export default function GameClient({
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       const wheelFactor = Math.exp(-event.deltaY * 0.0012);
-      zoomTargetRef.current = Math.max(0.55, Math.min(1.85, zoomTargetRef.current * wheelFactor));
+      zoomTargetRef.current = Math.max(
+        0.55,
+        Math.min(1.85, zoomTargetRef.current * wheelFactor),
+      );
     };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
@@ -1634,26 +1649,54 @@ export default function GameClient({
       <canvas ref={canvasRef} className="game-canvas" />
       {showPauseMenu && (
         <div className="agarz-pause-backdrop">
-          <section className="agarz-pause-panel" role="dialog" aria-modal="true" aria-labelledby="agarz-pause-title">
+          <section
+            className="agarz-pause-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="agarz-pause-title"
+          >
             <p className="agarz-pause-eyebrow">AGARZ ARENA</p>
             <h2 id="agarz-pause-title">Oyun menüsü</h2>
-            <form onSubmit={(event) => {
-              event.preventDefault();
-              const socket = socketRef.current;
-              if (!socket || socket.readyState !== WebSocket.OPEN) {
-                setPauseNotice("Oyun bağlantısı geçici olarak kapalı; tekrar bağlanması bekleniyor.");
-                return;
-              }
-              setPauseNotice("Oyuncu adı doğrulanıyor...");
-              socket.send(JSON.stringify({ type: "rename", name: pauseName }));
-            }}>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const socket = socketRef.current;
+                if (!socket || socket.readyState !== WebSocket.OPEN) {
+                  setPauseNotice(
+                    "Oyun bağlantısı geçici olarak kapalı; tekrar bağlanması bekleniyor.",
+                  );
+                  return;
+                }
+                setPauseNotice("Oyuncu adı doğrulanıyor...");
+                socket.send(
+                  JSON.stringify({ type: "rename", name: pauseName }),
+                );
+              }}
+            >
               <label htmlFor="agarz-pause-name">Oyuncu adı</label>
-              <input id="agarz-pause-name" value={pauseName} onChange={(event) => setPauseName(event.target.value)} maxLength={24} minLength={1} required />
-              <button type="submit" disabled={!connected || !pauseName.trim()}>İsmi güncelle</button>
+              <input
+                id="agarz-pause-name"
+                value={pauseName}
+                onChange={(event) => setPauseName(event.target.value)}
+                maxLength={24}
+                minLength={1}
+                required
+              />
+              <button type="submit" disabled={!connected || !pauseName.trim()}>
+                İsmi güncelle
+              </button>
             </form>
             {pauseNotice && <p role="status">{pauseNotice}</p>}
-            <button type="button" className="agarz-pause-resume" onClick={() => setShowPauseMenu(false)}>Oyuna dön</button>
-            <small>ESC ile bu ekranı açıp kapatabilirsin. Oyun bağlantın açık kalır.</small>
+            <button
+              type="button"
+              className="agarz-pause-resume"
+              onClick={() => setShowPauseMenu(false)}
+            >
+              Oyuna dön
+            </button>
+            <small>
+              ESC ile bu ekranı açıp kapatabilirsin. Oyun bağlantın açık kalır.
+            </small>
           </section>
         </div>
       )}
@@ -1740,7 +1783,11 @@ export default function GameClient({
         style={{ display: showLeaderboard ? undefined : "none" }}
         aria-label="Son kazanan ve aktif oyuncu sıralaması"
       >
-        {lastWinner?.playerName && <strong className="agarz-last-winner-name">{lastWinner.playerName}</strong>}
+        {lastWinner?.playerName && (
+          <strong className="agarz-last-winner-name">
+            {lastWinner.playerName}
+          </strong>
+        )}
         <div className="agarz-live-ranking-divider" />
         {activeLeaderboard.map((entry, index) => (
           <div className="agarz-last-winner-row" key={entry.id}>

@@ -694,8 +694,14 @@ export default function AdminClient({
       await searchUsers();
       setStatus(
         action === "grant"
-          ? user.publicName + " kullanıcısına " + ADMIN_ROLE_LABELS[role] + " rolü verildi."
-          : user.publicName + " kullanıcısından " + ADMIN_ROLE_LABELS[role] + " rolü kaldırıldı.",
+          ? user.publicName +
+              " kullanıcısına " +
+              ADMIN_ROLE_LABELS[role] +
+              " rolü verildi."
+          : user.publicName +
+              " kullanıcısından " +
+              ADMIN_ROLE_LABELS[role] +
+              " rolü kaldırıldı.",
       );
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Rol güncellenemedi.");
@@ -1045,12 +1051,22 @@ export default function AdminClient({
                             aria-label={user.publicName + " için yönetici rolü"}
                             id={"role-" + user.id}
                             defaultValue={
-                              (["administrator", "moderator", "support"] as const)
-                                .find((role) => !user.roles.includes(role)) ?? ""
+                              (
+                                [
+                                  "administrator",
+                                  "moderator",
+                                  "support",
+                                ] as const
+                              ).find((role) => !user.roles.includes(role)) ?? ""
                             }
-                            disabled={roleBusyUserId === user.id || user.roles.length >= 3}
+                            disabled={
+                              roleBusyUserId === user.id ||
+                              user.roles.length >= 3
+                            }
                           >
-                            {(["administrator", "moderator", "support"] as const)
+                            {(
+                              ["administrator", "moderator", "support"] as const
+                            )
                               .filter((role) => !user.roles.includes(role))
                               .map((role) => (
                                 <option key={role} value={role}>
@@ -1062,9 +1078,13 @@ export default function AdminClient({
                             type="button"
                             disabled={
                               roleBusyUserId === user.id ||
-                              !(["administrator", "moderator", "support"] as const).some(
-                                (role) => !user.roles.includes(role),
-                              )
+                              !(
+                                [
+                                  "administrator",
+                                  "moderator",
+                                  "support",
+                                ] as const
+                              ).some((role) => !user.roles.includes(role))
                             }
                             onClick={() => {
                               const select = document.getElementById(
@@ -1072,16 +1092,23 @@ export default function AdminClient({
                               ) as HTMLSelectElement | null;
                               if (
                                 select?.value &&
-                                ["administrator", "moderator", "support"].includes(select.value)
+                                [
+                                  "administrator",
+                                  "moderator",
+                                  "support",
+                                ].includes(select.value)
                               )
                                 void changeRole(
                                   user,
-                                  select.value as "administrator" | "moderator" | "support",
+                                  select.value as
+                                    "administrator" | "moderator" | "support",
                                   "grant",
                                 );
                             }}
                           >
-                            {roleBusyUserId === user.id ? "Kaydediliyor..." : "Rol ver"}
+                            {roleBusyUserId === user.id
+                              ? "Kaydediliyor..."
+                              : "Rol ver"}
                           </button>
                           {user.roles
                             .filter((role) => role !== "owner")
@@ -2002,22 +2029,27 @@ export default function AdminClient({
   );
 }
 
-const AUDIT_ACTION_LABELS: Record<string,string> = {
- "admin.admin.role.grant":"Yönetici rolü verildi",
- "admin.admin.role.revoke":"Yönetici rolü kaldırıldı",
- "admin.settings.updated":"Oyun ayarları güncellendi",
- "admin.settings.seo_updated":"SEO ayarları güncellendi",
- "admin.skin.approved":"Skin onaylandı",
- "admin.skin.rejected":"Skin reddedildi",
- "admin.skin.catalog.upload":"Kataloğa skin yüklendi",
- "admin.game.announcement.created":"Oyun duyurusu oluşturuldu",
- "admin.game.announcement.updated":"Oyun duyurusu güncellendi",
- "admin.game.announcement.deleted":"Oyun duyurusu silindi",
- "admin.game.match.admin_ended":"FFA maçı yönetici tarafından bitirildi",
+const AUDIT_ACTION_LABELS: Record<string, string> = {
+  "admin.admin.role.grant": "Yönetici rolü verildi",
+  "admin.admin.role.revoke": "Yönetici rolü kaldırıldı",
+  "admin.settings.updated": "Oyun ayarları güncellendi",
+  "admin.settings.seo_updated": "SEO ayarları güncellendi",
+  "admin.skin.approved": "Skin onaylandı",
+  "admin.skin.rejected": "Skin reddedildi",
+  "admin.skin.catalog.upload": "Kataloğa skin yüklendi",
+  "admin.game.announcement.created": "Oyun duyurusu oluşturuldu",
+  "admin.game.announcement.updated": "Oyun duyurusu güncellendi",
+  "admin.game.announcement.deleted": "Oyun duyurusu silindi",
+  "admin.game.match.admin_ended": "FFA maçı yönetici tarafından bitirildi",
 };
-function formatAuditAction(action:string) {
- const normalized=action.trim().toLowerCase().replace(/\\s+/g,".");
- if(AUDIT_ACTION_LABELS[normalized]) return AUDIT_ACTION_LABELS[normalized];
- const readable=normalized.replace(/^admin\\./,"").replace(/[._-]+/g," ").trim();
- return readable ? readable.charAt(0).toLocaleUpperCase("tr-TR")+readable.slice(1) : "Yönetici işlemi";
+function formatAuditAction(action: string) {
+  const normalized = action.trim().toLowerCase().replace(/\\s+/g, ".");
+  if (AUDIT_ACTION_LABELS[normalized]) return AUDIT_ACTION_LABELS[normalized];
+  const readable = normalized
+    .replace(/^admin\\./, "")
+    .replace(/[._-]+/g, " ")
+    .trim();
+  return readable
+    ? readable.charAt(0).toLocaleUpperCase("tr-TR") + readable.slice(1)
+    : "Yönetici işlemi";
 }

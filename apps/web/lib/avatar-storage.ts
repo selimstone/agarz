@@ -242,13 +242,24 @@ export async function deleteClanImageObject(value: string | null | undefined) {
 
 const PRIVATE_SKIN_BUCKET = "private-skins";
 
-async function ensurePrivateSkinBucket(config: { baseUrl: string; serviceKey: string }) {
-  const headers = { ...authHeaders(config.serviceKey), "Content-Type": "application/json" };
-  const lookup = await fetch(config.baseUrl + "/storage/v1/bucket/" + PRIVATE_SKIN_BUCKET, { headers, cache: "no-store" });
+async function ensurePrivateSkinBucket(config: {
+  baseUrl: string;
+  serviceKey: string;
+}) {
+  const headers = {
+    ...authHeaders(config.serviceKey),
+    "Content-Type": "application/json",
+  };
+  const lookup = await fetch(
+    config.baseUrl + "/storage/v1/bucket/" + PRIVATE_SKIN_BUCKET,
+    { headers, cache: "no-store" },
+  );
   if (lookup.ok) return;
   if (lookup.status !== 404) {
     const detail = await lookup.text().catch(() => "");
-    throw new Error(detail.slice(0, 240) || "Supabase private-skins bucket doğrulanamadı.");
+    throw new Error(
+      detail.slice(0, 240) || "Supabase private-skins bucket doğrulanamadı.",
+    );
   }
   const created = await fetch(config.baseUrl + "/storage/v1/bucket", {
     method: "POST",
@@ -264,7 +275,9 @@ async function ensurePrivateSkinBucket(config: { baseUrl: string; serviceKey: st
   });
   if (!created.ok && created.status !== 409) {
     const detail = await created.text().catch(() => "");
-    throw new Error(detail.slice(0, 240) || "Supabase private-skins bucket oluşturulamadı.");
+    throw new Error(
+      detail.slice(0, 240) || "Supabase private-skins bucket oluşturulamadı.",
+    );
   }
 }
 
