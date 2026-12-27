@@ -38,6 +38,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
+import { getRoomWinnerHistory } from "./room-highlights.js";
 import {
   applySafeZoneDamage,
   createSafeZoneSnapshot,
@@ -3078,16 +3079,16 @@ setInterval(() => {
       void loadRoomHighlights(room);
     }
     if (world.tick % 2 !== 0) continue;
+    const roomWinnerHistory = getRoomWinnerHistory(lastFfaWinners, room.id);
     const snapshot = {
       type: "snapshot",
       tick: world.tick,
       roomId: room.id,
       world: { width: world.width, height: world.height },
-      lastWinner:
-        lastFfaWinners.find((winner) => winner.roomId === room.id) ?? null,
+      lastWinner: roomWinnerHistory.lastWinner,
       roomRecord: room.roomRecord,
       safeZones,
-      lastWinners: lastFfaWinners.filter((winner) => winner.roomId === room.id),
+      lastWinners: roomWinnerHistory.lastWinners,
       remainingSeconds: Math.max(
         0,
         Math.ceil(
