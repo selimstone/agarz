@@ -123,7 +123,7 @@ const configuredRooms = new Set(
   )
     .split(",")
     .map((room) => room.trim())
-    .filter((room) => /^(?:ffa-[1-6]|safe-zone-[1-2])$/.test(room)),
+    .filter((room) => /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(room)),
 );
 
 const roomRuntimeSettings = new Map<string, RoomRuntimeSettings>(
@@ -589,6 +589,14 @@ async function refreshRuntimeSettings(): Promise<void> {
     const configured = (
       rawRooms && typeof rawRooms === "object" ? rawRooms : {}
     ) as Record<string, unknown>;
+    const databaseRoomIds = Object.keys(configured)
+      .filter((roomId) => /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId))
+      .slice(0, 100);
+    for (const roomId of databaseRoomIds) {
+      configuredRooms.add(roomId);
+      if (!roomRuntimeSettings.has(roomId))
+        roomRuntimeSettings.set(roomId, defaultRoomRuntimeSettings(roomId));
+    }
 
     for (const roomId of configuredRooms) {
       const raw = configured[roomId];
@@ -742,6 +750,7 @@ async function refreshRuntimeSettings(): Promise<void> {
         }
       }
     }
+    await claimRoomLeases();
   } catch (error) {
     process.stderr.write(
       `Runtime settings refresh failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
@@ -1883,7 +1892,9 @@ const server = createServer(async (request, response) => {
       rooms: rooms.size,
       players: playerCount,
       ffaEnabled: runtimeSettings.ffaEnabled,
-      availableRooms: [...configuredRooms],
+      availableRooms: [...configuredRooms].filter(
+        (roomId) => runtimeSettings.ffaEnabled && getRoomRuntimeSettings(roomId).enabled,
+      ),
       roomStats: [
         ...new Set([...configuredRooms, ...ownedRooms.keys(), ...rooms.keys()]),
       ]

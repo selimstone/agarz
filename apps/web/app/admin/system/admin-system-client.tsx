@@ -3,15 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Gamepad2, Server, ShieldCheck, Users } from "lucide-react";
 
-type RoomId =
-  | "ffa-1"
-  | "ffa-2"
-  | "ffa-3"
-  | "ffa-4"
-  | "ffa-5"
-  | "ffa-6"
-  | "safe-zone-1"
-  | "safe-zone-2";
+type RoomId = string;
 type RoomSettings = {
   enabled: boolean;
   durationMinutes: number;
@@ -67,7 +59,7 @@ type Server = {
   rooms: LiveRoom[];
   error: string | null;
 };
-type RoomMap = Record<RoomId, RoomSettings>;
+type RoomMap = Record<string, RoomSettings>;
 type GlobalSettings = {
   maintenanceMode: boolean;
   chatEnabled: boolean;
@@ -75,15 +67,9 @@ type GlobalSettings = {
   maxPlayersPerRoom: number;
   matchDurationMinutes: number;
 };
-const roomIds: RoomId[] = [
-  "ffa-1",
-  "ffa-2",
-  "ffa-3",
-  "ffa-4",
-  "ffa-5",
-  "ffa-6",
-  "safe-zone-1",
-  "safe-zone-2",
+const defaultRoomIds: RoomId[] = [
+  "ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6",
+  "safe-zone-1", "safe-zone-2",
 ];
 const fields: Array<{
   key: Exclude<
@@ -220,6 +206,14 @@ export default function AdminSystemClient() {
   const [serverStateReceivedAt, setServerStateReceivedAt] = useState(0);
   const [busyCommand, setBusyCommand] = useState("");
   const [tick, setTick] = useState(0);
+  const [newRoomType, setNewRoomType] = useState<"ffa" | "safe-zone">("ffa");
+  const roomIds: RoomId[] = rooms
+    ? Object.keys(rooms).sort((a, b) => {
+        const aSafe = a.startsWith("safe-zone-") ? 1 : 0;
+        const bSafe = b.startsWith("safe-zone-") ? 1 : 0;
+        return aSafe - bSafe || a.localeCompare(b, undefined, { numeric: true });
+      })
+    : defaultRoomIds;
 
   const refresh = useCallback(async () => {
     try {
@@ -281,6 +275,33 @@ export default function AdminSystemClient() {
     setGlobalSettings((current) =>
       current ? { ...current, [key]: value } : current,
     );
+  }
+
+  function addRoom() {
+    if (!rooms || !canEdit) return;
+    if (Object.keys(rooms).length >= 100) {
+      setMessage("En fazla 100 oyun odası tanımlanabilir.");
+      return;
+    }
+    const prefix = newRoomType;
+    const lastNumber = Object.keys(rooms)
+      .filter((id) => id.startsWith(prefix + "-"))
+      .map((id) => Number(id.slice(prefix.length + 1)))
+      .filter(Number.isSafeInteger)
+      .reduce((max, value) => Math.max(max, value), 0);
+    const nextNumber = lastNumber + 1;
+    if (nextNumber > 999) {
+      setMessage("Bu oda türü için en fazla 999 numaraya ulaşılabilir.");
+      return;
+    }
+    const roomId = prefix + "-" + nextNumber;
+    const template = rooms[prefix === "ffa" ? "ffa-2" : "safe-zone-1"] ?? rooms["ffa-1"];
+    if (!template) return;
+    setRooms({
+      ...rooms,
+      [roomId]: { ...template, enabled: true, safeZoneEnabled: prefix === "safe-zone" },
+    });
+    setMessage(roomId.toUpperCase() + " odası eklendi. Ayarları kaydettiğinde oyun sunucusuna tanımlanır.");
   }
 
   async function saveSettings() {
@@ -595,7 +616,16 @@ export default function AdminSystemClient() {
               <span className="ac-eyebrow">ODA OPERASYONLARI</span>
               <h2>Oyun odaları</h2>
             </div>
-            <span className="ac-count">{roomIds.length} oda</span>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <span className="ac-count">{roomIds.length} oda</span>
+              <select value={newRoomType} onChange={(event) => setNewRoomType(event.target.value as typeof newRoomType)} disabled={!canEdit || saving || roomIds.length >= 100} aria-label="Yeni oda türü">
+                <option value="ffa">FFA</option>
+                <option value="safe-zone">Safe Zone</option>
+              </select>
+              <button className="ac-button ac-button-primary" type="button" onClick={addRoom} disabled={!canEdit || saving || roomIds.length >= 100}>
+                Yeni oda ekle
+              </button>
+            </div>
           </div>
 
           <div className="ac-ffa-room-grid">

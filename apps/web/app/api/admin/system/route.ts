@@ -37,18 +37,20 @@ const roomSchema = z
   })
   .strict();
 
+const baseRoomIds = [
+  "ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6",
+  "safe-zone-1", "safe-zone-2",
+] as const;
 const roomMapSchema = z
-  .object({
-    "ffa-1": roomSchema,
-    "ffa-2": roomSchema,
-    "ffa-3": roomSchema,
-    "ffa-4": roomSchema,
-    "ffa-5": roomSchema,
-    "ffa-6": roomSchema,
-    "safe-zone-1": roomSchema,
-    "safe-zone-2": roomSchema,
-  })
-  .strict();
+  .record(z.string(), roomSchema)
+  .refine(
+    (rooms) =>
+      Object.keys(rooms).length >= baseRoomIds.length &&
+      Object.keys(rooms).length <= 100 &&
+      baseRoomIds.every((roomId) => roomId in rooms) &&
+      Object.keys(rooms).every((roomId) => /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId)),
+    "En az sekiz varsayılan oda ve en fazla 100 geçerli dinamik oda tanımlanmalı.",
+  );
 
 const globalSettingsSchema = z
   .object({
@@ -112,19 +114,16 @@ function normalizeSettings(value: Record<string, unknown> | undefined) {
   const raw = value?.rooms;
   const source =
     raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const roomIds = [
+    ...new Set([
+      ...baseRoomIds,
+      ...Object.keys(source).filter((roomId) =>
+        /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
+      ),
+    ]),
+  ].slice(0, 100);
   return Object.fromEntries(
-    (
-      [
-        "ffa-1",
-        "ffa-2",
-        "ffa-3",
-        "ffa-4",
-        "ffa-5",
-        "ffa-6",
-        "safe-zone-1",
-        "safe-zone-2",
-      ] as const
-    ).map((roomId) => {
+    roomIds.map((roomId) => {
       const candidate = source[roomId];
       const mergedCandidate =
         candidate && typeof candidate === "object"
@@ -253,22 +252,13 @@ export async function PATCH(request: NextRequest) {
           ? (previousValue.rooms as Record<string, unknown>)
           : {};
       const mergedRooms: Record<string, unknown> = { ...previousRooms };
-      for (const roomId of [
-        "ffa-1",
-        "ffa-2",
-        "ffa-3",
-        "ffa-4",
-        "ffa-5",
-        "ffa-6",
-        "safe-zone-1",
-        "safe-zone-2",
-      ] as const) {
+      for (const [roomId, roomSettings] of Object.entries(parsed.data.rooms)) {
         const previousRoom = previousRooms[roomId];
         mergedRooms[roomId] = {
           ...(previousRoom && typeof previousRoom === "object"
             ? (previousRoom as Record<string, unknown>)
             : {}),
-          ...parsed.data.rooms[roomId],
+          ...roomSettings,
           safeZoneEnabled: roomId.startsWith("safe-zone-"),
         };
       }
