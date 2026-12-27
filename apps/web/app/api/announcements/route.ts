@@ -49,7 +49,7 @@ export async function GET(_request: NextRequest) {
     return NextResponse.json(
       {
         error: isMissingAnnouncementsTable(error)
-          ? "Duyuru veritabanı tablosu eksik. Geliştirme veritabanında pnpm --filter @agarz/database repair:admin-ffa komutunu çalıştır."
+          ? "Duyuru veritabanı tablosu eksik. Geliştirme veritabanında pnpm db:repair:admin-ffa komutunu çalıştır."
           : "Duyurular alınamıyor.",
       },
       { status: 503, headers: { "Cache-Control": "no-store" } },
