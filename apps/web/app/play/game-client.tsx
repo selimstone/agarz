@@ -19,6 +19,7 @@ type Player = {
   teamId?: string | null;
   teamCode?: string | null;
   skinUrl?: string | null;
+  connected?: boolean;
   cells: Cell[];
 };
 type Food = { id: string; x: number; y: number; mass: number; color: string };
@@ -609,7 +610,10 @@ export default function GameClient({
           setLastWinner(latestWinner);
           setActiveLeaderboard(
             (data.players ?? [])
-              .filter((current: Player) => current.cells.length > 0)
+              .filter(
+                (current: Player) =>
+                  current.connected !== false && current.cells.length > 0,
+              )
               .map((current: Player) => ({
                 id: current.id,
                 name: current.name,
