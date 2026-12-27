@@ -74,7 +74,17 @@ export default function HomeProfileClient({
       setProfile(data.profile);
       setIsOwner(Boolean(data.isOwner));
       setName(data.profile.publicName);
-      setRecordDisplayName(data.profile.recordDisplayName ?? "");
+      const existingFfaRecordName =
+        data.profile.recordOwnerships.find(
+          (record: { roomId: string }) => record.roomId === "ffa-1",
+        )?.recordTitle ??
+        data.profile.recordOwnerships[0]?.recordTitle;
+      setRecordDisplayName(
+        data.profile.recordDisplayName &&
+          data.profile.recordDisplayName !== "Oyuncu"
+          ? data.profile.recordDisplayName
+          : existingFfaRecordName ?? data.profile.recordDisplayName ?? "",
+      );
       setBio(data.profile.bio ?? "");
       setBuyName("");
       setNotice("");
@@ -278,7 +288,13 @@ export default function HomeProfileClient({
                   <div className="pq6-record-owner-row" key={record.id}>
                     <strong>{record.roomId.toUpperCase()}</strong>
                     <span>{record.score.toLocaleString("tr-TR")} skor</span>
-                    <span>Rekor ismi: {profile.recordDisplayName}</span>
+                    <span>
+                      Rekor ismi:{" "}
+                      {profile.recordDisplayName &&
+                      profile.recordDisplayName !== "Oyuncu"
+                        ? profile.recordDisplayName
+                        : record.recordTitle || profile.recordDisplayName}
+                    </span>
                     <time>
                       {new Date(record.createdAt).toLocaleString("tr-TR")}
                     </time>
