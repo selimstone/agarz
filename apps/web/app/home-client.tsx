@@ -671,17 +671,14 @@ export default function HomePage() {
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 maxLength={24}
-                minLength={account ? 3 : 1}
+                minLength={1}
                 placeholder="Oyuncu adını yaz"
                 aria-describedby={account ? "agarz-name-help" : undefined}
               />
             </label>
-            {account && (
-              <small id="agarz-name-help">
-                Hesap adını değiştirmek için hesabına ait, sahip olduğun bir
-                oyuncu adını seçmelisin.
-              </small>
-            )}
+            <small id="agarz-name-help">
+              Boşta olan herhangi bir oyuncu adını kullanabilirsin.
+            </small>
 
             <label className="agarz-reference-field">
               <span>FFA Sunucusu</span>
@@ -703,21 +700,31 @@ export default function HomePage() {
               </select>
             </label>
 
+            <label className="agarz-reference-field">
+              <span>Skin Adı</span>
+              <input
+                list="agarz-home-skin-options"
+                value={skinName}
+                onChange={(event) => setSkinName(event.target.value)}
+                placeholder="Skin adı yaz (boş: skinsiz)"
+                autoComplete="off"
+                aria-describedby="agarz-skin-help"
+              />
+              <datalist id="agarz-home-skin-options">
+                {availableSkins.map((skin) => (
+                  <option key={skin.id} value={skin.name} />
+                ))}
+              </datalist>
+            </label>
             <div className="agarz-reference-skin-row">
-              <span>
-                {preferences.showSkins
-                  ? "Skin kullanımı açık"
-                  : "Skin görünümü kapalı"}
+              <span id="agarz-skin-help">
+                {skinLoading
+                  ? "Skinler yükleniyor..."
+                  : skinName.trim()
+                    ? "Yazdığın skin adı kontrol edilecek."
+                    : "Skin kullanmadan oynayabilirsin."}
               </span>
-              <Link
-                href={
-                  account
-                    ? "/home/" + (account.membershipNumber ?? 1) + "/skins"
-                    : "/skins"
-                }
-              >
-                Skin Galerisi
-              </Link>
+              <Link href="/skins">Skin Galerisi</Link>
             </div>
 
             <div className="agarz-reference-play-actions">
