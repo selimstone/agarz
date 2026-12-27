@@ -23,6 +23,44 @@ export async function GET(request: NextRequest) {
   ]);
   if (!access.ok) return access.response;
 
+  if (access.roles.includes("support")) {
+    try {
+      const [[reportCount], roleRows] = await Promise.all([
+        db
+          .select({ value: count() })
+          .from(reports)
+          .where(eq(reports.status, "open")),
+        db
+          .select({ role: adminRoles.role })
+          .from(adminRoles)
+          .where(eq(adminRoles.userId, access.user.id)),
+      ]);
+      return NextResponse.json(
+        {
+          stats: {
+            users: 0,
+            activeUsers: 0,
+            activeBans: 0,
+            openReports: reportCount?.value ?? 0,
+            uptimeMinutes: null,
+            serverStatus: null,
+            activePlayers: null,
+          },
+          roles: roleRows.map((row) => row.role),
+          audit: [],
+          currentUser: access.user,
+        },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    } catch (error) {
+      console.error("Support report context failed", error);
+      return NextResponse.json(
+        { error: "Rapor merkezi verileri alınamadı." },
+        { status: 503 },
+      );
+    }
+  }
+
   try {
     const now = new Date();
     const [

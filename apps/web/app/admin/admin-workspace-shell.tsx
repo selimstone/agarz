@@ -59,7 +59,7 @@ const NAVIGATION: Array<{ label: string; items: Item[] }> = [
         href: "/admin",
         label: "Genel Bakış",
         icon: LayoutDashboard,
-        roles: ALL,
+        roles: MODERATION,
       },
     ],
   },

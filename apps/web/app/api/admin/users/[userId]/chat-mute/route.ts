@@ -8,7 +8,7 @@ import {
   chatMutes,
   users,
 } from "@agarz/database/schema";
-import { requireAdmin } from "@/lib/admin-access";
+import { canManageAdminTarget, requireAdmin } from "@/lib/admin-access";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
@@ -36,7 +36,6 @@ export async function PATCH(
     "owner",
     "administrator",
     "moderator",
-    "support",
   ]);
   if (!access.ok) return access.response;
 
@@ -67,7 +66,12 @@ export async function PATCH(
         .select({ role: adminRoles.role })
         .from(adminRoles)
         .where(eq(adminRoles.userId, userId));
-      if (targetRoles.length > 0 && !access.roles.includes("owner"))
+      if (
+        !canManageAdminTarget(
+          access.roles,
+          targetRoles.map((item) => item.role),
+        )
+      )
         return { error: "protected" as const };
 
       const now = new Date();
