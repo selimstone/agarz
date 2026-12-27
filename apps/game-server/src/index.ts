@@ -1893,7 +1893,8 @@ const server = createServer(async (request, response) => {
       players: playerCount,
       ffaEnabled: runtimeSettings.ffaEnabled,
       availableRooms: [...configuredRooms].filter(
-        (roomId) => runtimeSettings.ffaEnabled && getRoomRuntimeSettings(roomId).enabled,
+        (roomId) =>
+          runtimeSettings.ffaEnabled && getRoomRuntimeSettings(roomId).enabled,
       ),
       roomStats: [
         ...new Set([...configuredRooms, ...ownedRooms.keys(), ...rooms.keys()]),

@@ -68,8 +68,14 @@ type GlobalSettings = {
   matchDurationMinutes: number;
 };
 const defaultRoomIds: RoomId[] = [
-  "ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6",
-  "safe-zone-1", "safe-zone-2",
+  "ffa-1",
+  "ffa-2",
+  "ffa-3",
+  "ffa-4",
+  "ffa-5",
+  "ffa-6",
+  "safe-zone-1",
+  "safe-zone-2",
 ];
 const fields: Array<{
   key: Exclude<
@@ -211,7 +217,9 @@ export default function AdminSystemClient() {
     ? Object.keys(rooms).sort((a, b) => {
         const aSafe = a.startsWith("safe-zone-") ? 1 : 0;
         const bSafe = b.startsWith("safe-zone-") ? 1 : 0;
-        return aSafe - bSafe || a.localeCompare(b, undefined, { numeric: true });
+        return (
+          aSafe - bSafe || a.localeCompare(b, undefined, { numeric: true })
+        );
       })
     : defaultRoomIds;
 
@@ -295,13 +303,21 @@ export default function AdminSystemClient() {
       return;
     }
     const roomId = prefix + "-" + nextNumber;
-    const template = rooms[prefix === "ffa" ? "ffa-2" : "safe-zone-1"] ?? rooms["ffa-1"];
+    const template =
+      rooms[prefix === "ffa" ? "ffa-2" : "safe-zone-1"] ?? rooms["ffa-1"];
     if (!template) return;
     setRooms({
       ...rooms,
-      [roomId]: { ...template, enabled: true, safeZoneEnabled: prefix === "safe-zone" },
+      [roomId]: {
+        ...template,
+        enabled: true,
+        safeZoneEnabled: prefix === "safe-zone",
+      },
     });
-    setMessage(roomId.toUpperCase() + " odası eklendi. Ayarları kaydettiğinde oyun sunucusuna tanımlanır.");
+    setMessage(
+      roomId.toUpperCase() +
+        " odası eklendi. Ayarları kaydettiğinde oyun sunucusuna tanımlanır.",
+    );
   }
 
   async function saveSettings() {
@@ -618,11 +634,23 @@ export default function AdminSystemClient() {
             </div>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <span className="ac-count">{roomIds.length} oda</span>
-              <select value={newRoomType} onChange={(event) => setNewRoomType(event.target.value as typeof newRoomType)} disabled={!canEdit || saving || roomIds.length >= 100} aria-label="Yeni oda türü">
+              <select
+                value={newRoomType}
+                onChange={(event) =>
+                  setNewRoomType(event.target.value as typeof newRoomType)
+                }
+                disabled={!canEdit || saving || roomIds.length >= 100}
+                aria-label="Yeni oda türü"
+              >
                 <option value="ffa">FFA</option>
                 <option value="safe-zone">Safe Zone</option>
               </select>
-              <button className="ac-button ac-button-primary" type="button" onClick={addRoom} disabled={!canEdit || saving || roomIds.length >= 100}>
+              <button
+                className="ac-button ac-button-primary"
+                type="button"
+                onClick={addRoom}
+                disabled={!canEdit || saving || roomIds.length >= 100}
+              >
                 Yeni oda ekle
               </button>
             </div>

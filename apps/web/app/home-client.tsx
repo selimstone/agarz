@@ -44,8 +44,14 @@ type AvailableSkin = {
 };
 
 const defaultRoomOptions = [
-  "ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6",
-  "safe-zone-1", "safe-zone-2",
+  "ffa-1",
+  "ffa-2",
+  "ffa-3",
+  "ffa-4",
+  "ffa-5",
+  "ffa-6",
+  "safe-zone-1",
+  "safe-zone-2",
 ];
 const defaultPreferences: GamePreferences = {
   theme: "light",

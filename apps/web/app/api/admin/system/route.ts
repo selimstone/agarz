@@ -38,8 +38,14 @@ const roomSchema = z
   .strict();
 
 const baseRoomIds = [
-  "ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6",
-  "safe-zone-1", "safe-zone-2",
+  "ffa-1",
+  "ffa-2",
+  "ffa-3",
+  "ffa-4",
+  "ffa-5",
+  "ffa-6",
+  "safe-zone-1",
+  "safe-zone-2",
 ] as const;
 const roomMapSchema = z
   .record(z.string(), roomSchema)
@@ -48,7 +54,9 @@ const roomMapSchema = z
       Object.keys(rooms).length >= baseRoomIds.length &&
       Object.keys(rooms).length <= 100 &&
       baseRoomIds.every((roomId) => roomId in rooms) &&
-      Object.keys(rooms).every((roomId) => /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId)),
+      Object.keys(rooms).every((roomId) =>
+        /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
+      ),
     "En az sekiz varsayılan oda ve en fazla 100 geçerli dinamik oda tanımlanmalı.",
   );
 
