@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { Moon, Sun } from "lucide-react";
+import { useAdminTheme } from "../admin-theme-provider";
 
 type Announcement = {
   id: string;
@@ -26,6 +28,7 @@ function toIso(value: string) {
 }
 
 export default function AdminAnnouncementsClient() {
+  const { theme, toggleTheme } = useAdminTheme();
   const [items, setItems] = useState<Announcement[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
@@ -134,6 +137,10 @@ export default function AdminAnnouncementsClient() {
           <p>Oyun ekranının üst bölümünde yayınlanan bilgilendirmeler.</p>
         </div>
         <div className="admin-updates-toolbar">
+          <button type="button" className="admin-theme-toggle" onClick={toggleTheme}>
+            {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+            {theme === "dark" ? "Açık tema" : "Koyu tema"}
+          </button>
           <Link href="/admin">Yönetim paneline dön</Link>
         </div>
       </div>
