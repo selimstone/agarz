@@ -256,9 +256,13 @@ export default function HomePage() {
 
   async function enterGame(mode: "player" | "observer") {
     if (!canJoin()) return;
-    const nextName = (name.trim() || account?.publicName || "Guest").normalize("NFKC");
+    const nextName = (name.trim() || account?.publicName || "Guest").normalize(
+      "NFKC",
+    );
     if (nextName.length > 24 || !/^[\p{L}\p{N}_ .-]+$/u.test(nextName)) {
-      setNotice("Oyuncu adı 1–24 karakter olmalı; yalnızca harf, rakam, boşluk, nokta, tire ve alt çizgi kullanabilirsin.");
+      setNotice(
+        "Oyuncu adı 1–24 karakter olmalı; yalnızca harf, rakam, boşluk, nokta, tire ve alt çizgi kullanabilirsin.",
+      );
       return;
     }
     if (account && nextName !== account.publicName) {
@@ -270,10 +274,17 @@ export default function HomePage() {
           cache: "no-store",
         });
         const data = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(data?.error ?? "Oyuncu adı güncellenemedi.");
-        setAccount((current) => current ? { ...current, publicName: data.profile?.publicName ?? nextName } : current);
+        if (!response.ok)
+          throw new Error(data?.error ?? "Oyuncu adı güncellenemedi.");
+        setAccount((current) =>
+          current
+            ? { ...current, publicName: data.profile?.publicName ?? nextName }
+            : current,
+        );
       } catch (error) {
-        setNotice(error instanceof Error ? error.message : "Oyuncu adı güncellenemedi.");
+        setNotice(
+          error instanceof Error ? error.message : "Oyuncu adı güncellenemedi.",
+        );
         return;
       }
     }
@@ -305,7 +316,11 @@ export default function HomePage() {
           ? { membershipNumber: data.profile.membershipNumber }
           : {}),
       });
-      setName(response.ok && data?.profile?.publicName ? data.profile.publicName : user.publicName);
+      setName(
+        response.ok && data?.profile?.publicName
+          ? data.profile.publicName
+          : user.publicName,
+      );
     } catch {
       setAccount(user);
     }
@@ -568,7 +583,12 @@ export default function HomePage() {
                 aria-describedby={account ? "agarz-name-help" : undefined}
               />
             </label>
-            {account && <small id="agarz-name-help">Hesap adını değiştirmek için hesabına ait, sahip olduğun bir oyuncu adını seçmelisin.</small>}
+            {account && (
+              <small id="agarz-name-help">
+                Hesap adını değiştirmek için hesabına ait, sahip olduğun bir
+                oyuncu adını seçmelisin.
+              </small>
+            )}
 
             <label className="agarz-reference-field">
               <span>FFA Sunucusu</span>

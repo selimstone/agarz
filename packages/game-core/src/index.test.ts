@@ -50,7 +50,10 @@ test("successive split inputs create up to twenty-five cells without losing mass
 });
 
 test("starter cells can split and eject from the default spawn mass", () => {
-  const splitCandidate = createPlayer("starter-split", "Starter", { x: 5_000, y: 5_000 });
+  const splitCandidate = createPlayer("starter-split", "Starter", {
+    x: 5_000,
+    y: 5_000,
+  });
   assert.equal(splitCandidate.cells[0]!.mass, GAME_RULES.startMass);
   splitPlayer(splitCandidate);
   assert.equal(splitCandidate.cells.length, 2);
@@ -59,7 +62,10 @@ test("starter cells can split and eject from the default spawn mass", () => {
     GAME_RULES.startMass,
   );
 
-  const ejectCandidate = createPlayer("starter-eject", "Starter", { x: 5_000, y: 5_000 });
+  const ejectCandidate = createPlayer("starter-eject", "Starter", {
+    x: 5_000,
+    y: 5_000,
+  });
   ejectCandidate.target = { x: 9_000, y: 5_000 };
   const ejected: Parameters<Parameters<typeof ejectMass>[1]>[0][] = [];
   ejectMass(ejectCandidate, (food) => ejected.push(food));
