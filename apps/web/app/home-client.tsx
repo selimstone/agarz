@@ -540,9 +540,15 @@ export default function HomePage() {
         initialTournamentGameId={launch.tournamentGameId ?? null}
         initialSkinId={launch.skinId ?? null}
         autoStart
-        onExit={() => {
+        onExit={(gameState) => {
           window.sessionStorage.removeItem("agarz-active-game");
-          setName(launch.name);
+          setName(gameState.name);
+          setRoom(gameState.room);
+          const selectedSkin = availableSkins.find(
+            (skin) => skin.id === gameState.skinId,
+          );
+          setSkinName(selectedSkin?.name ?? "");
+          setEquippedSkinId(gameState.skinId);
           setLaunch(null);
         }}
         preferences={preferences}
