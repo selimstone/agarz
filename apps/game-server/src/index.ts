@@ -960,9 +960,13 @@ async function persistMatchAndRotate(
       .sort((a, b) => b.score - a.score);
     const now = new Date();
     const winner = ranked[0] ?? null;
-    const [rewardSchema] = await db.select({
-      available: sql<boolean>`to_regclass('public.match_rewards') IS NOT NULL`,
-    });
+    const [rewardSchema] = await db
+      .select({
+        available: sql<boolean>`to_regclass('public.match_rewards') IS NOT NULL`,
+      })
+      .from(matches)
+      .where(eq(matches.id, matchId))
+      .limit(1);
     const matchRewardsAvailable = rewardSchema?.available === true;
     if (!matchRewardsAvailable) {
       process.stderr.write(
