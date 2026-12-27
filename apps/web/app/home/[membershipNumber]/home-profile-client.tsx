@@ -77,13 +77,12 @@ export default function HomeProfileClient({
       const existingFfaRecordName =
         data.profile.recordOwnerships.find(
           (record: { roomId: string }) => record.roomId === "ffa-1",
-        )?.recordTitle ??
-        data.profile.recordOwnerships[0]?.recordTitle;
+        )?.recordTitle ?? data.profile.recordOwnerships[0]?.recordTitle;
       setRecordDisplayName(
         data.profile.recordDisplayName &&
           data.profile.recordDisplayName !== "Oyuncu"
           ? data.profile.recordDisplayName
-          : existingFfaRecordName ?? data.profile.recordDisplayName ?? "",
+          : (existingFfaRecordName ?? data.profile.recordDisplayName ?? ""),
       );
       setBio(data.profile.bio ?? "");
       setBuyName("");
