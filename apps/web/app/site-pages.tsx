@@ -399,6 +399,11 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                     ? globalRecord.score.toLocaleString("tr-TR")
                     : "—"}
                 </strong>
+                {globalRecord && (
+                  <strong className="agarz-global-record-holder">
+                    {globalRecord.playerName}
+                  </strong>
+                )}
                 <p className="agarz-record-identity">
                   {globalRecord ? (
                     globalRecord.membershipNumber ? (
