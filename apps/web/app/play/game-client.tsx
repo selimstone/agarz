@@ -731,10 +731,10 @@ export default function GameClient({
         setStatus(
           event.reason === "leave"
             ? "Lobiye dönülüyor..."
-            : serverMessage ??
+            : (serverMessage ??
                 (event.reason
                   ? `Sunucu bağlantıyı kapattı (kod ${event.code}): ${event.reason}`
-                  : `Bağlantı kesildi (kod ${event.code}). Oturum korunuyor.`),
+                  : `Bağlantı kesildi (kod ${event.code}). Oturum korunuyor.`)),
         );
         if (event.reason !== "leave") scheduleReconnect();
       });
