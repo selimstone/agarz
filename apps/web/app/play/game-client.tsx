@@ -799,10 +799,7 @@ export default function GameClient({
       setOwnedSkins([]);
       const selectedSkinId = initialSkinId ?? "";
       setSkinId(selectedSkinId);
-      setMenuSkinName(
-        [...uniqueSkins.values()].find((skin) => skin.id === selectedSkinId)
-          ?.name ?? "",
-      );
+      setMenuSkinName("");
     } finally {
       setSkinLoading(false);
       setSkinReady(true);
