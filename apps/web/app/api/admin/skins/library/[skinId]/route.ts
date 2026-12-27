@@ -202,7 +202,6 @@ export async function DELETE(
         .from(skinPurchases)
         .where(eq(skinPurchases.skinId, skinId))
         .limit(1);
-      if (purchase) return { error: "purchase-history" as const };
 
       await tx
         .update(playerProfiles)
@@ -219,21 +218,17 @@ export async function DELETE(
         beforeState: { name: skin.name, imageUrl: skin.imageUrl },
         afterState: { deleted: true },
       });
-      return { error: null as null, imageUrl: skin.imageUrl };
+      return {
+        error: null as null,
+        imageUrl: skin.imageUrl,
+        preserveImageForPurchases: Boolean(purchase),
+      };
     });
 
     if (result.error === "not-found")
       return NextResponse.json({ error: "Skin bulunamadı." }, { status: 404 });
-    if (result.error === "purchase-history")
-      return NextResponse.json(
-        {
-          error:
-            "Bu skin için satın alma geçmişi bulunduğundan fiziksel olarak silinemez. Satın alma kayıtlarını korumak için skinin geçici olarak kaldırılması önerilir.",
-        },
-        { status: 409 },
-      );
-
-    await deletePrivateSkinObject(result.imageUrl);
+    if (!result.preserveImageForPurchases)
+      await deletePrivateSkinObject(result.imageUrl);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Admin skin deletion failed", error);

@@ -248,9 +248,11 @@ export const skinPurchases = pgTable(
   "skin_purchases",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    skinId: uuid("skin_id")
-      .notNull()
-      .references(() => skins.id, { onDelete: "restrict" }),
+    skinId: uuid("skin_id").references(() => skins.id, {
+      onDelete: "set null",
+    }),
+    skinNameSnapshot: varchar("skin_name_snapshot", { length: 48 }),
+    imageUrlSnapshot: varchar("image_url_snapshot", { length: 2_048 }),
     buyerUserId: uuid("buyer_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),

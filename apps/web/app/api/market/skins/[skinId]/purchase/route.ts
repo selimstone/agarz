@@ -106,6 +106,8 @@ export async function POST(
       });
       await tx.insert(skinPurchases).values({
         skinId: skin.id,
+        skinNameSnapshot: skin.name,
+        imageUrlSnapshot: skin.imageUrl,
         buyerUserId: user.id,
         sellerUserId: null,
         priceGold: skin.priceGold,
