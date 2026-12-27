@@ -1880,7 +1880,7 @@ wss.on("connection", (socket, request) => {
     disconnectedPlayerTimers.set(key, timer);
   };
 
-  socket.on("message", (raw) => {
+  socket.on("message", async (raw) => {
     if (raw.toString().length > 4_096) {
       socket.close(1009, "Message too large");
       return;
