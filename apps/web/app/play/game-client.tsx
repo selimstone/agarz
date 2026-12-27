@@ -709,6 +709,183 @@ export default function GameClient({
     }
   }, []);
 
+  function requestRenameOnSocket(nextName: string) {
+    const socket = socketRef.current;
+    if (!socket || socket.readyState !== WebSocket.OPEN)
+      return Promise.reject(new Error("Oyun bağlantısı hazır değil."));
+
+    return new Promise<void>((resolve, reject) => {
+      if (pendingRenameRef.current) {
+        window.clearTimeout(pendingRenameRef.current.timeoutId);
+        pendingRenameRef.current.reject(
+          new Error("Önceki isim değişikliği iptal edildi."),
+        );
+      }
+      const timeoutId = window.setTimeout(() => {
+        if (pendingRenameRef.current?.timeoutId !== timeoutId) return;
+        pendingRenameRef.current = null;
+        reject(new Error("İsim değişikliği sunucudan doğrulanamadı."));
+      }, 5_000);
+      pendingRenameRef.current = { resolve, reject, timeoutId };
+      try {
+        socket.send(JSON.stringify({ type: "rename", name: nextName }));
+      } catch {
+        window.clearTimeout(timeoutId);
+        pendingRenameRef.current = null;
+        reject(new Error("İsim değişikliği sunucuya gönderilemedi."));
+      }
+    });
+  }
+
+  function requestSkinOnSocket(nextSkinId: string | null) {
+    const socket = socketRef.current;
+    if (!socket || socket.readyState !== WebSocket.OPEN)
+      return Promise.reject(new Error("Oyun bağlantısı hazır değil."));
+
+    return new Promise<void>((resolve, reject) => {
+      if (pendingSkinChangeRef.current) {
+        window.clearTimeout(pendingSkinChangeRef.current.timeoutId);
+        pendingSkinChangeRef.current.reject(
+          new Error("Önceki skin değişikliği iptal edildi."),
+        );
+      }
+      const timeoutId = window.setTimeout(() => {
+        if (pendingSkinChangeRef.current?.timeoutId !== timeoutId) return;
+        pendingSkinChangeRef.current = null;
+        reject(new Error("Skin değişikliği sunucudan doğrulanamadı."));
+      }, 5_000);
+      pendingSkinChangeRef.current = { resolve, reject, timeoutId };
+      try {
+        socket.send(JSON.stringify({ type: "skin", skinId: nextSkinId }));
+      } catch {
+        window.clearTimeout(timeoutId);
+        pendingSkinChangeRef.current = null;
+        reject(new Error("Skin değişikliği sunucuya gönderilemedi."));
+      }
+    });
+  }
+
+  async function persistMenuSkinSelection(nextSkinId: string) {
+    if (nextSkinId === skinId) return;
+
+    if (nextSkinId) {
+      const response = await fetch("/api/skins/" + nextSkinId + "/equip", {
+        method: "PATCH",
+      });
+      if (response.status === 401) {
+        window.sessionStorage.setItem("agarz-guest-skin", nextSkinId);
+      } else {
+        const data = await response.json().catch(() => null);
+        if (!response.ok)
+          throw new Error(data?.error ?? "Skin seçimi kaydedilemedi.");
+        window.sessionStorage.removeItem("agarz-guest-skin");
+      }
+      return;
+    }
+
+    if (skinId) {
+      const response = await fetch("/api/skins/" + skinId + "/equip", {
+        method: "DELETE",
+      });
+      if (response.status !== 401) {
+        const data = await response.json().catch(() => null);
+        if (!response.ok)
+          throw new Error(data?.error ?? "Skin seçimi kaldırılamadı.");
+      }
+    }
+    window.sessionStorage.removeItem("agarz-guest-skin");
+  }
+
+  async function closeSocketForMenuReconnect() {
+    const socket = socketRef.current;
+    if (!socket || socket.readyState === WebSocket.CLOSED) return;
+    if (reconnectTimerRef.current !== null) {
+      window.clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
+    await new Promise<void>((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeoutId);
+        resolve();
+      };
+      const timeoutId = window.setTimeout(finish, 3_000);
+      socket.addEventListener("close", finish, { once: true });
+      try {
+        socket.close(1000, "leave");
+      } catch {
+        finish();
+      }
+    });
+  }
+
+  async function submitInGameMenu(nextMode: "player" | "observer") {
+    const nextName = menuName.normalize("NFKC").trim();
+    if (
+      nextName.length < 1 ||
+      nextName.length > 24 ||
+      !/^[\p{L}\p{N}_ .-]+$/u.test(nextName)
+    ) {
+      setMenuNotice(
+        "İsim 1–24 karakter olmalı; harf, rakam, boşluk, nokta, tire ve alt çizgi kullanabilirsin.",
+      );
+      return;
+    }
+    if (!/^ffa-[1-5]$/.test(menuRoom)) {
+      setMenuNotice("Geçerli bir FFA odası seçmelisin.");
+      return;
+    }
+
+    setMenuBusy(true);
+    setMenuNotice("");
+    try {
+      const sameLivePlayer =
+        mode === "player" &&
+        nextMode === "player" &&
+        menuRoom === room &&
+        socketRef.current?.readyState === WebSocket.OPEN;
+
+      if (sameLivePlayer) {
+        if (nextName !== name) await requestRenameOnSocket(nextName);
+        if (menuSkinId !== skinId) {
+          await persistMenuSkinSelection(menuSkinId);
+          await requestSkinOnSocket(menuSkinId || null);
+          setSkinId(menuSkinId);
+        }
+        setMenuRoom(room);
+        setPauseMenuOpen(false);
+        setMenuNotice("");
+        return;
+      }
+
+      await persistMenuSkinSelection(menuSkinId);
+      renameAfterReconnectRef.current =
+        nextMode === "player" ? nextName : null;
+      setName(nextName);
+      setRoom(menuRoom);
+      setMode(nextMode);
+      setSkinId(menuSkinId);
+      setPauseMenuOpen(false);
+      setStatus(
+        menuRoom === room && nextMode === mode
+          ? "Oyun bağlantısı yeniden kuruluyor..."
+          : "Seçtiğin FFA odasına bağlanılıyor...",
+      );
+      await closeSocketForMenuReconnect();
+      setReconnectAfterMenu(true);
+    } catch (error) {
+      setMenuNotice(
+        error instanceof Error
+          ? error.message
+          : "Oyun tercihleri kaydedilemedi.",
+      );
+    } finally {
+      setMenuBusy(false);
+    }
+  }
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const queryName = params.get("name");
