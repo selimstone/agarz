@@ -30,7 +30,7 @@ const commandSchema = z.discriminatedUnion("action", [
   z
     .object({
       action: z.enum(["score-add", "gold-add"]),
-      roomId: z.enum(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]),
+      roomId: z.enum(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6"]),
       accountId: z.string().uuid(),
       amount: z.number().int().min(1).max(1_000_000),
       reason: z.string().trim().min(5).max(240),

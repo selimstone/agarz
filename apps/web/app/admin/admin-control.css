@@ -3223,3 +3223,13 @@
     grid-template-columns: 1fr;
   }
 }
+
+.ac-safe-zone-tag {
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--ac-green) 36%, var(--ac-border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ac-green) 10%, var(--ac-panel));
+  color: var(--ac-green);
+  font-size: 9px;
+  font-weight: 800;
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import {
   Check,
@@ -192,7 +193,7 @@ export default function SkinLibraryClient() {
             >
               <div className="ac-skin-library-preview">
                 {skin.imageUrl ? (
-                  <img src={skin.imageUrl} alt={skin.name} loading="lazy" />
+                  <Image src={skin.imageUrl} alt={skin.name} width={160} height={160} unoptimized />
                 ) : (
                   <span>
                     <ImageOff size={25} /> Görsel alınamadı
