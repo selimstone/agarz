@@ -7,7 +7,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import Link from "next/link";
+import Link from "@/lib/localized-link";
 
 type Cell = { id: string; x: number; y: number; mass: number };
 type Player = {
@@ -1582,7 +1582,7 @@ export default function GameClient({
           onExit({ name, room, skinId: skinId || null });
         } else {
           window.sessionStorage.removeItem("agarz-active-game");
-          window.location.assign("/");
+          window.location.assign("/tr/");
         }
         return;
       }

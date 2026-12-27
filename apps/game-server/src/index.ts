@@ -148,6 +148,8 @@ type MatchParticipant = {
   userId: string | null;
   playerName: string;
   score: number;
+  skinImageUrl: string | null;
+  skinIsPublic: boolean;
 };
 
 type RoomHighlight = {
@@ -811,10 +813,19 @@ function rememberMatchParticipant(room: RoomState, player: Player): void {
     Math.floor(player.cells.reduce((total, cell) => total + cell.mass, 0)),
   );
   const previous = room.participants.get(player.id);
+  const isNewHighScore = !previous || score >= previous.score;
   room.participants.set(player.id, {
-    userId: player.accountId ?? null,
-    playerName: player.name.slice(0, 24),
+    userId: player.accountId ?? previous?.userId ?? null,
+    playerName: isNewHighScore
+      ? player.name.slice(0, 24)
+      : previous.playerName,
     score: Math.max(previous?.score ?? 0, score),
+    skinImageUrl: isNewHighScore
+      ? (player.skinSourceUrl ?? null)
+      : previous.skinImageUrl,
+    skinIsPublic: isNewHighScore
+      ? (player.skinIsPublic ?? false)
+      : previous.skinIsPublic,
   });
 }
 
@@ -965,6 +976,8 @@ async function persistMatchAndRotate(
         playerName: participant.playerName,
         roomId: room.id,
         score: participant.score,
+        skinImageUrl: participant.skinImageUrl,
+        skinIsPublic: participant.skinIsPublic,
       }))
       .sort((a, b) => b.score - a.score);
     const now = new Date();
@@ -1019,6 +1032,8 @@ async function persistMatchAndRotate(
             recordTitle: entry.userId
               ? (recordNameByUser.get(entry.userId) ?? "Rekor")
               : "Rekor",
+            skinImageUrl: entry.skinImageUrl,
+            skinIsPublic: entry.skinIsPublic,
           })),
         );
       }
@@ -1290,6 +1305,8 @@ async function persistMatchAndRotate(
           currentPlayer.skinUrl,
           currentPlayer.teamId,
           currentPlayer.teamCode,
+          currentPlayer.skinSourceUrl,
+          currentPlayer.skinIsPublic,
         );
         Object.assign(currentPlayer, freshPlayer);
         if (currentPlayer.cells[0])
@@ -2364,6 +2381,8 @@ wss.on("connection", (socket, request) => {
 
             if (!resumedSkinId) {
               existingPlayer.skinUrl = undefined;
+              existingPlayer.skinSourceUrl = undefined;
+              existingPlayer.skinIsPublic = false;
             } else {
               const skinAccess = accountId
                 ? or(
@@ -2372,7 +2391,10 @@ wss.on("connection", (socket, request) => {
                   )
                 : eq(skins.visibility, "public");
               const [selectedSkin] = await db
-                .select({ imageUrl: skins.imageUrl })
+                .select({
+                  imageUrl: skins.imageUrl,
+                  visibility: skins.visibility,
+                })
                 .from(skins)
                 .where(
                   and(
@@ -2384,7 +2406,12 @@ wss.on("connection", (socket, request) => {
                 .limit(1);
               if (!selectedSkin) {
                 existingPlayer.skinUrl = undefined;
+                existingPlayer.skinSourceUrl = undefined;
+                existingPlayer.skinIsPublic = false;
               } else {
+                existingPlayer.skinSourceUrl = selectedSkin.imageUrl;
+                existingPlayer.skinIsPublic =
+                  selectedSkin.visibility === "public";
                 const resumedSkinUrl = selectedSkin.imageUrl.startsWith(
                   "private-skins/",
                 )
@@ -2426,6 +2453,8 @@ wss.on("connection", (socket, request) => {
 
         let clanTag: string | undefined;
         let skinUrl: string | undefined;
+        let skinSourceUrl: string | undefined;
+        let skinIsPublic = false;
         let teamId: string | undefined;
         let teamCode: string | undefined;
         let membershipNumber: number | undefined;
@@ -2436,6 +2465,7 @@ wss.on("connection", (socket, request) => {
                 tag: clans.tag,
                 membershipNumber: playerProfiles.membershipNumber,
                 skinUrl: skins.imageUrl,
+                skinVisibility: skins.visibility,
                 teamId: teams.id,
                 teamCode: teams.code,
               })
@@ -2474,6 +2504,8 @@ wss.on("connection", (socket, request) => {
               .limit(1);
             clanTag = profile?.tag ?? undefined;
             membershipNumber = profile?.membershipNumber ?? undefined;
+            skinSourceUrl = profile?.skinUrl ?? undefined;
+            skinIsPublic = profile?.skinVisibility === "public";
             skinUrl = profile?.skinUrl?.startsWith("private-skins/")
               ? await signPrivateSkinImage(profile.skinUrl)
               : (profile?.skinUrl ?? undefined);
@@ -2488,7 +2520,10 @@ wss.on("connection", (socket, request) => {
         if (!accountId && requestedSkinId) {
           try {
             const [publicSkin] = await db
-              .select({ imageUrl: skins.imageUrl })
+              .select({
+                imageUrl: skins.imageUrl,
+                visibility: skins.visibility,
+              })
               .from(skins)
               .where(
                 and(
@@ -2499,6 +2534,8 @@ wss.on("connection", (socket, request) => {
               )
               .limit(1);
             const publicImageUrl = publicSkin?.imageUrl;
+            skinSourceUrl = publicImageUrl ?? undefined;
+            skinIsPublic = publicSkin?.visibility === "public";
             skinUrl = publicImageUrl?.startsWith("private-skins/")
               ? await signPrivateSkinImage(publicImageUrl)
               : (publicImageUrl ?? undefined);
@@ -2519,6 +2556,8 @@ wss.on("connection", (socket, request) => {
           skinUrl,
           teamId,
           teamCode,
+          skinSourceUrl,
+          skinIsPublic,
         );
         createdPlayer.membershipNumber = membershipNumber;
         if (createdPlayer.cells[0]) {
@@ -2653,6 +2692,8 @@ wss.on("connection", (socket, request) => {
     } else if (data.type === "skin") {
       try {
         let nextSkinUrl: string | undefined;
+        let nextSkinSourceUrl: string | undefined;
+        let nextSkinIsPublic = false;
         if (data.skinId) {
           const skinAccess = player.accountId
             ? or(
@@ -2661,7 +2702,10 @@ wss.on("connection", (socket, request) => {
               )
             : eq(skins.visibility, "public");
           const [selectedSkin] = await db
-            .select({ imageUrl: skins.imageUrl })
+            .select({
+              imageUrl: skins.imageUrl,
+              visibility: skins.visibility,
+            })
             .from(skins)
             .where(
               and(
@@ -2678,6 +2722,8 @@ wss.on("connection", (socket, request) => {
             });
             return;
           }
+          nextSkinSourceUrl = selectedSkin.imageUrl;
+          nextSkinIsPublic = selectedSkin.visibility === "public";
           nextSkinUrl = selectedSkin.imageUrl.startsWith("private-skins/")
             ? await signPrivateSkinImage(selectedSkin.imageUrl)
             : selectedSkin.imageUrl;
@@ -2690,6 +2736,8 @@ wss.on("connection", (socket, request) => {
           }
         }
         player.skinUrl = nextSkinUrl;
+        player.skinSourceUrl = nextSkinSourceUrl;
+        player.skinIsPublic = nextSkinIsPublic;
         send(socket, { type: "skin:success", skinId: data.skinId });
       } catch (error) {
         process.stderr.write(

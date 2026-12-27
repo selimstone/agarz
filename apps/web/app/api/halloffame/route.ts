@@ -1,13 +1,20 @@
 import { NextResponse } from "next/server";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { playerProfiles, playerRecords } from "@agarz/database/schema";
-import { signAvatarUrl } from "@/lib/avatar-storage";
+import { signPrivateSkinUrl } from "@/lib/avatar-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const rooms = ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"];
+
+function turkishAssetPath(value: string | null) {
+  if (!value || !value.startsWith("/")) return value;
+  if (value === "/tr") return "/tr/";
+  if (value === "/tr/" || value.startsWith("/tr/")) return value;
+  return value === "/" ? "/tr/" : "/tr" + value;
+}
 
 export async function GET() {
   try {
@@ -17,6 +24,7 @@ export async function GET() {
           .select({
             userId: playerRecords.userId,
             playerName: playerRecords.playerName,
+            score: playerRecords.score,
             membershipNumber: playerProfiles.membershipNumber,
             isPublic: playerProfiles.isPublic,
           })
@@ -28,17 +36,18 @@ export async function GET() {
           .where(
             and(eq(playerRecords.roomId, roomId), eq(playerRecords.rank, 1)),
           )
-          .orderBy(desc(playerRecords.createdAt))
+          .orderBy(desc(playerRecords.createdAt), desc(playerRecords.id))
           .limit(1);
 
         const [record] = await db
           .select({
             userId: playerRecords.userId,
+            playerName: playerRecords.playerName,
             score: playerRecords.score,
-            recordTitle: playerRecords.recordTitle,
             membershipNumber: playerProfiles.membershipNumber,
-            avatarPath: playerProfiles.avatarUrl,
             isPublic: playerProfiles.isPublic,
+            skinImageUrl: playerRecords.skinImageUrl,
+            skinIsPublic: playerRecords.skinIsPublic,
           })
           .from(playerRecords)
           .leftJoin(
@@ -46,41 +55,93 @@ export async function GET() {
             eq(playerProfiles.userId, playerRecords.userId),
           )
           .where(eq(playerRecords.roomId, roomId))
-          .orderBy(desc(playerRecords.score), desc(playerRecords.createdAt))
+          .orderBy(
+            desc(playerRecords.score),
+            desc(playerRecords.createdAt),
+            desc(playerRecords.id),
+          )
           .limit(1);
 
         return {
           roomId,
           lastWinner: winner
             ? {
-                playerName: winner.isPublic
-                  ? winner.playerName
-                  : "Gizli oyuncu",
-                membershipNumber: winner.isPublic
-                  ? winner.membershipNumber
-                  : null,
+                playerName:
+                  winner.userId && winner.isPublic === false
+                    ? "Gizli oyuncu"
+                    : winner.playerName,
+                membershipNumber:
+                  winner.userId && winner.isPublic === false
+                    ? null
+                    : winner.membershipNumber,
+                score: winner.score,
               }
             : null,
           recordHolder: record
             ? {
-                name: record.isPublic
-                  ? (record.recordTitle ?? "Rekor")
-                  : "Gizli oyuncu",
-                membershipNumber: record.isPublic
-                  ? record.membershipNumber
-                  : null,
+                playerName:
+                  record.userId && record.isPublic === false
+                    ? "Gizli oyuncu"
+                    : record.playerName,
+                membershipNumber:
+                  record.userId && record.isPublic === false
+                    ? null
+                    : record.membershipNumber,
                 score: record.score,
-                avatarUrl:
-                  record.isPublic && record.avatarPath
-                    ? await signAvatarUrl(record.avatarPath)
+                skinUrl:
+                  record.skinIsPublic &&
+                  !(record.userId && record.isPublic === false)
+                    ? turkishAssetPath(await signPrivateSkinUrl(record.skinImageUrl))
                     : null,
               }
             : null,
         };
       }),
     );
+    const [globalRow] = await db
+      .select({
+        userId: playerRecords.userId,
+        playerName: playerRecords.playerName,
+        score: playerRecords.score,
+        membershipNumber: playerProfiles.membershipNumber,
+        isPublic: playerProfiles.isPublic,
+        skinImageUrl: playerRecords.skinImageUrl,
+        skinIsPublic: playerRecords.skinIsPublic,
+      })
+      .from(playerRecords)
+      .leftJoin(
+        playerProfiles,
+        eq(playerProfiles.userId, playerRecords.userId),
+      )
+      .where(inArray(playerRecords.roomId, rooms))
+      .orderBy(
+        desc(playerRecords.score),
+        desc(playerRecords.createdAt),
+        desc(playerRecords.id),
+      )
+      .limit(1);
+
+    const globalRecord = globalRow
+      ? {
+          playerName:
+            globalRow.userId && globalRow.isPublic === false
+              ? "Gizli oyuncu"
+              : globalRow.playerName,
+          membershipNumber:
+            globalRow.userId && globalRow.isPublic === false
+              ? null
+              : globalRow.membershipNumber,
+          score: globalRow.score,
+          skinUrl:
+            globalRow.skinIsPublic &&
+            !(globalRow.userId && globalRow.isPublic === false)
+              ? turkishAssetPath(await signPrivateSkinUrl(globalRow.skinImageUrl))
+              : null,
+        }
+      : null;
+
     return NextResponse.json(
-      { servers },
+      { servers, globalRecord },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {

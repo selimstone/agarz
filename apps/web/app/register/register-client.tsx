@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import Link from "next/link";
+import Link from "@/lib/localized-link";
 
 export default function RegisterClient() {
   const [email, setEmail] = useState("");

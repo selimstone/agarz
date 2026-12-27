@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/lib/localized-link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
@@ -170,7 +170,12 @@ export default function AdminWorkspaceShell({
 }: {
   children: ReactNode;
 }) {
-  const pathname = usePathname();
+  const rawPathname = usePathname();
+  const pathname = rawPathname.startsWith("/tr/")
+    ? rawPathname.slice(3)
+    : rawPathname === "/tr"
+      ? "/"
+      : rawPathname;
   const { theme, toggleTheme } = useAdminTheme();
   const [overview, setOverview] = useState<Overview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -221,7 +226,7 @@ export default function AdminWorkspaceShell({
     try {
       const response = await fetch("/api/auth/logout", { method: "POST" });
       if (!response.ok) throw new Error("Oturum kapatılamadı.");
-      window.location.assign("/admin/giris");
+      window.location.assign("/tr/admin/giris");
     } catch (error) {
       setNotice(
         error instanceof Error ? error.message : "Oturum kapatılamadı.",

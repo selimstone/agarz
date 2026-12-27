@@ -497,6 +497,8 @@ export const playerRecords = pgTable(
     recordTitle: varchar("record_title", { length: 48 })
       .notNull()
       .default("Rekor"),
+    skinImageUrl: varchar("skin_image_url", { length: 2_048 }),
+    skinIsPublic: boolean("skin_is_public").notNull().default(false),
     createdAt: createdAt(),
   },
   (table) => [

@@ -40,6 +40,10 @@ export type Player = {
   teamId?: string;
   teamCode?: string;
   skinUrl?: string;
+  /** Original skin asset reference captured for historical match records. */
+  skinSourceUrl?: string;
+  /** Whether the captured skin was public when the player used it. */
+  skinIsPublic?: boolean;
 };
 
 export type World = {
@@ -127,6 +131,8 @@ export function createPlayer(
   skinUrl?: string,
   teamId?: string,
   teamCode?: string,
+  skinSourceUrl?: string,
+  skinIsPublic = false,
 ): Player {
   return {
     id,
@@ -138,6 +144,8 @@ export function createPlayer(
     teamId,
     teamCode,
     skinUrl,
+    skinSourceUrl,
+    skinIsPublic,
     cells: [
       {
         id: `${id}:0`,

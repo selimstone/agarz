@@ -5,6 +5,7 @@ import "./lobby-v2.css";
 import "./reference-lobby.css";
 import "./play/play.css";
 import "./theme.css";
+import "./halloffame.css";
 import ThemeProvider from "./theme-provider";
 
 export const metadata: Metadata = {

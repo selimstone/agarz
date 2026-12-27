@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
+import Link from "@/lib/localized-link";
 import GameClient, {
   ReferencePlayCardFields,
   type GamePreferences,
@@ -205,9 +205,9 @@ export default function HomePage() {
       setAuthMode("login");
       window.history.replaceState({}, "", "/");
     } else if (requestedAuth === "register") {
-      window.location.replace("/register");
+      window.location.replace("/tr/register");
     } else if (requestedAuth === "forgot") {
-      window.location.replace("/resetpass");
+      window.location.replace("/tr/resetpass");
     }
     const requestedTournamentGameId = params.get("tournamentGameId");
     if (
