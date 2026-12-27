@@ -220,7 +220,7 @@ export default function AdminWorkspaceShell({
   useEffect(() => {
     if (isLogin) return;
     void loadOverview();
-    const timer = window.setInterval(() => void loadOverview(), 60_000);
+    const timer = window.setInterval(() => void loadOverview(), 15_000);
     return () => window.clearInterval(timer);
   }, [isLogin, loadOverview, pathname]);
 
@@ -261,9 +261,7 @@ export default function AdminWorkspaceShell({
       ? "Sistem erişimi doğrulandı"
       : serverStatus === "online"
         ? "Oyun sunucusu çevrimiçi"
-        : serverStatus === "degraded"
-          ? "Sunucu kontrol edilmeli"
-          : "Sunucu çevrimdışı";
+        : "Server aktif değil. FFA'lar çalışmıyor.";
 
   return (
     <div className="ac-app-shell">
