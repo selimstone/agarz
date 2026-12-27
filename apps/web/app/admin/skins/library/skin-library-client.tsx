@@ -193,7 +193,13 @@ export default function SkinLibraryClient() {
             >
               <div className="ac-skin-library-preview">
                 {skin.imageUrl ? (
-                  <Image src={skin.imageUrl} alt={skin.name} width={160} height={160} unoptimized />
+                  <Image
+                    src={skin.imageUrl}
+                    alt={skin.name}
+                    width={160}
+                    height={160}
+                    unoptimized
+                  />
                 ) : (
                   <span>
                     <ImageOff size={25} /> Görsel alınamadı
