@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import AdminServers from "./admin-servers";
 import AdminSeo from "./admin-seo";
+import { useAdminTheme } from "./admin-theme-provider";
 import {
   Activity,
   Ban,
@@ -14,7 +15,9 @@ import {
   History,
   LayoutDashboard,
   Megaphone,
+  Moon,
   Palette,
+  Sun,
   RefreshCw,
   Search,
   Server,
@@ -135,6 +138,7 @@ export default function AdminClient({
 }: {
   initialSection?: string;
 }) {
+  const { theme, toggleTheme } = useAdminTheme();
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [reports, setReports] = useState<AdminReport[]>([]);
@@ -795,6 +799,15 @@ export default function AdminClient({
                 .join(", ")}
             </span>
           )}
+          <button
+            type="button"
+            className="admin-theme-toggle"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
+          >
+            {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+            {theme === "dark" ? "Açık tema" : "Koyu tema"}
+          </button>
           <button type="button" onClick={refresh} disabled={loading}>
             <RefreshCw size={15} /> Yenile
           </button>
