@@ -62,7 +62,10 @@ import {
 
 const port = Number(process.env.GAME_SERVER_PORT ?? 4000);
 const allowedOrigins = new Set(
-  (process.env.ALLOWED_WEB_ORIGINS ?? "http://localhost:3000").split(","),
+  (process.env.ALLOWED_WEB_ORIGINS ?? "http://localhost:3000")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
 );
 let maxPlayersPerRoom = 100;
 let runtimeSettings = {
@@ -944,6 +947,13 @@ async function ensureMatchRecord(room: RoomState): Promise<void> {
       if (existing) {
         room.matchId = existing.id;
         room.matchStartedAt = existing.startedAt;
+        const [frameCursor] = await db
+          .select({
+            lastFrameNumber: sql<number>`coalesce(max(${matchFrames.frameNumber}), 0)::int`,
+          })
+          .from(matchFrames)
+          .where(eq(matchFrames.matchId, existing.id));
+        room.replayFrameNumber = Number(frameCursor?.lastFrameNumber ?? 0);
         return;
       }
 
@@ -1980,15 +1990,39 @@ const wss = new WebSocketServer({
   server,
   maxPayload: 2_048,
   verifyClient: ({ origin }, done) => {
-    if (!origin && process.env.NODE_ENV !== "production") done(true);
-    else if (origin && allowedOrigins.has(origin)) done(true);
-    else done(false, 403, "Origin not allowed");
+    const requestOrigin = origin?.trim() ?? "";
+    if (!requestOrigin && process.env.NODE_ENV !== "production") {
+      done(true);
+    } else if (requestOrigin && allowedOrigins.has(requestOrigin)) {
+      done(true);
+    } else {
+      process.stderr.write(
+        `WebSocket handshake rejected: origin=${requestOrigin || "<missing>"}; allowed=${[...allowedOrigins].join(", ") || "<none>"}\\n`,
+      );
+      done(false, 403, "Origin not allowed");
+    }
   },
 });
 
 wss.on("connection", (socket, request) => {
   const requestUrl = new URL(request.url ?? "/", "http://localhost");
   const roomId = requestUrl.searchParams.get("room") ?? "";
+  let authenticated = false;
+
+  socket.on("close", (code, reason) => {
+    if (!authenticated) {
+      const reasonText = reason.toString("utf8").slice(0, 160) || "<none>";
+      process.stderr.write(
+        `WebSocket closed before authentication: room=${roomId || "<missing>"} code=${code} reason=${reasonText}\\n`,
+      );
+    }
+  });
+  socket.on("error", (error) => {
+    process.stderr.write(
+      `WebSocket transport error for ${roomId || "<missing>"}: ${error.message.slice(0, 200)}\\n`,
+    );
+  });
+
   if (
     !configuredRooms.has(roomId) &&
     !/^tournament-[0-9a-f-]{36}$/i.test(roomId)
@@ -1997,7 +2031,6 @@ wss.on("connection", (socket, request) => {
     return;
   }
 
-  let authenticated = false;
   let room: RoomState | null = null;
   let player: Player | null = null;
   let playerId = "";

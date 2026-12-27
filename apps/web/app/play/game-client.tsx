@@ -339,6 +339,7 @@ export default function GameClient({
   const reconnectTimerRef = useRef<number | null>(null);
   const reconnectAttemptRef = useRef(0);
   const intentionalCloseRef = useRef(false);
+  const serverErrorRef = useRef<string | null>(null);
   const sessionIdRef = useRef<string | null>(null);
   const sessionStorageKeyRef = useRef<string | null>(null);
   const connectFunctionRef = useRef<() => void>(() => undefined);
@@ -476,6 +477,7 @@ export default function GameClient({
     if (socketRef.current && socketRef.current.readyState <= WebSocket.OPEN)
       return;
     connectingRef.current = true;
+    serverErrorRef.current = null;
     setStatus("");
     try {
       const storageKey =
@@ -549,7 +551,7 @@ export default function GameClient({
       socket.addEventListener("open", () => {
         connectingRef.current = false;
         setConnected(true);
-        setStatus("");
+        setStatus("Sunucuya bağlanıldı, oyun bileti doğrulanıyor...");
         socket.send(
           JSON.stringify({ type: "auth", ticket: ticketData.ticket }),
         );
@@ -706,6 +708,13 @@ export default function GameClient({
           ]);
         } else if (data.type === "chat:error") {
           setStatus(data.message ?? "Sohbet mesajı gönderilemedi.");
+        } else if (data.type === "error") {
+          const message =
+            typeof data.message === "string"
+              ? data.message.slice(0, 200)
+              : "Oyun sunucusu bağlantıyı reddetti.";
+          serverErrorRef.current = message;
+          setStatus(message);
         } else if (data.type === "pong") {
           if (typeof data.sentAt === "number")
             setPingMs(Math.max(0, Date.now() - data.sentAt));
@@ -717,10 +726,15 @@ export default function GameClient({
         connectingRef.current = false;
         setConnected(false);
         setJoined(false);
+        const serverMessage = serverErrorRef.current;
+        serverErrorRef.current = null;
         setStatus(
           event.reason === "leave"
             ? "Lobiye dönülüyor..."
-            : "Bağlantı kesildi. Oturum korunuyor.",
+            : serverMessage ??
+                (event.reason
+                  ? `Sunucu bağlantıyı kapattı (kod ${event.code}): ${event.reason}`
+                  : `Bağlantı kesildi (kod ${event.code}). Oturum korunuyor.`),
         );
         if (event.reason !== "leave") scheduleReconnect();
       });
