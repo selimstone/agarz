@@ -733,10 +733,6 @@ export default function GameClient({
       if (accountResponse?.ok) {
         const selectedSkinId = accountData?.equippedSkinId ?? "";
         setSkinId(selectedSkinId);
-        setMenuSkinName(
-          [...uniqueSkins.values()].find((skin) => skin.id === selectedSkinId)
-            ?.name ?? "",
-        );
       } else {
         const savedGuestSkin =
           window.sessionStorage.getItem("agarz-guest-skin");
@@ -745,16 +741,11 @@ export default function GameClient({
             ? savedGuestSkin
             : (initialSkinId ?? "");
         setSkinId(selectedSkinId);
-        setMenuSkinName(
-          [...uniqueSkins.values()].find((skin) => skin.id === selectedSkinId)
-            ?.name ?? "",
-        );
       }
     } catch {
       setOwnedSkins([]);
       const selectedSkinId = initialSkinId ?? "";
       setSkinId(selectedSkinId);
-      setMenuSkinName("");
     } finally {
       setSkinLoading(false);
       setSkinReady(true);
