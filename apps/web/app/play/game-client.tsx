@@ -83,6 +83,11 @@ type OwnedSkin = {
   imageUrl: string;
   moderationStatus: string;
 };
+type PendingSocketAction = {
+  resolve: () => void;
+  reject: (error: Error) => void;
+  timeoutId: number;
+};
 export type GamePreferences = {
   theme: GameTheme;
   showNames: boolean;
@@ -206,6 +211,16 @@ export default function GameClient({
   const [skinId, setSkinId] = useState(initialSkinId ?? "");
   const [skinLoading, setSkinLoading] = useState(false);
   const [skinReady, setSkinReady] = useState(false);
+  const [pauseMenuOpen, setPauseMenuOpen] = useState(false);
+  const [menuName, setMenuName] = useState(initialName);
+  const [menuRoom, setMenuRoom] = useState(initialRoom);
+  const [menuSkinId, setMenuSkinId] = useState(initialSkinId ?? "");
+  const [menuBusy, setMenuBusy] = useState(false);
+  const [menuNotice, setMenuNotice] = useState("");
+  const [reconnectAfterMenu, setReconnectAfterMenu] = useState(false);
+  const pendingRenameRef = useRef<PendingSocketAction | null>(null);
+  const pendingSkinChangeRef = useRef<PendingSocketAction | null>(null);
+  const renameAfterReconnectRef = useRef<string | null>(null);
   const [theme, setTheme] = useState<GameTheme>(preferences?.theme ?? "light");
   const [showNames, setShowNames] = useState(preferences?.showNames ?? true);
   const [showSkins, setShowSkins] = useState(preferences?.showSkins ?? true);
@@ -385,6 +400,11 @@ export default function GameClient({
             };
           }
           setJoined(true);
+          const pendingName = renameAfterReconnectRef.current;
+          if (!watching && pendingName) {
+            renameAfterReconnectRef.current = null;
+            socket.send(JSON.stringify({ type: "rename", name: pendingName }));
+          }
           setStatus(
             watching
               ? "İzleyici modu · Skor tablosundan oyuncu seçerek takip et"
@@ -478,8 +498,40 @@ export default function GameClient({
           const nextName = String(data.name ?? "").slice(0, 24);
           setName(nextName);
           setStatus("Oyuncu adın güncellendi; oyun bağlantın korundu.");
+          const pending = pendingRenameRef.current;
+          if (pending) {
+            window.clearTimeout(pending.timeoutId);
+            pendingRenameRef.current = null;
+            pending.resolve();
+          }
         } else if (data.type === "rename:error") {
-          setStatus(data.message ?? "Oyuncu adı değiştirilemedi.");
+          const message = data.message ?? "Oyuncu adı değiştirilemedi.";
+          setStatus(message);
+          const pending = pendingRenameRef.current;
+          if (pending) {
+            window.clearTimeout(pending.timeoutId);
+            pendingRenameRef.current = null;
+            pending.reject(new Error(message));
+          }
+        } else if (data.type === "skin:success") {
+          const nextSkinId = typeof data.skinId === "string" ? data.skinId : "";
+          setSkinId(nextSkinId);
+          setStatus("Skin oyun içinde güncellendi.");
+          const pending = pendingSkinChangeRef.current;
+          if (pending) {
+            window.clearTimeout(pending.timeoutId);
+            pendingSkinChangeRef.current = null;
+            pending.resolve();
+          }
+        } else if (data.type === "skin:error") {
+          const message = data.message ?? "Skin değiştirilemedi.";
+          setStatus(message);
+          const pending = pendingSkinChangeRef.current;
+          if (pending) {
+            window.clearTimeout(pending.timeoutId);
+            pendingSkinChangeRef.current = null;
+            pending.reject(new Error(message));
+          }
         } else if (data.type === "gold:balance") {
           setGoldBalance(Number(data.balance ?? 0));
           setStatus(
