@@ -309,7 +309,9 @@ export default function AdminAnnouncementsClient() {
                 </div>
               </div>
               <p>{item.message}</p>
-              {item.subText && <p className="ac-announcement-subtext">{item.subText}</p>}
+              {item.subText && (
+                <p className="ac-announcement-subtext">{item.subText}</p>
+              )}
               <div className="ac-announcement-meta">
                 <span>
                   Başlangıç:{" "}
