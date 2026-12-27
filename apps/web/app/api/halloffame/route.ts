@@ -91,7 +91,9 @@ export async function GET() {
                 skinUrl:
                   record.skinIsPublic &&
                   !(record.userId && record.isPublic === false)
-                    ? turkishAssetPath(await signPrivateSkinUrl(record.skinImageUrl))
+                    ? turkishAssetPath(
+                        await signPrivateSkinUrl(record.skinImageUrl),
+                      )
                     : null,
               }
             : null,
@@ -109,10 +111,7 @@ export async function GET() {
         skinIsPublic: playerRecords.skinIsPublic,
       })
       .from(playerRecords)
-      .leftJoin(
-        playerProfiles,
-        eq(playerProfiles.userId, playerRecords.userId),
-      )
+      .leftJoin(playerProfiles, eq(playerProfiles.userId, playerRecords.userId))
       .where(inArray(playerRecords.roomId, rooms))
       .orderBy(
         desc(playerRecords.score),
@@ -135,7 +134,9 @@ export async function GET() {
           skinUrl:
             globalRow.skinIsPublic &&
             !(globalRow.userId && globalRow.isPublic === false)
-              ? turkishAssetPath(await signPrivateSkinUrl(globalRow.skinImageUrl))
+              ? turkishAssetPath(
+                  await signPrivateSkinUrl(globalRow.skinImageUrl),
+                )
               : null,
         }
       : null;

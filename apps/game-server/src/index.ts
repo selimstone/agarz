@@ -816,9 +816,7 @@ function rememberMatchParticipant(room: RoomState, player: Player): void {
   const isNewHighScore = !previous || score >= previous.score;
   room.participants.set(player.id, {
     userId: player.accountId ?? previous?.userId ?? null,
-    playerName: isNewHighScore
-      ? player.name.slice(0, 24)
-      : previous.playerName,
+    playerName: isNewHighScore ? player.name.slice(0, 24) : previous.playerName,
     score: Math.max(previous?.score ?? 0, score),
     skinImageUrl: isNewHighScore
       ? (player.skinSourceUrl ?? null)

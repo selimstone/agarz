@@ -47,7 +47,9 @@
 .agarz-hall-page .site-account-link,
 .agarz-hall-page .site-page-links a,
 .agarz-hall-page .site-footer a {
-  transition: color 0.2s ease, border-color 0.2s ease;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .agarz-hall-page .site-header a:hover,
@@ -121,7 +123,9 @@
   border: 1px solid #d4a84f52;
   border-radius: 18px;
   background: linear-gradient(145deg, #16243aee, #0e1829ee);
-  box-shadow: 0 18px 55px #0005, inset 0 1px #ffffff0b;
+  box-shadow:
+    0 18px 55px #0005,
+    inset 0 1px #ffffff0b;
   text-align: center;
 }
 
@@ -168,7 +172,9 @@
   border: 4px solid #d4a84f;
   border-radius: 50%;
   background: #101c2f;
-  box-shadow: 0 0 30px #d4a84f44, inset 0 0 18px #0008;
+  box-shadow:
+    0 0 30px #d4a84f44,
+    inset 0 0 18px #0008;
 }
 
 .agarz-global-skin-frame img {
