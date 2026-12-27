@@ -248,8 +248,8 @@ function initials(name: string) {
 const adminRolePower: Record<string, number> = {
   owner: 4,
   administrator: 3,
-  moderator: 2,
-  support: 1,
+  moderator: 1,
+  support: 2,
 };
 
 function canManageUser(actorRoles: string[], targetRoles: string[]) {

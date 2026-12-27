@@ -9,8 +9,8 @@ export type AdminRole = "owner" | "administrator" | "moderator" | "support";
 const ROLE_POWER: Record<AdminRole, number> = {
   owner: 4,
   administrator: 3,
-  moderator: 2,
-  support: 1,
+  moderator: 1,
+  support: 2,
 };
 
 export function canManageAdminTarget(
