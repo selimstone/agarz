@@ -167,6 +167,7 @@ type RoomState = {
   tournamentStarted: boolean;
   matchCreation: Promise<void> | null;
   rotationInFlight: boolean;
+  matchEndingNotified: boolean;
   participants: Map<string, MatchParticipant>;
   roomRecord: RoomHighlight | null;
   lastRecordRefreshAt: number;
@@ -766,6 +767,7 @@ function createRoom(id: string): RoomState {
     tournamentStarted: false,
     matchCreation: null,
     rotationInFlight: false,
+    matchEndingNotified: false,
     participants: new Map(),
     roomRecord: null,
     lastRecordRefreshAt: 0,
@@ -1173,6 +1175,18 @@ async function persistMatchAndRotate(
       return { nextMatch: created ?? null, tournamentRoom: false, paidReward };
     });
 
+    for (const socket of room.sockets.values()) {
+      send(socket, {
+        type: "match:ended",
+        winner: winner?.playerName ?? null,
+        score: winner?.score ?? 0,
+        rankings: ranked.slice(0, 5).map((entry) => ({
+          playerName: entry.playerName,
+          score: entry.score,
+        })),
+        rewardGold: outcome.paidReward?.amount ?? 0,
+      });
+    }
     const paidReward = outcome.paidReward;
     if (paidReward) {
       const winningPlayer = [...room.world.players.values()].find(
@@ -1213,6 +1227,7 @@ async function persistMatchAndRotate(
     if (outcome.nextMatch) {
       room.matchId = outcome.nextMatch.id;
       room.matchStartedAt = now;
+      room.matchEndingNotified = false;
       room.participants.clear();
       room.replayFrameNumber = 0;
       room.lastReplayFrameAt = 0;
@@ -2810,6 +2825,11 @@ setInterval(() => {
       now - room.matchStartedAt.getTime() >=
       room.settings.durationMinutes * 60_000
     ) {
+      if (!room.matchEndingNotified) {
+        room.matchEndingNotified = true;
+        for (const socket of room.sockets.values())
+          send(socket, { type: "match:ending" });
+      }
       void persistMatchAndRotate(room);
     } else if (!room.matchId && !room.matchCreation) {
       void ensureMatchRecord(room);
@@ -2825,6 +2845,18 @@ setInterval(() => {
   previous = now;
 
   for (const room of rooms.values()) {
+    const matchExpired =
+      Date.now() - room.matchStartedAt.getTime() >=
+      room.settings.durationMinutes * 60_000;
+    if (matchExpired || room.rotationInFlight) {
+      if (matchExpired && !room.matchEndingNotified) {
+        room.matchEndingNotified = true;
+        for (const socket of room.sockets.values())
+          send(socket, { type: "match:ending" });
+        void persistMatchAndRotate(room);
+      }
+      continue;
+    }
     const world = room.world;
     world.tick += 1;
     const safeZones = getRoomSafeZones(room);
