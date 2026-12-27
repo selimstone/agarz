@@ -1041,3 +1041,148 @@
     font-size: 9px;
   }
 }
+
+/* In-game Escape menu keeps the existing WebSocket session alive. */
+.agarz-pause-menu-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(3, 8, 16, 0.72);
+  backdrop-filter: blur(9px);
+}
+
+.agarz-pause-menu {
+  display: grid;
+  gap: 11px;
+  width: min(100%, 440px);
+  padding: 24px;
+  border: 1px solid #34445b;
+  border-radius: 18px;
+  background: #101a29;
+  color: #edf4ff;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.48);
+}
+
+.agarz-pause-menu > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 7px;
+}
+
+.agarz-pause-menu > header p {
+  margin: 0 0 5px;
+  color: #8aa8d2;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+
+.agarz-pause-menu > header h2 {
+  margin: 0;
+  color: #f3f7ff;
+  font-size: 23px;
+}
+
+.agarz-pause-menu label {
+  color: #aebed4;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.agarz-pause-menu input,
+.agarz-pause-menu select {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid #34445b;
+  border-radius: 9px;
+  outline: none;
+  background: #091321;
+  color: #f1f5fb;
+  font: inherit;
+}
+
+.agarz-pause-menu input:focus,
+.agarz-pause-menu select:focus {
+  border-color: #7da8ed;
+  box-shadow: 0 0 0 3px rgba(91, 143, 218, 0.16);
+}
+
+.agarz-pause-menu-close {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid #34445b;
+  border-radius: 9px;
+  background: #172538;
+  color: #dce8f8;
+  font-size: 23px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.agarz-pause-menu-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 9px;
+}
+
+.agarz-pause-menu-actions button {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  border: 1px solid #719ce2;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #82aef1, #5c8fdc);
+  color: #071222;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.agarz-pause-menu-actions button + button {
+  border-color: #526780;
+  background: #1a2a3f;
+  color: #e7f0ff;
+}
+
+.agarz-pause-menu-actions button:disabled,
+.agarz-pause-menu-close:disabled,
+.agarz-pause-menu-exit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.agarz-pause-menu-notice {
+  margin: 0;
+  color: #ffb8a7;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.agarz-pause-menu-exit {
+  justify-self: center;
+  margin-top: 3px;
+  border: 0;
+  background: transparent;
+  color: #8fa2bc;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .agarz-pause-menu {
+    padding: 19px;
+  }
+  .agarz-pause-menu-actions {
+    gap: 8px;
+  }
+}
