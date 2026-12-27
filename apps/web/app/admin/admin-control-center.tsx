@@ -1129,7 +1129,7 @@ function UsersSection(props: {
                   }
                   minLength={3}
                   maxLength={24}
-                  
+
                   required
                 />
               </label>
