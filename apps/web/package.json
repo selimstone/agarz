@@ -3,13 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --hostname 0.0.0.0",
+    "dev": "pnpm --filter @agarz/database build && dotenv -e ../../.env -- next dev --hostname 0.0.0.0",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "node --test",
     "lint": "prettier --check .",
-    "predev": "pnpm --filter @agarz/database build"
+    "dev:workspace": "next dev --hostname 0.0.0.0"
   },
   "dependencies": {
     "@agarz/database": "workspace:*",
