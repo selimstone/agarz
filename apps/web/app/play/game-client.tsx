@@ -651,19 +651,24 @@ export default function GameClient({
       setOwnedSkins([...uniqueSkins.values()]);
 
       if (accountResponse?.ok) {
-        setSkinId(accountData?.equippedSkinId ?? "");
+        const selectedSkinId = accountData?.equippedSkinId ?? "";
+        setSkinId(selectedSkinId);
+        setMenuSkinId(selectedSkinId);
       } else {
         const savedGuestSkin =
           window.sessionStorage.getItem("agarz-guest-skin");
-        setSkinId(
+        const selectedSkinId =
           savedGuestSkin && /^[0-9a-f-]{36}$/i.test(savedGuestSkin)
             ? savedGuestSkin
-            : (initialSkinId ?? ""),
-        );
+            : (initialSkinId ?? "");
+        setSkinId(selectedSkinId);
+        setMenuSkinId(selectedSkinId);
       }
     } catch {
       setOwnedSkins([]);
-      setSkinId(initialSkinId ?? "");
+      const selectedSkinId = initialSkinId ?? "";
+      setSkinId(selectedSkinId);
+      setMenuSkinId(selectedSkinId);
     } finally {
       setSkinLoading(false);
       setSkinReady(true);
@@ -1596,6 +1601,40 @@ export default function GameClient({
           setMenuRoom(room);
           setMenuSkinId(skinId);
           setMenuNotice("");
+
+          // Hold the current target near the player while the menu is open.
+          if (ejectTimer) {
+            window.clearInterval(ejectTimer);
+            ejectTimer = 0;
+          }
+          if (rapidEjectTimer) {
+            window.clearInterval(rapidEjectTimer);
+            rapidEjectTimer = 0;
+          }
+          const socket = socketRef.current;
+          const currentPlayer = snapshotRef.current.players.find(
+            (player) => player.id === playerIdRef.current,
+          );
+          if (
+            socket?.readyState === WebSocket.OPEN &&
+            currentPlayer?.cells.length
+          ) {
+            const center = currentPlayer.cells.reduce(
+              (sum, cell) => ({
+                x: sum.x + cell.x / currentPlayer.cells.length,
+                y: sum.y + cell.y / currentPlayer.cells.length,
+              }),
+              { x: 0, y: 0 },
+            );
+            socket.send(
+              JSON.stringify({
+                type: "input",
+                sequence: ++sequenceRef.current,
+                x: center.x,
+                y: center.y,
+              }),
+            );
+          }
           void refreshSkins();
         }
         setPauseMenuOpen((current) => !current);
