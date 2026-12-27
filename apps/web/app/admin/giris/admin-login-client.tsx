@@ -25,8 +25,9 @@ export default function AdminLoginClient() {
         cache: "no-store",
       });
       const loginData = await login.json().catch(() => null);
-      if (!login.ok)
+      if (!login.ok) {
         throw new Error(loginData?.error ?? "Admin girişi başarısız.");
+      }
       const check = await fetch("/api/admin/overview", { cache: "no-store" });
       const checkData = await check.json().catch(() => null);
       if (!check.ok) {
@@ -47,47 +48,52 @@ export default function AdminLoginClient() {
   }
 
   return (
-    <main className="pq6-account-page">
-      <section className="pq6-account-card admin-login-card">
-        <div className="admin-login-toolbar">
-          <span>AGARZ CONTROL · ADMIN ACCESS</span>
-          <button
-            type="button"
-            className="admin-theme-toggle"
-            onClick={toggleTheme}
-          >
-            {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+    <main className="ac-login-page">
+      <section className="ac-login-card">
+        <div className="ac-login-toolbar">
+          <span>AGARZ · CONTROL ROOM ACCESS</span>
+          <button type="button" onClick={toggleTheme}>
+            {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
             {theme === "dark" ? "Açık tema" : "Koyu tema"}
           </button>
         </div>
-        <h1>Admin Girişi</h1>
-        <p>Yönetim paneline yalnızca yetkili hesaplar erişebilir.</p>
+        <div className="ac-login-brand">
+          <span className="ac-login-brand-mark">A</span>
+          <span>
+            <strong>AGARZ</strong>
+            <small>ADMINISTRATION</small>
+          </span>
+        </div>
+        <h1>Yönetici girişi</h1>
+        <p>Bu alan yalnızca yetkilendirilmiş AGARZ hesaplarına açıktır. Girişin ardından rolün doğrulanır.</p>
         <form onSubmit={submit}>
           <label>
-            E-posta
+            E-posta adresi
             <input
               type="email"
               autoComplete="username"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              placeholder="admin@example.com"
               required
             />
           </label>
           <label>
-            Şifre
+            Parola
             <input
               type="password"
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
+              placeholder="Parolanı gir"
               required
             />
           </label>
           <button type="submit" disabled={busy}>
-            {busy ? "Kontrol ediliyor..." : "Admin olarak giriş yap"}
+            {busy ? "Yetki doğrulanıyor..." : "Güvenli giriş yap"}
           </button>
         </form>
-        {message && <p role="alert">{message}</p>}
+        {message && <p className="ac-login-alert" role="alert">{message}</p>}
       </section>
     </main>
   );
