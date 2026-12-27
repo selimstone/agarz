@@ -222,6 +222,30 @@
   color: #18202a;
   font-size: 14px;
 }
+.agarz-reference-field .agarz-reference-name-input {
+  display: block;
+  min-height: 42px;
+  border-color: #aebdce;
+  background: #fff;
+  color: #18202a;
+  opacity: 1;
+}
+.agarz-reference-name-input::placeholder {
+  color: #8290a2;
+  opacity: 1;
+}
+.agarz-reference-name-input:focus {
+  outline: none;
+  border-color: #347fb7;
+  box-shadow: 0 0 0 3px #347fb71f;
+}
+.agarz-reference-name-help {
+  display: block;
+  margin: -4px 0 0 117px;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.45;
+}
 .agarz-reference-skin-row {
   display: flex;
   align-items: center;
