@@ -353,22 +353,22 @@ export default function HomePage() {
     const selectedSkinId = selectedSkin?.id ?? null;
     try {
       if (account && selectedSkinId !== equippedSkinId) {
-        const response = await fetch(
-          selectedSkinId
-            ? "/api/skins/" + selectedSkinId + "/equip"
-            : equippedSkinId
-              ? "/api/skins/" + equippedSkinId + "/equip"
-              : "",
-          selectedSkinId
-            ? { method: "PATCH" }
-            : equippedSkinId
-              ? { method: "DELETE" }
-              : { method: "GET" },
-        );
-        if (selectedSkinId || equippedSkinId) {
+        if (selectedSkinId) {
+          const response = await fetch(
+            "/api/skins/" + selectedSkinId + "/equip",
+            { method: "PATCH" },
+          );
           const data = await response.json().catch(() => null);
           if (!response.ok)
             throw new Error(data?.error ?? "Skin seçimi kaydedilemedi.");
+        } else if (equippedSkinId) {
+          const response = await fetch(
+            "/api/skins/" + equippedSkinId + "/equip",
+            { method: "DELETE" },
+          );
+          const data = await response.json().catch(() => null);
+          if (!response.ok)
+            throw new Error(data?.error ?? "Skin seçimi kaldırılamadı.");
         }
         setEquippedSkinId(selectedSkinId);
       } else if (!account) {
