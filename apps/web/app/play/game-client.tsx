@@ -378,6 +378,7 @@ export default function GameClient({
   const [connected, setConnected] = useState(false);
   const [status, setStatus] = useState("Bağlantı bekleniyor");
   const [joined, setJoined] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [score, setScore] = useState(0);
   const [maxScore, setMaxScore] = useState(0);
   const [partsCount, setPartsCount] = useState(0);
@@ -1581,25 +1582,8 @@ export default function GameClient({
           rapidEjectTimer = 0;
         }
 
-        // ESC exits the game and returns to the single homepage lobby.
-        // "leave" removes the player immediately instead of keeping a
-        // disconnected player in the reconnect grace period.
-        intentionalCloseRef.current = true;
-        const socket = socketRef.current;
-        if (socket && socket.readyState < WebSocket.CLOSING) {
-          try {
-            socket.close(1000, "leave");
-          } catch {
-            // The unmount cleanup below remains a safe fallback.
-          }
-        }
-
-        if (onExit) {
-          onExit({ name, room, skinId: skinId || null });
-        } else {
-          window.sessionStorage.removeItem("agarz-active-game");
-          window.location.assign("/tr/");
-        }
+        // ESC opens or closes the player menu without closing the socket.
+        setMenuOpen((current) => !current);
         return;
       }
       if (
@@ -2311,6 +2295,50 @@ export default function GameClient({
                 </button>
               </div>
             </form>
+          </section>
+        </div>
+      )}
+      {menuOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Oyuncu menüsü"
+          className="agarz-player-menu-backdrop"
+        >
+          <section className="agarz-player-menu">
+            <p className="agarz-player-menu-eyebrow">OYUNCU MENÜSÜ</p>
+            <h2>Oyuna ara verildi</h2>
+            <p>{room.toUpperCase()} odasındaki bağlantın korunuyor.</p>
+            <button
+              type="button"
+              className="agarz-player-menu-resume"
+              onClick={() => setMenuOpen(false)}
+            >
+              Oyuna geri dön
+            </button>
+            <button
+              type="button"
+              className="agarz-player-menu-exit"
+              onClick={() => {
+                intentionalCloseRef.current = true;
+                const socket = socketRef.current;
+                if (socket && socket.readyState < WebSocket.CLOSING) {
+                  try {
+                    socket.close(1000, "leave");
+                  } catch {
+                    // Return to lobby if the socket has already closed.
+                  }
+                }
+                if (onExit) onExit({ name, room, skinId: skinId || null });
+                else {
+                  window.sessionStorage.removeItem("agarz-active-game");
+                  window.location.assign("/tr/");
+                }
+              }}
+            >
+              Oyundan çık ve lobiye dön
+            </button>
+            <small>ESC tuşuna tekrar basarak menüyü kapatabilirsin.</small>
           </section>
         </div>
       )}
