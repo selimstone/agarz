@@ -88,29 +88,60 @@ export default function AdminSeo({ canEdit }: { canEdit: boolean }) {
         <div>
           <span className="ac-eyebrow">ARAMA MOTORU GÖRÜNÜRLÜĞÜ</span>
           <h1>SEO yönetimi</h1>
-          <p>Sayfa başlıklarını, açıklamaları ve indeksleme tercihlerini düzenle.</p>
+          <p>
+            Sayfa başlıklarını, açıklamaları ve indeksleme tercihlerini düzenle.
+          </p>
         </div>
-        <button type="button" className="ac-button ac-button-secondary" onClick={() => { setLoading(true); void refresh(); }} disabled={loading}>
+        <button
+          type="button"
+          className="ac-button ac-button-secondary"
+          onClick={() => {
+            setLoading(true);
+            void refresh();
+          }}
+          disabled={loading}
+        >
           Yenile
         </button>
       </div>
 
-      {notice && <div className="ac-feedback" role="status"><span>{notice}</span></div>}
+      {notice && (
+        <div className="ac-feedback" role="status">
+          <span>{notice}</span>
+        </div>
+      )}
 
       <section className="ac-panel">
         <div className="ac-panel-heading">
-          <div><span className="ac-eyebrow">SAYFA METADATA</span><h2>Arama görünümü</h2><p>Bir sayfa seçerek Google ve sosyal arama sonuçlarında kullanılan metaveriyi düzenle.</p></div>
-          <span className="ac-state-pill is-info">{Object.keys(pages).length} sayfa</span>
+          <div>
+            <span className="ac-eyebrow">SAYFA METADATA</span>
+            <h2>Arama görünümü</h2>
+            <p>
+              Bir sayfa seçerek Google ve sosyal arama sonuçlarında kullanılan
+              metaveriyi düzenle.
+            </p>
+          </div>
+          <span className="ac-state-pill is-info">
+            {Object.keys(pages).length} sayfa
+          </span>
         </div>
         {loading ? (
-          <div className="ac-loading"><span className="ac-loader" /><strong>SEO ayarları yükleniyor</strong></div>
+          <div className="ac-loading">
+            <span className="ac-loader" />
+            <strong>SEO ayarları yükleniyor</strong>
+          </div>
         ) : (
           <form className="ac-stack" onSubmit={save}>
             <label className="ac-field">
               Düzenlenecek sayfa
-              <select value={selected} onChange={(event) => setSelected(event.target.value)}>
+              <select
+                value={selected}
+                onChange={(event) => setSelected(event.target.value)}
+              >
                 {Object.entries(pageLabels).map(([path, label]) => (
-                  <option key={path} value={path}>{label} · {path}</option>
+                  <option key={path} value={path}>
+                    {label} · {path}
+                  </option>
                 ))}
               </select>
             </label>
@@ -118,26 +149,68 @@ export default function AdminSeo({ canEdit }: { canEdit: boolean }) {
               <span className="ac-eyebrow">ARAMA SONUCU ÖNİZLEMESİ</span>
               <strong>{entry?.title || "Sayfa başlığı"}</strong>
               <small>agarz.com{selected}</small>
-              <p>{entry?.description || "Meta açıklaması burada görüntülenecek."}</p>
+              <p>
+                {entry?.description || "Meta açıklaması burada görüntülenecek."}
+              </p>
             </div>
             <label className="ac-field">
               SEO başlığı
-              <input value={entry?.title ?? ""} onChange={(event) => update({ title: event.target.value })} maxLength={70} minLength={5} required disabled={!canEdit || !entry} />
+              <input
+                value={entry?.title ?? ""}
+                onChange={(event) => update({ title: event.target.value })}
+                maxLength={70}
+                minLength={5}
+                required
+                disabled={!canEdit || !entry}
+              />
               <small>{entry?.title.length ?? 0} / 70 karakter</small>
             </label>
             <label className="ac-field">
               Meta açıklaması
-              <textarea className="ac-textarea" value={entry?.description ?? ""} onChange={(event) => update({ description: event.target.value })} maxLength={180} minLength={20} rows={4} required disabled={!canEdit || !entry} />
+              <textarea
+                className="ac-textarea"
+                value={entry?.description ?? ""}
+                onChange={(event) =>
+                  update({ description: event.target.value })
+                }
+                maxLength={180}
+                minLength={20}
+                rows={4}
+                required
+                disabled={!canEdit || !entry}
+              />
               <small>{entry?.description.length ?? 0} / 180 karakter</small>
             </label>
             <label className="ac-setting-switch">
-              <span><strong>Arama motorlarında indeksle</strong><small>Kapalı olduğunda sayfa noindex olarak yayımlanır.</small></span>
-              <input type="checkbox" checked={entry?.indexable ?? false} onChange={(event) => update({ indexable: event.target.checked })} disabled={!canEdit || !entry} />
+              <span>
+                <strong>Arama motorlarında indeksle</strong>
+                <small>Kapalı olduğunda sayfa noindex olarak yayımlanır.</small>
+              </span>
+              <input
+                type="checkbox"
+                checked={entry?.indexable ?? false}
+                onChange={(event) =>
+                  update({ indexable: event.target.checked })
+                }
+                disabled={!canEdit || !entry}
+              />
               <i />
             </label>
             <div className="ac-save-bar">
-              <span>{canEdit ? "Değişiklikler Supabase SEO kayıtlarına yazılır." : "Bu hesap yalnızca SEO ayarlarını görüntüleyebilir."}</span>
-              {canEdit && <button className="ac-button ac-button-primary" type="submit" disabled={saving || !entry}>{saving ? "Kaydediliyor..." : "SEO ayarlarını kaydet"}</button>}
+              <span>
+                {canEdit
+                  ? "Değişiklikler Supabase SEO kayıtlarına yazılır."
+                  : "Bu hesap yalnızca SEO ayarlarını görüntüleyebilir."}
+              </span>
+              {canEdit && (
+                <button
+                  className="ac-button ac-button-primary"
+                  type="submit"
+                  disabled={saving || !entry}
+                >
+                  {saving ? "Kaydediliyor..." : "SEO ayarlarını kaydet"}
+                </button>
+              )}
             </div>
           </form>
         )}

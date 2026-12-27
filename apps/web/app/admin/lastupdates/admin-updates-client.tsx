@@ -96,63 +96,155 @@ export default function AdminUpdatesClient() {
         <div>
           <span className="ac-eyebrow">ÜRÜN GÜNCELLEMELERİ</span>
           <h1>Yayın notları</h1>
-          <p>Yeni özellikleri, düzeltmeleri ve sürüm duyurularını oyunculara ilet.</p>
+          <p>
+            Yeni özellikleri, düzeltmeleri ve sürüm duyurularını oyunculara
+            ilet.
+          </p>
         </div>
         <span className="ac-state-pill is-info">{rows.length} kayıt</span>
       </div>
 
-      {message && <div className="ac-feedback" role="status"><span>{message}</span></div>}
+      {message && (
+        <div className="ac-feedback" role="status">
+          <span>{message}</span>
+        </div>
+      )}
 
       <section className="ac-panel">
         <div className="ac-panel-heading">
           <div>
-            <span className="ac-eyebrow">{editingId ? "YAYINI DÜZENLE" : "YENİ SÜRÜM NOTU"}</span>
+            <span className="ac-eyebrow">
+              {editingId ? "YAYINI DÜZENLE" : "YENİ SÜRÜM NOTU"}
+            </span>
             <h2>{editingId ? "Güncellemeyi düzenle" : "Güncelleme oluştur"}</h2>
-            <p>Başlık ve içerik kaydedilerek son güncellemeler akışında yayınlanır.</p>
+            <p>
+              Başlık ve içerik kaydedilerek son güncellemeler akışında
+              yayınlanır.
+            </p>
           </div>
-          {editingId && <button type="button" className="ac-button ac-button-secondary" onClick={() => { setEditingId(null); setTitle(""); setContent(""); }} disabled={busy}>Düzenlemeyi iptal et</button>}
+          {editingId && (
+            <button
+              type="button"
+              className="ac-button ac-button-secondary"
+              onClick={() => {
+                setEditingId(null);
+                setTitle("");
+                setContent("");
+              }}
+              disabled={busy}
+            >
+              Düzenlemeyi iptal et
+            </button>
+          )}
         </div>
         <form className="ac-stack" onSubmit={submit}>
           <label className="ac-field">
             Güncelleme başlığı
-            <input value={title} onChange={(event) => setTitle(event.target.value)} minLength={3} maxLength={160} placeholder="Örn. FFA oynanış iyileştirmeleri" required />
+            <input
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              minLength={3}
+              maxLength={160}
+              placeholder="Örn. FFA oynanış iyileştirmeleri"
+              required
+            />
           </label>
           <label className="ac-field">
             Sürüm notu içeriği
-            <textarea className="ac-textarea" value={content} onChange={(event) => setContent(event.target.value)} minLength={3} maxLength={8000} rows={8} placeholder="Eklenen özellikleri ve yapılan düzeltmeleri yaz..." required />
+            <textarea
+              className="ac-textarea"
+              value={content}
+              onChange={(event) => setContent(event.target.value)}
+              minLength={3}
+              maxLength={8000}
+              rows={8}
+              placeholder="Eklenen özellikleri ve yapılan düzeltmeleri yaz..."
+              required
+            />
             <small>{content.length} / 8000 karakter</small>
           </label>
           <div className="ac-save-bar">
-            <span>Bu kayıt oyuncuların güncellemeler sayfasında yayınlanır.</span>
-            <button className="ac-button ac-button-primary" type="submit" disabled={busy}>{busy ? "Kaydediliyor..." : editingId ? "Değişiklikleri kaydet" : "Güncellemeyi yayınla"}</button>
+            <span>
+              Bu kayıt oyuncuların güncellemeler sayfasında yayınlanır.
+            </span>
+            <button
+              className="ac-button ac-button-primary"
+              type="submit"
+              disabled={busy}
+            >
+              {busy
+                ? "Kaydediliyor..."
+                : editingId
+                  ? "Değişiklikleri kaydet"
+                  : "Güncellemeyi yayınla"}
+            </button>
           </div>
         </form>
       </section>
 
       <section className="ac-panel">
         <div className="ac-panel-heading">
-          <div><span className="ac-eyebrow">SÜRÜM GEÇMİŞİ</span><h2>Yayınlanan güncellemeler</h2><p>Yayındaki kayıtları incele, düzenle veya yetkin varsa kaldır.</p></div>
+          <div>
+            <span className="ac-eyebrow">SÜRÜM GEÇMİŞİ</span>
+            <h2>Yayınlanan güncellemeler</h2>
+            <p>Yayındaki kayıtları incele, düzenle veya yetkin varsa kaldır.</p>
+          </div>
           <span className="ac-count">{rows.length}</span>
         </div>
         <div className="ac-update-list">
           {rows.map((row) => (
             <article className="ac-update-card" key={row.id}>
-              <div className="ac-update-marker"><History size={16} /></div>
+              <div className="ac-update-marker">
+                <History size={16} />
+              </div>
               <div className="ac-update-main">
                 <div className="ac-update-title-row">
                   <strong>{row.title}</strong>
-                  <span className={"ac-state-pill " + (row.isPublished ? "is-good" : "is-muted")}>{row.isPublished ? "Yayında" : "Taslak"}</span>
+                  <span
+                    className={
+                      "ac-state-pill " +
+                      (row.isPublished ? "is-good" : "is-muted")
+                    }
+                  >
+                    {row.isPublished ? "Yayında" : "Taslak"}
+                  </span>
                 </div>
                 <time>{new Date(row.publishedAt).toLocaleString("tr-TR")}</time>
                 <p>{row.content}</p>
               </div>
               <div className="ac-update-actions">
-                <button className="ac-button ac-button-secondary" type="button" onClick={() => { setEditingId(row.id); setTitle(row.title); setContent(row.content); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Düzenle</button>
-                {canDelete && <button className="ac-button ac-button-secondary is-danger" type="button" disabled={busy} onClick={() => void remove(row.id)}>Sil</button>}
+                <button
+                  className="ac-button ac-button-secondary"
+                  type="button"
+                  onClick={() => {
+                    setEditingId(row.id);
+                    setTitle(row.title);
+                    setContent(row.content);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                >
+                  Düzenle
+                </button>
+                {canDelete && (
+                  <button
+                    className="ac-button ac-button-secondary is-danger"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void remove(row.id)}
+                  >
+                    Sil
+                  </button>
+                )}
               </div>
             </article>
           ))}
-          {!rows.length && <div className="ac-empty-state"><History size={24} /><strong>Henüz yayın notu yok</strong><p>İlk güncellemeni yukarıdaki formdan ekleyebilirsin.</p></div>}
+          {!rows.length && (
+            <div className="ac-empty-state">
+              <History size={24} />
+              <strong>Henüz yayın notu yok</strong>
+              <p>İlk güncellemeni yukarıdaki formdan ekleyebilirsin.</p>
+            </div>
+          )}
         </div>
       </section>
     </main>

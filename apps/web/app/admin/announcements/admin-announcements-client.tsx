@@ -145,45 +145,104 @@ export default function AdminAnnouncementsClient() {
       <section className="ac-panel">
         <div className="ac-panel-heading">
           <div>
-            <span className="ac-eyebrow">{editingId ? "KAYDI DÜZENLE" : "YENİ BİLGİLENDİRME"}</span>
+            <span className="ac-eyebrow">
+              {editingId ? "KAYDI DÜZENLE" : "YENİ BİLGİLENDİRME"}
+            </span>
             <h2>{editingId ? "Duyuruyu düzenle" : "Yeni duyuru oluştur"}</h2>
-            <p>Yayın zamanı belirle veya hemen yayına al. Bitiş tarihi isteğe bağlıdır.</p>
+            <p>
+              Yayın zamanı belirle veya hemen yayına al. Bitiş tarihi isteğe
+              bağlıdır.
+            </p>
           </div>
-          {editingId && <button type="button" className="ac-button ac-button-secondary" onClick={resetForm} disabled={busy}>Düzenlemeyi iptal et</button>}
+          {editingId && (
+            <button
+              type="button"
+              className="ac-button ac-button-secondary"
+              onClick={resetForm}
+              disabled={busy}
+            >
+              Düzenlemeyi iptal et
+            </button>
+          )}
         </div>
         <form className="ac-stack" onSubmit={submit}>
           <div className="ac-form-grid">
             <label>
               Duyuru başlığı
-              <input value={title} onChange={(event) => setTitle(event.target.value)} minLength={3} maxLength={120} placeholder="Örn. Sunucu bakımı tamamlandı" required />
+              <input
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                minLength={3}
+                maxLength={120}
+                placeholder="Örn. Sunucu bakımı tamamlandı"
+                required
+              />
             </label>
             <label className="ac-setting-switch ac-announce-publish">
-              <span><strong>Yayın durumu</strong><small>Etkinleştirildiğinde uygun zamanda oyunculara gösterilir.</small></span>
-              <input type="checkbox" checked={published} onChange={(event) => setPublished(event.target.checked)} />
+              <span>
+                <strong>Yayın durumu</strong>
+                <small>
+                  Etkinleştirildiğinde uygun zamanda oyunculara gösterilir.
+                </small>
+              </span>
+              <input
+                type="checkbox"
+                checked={published}
+                onChange={(event) => setPublished(event.target.checked)}
+              />
               <i />
             </label>
           </div>
           <label className="ac-field">
             Duyuru metni
-            <textarea className="ac-textarea" value={message} onChange={(event) => setMessage(event.target.value)} minLength={3} maxLength={2000} rows={5} placeholder="Oyunculara gösterilecek açıklamayı yaz..." required />
+            <textarea
+              className="ac-textarea"
+              value={message}
+              onChange={(event) => setMessage(event.target.value)}
+              minLength={3}
+              maxLength={2000}
+              rows={5}
+              placeholder="Oyunculara gösterilecek açıklamayı yaz..."
+              required
+            />
             <small>{message.length} / 2000 karakter</small>
           </label>
           <div className="ac-form-grid">
             <label>
               Yayın başlangıcı
-              <input type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} />
+              <input
+                type="datetime-local"
+                value={startsAt}
+                onChange={(event) => setStartsAt(event.target.value)}
+              />
               <small>Boş bırakılırsa hemen yayınlanır.</small>
             </label>
             <label>
               Yayın bitişi
-              <input type="datetime-local" value={endsAt} onChange={(event) => setEndsAt(event.target.value)} />
+              <input
+                type="datetime-local"
+                value={endsAt}
+                onChange={(event) => setEndsAt(event.target.value)}
+              />
               <small>Boş bırakılırsa yayından otomatik kalkmaz.</small>
             </label>
           </div>
           <div className="ac-save-bar">
-            <span>{editingId ? "Mevcut duyuru güncellenecek." : "Yeni duyuru kayıt edilecek."}</span>
-            <button className="ac-button ac-button-primary" type="submit" disabled={busy}>
-              {busy ? "Kaydediliyor..." : editingId ? "Değişiklikleri kaydet" : "Duyuruyu oluştur"}
+            <span>
+              {editingId
+                ? "Mevcut duyuru güncellenecek."
+                : "Yeni duyuru kayıt edilecek."}
+            </span>
+            <button
+              className="ac-button ac-button-primary"
+              type="submit"
+              disabled={busy}
+            >
+              {busy
+                ? "Kaydediliyor..."
+                : editingId
+                  ? "Değişiklikleri kaydet"
+                  : "Duyuruyu oluştur"}
             </button>
           </div>
         </form>
@@ -191,7 +250,11 @@ export default function AdminAnnouncementsClient() {
 
       <section className="ac-panel">
         <div className="ac-panel-heading">
-          <div><span className="ac-eyebrow">YAYIN TAKVİMİ</span><h2>Kayıtlı duyurular</h2><p>Yayın durumu, zaman aralığı ve içerik burada listelenir.</p></div>
+          <div>
+            <span className="ac-eyebrow">YAYIN TAKVİMİ</span>
+            <h2>Kayıtlı duyurular</h2>
+            <p>Yayın durumu, zaman aralığı ve içerik burada listelenir.</p>
+          </div>
           <span className="ac-count">{items.length}</span>
         </div>
         <div className="ac-announcement-list">
@@ -199,24 +262,62 @@ export default function AdminAnnouncementsClient() {
             <article className="ac-announcement-card" key={item.id}>
               <div className="ac-announcement-card-top">
                 <div>
-                  <span className={"ac-state-pill " + (item.isPublished ? "is-good" : "is-muted")}>{item.isPublished ? "Yayında / planlandı" : "Taslak"}</span>
+                  <span
+                    className={
+                      "ac-state-pill " +
+                      (item.isPublished ? "is-good" : "is-muted")
+                    }
+                  >
+                    {item.isPublished ? "Yayında / planlandı" : "Taslak"}
+                  </span>
                   <strong>{item.title}</strong>
                 </div>
                 <div className="ac-announcement-actions">
-                  <button type="button" className="ac-button ac-button-secondary" disabled={busy} onClick={() => edit(item)}>Düzenle</button>
-                  <button type="button" className="ac-button ac-button-secondary is-danger" disabled={busy} onClick={() => void remove(item.id)}>Sil</button>
+                  <button
+                    type="button"
+                    className="ac-button ac-button-secondary"
+                    disabled={busy}
+                    onClick={() => edit(item)}
+                  >
+                    Düzenle
+                  </button>
+                  <button
+                    type="button"
+                    className="ac-button ac-button-secondary is-danger"
+                    disabled={busy}
+                    onClick={() => void remove(item.id)}
+                  >
+                    Sil
+                  </button>
                 </div>
               </div>
               <p>{item.message}</p>
               <div className="ac-announcement-meta">
-                <span>Başlangıç: {item.startsAt ? new Date(item.startsAt).toLocaleString("tr-TR") : "Hemen"}</span>
-                <span>Bitiş: {item.endsAt ? new Date(item.endsAt).toLocaleString("tr-TR") : "Süresiz"}</span>
-                <span>Son değişiklik: {new Date(item.updatedAt).toLocaleString("tr-TR")}</span>
+                <span>
+                  Başlangıç:{" "}
+                  {item.startsAt
+                    ? new Date(item.startsAt).toLocaleString("tr-TR")
+                    : "Hemen"}
+                </span>
+                <span>
+                  Bitiş:{" "}
+                  {item.endsAt
+                    ? new Date(item.endsAt).toLocaleString("tr-TR")
+                    : "Süresiz"}
+                </span>
+                <span>
+                  Son değişiklik:{" "}
+                  {new Date(item.updatedAt).toLocaleString("tr-TR")}
+                </span>
               </div>
             </article>
           ))}
           {!items.length && (
-            <div className="ac-empty-state"><Megaphone size={24} /><strong>Henüz duyuru bulunmuyor</strong><p>İlk duyurunu yukarıdaki formdan oluşturabilirsin.</p></div>
+            <div className="ac-empty-state">
+              <Megaphone size={24} />
+              <strong>Henüz duyuru bulunmuyor</strong>
+              <p>İlk duyurunu yukarıdaki formdan oluşturabilirsin.</p>
+            </div>
           )}
         </div>
       </section>

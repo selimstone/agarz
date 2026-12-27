@@ -363,7 +363,10 @@ export default function AdminSystemClient() {
         <div>
           <span className="ac-eyebrow">CANLI OYUN OPERASYONU</span>
           <h1>FFA kontrol merkezi</h1>
-          <p>Beş oyun odasının ayarlarını, canlı oyuncularını ve maç komutlarını buradan yönet.</p>
+          <p>
+            Beş oyun odasının ayarlarını, canlı oyuncularını ve maç komutlarını
+            buradan yönet.
+          </p>
         </div>
         <button
           className="ac-button ac-button-secondary"
@@ -380,7 +383,10 @@ export default function AdminSystemClient() {
 
       {!serverAdminConfigured && (
         <div className="ac-feedback is-error" role="status">
-          <span>Canlı sunucu komutları kapalı. GAME_SERVER_ADMIN_TOKEN web ve oyun sunucusu ortamlarında aynı değerle yapılandırılmalı.</span>
+          <span>
+            Canlı sunucu komutları kapalı. GAME_SERVER_ADMIN_TOKEN web ve oyun
+            sunucusu ortamlarında aynı değerle yapılandırılmalı.
+          </span>
         </div>
       )}
       {message && (
@@ -400,23 +406,58 @@ export default function AdminSystemClient() {
         <>
           <section className="ac-stat-grid">
             <article className="ac-stat-card">
-              <span className="ac-stat-icon blue"><Server size={18} /></span>
-              <div><small>Bağlı sunucu</small><strong>{servers.filter((server) => server.ok).length}</strong></div>
-            </article>
-            <article className="ac-stat-card">
-              <span className="ac-stat-icon green"><Users size={18} /></span>
+              <span className="ac-stat-icon blue">
+                <Server size={18} />
+              </span>
               <div>
-                <small>Canlı oyuncu</small>
-                <strong>{servers.reduce((total, server) => total + server.rooms.reduce((sum, room) => sum + room.players.length, 0), 0)}</strong>
+                <small>Bağlı sunucu</small>
+                <strong>{servers.filter((server) => server.ok).length}</strong>
               </div>
             </article>
             <article className="ac-stat-card">
-              <span className="ac-stat-icon amber"><Gamepad2 size={18} /></span>
-              <div><small>Aktif FFA odası</small><strong>{servers.reduce((total, server) => total + server.rooms.filter((room) => room.status === "active").length, 0)}</strong></div>
+              <span className="ac-stat-icon green">
+                <Users size={18} />
+              </span>
+              <div>
+                <small>Canlı oyuncu</small>
+                <strong>
+                  {servers.reduce(
+                    (total, server) =>
+                      total +
+                      server.rooms.reduce(
+                        (sum, room) => sum + room.players.length,
+                        0,
+                      ),
+                    0,
+                  )}
+                </strong>
+              </div>
             </article>
             <article className="ac-stat-card">
-              <span className="ac-stat-icon red"><ShieldCheck size={18} /></span>
-              <div><small>Kontrol yetkisi</small><strong>{serverAdminConfigured ? "Hazır" : "Kapalı"}</strong></div>
+              <span className="ac-stat-icon amber">
+                <Gamepad2 size={18} />
+              </span>
+              <div>
+                <small>Aktif FFA odası</small>
+                <strong>
+                  {servers.reduce(
+                    (total, server) =>
+                      total +
+                      server.rooms.filter((room) => room.status === "active")
+                        .length,
+                    0,
+                  )}
+                </strong>
+              </div>
+            </article>
+            <article className="ac-stat-card">
+              <span className="ac-stat-icon red">
+                <ShieldCheck size={18} />
+              </span>
+              <div>
+                <small>Kontrol yetkisi</small>
+                <strong>{serverAdminConfigured ? "Hazır" : "Kapalı"}</strong>
+              </div>
             </article>
           </section>
 
@@ -425,23 +466,47 @@ export default function AdminSystemClient() {
               <div>
                 <span className="ac-eyebrow">GENEL OYUN POLİTİKASI</span>
                 <h2>Platform ayarları</h2>
-                <p>Bu seçenekler tüm FFA odalarının bağlantı ve oyun davranışını etkiler.</p>
+                <p>
+                  Bu seçenekler tüm FFA odalarının bağlantı ve oyun davranışını
+                  etkiler.
+                </p>
               </div>
-              <span className="ac-state-pill is-info">{canEdit ? "Düzenleme yetkisi" : "Salt okunur"}</span>
+              <span className="ac-state-pill is-info">
+                {canEdit ? "Düzenleme yetkisi" : "Salt okunur"}
+              </span>
             </div>
             <div className="ac-setting-list">
-              {([
-                ["ffaEnabled", "FFA erişimi", "Kapatıldığında yeni oyuncu ve izleyici bağlantıları reddedilir."],
-                ["maintenanceMode", "Bakım modu", "Yeni oyuncu girişlerini bakım süresince durdurur."],
-                ["chatEnabled", "Oyun içi sohbet", "FFA odalarındaki sohbet kanallarını açar veya kapatır."],
-              ] as const).map(([key, title, description]) => (
+              {(
+                [
+                  [
+                    "ffaEnabled",
+                    "FFA erişimi",
+                    "Kapatıldığında yeni oyuncu ve izleyici bağlantıları reddedilir.",
+                  ],
+                  [
+                    "maintenanceMode",
+                    "Bakım modu",
+                    "Yeni oyuncu girişlerini bakım süresince durdurur.",
+                  ],
+                  [
+                    "chatEnabled",
+                    "Oyun içi sohbet",
+                    "FFA odalarındaki sohbet kanallarını açar veya kapatır.",
+                  ],
+                ] as const
+              ).map(([key, title, description]) => (
                 <label className="ac-setting-switch" key={key}>
-                  <span><strong>{title}</strong><small>{description}</small></span>
+                  <span>
+                    <strong>{title}</strong>
+                    <small>{description}</small>
+                  </span>
                   <input
                     type="checkbox"
                     checked={globalSettings[key]}
                     disabled={!canEdit}
-                    onChange={(event) => changeGlobal(key, event.target.checked)}
+                    onChange={(event) =>
+                      changeGlobal(key, event.target.checked)
+                    }
                   />
                   <i />
                 </label>
@@ -456,7 +521,12 @@ export default function AdminSystemClient() {
                   max="100"
                   value={globalSettings.maxPlayersPerRoom}
                   disabled={!canEdit}
-                  onChange={(event) => changeGlobal("maxPlayersPerRoom", Number(event.target.value))}
+                  onChange={(event) =>
+                    changeGlobal(
+                      "maxPlayersPerRoom",
+                      Number(event.target.value),
+                    )
+                  }
                 />
               </label>
               <label>
@@ -467,14 +537,22 @@ export default function AdminSystemClient() {
                   max="120"
                   value={globalSettings.matchDurationMinutes}
                   disabled={!canEdit}
-                  onChange={(event) => changeGlobal("matchDurationMinutes", Number(event.target.value))}
+                  onChange={(event) =>
+                    changeGlobal(
+                      "matchDurationMinutes",
+                      Number(event.target.value),
+                    )
+                  }
                 />
               </label>
             </div>
           </section>
 
           <div className="ac-section-heading">
-            <div><span className="ac-eyebrow">ODA OPERASYONLARI</span><h2>FFA odaları</h2></div>
+            <div>
+              <span className="ac-eyebrow">ODA OPERASYONLARI</span>
+              <h2>FFA odaları</h2>
+            </div>
             <span className="ac-count">{roomIds.length} oda</span>
           </div>
 
@@ -485,7 +563,11 @@ export default function AdminSystemClient() {
               const liveRoom = found?.room;
               const server = found?.server;
               const remaining = liveRoom
-                ? Math.max(0, liveRoom.remainingSeconds - Math.floor((Date.now() - serverStateReceivedAt) / 1000))
+                ? Math.max(
+                    0,
+                    liveRoom.remainingSeconds -
+                      Math.floor((Date.now() - serverStateReceivedAt) / 1000),
+                  )
                 : null;
               const currentCount = liveRoom?.players.length ?? 0;
               const isRoomBusy = busyCommand.startsWith(roomId + ":");
@@ -493,29 +575,79 @@ export default function AdminSystemClient() {
                 <article className="ac-ffa-room-card" key={roomId}>
                   <header className="ac-ffa-room-header">
                     <div>
-                      <span className="ac-eyebrow">ARENA / {roomId.toUpperCase()}</span>
+                      <span className="ac-eyebrow">
+                        ARENA / {roomId.toUpperCase()}
+                      </span>
                       <h3>{roomId.toUpperCase()}</h3>
                     </div>
-                    <span className={"ac-state-pill " + (server?.ok ? "is-good" : "is-danger")}>
-                      {server?.ok ? "Sunucu bağlı" : server ? "Bağlantı yok" : "Oda sahibi bulunamadı"}
+                    <span
+                      className={
+                        "ac-state-pill " +
+                        (server?.ok ? "is-good" : "is-danger")
+                      }
+                    >
+                      {server?.ok
+                        ? "Sunucu bağlı"
+                        : server
+                          ? "Bağlantı yok"
+                          : "Oda sahibi bulunamadı"}
                     </span>
                   </header>
 
                   <div className="ac-ffa-live-strip">
-                    <div><small>Canlı oyuncu</small><strong>{currentCount} <i>/ {settings.maxPlayers}</i></strong></div>
-                    <div><small>Maç süresi</small><strong>{remaining === null ? "—" : formatTime(remaining)}</strong></div>
-                    <div><small>Oyun durumu</small><strong className={liveRoom ? "is-live" : "is-idle"}>{liveRoom ? "Aktif" : "Beklemede"}</strong></div>
+                    <div>
+                      <small>Canlı oyuncu</small>
+                      <strong>
+                        {currentCount} <i>/ {settings.maxPlayers}</i>
+                      </strong>
+                    </div>
+                    <div>
+                      <small>Maç süresi</small>
+                      <strong>
+                        {remaining === null ? "—" : formatTime(remaining)}
+                      </strong>
+                    </div>
+                    <div>
+                      <small>Oyun durumu</small>
+                      <strong className={liveRoom ? "is-live" : "is-idle"}>
+                        {liveRoom ? "Aktif" : "Beklemede"}
+                      </strong>
+                    </div>
                   </div>
 
                   <div className="ac-ffa-switches">
                     <label className="ac-setting-switch">
-                      <span><strong>Oda erişimi</strong><small>Oyuncuların odaya bağlanmasına izin ver.</small></span>
-                      <input type="checkbox" checked={settings.enabled} disabled={!canEdit} onChange={(event) => changeRoom(roomId, "enabled", event.target.checked)} />
+                      <span>
+                        <strong>Oda erişimi</strong>
+                        <small>Oyuncuların odaya bağlanmasına izin ver.</small>
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={settings.enabled}
+                        disabled={!canEdit}
+                        onChange={(event) =>
+                          changeRoom(roomId, "enabled", event.target.checked)
+                        }
+                      />
                       <i />
                     </label>
                     <label className="ac-setting-switch">
-                      <span><strong>Safe Zone</strong><small>Maç alanını zamanla daralt.</small></span>
-                      <input type="checkbox" checked={settings.safeZoneEnabled} disabled={!canEdit} onChange={(event) => changeRoom(roomId, "safeZoneEnabled", event.target.checked)} />
+                      <span>
+                        <strong>Safe Zone</strong>
+                        <small>Maç alanını zamanla daralt.</small>
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={settings.safeZoneEnabled}
+                        disabled={!canEdit}
+                        onChange={(event) =>
+                          changeRoom(
+                            roomId,
+                            "safeZoneEnabled",
+                            event.target.checked,
+                          )
+                        }
+                      />
                       <i />
                     </label>
                   </div>
@@ -533,7 +665,13 @@ export default function AdminSystemClient() {
                             step={field.step ?? 1}
                             value={settings[field.key]}
                             disabled={!canEdit}
-                            onChange={(event) => changeRoom(roomId, field.key, Number(event.target.value))}
+                            onChange={(event) =>
+                              changeRoom(
+                                roomId,
+                                field.key,
+                                Number(event.target.value),
+                              )
+                            }
                           />
                         </label>
                       ))}
@@ -544,7 +682,12 @@ export default function AdminSystemClient() {
                     <button
                       className="ac-button ac-button-secondary"
                       type="button"
-                      disabled={!canEdit || !serverAdminConfigured || !liveRoom || isRoomBusy}
+                      disabled={
+                        !canEdit ||
+                        !serverAdminConfigured ||
+                        !liveRoom ||
+                        isRoomBusy
+                      }
                       onClick={() => void sendCommand("start-match", roomId)}
                     >
                       Sayacı başlat / sıfırla
@@ -552,7 +695,12 @@ export default function AdminSystemClient() {
                     <button
                       className="ac-button ac-button-danger"
                       type="button"
-                      disabled={!canEdit || !serverAdminConfigured || !liveRoom || isRoomBusy}
+                      disabled={
+                        !canEdit ||
+                        !serverAdminConfigured ||
+                        !liveRoom ||
+                        isRoomBusy
+                      }
                       onClick={() => void sendCommand("end-match", roomId)}
                     >
                       Maçı bitir
@@ -565,23 +713,59 @@ export default function AdminSystemClient() {
                       <span>{currentCount}</span>
                     </div>
                     {!liveRoom?.players.length ? (
-                      <div className="ac-ffa-no-players">Bu odada şu anda canlı oyuncu yok.</div>
+                      <div className="ac-ffa-no-players">
+                        Bu odada şu anda canlı oyuncu yok.
+                      </div>
                     ) : (
                       liveRoom.players.map((player) => (
                         <div className="ac-ffa-player" key={player.playerId}>
-                          <div className="ac-ffa-player-avatar">{player.name.slice(0, 1).toLocaleUpperCase("tr-TR")}</div>
+                          <div className="ac-ffa-player-avatar">
+                            {player.name.slice(0, 1).toLocaleUpperCase("tr-TR")}
+                          </div>
                           <div className="ac-ffa-player-meta">
                             <strong>{player.name}</strong>
                             <small>
-                              {player.membershipNumber ? "Üye #" + player.membershipNumber : "Misafir"}
-                              {" · "}{player.score.toLocaleString("tr-TR")} skor
-                              {" · "}{player.gold === null ? "Gold —" : player.gold.toLocaleString("tr-TR") + " Gold"}
+                              {player.membershipNumber
+                                ? "Üye #" + player.membershipNumber
+                                : "Misafir"}
+                              {" · "}
+                              {player.score.toLocaleString("tr-TR")} skor
+                              {" · "}
+                              {player.gold === null
+                                ? "Gold —"
+                                : player.gold.toLocaleString("tr-TR") + " Gold"}
                             </small>
                           </div>
                           {player.accountId && player.alive && (
                             <div className="ac-ffa-player-actions">
-                              <button type="button" className="ac-button ac-button-quiet" disabled={!canEdit || !serverAdminConfigured || isRoomBusy} onClick={() => void sendCommand("score-add", roomId, player)}>Skor ekle</button>
-                              <button type="button" className="ac-button ac-button-quiet" disabled={!canEdit || !serverAdminConfigured || isRoomBusy} onClick={() => void sendCommand("gold-add", roomId, player)}>Gold ekle</button>
+                              <button
+                                type="button"
+                                className="ac-button ac-button-quiet"
+                                disabled={
+                                  !canEdit ||
+                                  !serverAdminConfigured ||
+                                  isRoomBusy
+                                }
+                                onClick={() =>
+                                  void sendCommand("score-add", roomId, player)
+                                }
+                              >
+                                Skor ekle
+                              </button>
+                              <button
+                                type="button"
+                                className="ac-button ac-button-quiet"
+                                disabled={
+                                  !canEdit ||
+                                  !serverAdminConfigured ||
+                                  isRoomBusy
+                                }
+                                onClick={() =>
+                                  void sendCommand("gold-add", roomId, player)
+                                }
+                              >
+                                Gold ekle
+                              </button>
                             </div>
                           )}
                         </div>
@@ -598,14 +782,28 @@ export default function AdminSystemClient() {
               <div>
                 <span className="ac-eyebrow">DEĞİŞİKLİKLER</span>
                 <strong>Oda ve genel ayarları kaydet</strong>
-                <small>Supabase'e kaydedilir. Bağlı oyun sunucuları yeni ayarları alır.</small>
+                <small>
+                  Supabase'e kaydedilir. Bağlı oyun sunucuları yeni ayarları
+                  alır.
+                </small>
               </div>
-              <button className="ac-button ac-button-primary" type="button" onClick={() => void saveSettings()} disabled={saving}>
+              <button
+                className="ac-button ac-button-primary"
+                type="button"
+                onClick={() => void saveSettings()}
+                disabled={saving}
+              >
                 {saving ? "Kaydediliyor..." : "Bütün ayarları kaydet"}
               </button>
             </section>
           )}
-          <p className="ac-ffa-last-check">Son kontrol: {lastChecked ? new Date(lastChecked).toLocaleTimeString("tr-TR") : "—"} · Canlı sayaç {tick >= 0 ? "etkin" : ""}</p>
+          <p className="ac-ffa-last-check">
+            Son kontrol:{" "}
+            {lastChecked
+              ? new Date(lastChecked).toLocaleTimeString("tr-TR")
+              : "—"}{" "}
+            · Canlı sayaç {tick >= 0 ? "etkin" : ""}
+          </p>
         </>
       )}
     </main>
