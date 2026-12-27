@@ -589,6 +589,13 @@ export default function GameClient({
   }, [connect]);
 
   useEffect(() => {
+    if (!reconnectAfterMenu) return;
+    setReconnectAfterMenu(false);
+    intentionalCloseRef.current = false;
+    connectFunctionRef.current();
+  }, [reconnectAfterMenu, room, mode, name, skinId]);
+
+  useEffect(() => {
     if (!preferences) return;
     setTheme(preferences.theme);
     setShowNames(preferences.showNames);
@@ -1336,6 +1343,7 @@ export default function GameClient({
       );
     }, 1_000);
     const sendInput = () => {
+      if (pauseMenuOpen) return;
       const canvas = canvasRef.current;
       const socket = socketRef.current;
       if (!canvas || !socket || socket.readyState !== WebSocket.OPEN) return;
@@ -1405,16 +1413,23 @@ export default function GameClient({
       if (ranked.length) followRank(ranked.length - 1);
     };
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (!pauseMenuOpen) {
+          setMenuName(name);
+          setMenuRoom(room);
+          setMenuSkinId(skinId);
+          setMenuNotice("");
+        }
+        setPauseMenuOpen((current) => !current);
+        return;
+      }
+      if (pauseMenuOpen) return;
       if (
         event.target instanceof HTMLElement &&
         ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)
       )
         return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onExit?.();
-        return;
-      }
       if (spectator) {
         if (event.key === "1") followRank(0);
         if (event.key === "2") followRank(1);
@@ -1525,7 +1540,17 @@ export default function GameClient({
       canvasRef.current?.removeEventListener("pointermove", onPointerMove);
       canvasRef.current?.removeEventListener("wheel", onWheel);
     };
-  }, [joined, spectator, macro, fastChat, showChat, name, onExit]);
+  }, [
+    joined,
+    spectator,
+    macro,
+    fastChat,
+    showChat,
+    name,
+    room,
+    skinId,
+    pauseMenuOpen,
+  ]);
 
   if (!joined && !autoStart) {
     return (
