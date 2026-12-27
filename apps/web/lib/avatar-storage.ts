@@ -312,11 +312,19 @@ export async function signPrivateSkinUrl(value: string | null | undefined) {
     if (!response.ok) return null;
     const data = (await response.json()) as { signedURL?: string };
     if (!data.signedURL) return null;
-    return data.signedURL.startsWith("http")
+    if (data.signedURL.startsWith("http")) {
+      const signedUrl = new URL(data.signedURL);
+      if (!signedUrl.pathname.startsWith("/storage/v1/")) {
+        signedUrl.pathname = "/storage/v1" + signedUrl.pathname;
+      }
+      return signedUrl.toString();
+    }
+    const signedPath = data.signedURL.startsWith("/storage/v1/")
       ? data.signedURL
-      : config.baseUrl +
-          (data.signedURL.startsWith("/") ? "" : "/") +
-          data.signedURL;
+      : "/storage/v1" +
+        (data.signedURL.startsWith("/") ? "" : "/") +
+        data.signedURL;
+    return config.baseUrl + signedPath;
   } catch {
     return null;
   }
