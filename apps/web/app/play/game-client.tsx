@@ -143,7 +143,10 @@ export function ReferencePlayCardFields({
           disabled={fieldsDisabled}
         />
       </label>
-      <small id="agarz-reference-name-help" className="agarz-reference-name-help">
+      <small
+        id="agarz-reference-name-help"
+        className="agarz-reference-name-help"
+      >
         İsim satın alman gerekmiyor; boşta olan istediğin adı yazabilirsin.
       </small>
 
