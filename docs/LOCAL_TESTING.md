@@ -199,6 +199,17 @@ Get-Content -Raw .\packages\database\migrations\0009_email_verification_and_pass
 Get-Content -Raw .\packages\database\migrations\0010_gold_payments.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 Get-Content -Raw .\packages\database\migrations\0011_tournament_game_rooms.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 Get-Content -Raw .\packages\database\migrations\0012_expand_match_room_ids.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+
+### Admin duyuruları ve FFA ödül tabloları
+
+Mevcut yerel veritabanında admin duyuruları veya FFA Gold ödülleri için `game_announcements` / `match_rewards` tablosu eksikse, proje kökünde şu komutu çalıştır:
+
+```powershell
+pnpm db:repair:admin-ffa
+```
+
+Komut, kök `.env` dosyasındaki `DIRECT_URL` veya `DATABASE_URL` bağlantısını kullanır ve yalnızca yerel veritabanı adreslerinde onarım yapar. Uzak bir veritabanına otomatik olarak dokunmaz. Uzak geliştirme veritabanı kullanıyorsan önce bağlantı adresini ve hedef projeyi doğrula; üretim veritabanında bu komutu çalıştırma.
+
 ```
 
 Tabloları kontrol etmek için:
