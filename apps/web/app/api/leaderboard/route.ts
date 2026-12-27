@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, count, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { playerProfiles, playerRecords, skins } from "@agarz/database/schema";
 import { signAvatarUrl, signPrivateSkinUrl } from "@/lib/avatar-storage";
@@ -27,6 +27,7 @@ export async function GET(_request: NextRequest) {
         skins,
         and(
           eq(skins.id, playerProfiles.equippedSkinId),
+          eq(skins.isActive, true),
           eq(skins.moderationStatus, "approved"),
           eq(skins.visibility, "public"),
         ),
@@ -34,6 +35,9 @@ export async function GET(_request: NextRequest) {
       .where(
         and(
           eq(playerRecords.rank, 1),
+          inArray(playerRecords.roomId, [
+            "ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6",
+          ]),
           eq(playerProfiles.isPublic, true),
           isNotNull(playerRecords.userId),
         ),
