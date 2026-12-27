@@ -270,11 +270,6 @@ export default function HomeProfileClient({
                   )}
                 </strong>
               </div>
-              {isOwner && (
-                <Link href={"/home/" + profile.membershipNumber + "/clans"}>
-                  Klanımı Yönet →
-                </Link>
-              )}
             </div>
             {profile.recordOwnerships.length > 0 && (
               <section className="pq6-record-owner-card">
