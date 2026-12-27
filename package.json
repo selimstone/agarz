@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm --filter @agarz/database build && dotenv -e .env -- pnpm --parallel --filter @agarz/web --filter @agarz/game-server dev",
+    "dev": "pnpm --filter @agarz/database build && dotenv -e .env -- pnpm --parallel --filter @agarz/web --filter @agarz/game-server dev:workspace",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
