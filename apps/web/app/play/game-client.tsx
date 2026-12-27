@@ -603,12 +603,12 @@ export default function GameClient({
       }
     } catch {
       setOwnedSkins([]);
-      if (!skinId) setSkinId(initialSkinId ?? "");
+      setSkinId(initialSkinId ?? "");
     } finally {
       setSkinLoading(false);
       setSkinReady(true);
     }
-  }, [initialSkinId, skinId]);
+  }, [initialSkinId]);
 
   const refreshWallet = useCallback(async () => {
     try {
