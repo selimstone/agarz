@@ -25,12 +25,7 @@ import {
 } from "lucide-react";
 
 type Section =
-  | "overview"
-  | "users"
-  | "reports"
-  | "skins"
-  | "settings"
-  | "audit";
+  "overview" | "users" | "reports" | "skins" | "settings" | "audit";
 
 type Overview = {
   stats: {
@@ -156,7 +151,10 @@ type UserModal =
   | { kind: "chat"; report: AdminReport }
   | null;
 
-const sectionCopy: Record<Section, { title: string; eyebrow: string; text: string }> = {
+const sectionCopy: Record<
+  Section,
+  { title: string; eyebrow: string; text: string }
+> = {
   overview: {
     title: "Yönetim merkezi",
     eyebrow: "GENEL BAKIŞ",
@@ -206,8 +204,7 @@ const reportLabels: Record<AdminReport["status"], string> = {
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { cache: "no-store", ...init });
   const data = (await response.json().catch(() => null)) as
-    | (T & { error?: string })
-    | null;
+    (T & { error?: string }) | null;
   if (!response.ok) {
     throw new Error(
       data && typeof data.error === "string"
@@ -275,11 +272,7 @@ function actionLabel(action: string) {
     .replace(/^./, (letter) => letter.toLocaleUpperCase("tr-TR"));
 }
 
-export default function AdminControlCenter({
-  section,
-}: {
-  section: Section;
-}) {
+export default function AdminControlCenter({ section }: { section: Section }) {
   const copy = sectionCopy[section];
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
@@ -306,7 +299,9 @@ export default function AdminControlCenter({
   const [canUploadCatalogSkins, setCanUploadCatalogSkins] = useState(false);
 
   const [settings, setSettings] = useState<GameSettings | null>(null);
-  const [settingsUpdatedAt, setSettingsUpdatedAt] = useState<string | null>(null);
+  const [settingsUpdatedAt, setSettingsUpdatedAt] = useState<string | null>(
+    null,
+  );
 
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [activityOffset, setActivityOffset] = useState(0);
@@ -315,12 +310,16 @@ export default function AdminControlCenter({
   const [modal, setModal] = useState<UserModal>(null);
   const [roleSelection, setRoleSelection] = useState("moderator");
   const [banReason, setBanReason] = useState("");
-  const [banMode, setBanMode] = useState<"hours" | "until" | "permanent">("hours");
+  const [banMode, setBanMode] = useState<"hours" | "until" | "permanent">(
+    "hours",
+  );
   const [banHours, setBanHours] = useState("24");
   const [banUntil, setBanUntil] = useState("");
   const [profileCode, setProfileCode] = useState("");
   const [profileReason, setProfileReason] = useState("");
-  const [goldOperation, setGoldOperation] = useState<"credit" | "debit">("credit");
+  const [goldOperation, setGoldOperation] = useState<"credit" | "debit">(
+    "credit",
+  );
   const [goldAmount, setGoldAmount] = useState("100");
   const [goldReason, setGoldReason] = useState("");
   const [banHistory, setBanHistory] = useState<BanRecord[]>([]);
@@ -346,7 +345,8 @@ export default function AdminControlCenter({
   }, []);
 
   const loadReports = useCallback(async (filter: string) => {
-    const suffix = filter === "all" ? "" : "?status=" + encodeURIComponent(filter);
+    const suffix =
+      filter === "all" ? "" : "?status=" + encodeURIComponent(filter);
     const data = await api<{
       reports: AdminReport[];
       permissions?: { canModerate?: boolean };
@@ -374,16 +374,19 @@ export default function AdminControlCenter({
     setSettingsUpdatedAt(data.updatedAt ?? null);
   }, []);
 
-  const loadActivity = useCallback(async (offset = activityOffset) => {
-    const data = await api<{
-      entries: ActivityEntry[];
-      hasMore: boolean;
-      offset: number;
-    }>("/api/admin/activity?limit=50&offset=" + offset);
-    setActivity(data.entries ?? []);
-    setActivityHasMore(Boolean(data.hasMore));
-    setActivityOffset(data.offset ?? offset);
-  }, [activityOffset]);
+  const loadActivity = useCallback(
+    async (offset = activityOffset) => {
+      const data = await api<{
+        entries: ActivityEntry[];
+        hasMore: boolean;
+        offset: number;
+      }>("/api/admin/activity?limit=50&offset=" + offset);
+      setActivity(data.entries ?? []);
+      setActivityHasMore(Boolean(data.hasMore));
+      setActivityOffset(data.offset ?? offset);
+    },
+    [activityOffset],
+  );
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -462,13 +465,17 @@ export default function AdminControlCenter({
       setTemporaryPassword("");
       setTemporaryName("");
       setTemporaryHours("24");
-      setResult("Geçici hesap oluşturuldu. Bitiş: " + date(data.user.temporaryExpiresAt));
+      setResult(
+        "Geçici hesap oluşturuldu. Bitiş: " +
+          date(data.user.temporaryExpiresAt),
+      );
       await loadUsers(userQuery);
     });
   }
 
   async function disableTemporary(user: AdminUser) {
-    if (!window.confirm(user.publicName + " adlı geçici hesap kapatılsın mı?")) return;
+    if (!window.confirm(user.publicName + " adlı geçici hesap kapatılsın mı?"))
+      return;
     await runAction("temporary:" + user.id, async () => {
       await api("/api/admin/users/temporary/" + user.id, { method: "PATCH" });
       setResult("Geçici hesap devre dışı bırakıldı.");
@@ -478,8 +485,15 @@ export default function AdminControlCenter({
 
   async function changeRole(user: AdminUser, role: string, grant: boolean) {
     await runAction("role:" + user.id, async () => {
-      await api("/api/admin/users/" + user.id + "/roles", json(grant ? "POST" : "DELETE", { role }));
-      setResult(grant ? roleLabels[role] + " rolü verildi." : roleLabels[role] + " rolü kaldırıldı.");
+      await api(
+        "/api/admin/users/" + user.id + "/roles",
+        json(grant ? "POST" : "DELETE", { role }),
+      );
+      setResult(
+        grant
+          ? roleLabels[role] + " rolü verildi."
+          : roleLabels[role] + " rolü kaldırıldı.",
+      );
       await loadUsers(userQuery);
       await loadOverview();
     });
@@ -496,10 +510,13 @@ export default function AdminControlCenter({
           ? { durationHours: Number(banHours) }
           : { expiresAt: new Date(banUntil).toISOString() };
     await runAction("ban:" + user.id, async () => {
-      await api("/api/admin/users/" + user.id + "/ban", json("POST", {
-        reason: banReason,
-        ...choice,
-      }));
+      await api(
+        "/api/admin/users/" + user.id + "/ban",
+        json("POST", {
+          reason: banReason,
+          ...choice,
+        }),
+      );
       setModal(null);
       setBanReason("");
       setResult(user.publicName + " için yasaklama kaydedildi.");
@@ -509,7 +526,12 @@ export default function AdminControlCenter({
   }
 
   async function unban(user: AdminUser) {
-    if (!window.confirm(user.publicName + " adlı oyuncunun aktif yasağı kaldırılsın mı?")) return;
+    if (
+      !window.confirm(
+        user.publicName + " adlı oyuncunun aktif yasağı kaldırılsın mı?",
+      )
+    )
+      return;
     await runAction("unban:" + user.id, async () => {
       await api("/api/admin/users/" + user.id + "/unban", json("POST", {}));
       setResult("Aktif yasaklar kaldırıldı.");
@@ -528,7 +550,11 @@ export default function AdminControlCenter({
         json("PATCH", { profileCode, reason: profileReason }),
       );
       setModal(null);
-      setResult("Profil bağlantısı /home/" + data.profileCode + " olarak güncellendi. Üyelik numarası değişmedi.");
+      setResult(
+        "Profil bağlantısı /home/" +
+          data.profileCode +
+          " olarak güncellendi. Üyelik numarası değişmedi.",
+      );
       await loadUsers(userQuery);
     });
   }
@@ -547,7 +573,9 @@ export default function AdminControlCenter({
         }),
       );
       setModal(null);
-      setResult("Gold bakiyesi güncellendi. Yeni bakiye: " + number(data.balance));
+      setResult(
+        "Gold bakiyesi güncellendi. Yeni bakiye: " + number(data.balance),
+      );
       await loadUsers(userQuery);
     });
   }
@@ -558,22 +586,31 @@ export default function AdminControlCenter({
     const { report } = modal;
     if (!report.targetUserId) return;
     await runAction("chat:" + report.id, async () => {
-      await api("/api/admin/users/" + report.targetUserId + "/chat-mute", json("PATCH", {
-        action: report.chatMuted ? "unmute" : "mute",
-        ...(!report.chatMuted
-          ? { reason: chatReason, durationHours: Number(chatHours) }
-          : {}),
-      }));
+      await api(
+        "/api/admin/users/" + report.targetUserId + "/chat-mute",
+        json("PATCH", {
+          action: report.chatMuted ? "unmute" : "mute",
+          ...(!report.chatMuted
+            ? { reason: chatReason, durationHours: Number(chatHours) }
+            : {}),
+        }),
+      );
       setModal(null);
       setChatReason("");
-      setResult(report.chatMuted ? "Sohbet yasağı kaldırıldı." : "Sohbet yasağı uygulandı.");
+      setResult(
+        report.chatMuted
+          ? "Sohbet yasağı kaldırıldı."
+          : "Sohbet yasağı uygulandı.",
+      );
       await loadReports(reportFilter);
     });
   }
 
   async function openBanHistory(user: AdminUser) {
     await runAction("history:" + user.id, async () => {
-      const data = await api<{ bans: BanRecord[] }>("/api/admin/users/" + user.id + "/bans");
+      const data = await api<{ bans: BanRecord[] }>(
+        "/api/admin/users/" + user.id + "/bans",
+      );
       setBanHistory(data.bans ?? []);
       setModal({ kind: "bans", user });
     });
@@ -581,13 +618,18 @@ export default function AdminControlCenter({
 
   async function openWallet(user: AdminUser) {
     await runAction("wallet-history:" + user.id, async () => {
-      const data = await api<WalletResponse>("/api/admin/users/" + user.id + "/wallet");
+      const data = await api<WalletResponse>(
+        "/api/admin/users/" + user.id + "/wallet",
+      );
       setWallet(data);
       setModal({ kind: "wallet", user });
     });
   }
 
-  async function updateReport(report: AdminReport, status: AdminReport["status"]) {
+  async function updateReport(
+    report: AdminReport,
+    status: AdminReport["status"],
+  ) {
     await runAction("report:" + report.id, async () => {
       await api("/api/admin/reports/" + report.id, json("PATCH", { status }));
       setResult("Rapor durumu güncellendi.");
@@ -596,12 +638,17 @@ export default function AdminControlCenter({
     });
   }
 
-  async function moderateSkin(skin: PendingSkin, decision: "approve" | "reject") {
+  async function moderateSkin(
+    skin: PendingSkin,
+    decision: "approve" | "reject",
+  ) {
     const verb = decision === "approve" ? "onaylansın" : "reddedilsin";
     if (!window.confirm(skin.name + " adlı skin " + verb + " mı?")) return;
     await runAction("skin:" + skin.id, async () => {
       await api("/api/admin/skins/" + skin.id, json("PATCH", { decision }));
-      setResult(decision === "approve" ? "Skin yayınlandı." : "Skin reddedildi.");
+      setResult(
+        decision === "approve" ? "Skin yayınlandı." : "Skin reddedildi.",
+      );
       await loadSkins();
     });
   }
@@ -615,9 +662,10 @@ export default function AdminControlCenter({
         body: new FormData(form),
         cache: "no-store",
       });
-      const data = (await response.json().catch(() => null)) as
-        | { error?: string; skin?: { message?: string } }
-        | null;
+      const data = (await response.json().catch(() => null)) as {
+        error?: string;
+        skin?: { message?: string };
+      } | null;
       if (!response.ok) throw new Error(data?.error ?? "Skin yüklenemedi.");
       form.reset();
       setResult(data?.skin?.message ?? "Skin kataloğa eklendi.");
@@ -635,7 +683,9 @@ export default function AdminControlCenter({
       );
       setSettings(data.settings);
       setSettingsUpdatedAt(data.updatedAt);
-      setResult("Oyun ayarları kaydedildi. Oyun sunucusu yaklaşık 10 saniye içinde yeni değerleri alır.");
+      setResult(
+        "Oyun ayarları kaydedildi. Oyun sunucusu yaklaşık 10 saniye içinde yeni değerleri alır.",
+      );
     });
   }
 
@@ -651,7 +701,12 @@ export default function AdminControlCenter({
         <h1>{copy.title}</h1>
         <p>{copy.text}</p>
       </div>
-      <button className="ac-button ac-button-secondary" type="button" onClick={() => void refresh()} disabled={loading || Boolean(busy)}>
+      <button
+        className="ac-button ac-button-secondary"
+        type="button"
+        onClick={() => void refresh()}
+        disabled={loading || Boolean(busy)}
+      >
         <RefreshCw size={15} className={loading ? "ac-spin" : ""} />
         Yenile
       </button>
@@ -662,10 +717,20 @@ export default function AdminControlCenter({
     <main className="ac-page">
       {header}
       {(notice || error) && (
-        <div className={"ac-feedback " + (error ? "is-error" : "is-success")} role="status">
+        <div
+          className={"ac-feedback " + (error ? "is-error" : "is-success")}
+          role="status"
+        >
           {error ? <Shield size={16} /> : <Check size={16} />}
           <span>{error || notice}</span>
-          <button type="button" onClick={() => { setError(""); setNotice(""); }} aria-label="Bildirimi kapat">
+          <button
+            type="button"
+            onClick={() => {
+              setError("");
+              setNotice("");
+            }}
+            aria-label="Bildirimi kapat"
+          >
             <X size={15} />
           </button>
         </div>
@@ -744,7 +809,9 @@ export default function AdminControlCenter({
               overview={overview}
               offset={activityOffset}
               hasMore={activityHasMore}
-              onPage={(next) => void runAction("audit", () => loadActivity(next))}
+              onPage={(next) =>
+                void runAction("audit", () => loadActivity(next))
+              }
             />
           )}
         </>
@@ -790,21 +857,75 @@ export default function AdminControlCenter({
 
 function OverviewSection({ overview }: { overview: Overview | null }) {
   if (!overview) {
-    return <div className="ac-empty-state"><strong>Yönetim verisi bulunamadı</strong></div>;
+    return (
+      <div className="ac-empty-state">
+        <strong>Yönetim verisi bulunamadı</strong>
+      </div>
+    );
   }
   const cards = [
-    { label: "Toplam hesap", value: overview.stats.users, icon: Users, tone: "blue" },
-    { label: "Son 5 dk. aktif", value: overview.stats.activeUsers, icon: Activity, tone: "green" },
-    { label: "Açık rapor", value: overview.stats.openReports, icon: Flag, tone: "amber" },
-    { label: "Aktif ban", value: overview.stats.activeBans, icon: Ban, tone: "red" },
+    {
+      label: "Toplam hesap",
+      value: overview.stats.users,
+      icon: Users,
+      tone: "blue",
+    },
+    {
+      label: "Son 5 dk. aktif",
+      value: overview.stats.activeUsers,
+      icon: Activity,
+      tone: "green",
+    },
+    {
+      label: "Açık rapor",
+      value: overview.stats.openReports,
+      icon: Flag,
+      tone: "amber",
+    },
+    {
+      label: "Aktif ban",
+      value: overview.stats.activeBans,
+      icon: Ban,
+      tone: "red",
+    },
   ];
   const links = [
-    { href: "/admin/users", title: "Kullanıcılar", copy: "Hesaplar, roller ve Gold bakiyesi", icon: Users },
-    { href: "/admin/reports", title: "Rapor merkezi", copy: "Şikâyetleri incele ve karara bağla", icon: Flag },
-    { href: "/admin/skins", title: "Skin moderasyonu", copy: "Bekleyen skinleri onayla veya reddet", icon: Sparkles },
-    { href: "/admin/system", title: "FFA kontrolü", copy: "Oda ayarları ve canlı oyun yönetimi", icon: ShieldCheck },
-    { href: "/admin/servers", title: "Sunucular", copy: "Health, oda ve oyuncu durumları", icon: Activity },
-    { href: "/admin/audit", title: "İşlem kayıtları", copy: "Hesap ve yönetici hareketleri", icon: History },
+    {
+      href: "/admin/users",
+      title: "Kullanıcılar",
+      copy: "Hesaplar, roller ve Gold bakiyesi",
+      icon: Users,
+    },
+    {
+      href: "/admin/reports",
+      title: "Rapor merkezi",
+      copy: "Şikâyetleri incele ve karara bağla",
+      icon: Flag,
+    },
+    {
+      href: "/admin/skins",
+      title: "Skin moderasyonu",
+      copy: "Bekleyen skinleri onayla veya reddet",
+      icon: Sparkles,
+    },
+    {
+      href: "/admin/system",
+      title: "FFA kontrolü",
+      copy: "Oda ayarları ve canlı oyun yönetimi",
+      icon: ShieldCheck,
+    },
+    {
+      href: "/admin/servers",
+      title: "Sunucular",
+      copy: "Health, oda ve oyuncu durumları",
+      icon: Activity,
+    },
+    {
+      href: "/admin/audit",
+      title: "İşlem kayıtları",
+      copy: "Hesap ve yönetici hareketleri",
+      icon: History,
+    },
   ];
   const status = overview.stats.serverStatus;
   return (
@@ -813,7 +934,10 @@ function OverviewSection({ overview }: { overview: Overview | null }) {
         <div className="ac-overview-hero-copy">
           <span className="ac-eyebrow">AGARZ OPERASYON</span>
           <h2>Her şey kontrol altında.</h2>
-          <p>Oyuncu hareketleri, moderasyon kuyruğu ve oyun altyapısı için güncel yönetim görünümü.</p>
+          <p>
+            Oyuncu hareketleri, moderasyon kuyruğu ve oyun altyapısı için güncel
+            yönetim görünümü.
+          </p>
         </div>
         <div className="ac-system-status">
           <span className={"ac-status-orb " + (status ?? "restricted")} />
@@ -841,7 +965,9 @@ function OverviewSection({ overview }: { overview: Overview | null }) {
           const Icon = card.icon;
           return (
             <article className="ac-stat-card" key={card.label}>
-              <span className={"ac-stat-icon " + card.tone}><Icon size={18} /></span>
+              <span className={"ac-stat-icon " + card.tone}>
+                <Icon size={18} />
+              </span>
               <div>
                 <small>{card.label}</small>
                 <strong>{number(card.value)}</strong>
@@ -865,7 +991,9 @@ function OverviewSection({ overview }: { overview: Overview | null }) {
             const Icon = item.icon;
             return (
               <Link href={item.href} className="ac-quick-link" key={item.href}>
-                <span className="ac-quick-icon"><Icon size={19} /></span>
+                <span className="ac-quick-icon">
+                  <Icon size={19} />
+                </span>
                 <span className="ac-quick-copy">
                   <strong>{item.title}</strong>
                   <small>{item.copy}</small>
@@ -880,22 +1008,39 @@ function OverviewSection({ overview }: { overview: Overview | null }) {
       <section className="ac-overview-bottom">
         <article className="ac-info-panel">
           <div className="ac-section-heading">
-            <div><span className="ac-eyebrow">OTURUM</span><h2>Yönetici hesabı</h2></div>
+            <div>
+              <span className="ac-eyebrow">OTURUM</span>
+              <h2>Yönetici hesabı</h2>
+            </div>
             <ShieldCheck size={19} />
           </div>
           <strong>{overview.currentUser.publicName}</strong>
           <p>{overview.currentUser.email}</p>
           <div className="ac-role-list">
-            {overview.roles.map((role) => <span className="ac-role-chip" key={role}>{roleLabels[role] ?? role}</span>)}
+            {overview.roles.map((role) => (
+              <span className="ac-role-chip" key={role}>
+                {roleLabels[role] ?? role}
+              </span>
+            ))}
           </div>
         </article>
         <article className="ac-info-panel ac-runtime-panel">
           <div className="ac-section-heading">
-            <div><span className="ac-eyebrow">ÇALIŞMA SÜRESİ</span><h2>Sunucu bilgisi</h2></div>
+            <div>
+              <span className="ac-eyebrow">ÇALIŞMA SÜRESİ</span>
+              <h2>Sunucu bilgisi</h2>
+            </div>
             <Activity size={19} />
           </div>
-          <strong>{overview.stats.uptimeMinutes === null ? "—" : number(overview.stats.uptimeMinutes) + " dk"}</strong>
-          <p>Health endpoint üzerinden alınan çalışma süresi. Bu metrik yalnızca yetkili rollerde görünür.</p>
+          <strong>
+            {overview.stats.uptimeMinutes === null
+              ? "—"
+              : number(overview.stats.uptimeMinutes) + " dk"}
+          </strong>
+          <p>
+            Health endpoint üzerinden alınan çalışma süresi. Bu metrik yalnızca
+            yetkili rollerde görünür.
+          </p>
         </article>
       </section>
     </div>
@@ -935,18 +1080,85 @@ function UsersSection(props: {
       {props.owner && (
         <section className="ac-panel ac-temporary-panel">
           <div className="ac-panel-heading">
-            <div><span className="ac-eyebrow">OWNER ARAÇLARI</span><h2>Geçici hesap</h2><p>Sınırlı süreyle kullanılacak test veya destek hesabı oluştur.</p></div>
-            <button type="button" className="ac-button ac-button-secondary" onClick={() => props.setTemporaryOpen(!props.temporaryOpen)}>
-              <UserPlus size={16} /> {props.temporaryOpen ? "Formu kapat" : "Hesap oluştur"}
+            <div>
+              <span className="ac-eyebrow">OWNER ARAÇLARI</span>
+              <h2>Geçici hesap</h2>
+              <p>
+                Sınırlı süreyle kullanılacak test veya destek hesabı oluştur.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="ac-button ac-button-secondary"
+              onClick={() => props.setTemporaryOpen(!props.temporaryOpen)}
+            >
+              <UserPlus size={16} />{" "}
+              {props.temporaryOpen ? "Formu kapat" : "Hesap oluştur"}
             </button>
           </div>
           {props.temporaryOpen && (
             <form className="ac-form-grid" onSubmit={props.onCreateTemporary}>
-              <label>E-posta<input type="email" value={props.temporaryEmail} onChange={(event) => props.setTemporaryEmail(event.target.value)} required /></label>
-              <label>Geçici parola<input type="password" minLength={10} maxLength={128} value={props.temporaryPassword} onChange={(event) => props.setTemporaryPassword(event.target.value)} required /></label>
-              <label>Oyuncu adı<input value={props.temporaryName} onChange={(event) => props.setTemporaryName(event.target.value)} minLength={3} maxLength={24} pattern="[A-Za-z0-9_-]+" required /></label>
-              <label>Geçerlilik süresi (saat)<input type="number" min="1" max="2160" value={props.temporaryHours} onChange={(event) => props.setTemporaryHours(event.target.value)} required /></label>
-              <div className="ac-form-actions"><button className="ac-button ac-button-primary" type="submit" disabled={props.busy === "temporary"}>{props.busy === "temporary" ? "Oluşturuluyor..." : "Geçici hesabı oluştur"}</button></div>
+              <label>
+                E-posta
+                <input
+                  type="email"
+                  value={props.temporaryEmail}
+                  onChange={(event) =>
+                    props.setTemporaryEmail(event.target.value)
+                  }
+                  required
+                />
+              </label>
+              <label>
+                Geçici parola
+                <input
+                  type="password"
+                  minLength={10}
+                  maxLength={128}
+                  value={props.temporaryPassword}
+                  onChange={(event) =>
+                    props.setTemporaryPassword(event.target.value)
+                  }
+                  required
+                />
+              </label>
+              <label>
+                Oyuncu adı
+                <input
+                  value={props.temporaryName}
+                  onChange={(event) =>
+                    props.setTemporaryName(event.target.value)
+                  }
+                  minLength={3}
+                  maxLength={24}
+                  pattern="[A-Za-z0-9_-]+"
+                  required
+                />
+              </label>
+              <label>
+                Geçerlilik süresi (saat)
+                <input
+                  type="number"
+                  min="1"
+                  max="2160"
+                  value={props.temporaryHours}
+                  onChange={(event) =>
+                    props.setTemporaryHours(event.target.value)
+                  }
+                  required
+                />
+              </label>
+              <div className="ac-form-actions">
+                <button
+                  className="ac-button ac-button-primary"
+                  type="submit"
+                  disabled={props.busy === "temporary"}
+                >
+                  {props.busy === "temporary"
+                    ? "Oluşturuluyor..."
+                    : "Geçici hesabı oluştur"}
+                </button>
+              </div>
             </form>
           )}
         </section>
@@ -954,12 +1166,31 @@ function UsersSection(props: {
 
       <section className="ac-panel">
         <div className="ac-panel-heading">
-          <div><span className="ac-eyebrow">HESAP DİZİNİ</span><h2>Oyuncular <span className="ac-inline-count">{props.users.length}</span></h2><p>İsim veya e-posta ile ara. Son oluşturulan 50 hesap listelenir.</p></div>
+          <div>
+            <span className="ac-eyebrow">HESAP DİZİNİ</span>
+            <h2>
+              Oyuncular{" "}
+              <span className="ac-inline-count">{props.users.length}</span>
+            </h2>
+            <p>
+              İsim veya e-posta ile ara. Son oluşturulan 50 hesap listelenir.
+            </p>
+          </div>
         </div>
         <form className="ac-search-form" onSubmit={props.onSearch}>
           <Search size={18} />
-          <input value={props.query} onChange={(event) => props.setQuery(event.target.value)} placeholder="Oyuncu adı veya e-posta..." />
-          <button type="submit" className="ac-button ac-button-primary" disabled={props.busy === "search"}>{props.busy === "search" ? "Aranıyor..." : "Ara"}</button>
+          <input
+            value={props.query}
+            onChange={(event) => props.setQuery(event.target.value)}
+            placeholder="Oyuncu adı veya e-posta..."
+          />
+          <button
+            type="submit"
+            className="ac-button ac-button-primary"
+            disabled={props.busy === "search"}
+          >
+            {props.busy === "search" ? "Aranıyor..." : "Ara"}
+          </button>
         </form>
         <div className="ac-user-list">
           {props.users.map((user) => (
@@ -968,44 +1199,157 @@ function UsersSection(props: {
               <div className="ac-user-main">
                 <div className="ac-user-name-line">
                   <strong>{user.publicName}</strong>
-                  <span className={"ac-state-pill " + (user.isBanned ? "is-danger" : user.status === "active" ? "is-good" : "is-muted")}>{user.isBanned ? "Yasaklı" : user.status === "active" ? "Aktif" : "Askıda"}</span>
-                  {user.isTemporary && <span className="ac-state-pill is-warning">Geçici</span>}
+                  <span
+                    className={
+                      "ac-state-pill " +
+                      (user.isBanned
+                        ? "is-danger"
+                        : user.status === "active"
+                          ? "is-good"
+                          : "is-muted")
+                    }
+                  >
+                    {user.isBanned
+                      ? "Yasaklı"
+                      : user.status === "active"
+                        ? "Aktif"
+                        : "Askıda"}
+                  </span>
+                  {user.isTemporary && (
+                    <span className="ac-state-pill is-warning">Geçici</span>
+                  )}
                 </div>
-                <p>{user.email ?? "E-posta yok"} <span>·</span> Üye #{number(user.membershipNumber)} <span>·</span> {number(user.goldBalance)} Gold</p>
+                <p>
+                  {user.email ?? "E-posta yok"} <span>·</span> Üye #
+                  {number(user.membershipNumber)} <span>·</span>{" "}
+                  {number(user.goldBalance)} Gold
+                </p>
                 <div className="ac-role-list">
-                  {user.roles.length ? user.roles.map((role) => (
-                    <span className="ac-role-chip" key={role}>
-                      {roleLabels[role] ?? role}
-                      {props.owner && (
-                        <button type="button" title="Rolü kaldır" disabled={props.busy === "role:" + user.id} onClick={() => props.onRoleChange(user, role, false)}>×</button>
-                      )}
-                    </span>
-                  )) : <span className="ac-role-empty">Standart oyuncu</span>}
+                  {user.roles.length ? (
+                    user.roles.map((role) => (
+                      <span className="ac-role-chip" key={role}>
+                        {roleLabels[role] ?? role}
+                        {props.owner && (
+                          <button
+                            type="button"
+                            title="Rolü kaldır"
+                            disabled={props.busy === "role:" + user.id}
+                            onClick={() =>
+                              props.onRoleChange(user, role, false)
+                            }
+                          >
+                            ×
+                          </button>
+                        )}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="ac-role-empty">Standart oyuncu</span>
+                  )}
                   {props.owner && (
                     <span className="ac-role-add">
-                      <select aria-label={user.publicName + " rol ekle"} value={roleChoices[user.id] ?? ""} onChange={(event) => setRoleChoices((current) => ({ ...current, [user.id]: event.target.value }))}>
+                      <select
+                        aria-label={user.publicName + " rol ekle"}
+                        value={roleChoices[user.id] ?? ""}
+                        onChange={(event) =>
+                          setRoleChoices((current) => ({
+                            ...current,
+                            [user.id]: event.target.value,
+                          }))
+                        }
+                      >
                         <option value="">Rol ekle…</option>
                         <option value="administrator">Yönetici</option>
                         <option value="moderator">Moderatör</option>
                         <option value="support">Destek</option>
                       </select>
-                      <button type="button" disabled={!roleChoices[user.id] || props.busy === "role:" + user.id} onClick={() => { const role = roleChoices[user.id]; if (role) props.onRoleChange(user, role, true); }}>Ekle</button>
+                      <button
+                        type="button"
+                        disabled={
+                          !roleChoices[user.id] ||
+                          props.busy === "role:" + user.id
+                        }
+                        onClick={() => {
+                          const role = roleChoices[user.id];
+                          if (role) props.onRoleChange(user, role, true);
+                        }}
+                      >
+                        Ekle
+                      </button>
                     </span>
                   )}
                 </div>
               </div>
               <div className="ac-user-actions">
-                {props.canModerate && (user.isBanned
-                  ? <button className="ac-button ac-button-quiet" type="button" disabled={props.busy === "unban:" + user.id} onClick={() => props.onUnban(user)}>Yasağı kaldır</button>
-                  : <button className="ac-button ac-button-quiet" type="button" onClick={() => props.onOpenModal({ kind: "ban", user })}>Yasakla</button>)}
-                {props.canManageWallet && <button className="ac-button ac-button-quiet" type="button" onClick={() => props.onOpenModal({ kind: "gold", user })}><Coins size={14} /> Gold</button>}
-                <button className="ac-button ac-button-icon" title="Ban geçmişi" type="button" onClick={() => props.onBanHistory(user)}><History size={15} /></button>
-                {props.owner && <button className="ac-button ac-button-icon" title="Profil bağlantısı" type="button" onClick={() => { props.onOpenModal({ kind: "profile", user }); }}><ArrowUpRight size={15} /></button>}
-                {user.isTemporary && props.owner && <button className="ac-button ac-button-icon is-danger" title="Geçici hesabı kapat" type="button" disabled={props.busy === "temporary:" + user.id} onClick={() => props.onDisableTemporary(user)}><X size={15} /></button>}
+                {props.canModerate &&
+                  (user.isBanned ? (
+                    <button
+                      className="ac-button ac-button-quiet"
+                      type="button"
+                      disabled={props.busy === "unban:" + user.id}
+                      onClick={() => props.onUnban(user)}
+                    >
+                      Yasağı kaldır
+                    </button>
+                  ) : (
+                    <button
+                      className="ac-button ac-button-quiet"
+                      type="button"
+                      onClick={() => props.onOpenModal({ kind: "ban", user })}
+                    >
+                      Yasakla
+                    </button>
+                  ))}
+                {props.canManageWallet && (
+                  <button
+                    className="ac-button ac-button-quiet"
+                    type="button"
+                    onClick={() => props.onOpenModal({ kind: "gold", user })}
+                  >
+                    <Coins size={14} /> Gold
+                  </button>
+                )}
+                <button
+                  className="ac-button ac-button-icon"
+                  title="Ban geçmişi"
+                  type="button"
+                  onClick={() => props.onBanHistory(user)}
+                >
+                  <History size={15} />
+                </button>
+                {props.owner && (
+                  <button
+                    className="ac-button ac-button-icon"
+                    title="Profil bağlantısı"
+                    type="button"
+                    onClick={() => {
+                      props.onOpenModal({ kind: "profile", user });
+                    }}
+                  >
+                    <ArrowUpRight size={15} />
+                  </button>
+                )}
+                {user.isTemporary && props.owner && (
+                  <button
+                    className="ac-button ac-button-icon is-danger"
+                    title="Geçici hesabı kapat"
+                    type="button"
+                    disabled={props.busy === "temporary:" + user.id}
+                    onClick={() => props.onDisableTemporary(user)}
+                  >
+                    <X size={15} />
+                  </button>
+                )}
               </div>
             </article>
           ))}
-          {!props.users.length && <div className="ac-empty-state"><Users size={25} /><strong>Oyuncu bulunamadı</strong><p>Arama kriterini değiştirerek yeniden deneyebilirsin.</p></div>}
+          {!props.users.length && (
+            <div className="ac-empty-state">
+              <Users size={25} />
+              <strong>Oyuncu bulunamadı</strong>
+              <p>Arama kriterini değiştirerek yeniden deneyebilirsin.</p>
+            </div>
+          )}
         </div>
       </section>
     </div>
@@ -1024,32 +1368,123 @@ function ReportsSection(props: {
   return (
     <section className="ac-panel">
       <div className="ac-panel-heading">
-        <div><span className="ac-eyebrow">MODERASYON KUYRUĞU</span><h2>Oyuncu bildirimleri <span className="ac-inline-count">{props.reports.length}</span></h2><p>Her rapor için durum ve hedef oyuncu bilgisi gösterilir.</p></div>
-        <label className="ac-filter-label">Durum<select value={props.filter} onChange={(event) => props.setFilter(event.target.value)}><option value="open">Açık</option><option value="reviewing">İnceleniyor</option><option value="resolved">Çözüldü</option><option value="dismissed">Reddedildi</option><option value="all">Tümü</option></select></label>
+        <div>
+          <span className="ac-eyebrow">MODERASYON KUYRUĞU</span>
+          <h2>
+            Oyuncu bildirimleri{" "}
+            <span className="ac-inline-count">{props.reports.length}</span>
+          </h2>
+          <p>Her rapor için durum ve hedef oyuncu bilgisi gösterilir.</p>
+        </div>
+        <label className="ac-filter-label">
+          Durum
+          <select
+            value={props.filter}
+            onChange={(event) => props.setFilter(event.target.value)}
+          >
+            <option value="open">Açık</option>
+            <option value="reviewing">İnceleniyor</option>
+            <option value="resolved">Çözüldü</option>
+            <option value="dismissed">Reddedildi</option>
+            <option value="all">Tümü</option>
+          </select>
+        </label>
       </div>
       <div className="ac-report-list">
         {props.reports.map((report) => (
           <article className="ac-report-card" key={report.id}>
-            <div className="ac-report-leading"><span className="ac-report-icon"><Flag size={17} /></span></div>
+            <div className="ac-report-leading">
+              <span className="ac-report-icon">
+                <Flag size={17} />
+              </span>
+            </div>
             <div className="ac-report-main">
-              <div className="ac-report-meta"><strong>{report.category}</strong><span className={"ac-state-pill " + (report.status === "open" ? "is-warning" : report.status === "resolved" ? "is-good" : report.status === "dismissed" ? "is-muted" : "is-info")}>{reportLabels[report.status]}</span><time>{date(report.createdAt)}</time></div>
+              <div className="ac-report-meta">
+                <strong>{report.category}</strong>
+                <span
+                  className={
+                    "ac-state-pill " +
+                    (report.status === "open"
+                      ? "is-warning"
+                      : report.status === "resolved"
+                        ? "is-good"
+                        : report.status === "dismissed"
+                          ? "is-muted"
+                          : "is-info")
+                  }
+                >
+                  {reportLabels[report.status]}
+                </span>
+                <time>{date(report.createdAt)}</time>
+              </div>
               <p>{report.details}</p>
-              <small>Bildiren: <b>{report.reporterName}</b>{report.targetName ? " · Hedef: " + report.targetName : " · Hedef oyuncu yok"}</small>
-              {report.chatMuted && <small className="ac-muted-warning">Sohbet yasağı aktif · Bitiş: {date(report.chatMuteExpiresAt)}</small>}
+              <small>
+                Bildiren: <b>{report.reporterName}</b>
+                {report.targetName
+                  ? " · Hedef: " + report.targetName
+                  : " · Hedef oyuncu yok"}
+              </small>
+              {report.chatMuted && (
+                <small className="ac-muted-warning">
+                  Sohbet yasağı aktif · Bitiş: {date(report.chatMuteExpiresAt)}
+                </small>
+              )}
             </div>
             <div className="ac-report-actions">
-              {report.targetUserId && <button className="ac-button ac-button-secondary" type="button" onClick={() => props.onChat(report)} disabled={Boolean(props.busy)}>{report.chatMuted ? "Sohbet yasağını kaldır" : "Sohbeti yönet"}</button>}
-              {props.canResolve && report.status !== "resolved" && report.status !== "dismissed" && (
-                <>
-                  {report.status === "open" && <button className="ac-button ac-button-quiet" type="button" disabled={props.busy === "report:" + report.id} onClick={() => props.onStatus(report, "reviewing")}>İncelemeye al</button>}
-                  <button className="ac-button ac-button-quiet" type="button" disabled={props.busy === "report:" + report.id} onClick={() => props.onStatus(report, "resolved")}>Çözüldü</button>
-                  <button className="ac-button ac-button-quiet is-danger" type="button" disabled={props.busy === "report:" + report.id} onClick={() => props.onStatus(report, "dismissed")}>Reddet</button>
-                </>
+              {report.targetUserId && (
+                <button
+                  className="ac-button ac-button-secondary"
+                  type="button"
+                  onClick={() => props.onChat(report)}
+                  disabled={Boolean(props.busy)}
+                >
+                  {report.chatMuted
+                    ? "Sohbet yasağını kaldır"
+                    : "Sohbeti yönet"}
+                </button>
               )}
+              {props.canResolve &&
+                report.status !== "resolved" &&
+                report.status !== "dismissed" && (
+                  <>
+                    {report.status === "open" && (
+                      <button
+                        className="ac-button ac-button-quiet"
+                        type="button"
+                        disabled={props.busy === "report:" + report.id}
+                        onClick={() => props.onStatus(report, "reviewing")}
+                      >
+                        İncelemeye al
+                      </button>
+                    )}
+                    <button
+                      className="ac-button ac-button-quiet"
+                      type="button"
+                      disabled={props.busy === "report:" + report.id}
+                      onClick={() => props.onStatus(report, "resolved")}
+                    >
+                      Çözüldü
+                    </button>
+                    <button
+                      className="ac-button ac-button-quiet is-danger"
+                      type="button"
+                      disabled={props.busy === "report:" + report.id}
+                      onClick={() => props.onStatus(report, "dismissed")}
+                    >
+                      Reddet
+                    </button>
+                  </>
+                )}
             </div>
           </article>
         ))}
-        {!props.reports.length && <div className="ac-empty-state"><Flag size={25} /><strong>Bu filtrede rapor yok</strong><p>Yeni raporlar geldiğinde burada görünecek.</p></div>}
+        {!props.reports.length && (
+          <div className="ac-empty-state">
+            <Flag size={25} />
+            <strong>Bu filtrede rapor yok</strong>
+            <p>Yeni raporlar geldiğinde burada görünecek.</p>
+          </div>
+        )}
       </div>
     </section>
   );
@@ -1068,29 +1503,102 @@ function SkinsSection(props: {
       {props.canUpload && (
         <section className="ac-panel">
           <div className="ac-panel-heading">
-            <div><span className="ac-eyebrow">KATALOG YÖNETİMİ</span><h2>Genel skin ekle</h2><p>Yüklenen görsel doğrulanır ve genel skin galerisinde yayımlanır.</p></div>
+            <div>
+              <span className="ac-eyebrow">KATALOG YÖNETİMİ</span>
+              <h2>Genel skin ekle</h2>
+              <p>
+                Yüklenen görsel doğrulanır ve genel skin galerisinde yayımlanır.
+              </p>
+            </div>
           </div>
           <form className="ac-upload-form" onSubmit={props.onUpload}>
-            <label>Skin adı<input name="name" minLength={2} maxLength={48} placeholder="Örn. Neon Orbit" required /></label>
-            <label className="ac-file-field">Görsel dosyası<input name="skin" type="file" accept="image/jpeg,image/png,image/webp" required /><small>JPG, PNG veya WebP · en fazla 5 MB</small></label>
-            <button className="ac-button ac-button-primary" type="submit" disabled={props.busy === "skin-upload"}>{props.busy === "skin-upload" ? "Yükleniyor..." : "Kataloğa ekle"}</button>
+            <label>
+              Skin adı
+              <input
+                name="name"
+                minLength={2}
+                maxLength={48}
+                placeholder="Örn. Neon Orbit"
+                required
+              />
+            </label>
+            <label className="ac-file-field">
+              Görsel dosyası
+              <input
+                name="skin"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                required
+              />
+              <small>JPG, PNG veya WebP · en fazla 5 MB</small>
+            </label>
+            <button
+              className="ac-button ac-button-primary"
+              type="submit"
+              disabled={props.busy === "skin-upload"}
+            >
+              {props.busy === "skin-upload" ? "Yükleniyor..." : "Kataloğa ekle"}
+            </button>
           </form>
         </section>
       )}
       <section className="ac-panel">
-        <div className="ac-panel-heading"><div><span className="ac-eyebrow">İNCELEME SIRASI</span><h2>Bekleyen skinler <span className="ac-inline-count">{props.skins.length}</span></h2><p>Görseli, sahibini ve ilan bilgisini değerlendir.</p></div></div>
+        <div className="ac-panel-heading">
+          <div>
+            <span className="ac-eyebrow">İNCELEME SIRASI</span>
+            <h2>
+              Bekleyen skinler{" "}
+              <span className="ac-inline-count">{props.skins.length}</span>
+            </h2>
+            <p>Görseli, sahibini ve ilan bilgisini değerlendir.</p>
+          </div>
+        </div>
         <div className="ac-skin-grid">
           {props.skins.map((skin) => (
             <article className="ac-skin-card" key={skin.id}>
-              <div className="ac-skin-preview"><img src={skin.imageUrl} alt={skin.name} loading="lazy" /></div>
-              <div className="ac-skin-info"><strong>{skin.name}</strong><span>{skin.ownerName ?? "Bilinmeyen oyuncu"}</span><small>{number(skin.priceGold)} Gold · {date(skin.createdAt)}</small></div>
-              {props.canModerate ? <div className="ac-skin-actions">
-                <button className="ac-button ac-button-primary" type="button" disabled={props.busy === "skin:" + skin.id} onClick={() => props.onModerate(skin, "approve")}><Check size={14} /> Onayla</button>
-                <button className="ac-button ac-button-secondary is-danger" type="button" disabled={props.busy === "skin:" + skin.id} onClick={() => props.onModerate(skin, "reject")}>Reddet</button>
-              </div> : <span className="ac-state-pill is-warning">İnceleme bekliyor</span>}
+              <div className="ac-skin-preview">
+                <img src={skin.imageUrl} alt={skin.name} loading="lazy" />
+              </div>
+              <div className="ac-skin-info">
+                <strong>{skin.name}</strong>
+                <span>{skin.ownerName ?? "Bilinmeyen oyuncu"}</span>
+                <small>
+                  {number(skin.priceGold)} Gold · {date(skin.createdAt)}
+                </small>
+              </div>
+              {props.canModerate ? (
+                <div className="ac-skin-actions">
+                  <button
+                    className="ac-button ac-button-primary"
+                    type="button"
+                    disabled={props.busy === "skin:" + skin.id}
+                    onClick={() => props.onModerate(skin, "approve")}
+                  >
+                    <Check size={14} /> Onayla
+                  </button>
+                  <button
+                    className="ac-button ac-button-secondary is-danger"
+                    type="button"
+                    disabled={props.busy === "skin:" + skin.id}
+                    onClick={() => props.onModerate(skin, "reject")}
+                  >
+                    Reddet
+                  </button>
+                </div>
+              ) : (
+                <span className="ac-state-pill is-warning">
+                  İnceleme bekliyor
+                </span>
+              )}
             </article>
           ))}
-          {!props.skins.length && <div className="ac-empty-state"><Sparkles size={25} /><strong>Onay bekleyen skin yok</strong><p>Yeni gönderiler geldiğinde bu kuyruğa eklenecek.</p></div>}
+          {!props.skins.length && (
+            <div className="ac-empty-state">
+              <Sparkles size={25} />
+              <strong>Onay bekleyen skin yok</strong>
+              <p>Yeni gönderiler geldiğinde bu kuyruğa eklenecek.</p>
+            </div>
+          )}
         </div>
       </section>
     </div>
@@ -1104,32 +1612,116 @@ function SettingsSection(props: {
   onSave: (event: FormEvent<HTMLFormElement>) => void;
   busy: boolean;
 }) {
-  if (!props.settings) return <div className="ac-empty-state"><strong>Ayarlar yüklenemedi</strong></div>;
+  if (!props.settings)
+    return (
+      <div className="ac-empty-state">
+        <strong>Ayarlar yüklenemedi</strong>
+      </div>
+    );
   const settings = props.settings;
-  const toggle = (key: "maintenanceMode" | "chatEnabled" | "ffaEnabled", title: string, description: string) => (
+  const toggle = (
+    key: "maintenanceMode" | "chatEnabled" | "ffaEnabled",
+    title: string,
+    description: string,
+  ) => (
     <label className="ac-setting-switch" key={key}>
-      <span><strong>{title}</strong><small>{description}</small></span>
-      <input type="checkbox" checked={settings[key]} onChange={(event) => props.onChange({ ...settings, [key]: event.target.checked })} />
+      <span>
+        <strong>{title}</strong>
+        <small>{description}</small>
+      </span>
+      <input
+        type="checkbox"
+        checked={settings[key]}
+        onChange={(event) =>
+          props.onChange({ ...settings, [key]: event.target.checked })
+        }
+      />
       <i />
     </label>
   );
   return (
     <form className="ac-stack" onSubmit={props.onSave}>
       <section className="ac-panel">
-        <div className="ac-panel-heading"><div><span className="ac-eyebrow">GENEL ERİŞİM</span><h2>Platform kontrolleri</h2><p>Bu ayarlar yeni bağlantıları ve oyun içi iletişimi etkiler.</p></div><span className="ac-state-pill is-info">Owner</span></div>
+        <div className="ac-panel-heading">
+          <div>
+            <span className="ac-eyebrow">GENEL ERİŞİM</span>
+            <h2>Platform kontrolleri</h2>
+            <p>Bu ayarlar yeni bağlantıları ve oyun içi iletişimi etkiler.</p>
+          </div>
+          <span className="ac-state-pill is-info">Owner</span>
+        </div>
         <div className="ac-setting-list">
-          {toggle("ffaEnabled", "FFA sunucusu", "Kapalı olduğunda yeni oyuncu ve izleyici bağlantıları reddedilir.")}
-          {toggle("maintenanceMode", "Bakım modu", "Etkinleştirildiğinde yeni oyuncular geçici olarak odaya alınmaz.")}
-          {toggle("chatEnabled", "Oyun içi sohbet", "Oda içindeki sohbet kanallarını açar veya kapatır.")}
+          {toggle(
+            "ffaEnabled",
+            "FFA sunucusu",
+            "Kapalı olduğunda yeni oyuncu ve izleyici bağlantıları reddedilir.",
+          )}
+          {toggle(
+            "maintenanceMode",
+            "Bakım modu",
+            "Etkinleştirildiğinde yeni oyuncular geçici olarak odaya alınmaz.",
+          )}
+          {toggle(
+            "chatEnabled",
+            "Oyun içi sohbet",
+            "Oda içindeki sohbet kanallarını açar veya kapatır.",
+          )}
         </div>
       </section>
       <section className="ac-panel">
-        <div className="ac-panel-heading"><div><span className="ac-eyebrow">MAÇ KURALLARI</span><h2>Oyun limitleri</h2><p>Değişiklikler kaydedildikten sonra oyun sunucusu ayarları yeniler.</p></div></div>
-        <div className="ac-form-grid">
-          <label>Maksimum oda oyuncusu<input type="number" min="2" max="100" value={settings.maxPlayersPerRoom} onChange={(event) => props.onChange({ ...settings, maxPlayersPerRoom: Number(event.target.value) })} required /></label>
-          <label>Maç süresi (dakika)<input type="number" min="5" max="120" value={settings.matchDurationMinutes} onChange={(event) => props.onChange({ ...settings, matchDurationMinutes: Number(event.target.value) })} required /></label>
+        <div className="ac-panel-heading">
+          <div>
+            <span className="ac-eyebrow">MAÇ KURALLARI</span>
+            <h2>Oyun limitleri</h2>
+            <p>
+              Değişiklikler kaydedildikten sonra oyun sunucusu ayarları yeniler.
+            </p>
+          </div>
         </div>
-        <div className="ac-save-bar"><span>Son kayıt: {date(props.updatedAt)}</span><button className="ac-button ac-button-primary" type="submit" disabled={props.busy}>{props.busy ? "Kaydediliyor..." : "Ayarları kaydet"}</button></div>
+        <div className="ac-form-grid">
+          <label>
+            Maksimum oda oyuncusu
+            <input
+              type="number"
+              min="2"
+              max="100"
+              value={settings.maxPlayersPerRoom}
+              onChange={(event) =>
+                props.onChange({
+                  ...settings,
+                  maxPlayersPerRoom: Number(event.target.value),
+                })
+              }
+              required
+            />
+          </label>
+          <label>
+            Maç süresi (dakika)
+            <input
+              type="number"
+              min="5"
+              max="120"
+              value={settings.matchDurationMinutes}
+              onChange={(event) =>
+                props.onChange({
+                  ...settings,
+                  matchDurationMinutes: Number(event.target.value),
+                })
+              }
+              required
+            />
+          </label>
+        </div>
+        <div className="ac-save-bar">
+          <span>Son kayıt: {date(props.updatedAt)}</span>
+          <button
+            className="ac-button ac-button-primary"
+            type="submit"
+            disabled={props.busy}
+          >
+            {props.busy ? "Kaydediliyor..." : "Ayarları kaydet"}
+          </button>
+        </div>
       </section>
     </form>
   );
@@ -1145,36 +1737,124 @@ function AuditSection(props: {
   return (
     <div className="ac-stack">
       <section className="ac-panel">
-        <div className="ac-panel-heading"><div><span className="ac-eyebrow">HESAP HAREKETLERİ</span><h2>Aktivite akışı</h2><p>Son kullanıcı ve hesap işlemleri; ayrıntıları satırları açarak görüntüle.</p></div><span className="ac-count">{props.entries.length} kayıt</span></div>
+        <div className="ac-panel-heading">
+          <div>
+            <span className="ac-eyebrow">HESAP HAREKETLERİ</span>
+            <h2>Aktivite akışı</h2>
+            <p>
+              Son kullanıcı ve hesap işlemleri; ayrıntıları satırları açarak
+              görüntüle.
+            </p>
+          </div>
+          <span className="ac-count">{props.entries.length} kayıt</span>
+        </div>
         <div className="ac-audit-list">
           {props.entries.map((entry) => (
             <article className="ac-audit-row" key={entry.id}>
-              <span className={"ac-audit-icon " + (entry.outcome === "success" ? "is-good" : "is-danger")}>{entry.outcome === "success" ? <Check size={15} /> : <X size={15} />}</span>
+              <span
+                className={
+                  "ac-audit-icon " +
+                  (entry.outcome === "success" ? "is-good" : "is-danger")
+                }
+              >
+                {entry.outcome === "success" ? (
+                  <Check size={15} />
+                ) : (
+                  <X size={15} />
+                )}
+              </span>
               <div className="ac-audit-copy">
                 <strong>{actionLabel(entry.action)}</strong>
-                <span>{entry.actorName ?? entry.actorEmail ?? "Silinmiş hesap"}{entry.targetType ? " → " + entry.targetType : ""}{entry.targetId ? " · " + entry.targetId : ""}</span>
-                <small>{entry.outcome === "success" ? "Başarılı" : "Başarısız"}{entry.source ? " · " + entry.source : ""}{entry.subjectUserId ? " · Hesap: " + entry.subjectUserId : ""}</small>
-                {(entry.beforeState || entry.afterState || Object.keys(entry.metadata ?? {}).length > 0) && <details><summary>İşlem ayrıntıları</summary><div className="ac-audit-json">{entry.beforeState && <pre>Önce: {JSON.stringify(entry.beforeState, null, 2)}</pre>}{entry.afterState && <pre>Sonra: {JSON.stringify(entry.afterState, null, 2)}</pre>}{Object.keys(entry.metadata ?? {}).length > 0 && <pre>Ek bilgi: {JSON.stringify(entry.metadata, null, 2)}</pre>}</div></details>}
+                <span>
+                  {entry.actorName ?? entry.actorEmail ?? "Silinmiş hesap"}
+                  {entry.targetType ? " → " + entry.targetType : ""}
+                  {entry.targetId ? " · " + entry.targetId : ""}
+                </span>
+                <small>
+                  {entry.outcome === "success" ? "Başarılı" : "Başarısız"}
+                  {entry.source ? " · " + entry.source : ""}
+                  {entry.subjectUserId
+                    ? " · Hesap: " + entry.subjectUserId
+                    : ""}
+                </small>
+                {(entry.beforeState ||
+                  entry.afterState ||
+                  Object.keys(entry.metadata ?? {}).length > 0) && (
+                  <details>
+                    <summary>İşlem ayrıntıları</summary>
+                    <div className="ac-audit-json">
+                      {entry.beforeState && (
+                        <pre>
+                          Önce: {JSON.stringify(entry.beforeState, null, 2)}
+                        </pre>
+                      )}
+                      {entry.afterState && (
+                        <pre>
+                          Sonra: {JSON.stringify(entry.afterState, null, 2)}
+                        </pre>
+                      )}
+                      {Object.keys(entry.metadata ?? {}).length > 0 && (
+                        <pre>
+                          Ek bilgi: {JSON.stringify(entry.metadata, null, 2)}
+                        </pre>
+                      )}
+                    </div>
+                  </details>
+                )}
               </div>
               <time>{date(entry.createdAt)}</time>
             </article>
           ))}
-          {!props.entries.length && <div className="ac-empty-state"><History size={25} /><strong>Aktivite kaydı yok</strong><p>Yeni hesap işlemleri burada görünecek.</p></div>}
+          {!props.entries.length && (
+            <div className="ac-empty-state">
+              <History size={25} />
+              <strong>Aktivite kaydı yok</strong>
+              <p>Yeni hesap işlemleri burada görünecek.</p>
+            </div>
+          )}
         </div>
         <div className="ac-pagination">
-          <button className="ac-button ac-button-secondary" type="button" disabled={props.offset === 0} onClick={() => props.onPage(Math.max(0, props.offset - 50))}><ChevronLeft size={15} /> Önceki</button>
+          <button
+            className="ac-button ac-button-secondary"
+            type="button"
+            disabled={props.offset === 0}
+            onClick={() => props.onPage(Math.max(0, props.offset - 50))}
+          >
+            <ChevronLeft size={15} /> Önceki
+          </button>
           <span>Sayfa {Math.floor(props.offset / 50) + 1}</span>
-          <button className="ac-button ac-button-secondary" type="button" disabled={!props.hasMore} onClick={() => props.onPage(props.offset + 50)}>Sonraki <ChevronRight size={15} /></button>
+          <button
+            className="ac-button ac-button-secondary"
+            type="button"
+            disabled={!props.hasMore}
+            onClick={() => props.onPage(props.offset + 50)}
+          >
+            Sonraki <ChevronRight size={15} />
+          </button>
         </div>
       </section>
       {props.overview?.audit && props.overview.audit.length > 0 && (
         <section className="ac-panel">
-          <div className="ac-panel-heading"><div><span className="ac-eyebrow">YÖNETİCİ KAYITLARI</span><h2>Hassas işlemler</h2><p>Yönetici tarafından yapılan değişikliklerin özeti.</p></div></div>
+          <div className="ac-panel-heading">
+            <div>
+              <span className="ac-eyebrow">YÖNETİCİ KAYITLARI</span>
+              <h2>Hassas işlemler</h2>
+              <p>Yönetici tarafından yapılan değişikliklerin özeti.</p>
+            </div>
+          </div>
           <div className="ac-audit-list">
             {props.overview.audit.map((entry) => (
               <article className="ac-audit-row" key={entry.id}>
-                <span className="ac-audit-icon is-info"><ShieldCheck size={15} /></span>
-                <div className="ac-audit-copy"><strong>{actionLabel(entry.action)}</strong><span>{entry.targetType} · {entry.targetId ?? "—"}</span><small>{entry.reason ?? "Gerekçe belirtilmedi"}</small></div>
+                <span className="ac-audit-icon is-info">
+                  <ShieldCheck size={15} />
+                </span>
+                <div className="ac-audit-copy">
+                  <strong>{actionLabel(entry.action)}</strong>
+                  <span>
+                    {entry.targetType} · {entry.targetId ?? "—"}
+                  </span>
+                  <small>{entry.reason ?? "Gerekçe belirtilmedi"}</small>
+                </div>
                 <time>{date(entry.createdAt)}</time>
               </article>
             ))}
@@ -1244,57 +1924,332 @@ function UserActionModal(props: {
             ? props.onChat
             : undefined;
   return (
-    <div className="ac-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) props.onClose(); }}>
-      <section className="ac-modal" role="dialog" aria-modal="true" aria-labelledby="ac-modal-title">
+    <div
+      className="ac-modal-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) props.onClose();
+      }}
+    >
+      <section
+        className="ac-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ac-modal-title"
+      >
         <div className="ac-modal-heading">
-          <div><span className="ac-eyebrow">HESAP İŞLEMİ</span><h2 id="ac-modal-title">{title}</h2>{user && <p>{user.publicName} · {user.email ?? "E-posta yok"}</p>}{props.modal.kind === "chat" && <p>{props.modal.report.targetName ?? "Hedef oyuncu"}</p>}</div>
-          <button className="ac-button ac-button-icon" type="button" onClick={props.onClose} aria-label="Kapat"><X size={18} /></button>
+          <div>
+            <span className="ac-eyebrow">HESAP İŞLEMİ</span>
+            <h2 id="ac-modal-title">{title}</h2>
+            {user && (
+              <p>
+                {user.publicName} · {user.email ?? "E-posta yok"}
+              </p>
+            )}
+            {props.modal.kind === "chat" && (
+              <p>{props.modal.report.targetName ?? "Hedef oyuncu"}</p>
+            )}
+          </div>
+          <button
+            className="ac-button ac-button-icon"
+            type="button"
+            onClick={props.onClose}
+            aria-label="Kapat"
+          >
+            <X size={18} />
+          </button>
         </div>
         {props.modal.kind === "ban" && (
           <form className="ac-modal-form" onSubmit={props.onBan}>
-            <label>Ban türü<select value={props.banMode} onChange={(event) => props.setBanMode(event.target.value as typeof props.banMode)}><option value="hours">Süre (saat)</option><option value="until">Bitiş tarihi</option><option value="permanent">Süresiz</option></select></label>
-            {props.banMode === "hours" && <label>Süre (saat)<input type="number" min="1" max="8760" value={props.banHours} onChange={(event) => props.setBanHours(event.target.value)} required /></label>}
-            {props.banMode === "until" && <label>Bitiş tarihi ve saati<input type="datetime-local" value={props.banUntil} onChange={(event) => props.setBanUntil(event.target.value)} required /></label>}
-            <label>Yasaklama gerekçesi<textarea rows={4} minLength={5} maxLength={500} value={props.banReason} onChange={(event) => props.setBanReason(event.target.value)} required /></label>
-            <div className="ac-modal-actions"><button className="ac-button ac-button-secondary" type="button" onClick={props.onClose}>Vazgeç</button><button className="ac-button ac-button-danger" type="submit" disabled={props.busy.startsWith("ban:") || props.banReason.trim().length < 5}>{props.busy.startsWith("ban:") ? "Uygulanıyor..." : "Yasağı uygula"}</button></div>
+            <label>
+              Ban türü
+              <select
+                value={props.banMode}
+                onChange={(event) =>
+                  props.setBanMode(event.target.value as typeof props.banMode)
+                }
+              >
+                <option value="hours">Süre (saat)</option>
+                <option value="until">Bitiş tarihi</option>
+                <option value="permanent">Süresiz</option>
+              </select>
+            </label>
+            {props.banMode === "hours" && (
+              <label>
+                Süre (saat)
+                <input
+                  type="number"
+                  min="1"
+                  max="8760"
+                  value={props.banHours}
+                  onChange={(event) => props.setBanHours(event.target.value)}
+                  required
+                />
+              </label>
+            )}
+            {props.banMode === "until" && (
+              <label>
+                Bitiş tarihi ve saati
+                <input
+                  type="datetime-local"
+                  value={props.banUntil}
+                  onChange={(event) => props.setBanUntil(event.target.value)}
+                  required
+                />
+              </label>
+            )}
+            <label>
+              Yasaklama gerekçesi
+              <textarea
+                rows={4}
+                minLength={5}
+                maxLength={500}
+                value={props.banReason}
+                onChange={(event) => props.setBanReason(event.target.value)}
+                required
+              />
+            </label>
+            <div className="ac-modal-actions">
+              <button
+                className="ac-button ac-button-secondary"
+                type="button"
+                onClick={props.onClose}
+              >
+                Vazgeç
+              </button>
+              <button
+                className="ac-button ac-button-danger"
+                type="submit"
+                disabled={
+                  props.busy.startsWith("ban:") ||
+                  props.banReason.trim().length < 5
+                }
+              >
+                {props.busy.startsWith("ban:")
+                  ? "Uygulanıyor..."
+                  : "Yasağı uygula"}
+              </button>
+            </div>
           </form>
         )}
         {props.modal.kind === "profile" && (
           <form className="ac-modal-form" onSubmit={props.onProfile}>
-            <label>Yeni profil kodu<input value={props.profileCode} onChange={(event) => props.setProfileCode(event.target.value)} minLength={1} maxLength={32} pattern="[A-Za-z0-9-]+" placeholder={user?.profileCode} required /></label>
-            <label>İşlem gerekçesi<textarea rows={3} minLength={5} maxLength={240} value={props.profileReason} onChange={(event) => props.setProfileReason(event.target.value)} required /></label>
-            <p className="ac-modal-hint">Üyelik numarası değişmez. Sadece profil bağlantısı yenilenir.</p>
-            <div className="ac-modal-actions"><button className="ac-button ac-button-secondary" type="button" onClick={props.onClose}>Vazgeç</button><button className="ac-button ac-button-primary" type="submit" disabled={props.busy.startsWith("profile:")}>Kaydet</button></div>
+            <label>
+              Yeni profil kodu
+              <input
+                value={props.profileCode}
+                onChange={(event) => props.setProfileCode(event.target.value)}
+                minLength={1}
+                maxLength={32}
+                pattern="[A-Za-z0-9-]+"
+                placeholder={user?.profileCode}
+                required
+              />
+            </label>
+            <label>
+              İşlem gerekçesi
+              <textarea
+                rows={3}
+                minLength={5}
+                maxLength={240}
+                value={props.profileReason}
+                onChange={(event) => props.setProfileReason(event.target.value)}
+                required
+              />
+            </label>
+            <p className="ac-modal-hint">
+              Üyelik numarası değişmez. Sadece profil bağlantısı yenilenir.
+            </p>
+            <div className="ac-modal-actions">
+              <button
+                className="ac-button ac-button-secondary"
+                type="button"
+                onClick={props.onClose}
+              >
+                Vazgeç
+              </button>
+              <button
+                className="ac-button ac-button-primary"
+                type="submit"
+                disabled={props.busy.startsWith("profile:")}
+              >
+                Kaydet
+              </button>
+            </div>
           </form>
         )}
         {props.modal.kind === "gold" && (
           <form className="ac-modal-form" onSubmit={props.onGold}>
-            <label>İşlem<select value={props.goldOperation} onChange={(event) => props.setGoldOperation(event.target.value as typeof props.goldOperation)}><option value="credit">Gold ekle</option><option value="debit">Gold düş</option></select></label>
-            <label>Miktar<input type="number" min="1" max="1000000" value={props.goldAmount} onChange={(event) => props.setGoldAmount(event.target.value)} required /></label>
-            <label>İşlem gerekçesi<textarea rows={3} minLength={5} maxLength={240} value={props.goldReason} onChange={(event) => props.setGoldReason(event.target.value)} required /></label>
-            <div className="ac-modal-actions"><button className="ac-button ac-button-secondary" type="button" onClick={props.onClose}>Vazgeç</button><button className="ac-button ac-button-primary" type="submit" disabled={props.busy.startsWith("gold:")}>İşlemi kaydet</button></div>
+            <label>
+              İşlem
+              <select
+                value={props.goldOperation}
+                onChange={(event) =>
+                  props.setGoldOperation(
+                    event.target.value as typeof props.goldOperation,
+                  )
+                }
+              >
+                <option value="credit">Gold ekle</option>
+                <option value="debit">Gold düş</option>
+              </select>
+            </label>
+            <label>
+              Miktar
+              <input
+                type="number"
+                min="1"
+                max="1000000"
+                value={props.goldAmount}
+                onChange={(event) => props.setGoldAmount(event.target.value)}
+                required
+              />
+            </label>
+            <label>
+              İşlem gerekçesi
+              <textarea
+                rows={3}
+                minLength={5}
+                maxLength={240}
+                value={props.goldReason}
+                onChange={(event) => props.setGoldReason(event.target.value)}
+                required
+              />
+            </label>
+            <div className="ac-modal-actions">
+              <button
+                className="ac-button ac-button-secondary"
+                type="button"
+                onClick={props.onClose}
+              >
+                Vazgeç
+              </button>
+              <button
+                className="ac-button ac-button-primary"
+                type="submit"
+                disabled={props.busy.startsWith("gold:")}
+              >
+                İşlemi kaydet
+              </button>
+            </div>
           </form>
         )}
         {props.modal.kind === "chat" && (
           <form className="ac-modal-form" onSubmit={props.onChat}>
-            {props.modal.report.chatMuted ? <p className="ac-modal-hint">Bu oyuncunun aktif sohbet yasağı kaldırılacak.</p> : <>
-              <label>Yasak süresi (saat)<input type="number" min="1" max="720" value={props.chatHours} onChange={(event) => props.setChatHours(event.target.value)} required /></label>
-              <label>Gerekçe<textarea rows={3} minLength={5} maxLength={500} value={props.chatReason} onChange={(event) => props.setChatReason(event.target.value)} required /></label>
-            </>}
-            <div className="ac-modal-actions"><button className="ac-button ac-button-secondary" type="button" onClick={props.onClose}>Vazgeç</button><button className={props.modal.report.chatMuted ? "ac-button ac-button-primary" : "ac-button ac-button-danger"} type="submit" disabled={props.busy.startsWith("chat:") || (!props.modal.report.chatMuted && props.chatReason.trim().length < 5)}>{props.modal.report.chatMuted ? "Yasağı kaldır" : "Sohbeti yasakla"}</button></div>
+            {props.modal.report.chatMuted ? (
+              <p className="ac-modal-hint">
+                Bu oyuncunun aktif sohbet yasağı kaldırılacak.
+              </p>
+            ) : (
+              <>
+                <label>
+                  Yasak süresi (saat)
+                  <input
+                    type="number"
+                    min="1"
+                    max="720"
+                    value={props.chatHours}
+                    onChange={(event) => props.setChatHours(event.target.value)}
+                    required
+                  />
+                </label>
+                <label>
+                  Gerekçe
+                  <textarea
+                    rows={3}
+                    minLength={5}
+                    maxLength={500}
+                    value={props.chatReason}
+                    onChange={(event) =>
+                      props.setChatReason(event.target.value)
+                    }
+                    required
+                  />
+                </label>
+              </>
+            )}
+            <div className="ac-modal-actions">
+              <button
+                className="ac-button ac-button-secondary"
+                type="button"
+                onClick={props.onClose}
+              >
+                Vazgeç
+              </button>
+              <button
+                className={
+                  props.modal.report.chatMuted
+                    ? "ac-button ac-button-primary"
+                    : "ac-button ac-button-danger"
+                }
+                type="submit"
+                disabled={
+                  props.busy.startsWith("chat:") ||
+                  (!props.modal.report.chatMuted &&
+                    props.chatReason.trim().length < 5)
+                }
+              >
+                {props.modal.report.chatMuted
+                  ? "Yasağı kaldır"
+                  : "Sohbeti yasakla"}
+              </button>
+            </div>
           </form>
         )}
         {props.modal.kind === "bans" && (
           <div className="ac-history-list">
-            {props.banHistory.map((ban) => <article key={ban.id}><span className={"ac-state-pill " + (ban.state === "active" ? "is-danger" : "is-muted")}>{ban.state === "active" ? "Aktif" : ban.state === "expired" ? "Süresi doldu" : "Kaldırıldı"}</span><strong>{ban.reason}</strong><small>{ban.actorName} · {date(ban.createdAt)}</small><small>Bitiş: {date(ban.expiresAt)}</small></article>)}
-            {!props.banHistory.length && <div className="ac-empty-state">Bu hesap için ban kaydı yok.</div>}
+            {props.banHistory.map((ban) => (
+              <article key={ban.id}>
+                <span
+                  className={
+                    "ac-state-pill " +
+                    (ban.state === "active" ? "is-danger" : "is-muted")
+                  }
+                >
+                  {ban.state === "active"
+                    ? "Aktif"
+                    : ban.state === "expired"
+                      ? "Süresi doldu"
+                      : "Kaldırıldı"}
+                </span>
+                <strong>{ban.reason}</strong>
+                <small>
+                  {ban.actorName} · {date(ban.createdAt)}
+                </small>
+                <small>Bitiş: {date(ban.expiresAt)}</small>
+              </article>
+            ))}
+            {!props.banHistory.length && (
+              <div className="ac-empty-state">Bu hesap için ban kaydı yok.</div>
+            )}
           </div>
         )}
         {props.modal.kind === "wallet" && (
           <div className="ac-wallet-history">
-            <div className="ac-wallet-balance"><small>Güncel Gold</small><strong>{number(props.wallet?.balance.gold)}</strong><span>Bonus: {number(props.wallet?.balance.bonusGold)}</span></div>
-            {props.wallet?.history.map((entry) => <article key={entry.id}><div><strong>{entry.entryType}</strong><small>{entry.reason}</small></div><div className="ac-wallet-amount">{entry.amount > 0 ? "+" : ""}{number(entry.amount)}<small>Bakiye {number(entry.balanceAfter)}</small></div><time>{date(entry.createdAt)}</time></article>)}
-            {!props.wallet?.history.length && <p className="ac-modal-hint">Bu hesap için Gold hareketi bulunmuyor.</p>}
+            <div className="ac-wallet-balance">
+              <small>Güncel Gold</small>
+              <strong>{number(props.wallet?.balance.gold)}</strong>
+              <span>Bonus: {number(props.wallet?.balance.bonusGold)}</span>
+            </div>
+            {props.wallet?.history.map((entry) => (
+              <article key={entry.id}>
+                <div>
+                  <strong>{entry.entryType}</strong>
+                  <small>{entry.reason}</small>
+                </div>
+                <div className="ac-wallet-amount">
+                  {entry.amount > 0 ? "+" : ""}
+                  {number(entry.amount)}
+                  <small>Bakiye {number(entry.balanceAfter)}</small>
+                </div>
+                <time>{date(entry.createdAt)}</time>
+              </article>
+            ))}
+            {!props.wallet?.history.length && (
+              <p className="ac-modal-hint">
+                Bu hesap için Gold hareketi bulunmuyor.
+              </p>
+            )}
           </div>
         )}
       </section>

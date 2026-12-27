@@ -53,35 +53,89 @@ const OWNER = ["owner"];
 const NAVIGATION: Array<{ label: string; items: Item[] }> = [
   {
     label: "ÇALIŞMA ALANI",
-    items: [{ href: "/admin", label: "Genel Bakış", icon: LayoutDashboard, roles: ALL }],
+    items: [
+      {
+        href: "/admin",
+        label: "Genel Bakış",
+        icon: LayoutDashboard,
+        roles: ALL,
+      },
+    ],
   },
   {
     label: "OYUNCULAR",
     items: [
-      { href: "/admin/users", label: "Kullanıcılar", icon: Users, roles: MODERATION },
-      { href: "/admin/reports", label: "Rapor Merkezi", icon: Flag, roles: ALL },
-      { href: "/admin/skins", label: "Skin Moderasyonu", icon: Palette, roles: MODERATION },
+      {
+        href: "/admin/users",
+        label: "Kullanıcılar",
+        icon: Users,
+        roles: MODERATION,
+      },
+      {
+        href: "/admin/reports",
+        label: "Rapor Merkezi",
+        icon: Flag,
+        roles: ALL,
+      },
+      {
+        href: "/admin/skins",
+        label: "Skin Moderasyonu",
+        icon: Palette,
+        roles: MODERATION,
+      },
     ],
   },
   {
     label: "OYUN OPERASYONU",
     items: [
-      { href: "/admin/system", label: "FFA Kontrolü", icon: Gamepad2, roles: OWNER },
-      { href: "/admin/servers", label: "Sunucu Sağlığı", icon: Server, roles: OWNER },
-      { href: "/admin/settings", label: "Oyun Ayarları", icon: Settings, roles: OWNER },
+      {
+        href: "/admin/system",
+        label: "FFA Kontrolü",
+        icon: Gamepad2,
+        roles: OWNER,
+      },
+      {
+        href: "/admin/servers",
+        label: "Sunucu Sağlığı",
+        icon: Server,
+        roles: OWNER,
+      },
+      {
+        href: "/admin/settings",
+        label: "Oyun Ayarları",
+        icon: Settings,
+        roles: OWNER,
+      },
     ],
   },
   {
     label: "İÇERİK",
     items: [
-      { href: "/admin/announcements", label: "Duyurular", icon: Megaphone, roles: CONTENT },
-      { href: "/admin/lastupdates", label: "Güncellemeler", icon: Bell, roles: CONTENT },
+      {
+        href: "/admin/announcements",
+        label: "Duyurular",
+        icon: Megaphone,
+        roles: CONTENT,
+      },
+      {
+        href: "/admin/lastupdates",
+        label: "Güncellemeler",
+        icon: Bell,
+        roles: CONTENT,
+      },
       { href: "/admin/seo", label: "SEO Yönetimi", icon: Search, roles: OWNER },
     ],
   },
   {
     label: "DENETİM",
-    items: [{ href: "/admin/audit", label: "İşlem Kayıtları", icon: ClipboardList, roles: OWNER }],
+    items: [
+      {
+        href: "/admin/audit",
+        label: "İşlem Kayıtları",
+        icon: ClipboardList,
+        roles: OWNER,
+      },
+    ],
   },
 ];
 
@@ -110,7 +164,11 @@ function roleLabel(role: string) {
   );
 }
 
-export default function AdminWorkspaceShell({ children }: { children: ReactNode }) {
+export default function AdminWorkspaceShell({
+  children,
+}: {
+  children: ReactNode;
+}) {
   const pathname = usePathname();
   const { theme, toggleTheme } = useAdminTheme();
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -125,7 +183,9 @@ export default function AdminWorkspaceShell({ children }: { children: ReactNode 
     if (isLogin) return;
     setRefreshing(true);
     try {
-      const response = await fetch("/api/admin/overview", { cache: "no-store" });
+      const response = await fetch("/api/admin/overview", {
+        cache: "no-store",
+      });
       const data = await response.json().catch(() => null);
       if (!response.ok) {
         throw new Error(data?.error ?? "Yönetim oturumu doğrulanamadı.");
@@ -133,7 +193,11 @@ export default function AdminWorkspaceShell({ children }: { children: ReactNode 
       setOverview(data as Overview);
       setNotice("");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Yönetim oturumu doğrulanamadı.");
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "Yönetim oturumu doğrulanamadı.",
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -158,7 +222,9 @@ export default function AdminWorkspaceShell({ children }: { children: ReactNode 
       if (!response.ok) throw new Error("Oturum kapatılamadı.");
       window.location.assign("/admin/giris");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Oturum kapatılamadı.");
+      setNotice(
+        error instanceof Error ? error.message : "Oturum kapatılamadı.",
+      );
       setRefreshing(false);
     }
   }
@@ -168,20 +234,23 @@ export default function AdminWorkspaceShell({ children }: { children: ReactNode 
   const roles = overview?.roles ?? [];
   const visibleGroups = NAVIGATION.map((group) => ({
     ...group,
-    items: group.items.filter((item) => item.roles.some((role) => roles.includes(role))),
+    items: group.items.filter((item) =>
+      item.roles.some((role) => roles.includes(role)),
+    ),
   })).filter((group) => group.items.length > 0);
   const activeName = PAGE_NAMES[pathname] ?? "Yönetim Merkezi";
   const serverStatus = overview?.stats.serverStatus;
-  const statusText =
-    !overview
-      ? loading ? "Oturum doğrulanıyor" : "Yönetim verisi bekleniyor"
-      : serverStatus === null
-        ? "Sistem erişimi doğrulandı"
-        : serverStatus === "online"
-          ? "Oyun sunucusu çevrimiçi"
-          : serverStatus === "degraded"
-            ? "Sunucu kontrol edilmeli"
-            : "Sunucu çevrimdışı";
+  const statusText = !overview
+    ? loading
+      ? "Oturum doğrulanıyor"
+      : "Yönetim verisi bekleniyor"
+    : serverStatus === null
+      ? "Sistem erişimi doğrulandı"
+      : serverStatus === "online"
+        ? "Oyun sunucusu çevrimiçi"
+        : serverStatus === "degraded"
+          ? "Sunucu kontrol edilmeli"
+          : "Sunucu çevrimdışı";
 
   return (
     <div className="ac-app-shell">
@@ -206,20 +275,50 @@ export default function AdminWorkspaceShell({ children }: { children: ReactNode 
             <span>{statusText}</span>
           </div>
           <span className="ac-top-user">
-            <b>{overview?.currentUser.publicName ?? (loading ? "Kontrol ediliyor" : "Yönetici")}</b>
+            <b>
+              {overview?.currentUser.publicName ??
+                (loading ? "Kontrol ediliyor" : "Yönetici")}
+            </b>
             <small>{roles.map(roleLabel).join(" · ")}</small>
           </span>
-          <button className="ac-top-icon ac-mobile-menu" type="button" onClick={() => setNavigationOpen((value) => !value)} aria-label={navigationOpen ? "Menüyü kapat" : "Menüyü aç"}>
+          <button
+            className="ac-top-icon ac-mobile-menu"
+            type="button"
+            onClick={() => setNavigationOpen((value) => !value)}
+            aria-label={navigationOpen ? "Menüyü kapat" : "Menüyü aç"}
+          >
             {navigationOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
-          <button className="ac-top-icon" type="button" onClick={toggleTheme} aria-label={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"} title={theme === "dark" ? "Açık tema" : "Koyu tema"}>
+          <button
+            className="ac-top-icon"
+            type="button"
+            onClick={toggleTheme}
+            aria-label={
+              theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"
+            }
+            title={theme === "dark" ? "Açık tema" : "Koyu tema"}
+          >
             {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
           </button>
-          <button className="ac-top-icon" type="button" onClick={() => void loadOverview()} disabled={refreshing} aria-label="Verileri yenile" title="Verileri yenile">
+          <button
+            className="ac-top-icon"
+            type="button"
+            onClick={() => void loadOverview()}
+            disabled={refreshing}
+            aria-label="Verileri yenile"
+            title="Verileri yenile"
+          >
             <RefreshCw size={16} className={refreshing ? "ac-spin" : ""} />
           </button>
-          <Link href="/" className="ac-top-site">Siteyi aç <ChevronRight size={14} /></Link>
-          <button className="ac-top-logout" type="button" onClick={() => void logout()} disabled={refreshing}>
+          <Link href="/" className="ac-top-site">
+            Siteyi aç <ChevronRight size={14} />
+          </Link>
+          <button
+            className="ac-top-logout"
+            type="button"
+            onClick={() => void logout()}
+            disabled={refreshing}
+          >
             <LogOut size={15} />
             <span>Çıkış</span>
           </button>
@@ -227,12 +326,24 @@ export default function AdminWorkspaceShell({ children }: { children: ReactNode 
       </header>
 
       <div className="ac-workspace">
-        <button className={"ac-nav-scrim" + (navigationOpen ? " is-open" : "")} type="button" aria-label="Menüyü kapat" onClick={() => setNavigationOpen(false)} tabIndex={navigationOpen ? 0 : -1} />
+        <button
+          className={"ac-nav-scrim" + (navigationOpen ? " is-open" : "")}
+          type="button"
+          aria-label="Menüyü kapat"
+          onClick={() => setNavigationOpen(false)}
+          tabIndex={navigationOpen ? 0 : -1}
+        />
         <aside className={"ac-sidebar" + (navigationOpen ? " is-open" : "")}>
           <div className="ac-sidebar-profile">
-            <span className="ac-sidebar-avatar">{(overview?.currentUser.publicName ?? "A").slice(0, 1).toLocaleUpperCase("tr-TR")}</span>
+            <span className="ac-sidebar-avatar">
+              {(overview?.currentUser.publicName ?? "A")
+                .slice(0, 1)
+                .toLocaleUpperCase("tr-TR")}
+            </span>
             <div>
-              <strong>{overview?.currentUser.publicName ?? "Yönetici hesabı"}</strong>
+              <strong>
+                {overview?.currentUser.publicName ?? "Yönetici hesabı"}
+              </strong>
               <small>GÜVENLİ OTURUM</small>
             </div>
             <span className="ac-online-dot" />
@@ -247,9 +358,16 @@ export default function AdminWorkspaceShell({ children }: { children: ReactNode 
                   const active =
                     item.href === "/admin"
                       ? pathname === "/admin"
-                      : pathname === item.href || pathname.startsWith(item.href + "/");
+                      : pathname === item.href ||
+                        pathname.startsWith(item.href + "/");
                   return (
-                    <Link key={item.href} href={item.href} className={"ac-nav-link" + (active ? " is-active" : "")} aria-current={active ? "page" : undefined} onClick={() => setNavigationOpen(false)}>
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={"ac-nav-link" + (active ? " is-active" : "")}
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => setNavigationOpen(false)}
+                    >
                       <Icon size={17} />
                       <span>{item.label}</span>
                       {active && <i />}
@@ -261,13 +379,30 @@ export default function AdminWorkspaceShell({ children }: { children: ReactNode 
           </nav>
 
           <div className="ac-sidebar-footer">
-            <span><ShieldCheck size={16} /></span>
-            <div><strong>Yetki koruması aktif</strong><small>İşlemler sunucu tarafında doğrulanır.</small></div>
+            <span>
+              <ShieldCheck size={16} />
+            </span>
+            <div>
+              <strong>Yetki koruması aktif</strong>
+              <small>İşlemler sunucu tarafında doğrulanır.</small>
+            </div>
           </div>
         </aside>
 
         <div className="ac-main-column">
-          {notice && <div className="ac-shell-notice" role="status"><Shield size={15} /><span>{notice}</span><button type="button" onClick={() => setNotice("")} aria-label="Bildirimi kapat"><X size={15} /></button></div>}
+          {notice && (
+            <div className="ac-shell-notice" role="status">
+              <Shield size={15} />
+              <span>{notice}</span>
+              <button
+                type="button"
+                onClick={() => setNotice("")}
+                aria-label="Bildirimi kapat"
+              >
+                <X size={15} />
+              </button>
+            </div>
+          )}
           <div className="ac-route-content">{children}</div>
           <footer className="ac-footer">
             <span>AGARZ CONTROL ROOM</span>
