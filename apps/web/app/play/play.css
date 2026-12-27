@@ -1186,3 +1186,21 @@
     gap: 8px;
   }
 }
+
+/* Reuse the main lobby's exact play card as the in-game Escape panel. */
+.agarz-game-play-card-overlay {
+  width: min(100%, 440px);
+  max-height: calc(100vh - 36px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.agarz-game-play-card-overlay .agarz-pause-menu-exit {
+  justify-self: center;
+  margin: 3px auto 0;
+  border: 0;
+  background: transparent;
+  color: #718096;
+  font-size: 12px;
+  cursor: pointer;
+}
