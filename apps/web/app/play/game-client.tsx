@@ -132,6 +132,7 @@ export default function GameClient({
   initialSkinId = null,
   autoStart = false,
   preferences,
+  onExit,
 }: GameClientProps = {}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const socketRef = useRef<WebSocket | null>(null);
@@ -191,9 +192,6 @@ export default function GameClient({
   const [activeLeaderboard, setActiveLeaderboard] = useState<
     Array<{ id: string; name: string; score: number }>
   >([]);
-  const [showPauseMenu, setShowPauseMenu] = useState(false);
-  const [pauseName, setPauseName] = useState(initialName);
-  const [pauseNotice, setPauseNotice] = useState("");
   const [roomRecord, setRoomRecord] = useState<RoomHighlight | null>(null);
   const [isAlive, setIsAlive] = useState(true);
   const [myClanTag, setMyClanTag] = useState<string | null>(null);
@@ -456,12 +454,9 @@ export default function GameClient({
         } else if (data.type === "rename:success") {
           const nextName = String(data.name ?? "").slice(0, 24);
           setName(nextName);
-          setPauseName(nextName);
-          setPauseNotice("Oyuncu adın güncellendi.");
-          setShowPauseMenu(false);
           setStatus("Oyuncu adın güncellendi; oyun bağlantın korundu.");
         } else if (data.type === "rename:error") {
-          setPauseNotice(data.message ?? "Oyuncu adı değiştirilemedi.");
+          setStatus(data.message ?? "Oyuncu adı değiştirilemedi.");
         } else if (data.type === "gold:balance") {
           setGoldBalance(Number(data.balance ?? 0));
           setStatus(
@@ -1305,9 +1300,7 @@ export default function GameClient({
         return;
       if (event.key === "Escape") {
         event.preventDefault();
-        setPauseName(name);
-        setPauseNotice("");
-        setShowPauseMenu((current) => !current);
+        onExit?.();
         return;
       }
       if (spectator) {
@@ -1419,7 +1412,7 @@ export default function GameClient({
       canvasRef.current?.removeEventListener("pointermove", onPointerMove);
       canvasRef.current?.removeEventListener("wheel", onWheel);
     };
-  }, [joined, spectator, macro, fastChat, showChat, name]);
+  }, [joined, spectator, macro, fastChat, showChat, name, onExit]);
 
   if (!joined && !autoStart) {
     return (
@@ -1718,59 +1711,6 @@ export default function GameClient({
         .join(" ")}
     >
       <canvas ref={canvasRef} className="game-canvas" />
-      {showPauseMenu && (
-        <div className="agarz-pause-backdrop">
-          <section
-            className="agarz-pause-panel"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="agarz-pause-title"
-          >
-            <p className="agarz-pause-eyebrow">AGARZ ARENA</p>
-            <h2 id="agarz-pause-title">Oyun menüsü</h2>
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                const socket = socketRef.current;
-                if (!socket || socket.readyState !== WebSocket.OPEN) {
-                  setPauseNotice(
-                    "Oyun bağlantısı geçici olarak kapalı; tekrar bağlanması bekleniyor.",
-                  );
-                  return;
-                }
-                setPauseNotice("Oyuncu adı doğrulanıyor...");
-                socket.send(
-                  JSON.stringify({ type: "rename", name: pauseName }),
-                );
-              }}
-            >
-              <label htmlFor="agarz-pause-name">Oyuncu adı</label>
-              <input
-                id="agarz-pause-name"
-                value={pauseName}
-                onChange={(event) => setPauseName(event.target.value)}
-                maxLength={24}
-                minLength={1}
-                required
-              />
-              <button type="submit" disabled={!connected || !pauseName.trim()}>
-                İsmi güncelle
-              </button>
-            </form>
-            {pauseNotice && <p role="status">{pauseNotice}</p>}
-            <button
-              type="button"
-              className="agarz-pause-resume"
-              onClick={() => setShowPauseMenu(false)}
-            >
-              Oyuna dön
-            </button>
-            <small>
-              ESC ile bu ekranı açıp kapatabilirsin. Oyun bağlantın açık kalır.
-            </small>
-          </section>
-        </div>
-      )}
       <aside className="agarz-gold-widget" aria-label="Gold and FFA prize">
         {adminRole && (
           <span className="agarz-admin-role-label">
