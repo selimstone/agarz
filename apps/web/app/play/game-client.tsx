@@ -2049,13 +2049,15 @@ export default function GameClient({
         aria-label="Canlı FFA oyuncu sıralaması"
       >
         {lastWinner?.playerName && (
-          <section className="agarz-rail-winner">
-            <small>SON MAÇIN KAZANANI</small>
-            <strong>{lastWinner.playerName}</strong>
-            <span>{lastWinner.score.toLocaleString("tr-TR")} skor</span>
-          </section>
+          <>
+            <section className="agarz-rail-winner">
+              <small>SON MAÇIN KAZANANI</small>
+              <strong>{lastWinner.playerName}</strong>
+              <span>{lastWinner.score.toLocaleString("tr-TR")} skor</span>
+            </section>
+            <div className="agarz-live-ranking-divider" />
+          </>
         )}
-        <div className="agarz-live-ranking-divider" />
         <div className="agarz-rail-list">
           {activeLeaderboard.map((entry, index) => (
             <div className="agarz-last-winner-row" key={entry.id}>
