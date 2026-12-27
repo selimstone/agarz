@@ -65,6 +65,8 @@ export default function HomePage() {
   const [name, setName] = useState("");
   const [room, setRoom] = useState("ffa-1");
   const [skinName, setSkinName] = useState("");
+  const [teamCode, setTeamCode] = useState("");
+  const [favoriteSkinIds, setFavoriteSkinIds] = useState<string[]>([]);
   const [availableSkins, setAvailableSkins] = useState<AvailableSkin[]>([]);
   const [skinLoading, setSkinLoading] = useState(false);
   const [equippedSkinId, setEquippedSkinId] = useState<string | null>(null);
@@ -85,6 +87,22 @@ export default function HomePage() {
   const [publicName, setPublicName] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [authNotice, setAuthNotice] = useState("");
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(
+        `agarz-skin-favorites:${account?.id ?? "guest"}`,
+      );
+      const parsed: unknown = saved ? JSON.parse(saved) : [];
+      setFavoriteSkinIds(
+        Array.isArray(parsed)
+          ? parsed.filter((id): id is string => typeof id === "string")
+          : [],
+      );
+    } catch {
+      setFavoriteSkinIds([]);
+    }
+  }, [account?.id]);
 
   useEffect(() => {
     let active = true;
@@ -305,6 +323,27 @@ export default function HomePage() {
     });
   }
 
+  function toggleFavoriteSkin() {
+    const selectedSkin = availableSkins.find(
+      (skin) =>
+        skin.name.normalize("NFKC").trim().toLowerCase() ===
+        skinName.normalize("NFKC").trim().toLowerCase(),
+    );
+    if (!selectedSkin) {
+      setNotice("Favorilere eklemek için önce galeriden bir skin seç.");
+      return;
+    }
+    const next = favoriteSkinIds.includes(selectedSkin.id)
+      ? favoriteSkinIds.filter((id) => id !== selectedSkin.id)
+      : [...favoriteSkinIds, selectedSkin.id];
+    window.localStorage.setItem(
+      `agarz-skin-favorites:${account?.id ?? "guest"}`,
+      JSON.stringify(next),
+    );
+    setFavoriteSkinIds(next);
+    setNotice("");
+  }
+
   function canJoin() {
     if (!gameStatus || gameStatus.status !== "online") {
       setNotice(
@@ -326,14 +365,44 @@ export default function HomePage() {
 
   async function enterGame(mode: "player" | "observer") {
     if (!canJoin()) return;
-    const nextName = (name.trim() || account?.publicName || "Guest").normalize(
-      "NFKC",
-    );
-    if (nextName.length > 24 || !/^[\p{L}\p{N}_ .-]+$/u.test(nextName)) {
+    const nextName = (
+      name.trim() || account?.publicName.slice(0, 15) || "Guest"
+    ).normalize("NFKC");
+    if (
+      nextName.length > 15 ||
+      !/^[\p{L}\p{N}_ .-]+$/u.test(nextName)
+    ) {
       setNotice(
-        "Oyuncu adı 1–24 karakter olmalı; yalnızca harf, rakam, boşluk, nokta, tire ve alt çizgi kullanabilirsin.",
+        "Oyuncu adı 1–15 karakter olmalı; yalnızca harf, rakam, boşluk, nokta, tire ve alt çizgi kullanabilirsin.",
       );
       return;
+    }
+
+    const requestedTeamCode = teamCode.trim().toUpperCase();
+    if (mode === "player" && requestedTeamCode) {
+      if (!account) {
+        setNotice("Takım koduyla katılmak için önce hesabına giriş yapmalısın.");
+        return;
+      }
+      if (!/^[A-HJ-NP-Z2-9]{6}$/.test(requestedTeamCode)) {
+        setNotice("Takım kodu 6 karakter olmalı.");
+        return;
+      }
+      try {
+        const teamResponse = await fetch("/api/teams/join", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: requestedTeamCode }),
+        });
+        const teamData = await teamResponse.json().catch(() => null);
+        if (!teamResponse.ok)
+          throw new Error(teamData?.error ?? "Takıma katılınamadı.");
+      } catch (error) {
+        setNotice(
+          error instanceof Error ? error.message : "Takıma katılınamadı.",
+        );
+        return;
+      }
     }
 
     const requestedSkinName = skinName.trim();
@@ -411,12 +480,15 @@ export default function HomePage() {
           : {}),
       });
       setName(
-        response.ok && data?.profile?.publicName
-          ? data.profile.publicName
-          : user.publicName,
+        (
+          response.ok && data?.profile?.publicName
+            ? data.profile.publicName
+            : user.publicName
+        ).slice(0, 15),
       );
     } catch {
       setAccount(user);
+      setName(user.publicName.slice(0, 15));
     }
   }
 
@@ -533,7 +605,7 @@ export default function HomePage() {
   const handleGameExit = useCallback(
     (gameState: { name: string; room: string; skinId: string | null }) => {
       window.sessionStorage.removeItem("agarz-active-game");
-      setName(gameState.name);
+      setName(gameState.name.slice(0, 15));
       setRoom(gameState.room);
       const selectedSkin = availableSkins.find(
         (skin) => skin.id === gameState.skinId,
@@ -676,21 +748,29 @@ export default function HomePage() {
           <section className="agarz-reference-play-card">
             <ReferencePlayCardFields
               name={name}
-              onNameChange={setName}
+              onNameChange={(value) => {
+                setName(value.slice(0, 15));
+                setNotice("");
+              }}
               skinName={skinName}
-              onSkinNameChange={setSkinName}
+              onSkinNameChange={(value) => {
+                setSkinName(value.slice(0, 45));
+                setNotice("");
+              }}
               room={room}
               onRoomChange={(nextRoom) => {
                 setRoom(nextRoom);
                 setNotice("");
               }}
+              teamCode={teamCode}
+              onTeamCodeChange={(value) => {
+                setTeamCode(value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "").slice(0, 6));
+                setNotice("");
+              }}
               skinOptions={availableSkins}
+              favoriteSkinIds={favoriteSkinIds}
+              onToggleSkinFavorite={toggleFavoriteSkin}
               skinLoading={skinLoading}
-              skinHint={
-                skinName.trim()
-                  ? "Yazdığın skin adı kontrol edilecek."
-                  : "Skin kullanmadan oynayabilirsin."
-              }
               notice={notice}
               disabled={gameDisabled}
               onPlay={() => void enterGame("player")}
