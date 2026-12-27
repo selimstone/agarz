@@ -29,3 +29,22 @@ test("rejects coordinates outside the configured world and unknown input payload
     false,
   );
 });
+ 
+test("accepts Unicode player names for in-session rename and rejects invalid names", () => {
+  assert.equal(
+    ClientMessageSchema.safeParse({ type: "rename", name: "Oyuncu 16" }).success,
+    true,
+  );
+  assert.equal(
+    ClientMessageSchema.safeParse({ type: "rename", name: "Çağrı" }).success,
+    true,
+  );
+  assert.equal(
+    ClientMessageSchema.safeParse({ type: "rename", name: "<admin>" }).success,
+    false,
+  );
+  assert.equal(
+    ClientMessageSchema.safeParse({ type: "rename", name: "A".repeat(25) }).success,
+    false,
+  );
+});
