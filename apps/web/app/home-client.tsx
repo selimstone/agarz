@@ -106,9 +106,7 @@ export default function HomePage() {
           }),
         );
         const ownedSkins: AvailableSkin[] = (accountData?.skins ?? [])
-          .filter(
-            (skin: AvailableSkin) => skin.moderationStatus === "approved",
-          )
+          .filter((skin: AvailableSkin) => skin.moderationStatus === "approved")
           .map((skin: AvailableSkin) => ({
             id: skin.id,
             name: skin.name,

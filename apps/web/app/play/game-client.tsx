@@ -872,8 +872,7 @@ export default function GameClient({
 
         if (nextSkinId !== skinId) {
           await persistMenuSkinSelection(nextSkinId);
-          if (mode === "player")
-            await requestSkinOnSocket(nextSkinId || null);
+          if (mode === "player") await requestSkinOnSocket(nextSkinId || null);
           setSkinId(nextSkinId);
         }
         setPauseMenuOpen(false);
