@@ -2044,7 +2044,7 @@ wss.on("connection", (socket, request) => {
 
   const authTimeout = setTimeout(() => {
     if (!authenticated) socket.close(1008, "Authentication timeout");
-  }, 5_000);
+  }, 8_000);
 
   const removePlayer = (
     code = 1006,
@@ -2319,48 +2319,41 @@ wss.on("connection", (socket, request) => {
         let verifiedPlayerName = "Guest";
         try {
           const normalizedName = playerName.normalize("NFKC");
-          const [ownership] = await db
-            .select({
-              ownerUserId: nameOwnerships.ownerUserId,
-              reserved: nameOwnerships.reserved,
-            })
-            .from(nameOwnerships)
-            .where(eq(nameOwnerships.nameKey, normalizedName.toLowerCase()))
-            .limit(1);
+          const [ownershipRows, accountAllowed] = await Promise.all([
+            db
+              .select({
+                ownerUserId: nameOwnerships.ownerUserId,
+                reserved: nameOwnerships.reserved,
+              })
+              .from(nameOwnerships)
+              .where(eq(nameOwnerships.nameKey, normalizedName.toLowerCase()))
+              .limit(1),
+            accountId
+              ? isAccountAllowedToPlay(accountId)
+              : Promise.resolve(true),
+          ]);
+          const ownership = ownershipRows[0];
+          if (accountId && !accountAllowed) {
+            socket.close(1008, "Account is suspended or banned");
+            return;
+          }
           if (accountId) {
-            // Signed-in players may use any unclaimed game nickname, or a name
-            // they own. Ticket validation has already rejected another
-            // account's claimed/reserved name.
             verifiedPlayerName =
               !ownership ||
               (ownership.ownerUserId === accountId && !ownership.reserved)
                 ? normalizedName
                 : "Guest";
           } else {
-            // Guests may use only unclaimed names; owned/reserved names fall back.
             verifiedPlayerName = ownership ? "Guest" : normalizedName;
           }
         } catch (error) {
           process.stderr.write(
-            "Name ownership verification failed: " +
+            "Player ticket validation failed: " +
               (error instanceof Error ? error.message : "unknown error") +
               "\\n",
           );
-          socket.close(1011, "Name ownership service unavailable");
+          socket.close(1011, "Player validation service unavailable");
           return;
-        }
-        if (accountId) {
-          let accountAllowed = false;
-          try {
-            accountAllowed = await isAccountAllowedToPlay(accountId);
-          } catch {
-            socket.close(1011, "Account validation service unavailable");
-            return;
-          }
-          if (!accountAllowed) {
-            socket.close(1008, "Account is suspended or banned");
-            return;
-          }
         }
 
         if (socket.readyState !== WebSocket.OPEN) return;
@@ -2436,6 +2429,7 @@ wss.on("connection", (socket, request) => {
 
           // A resumed session must use the latest selected skin, not the stale
           // URL retained on the in-memory Player from before the disconnect.
+          let deferredResumedSkinImageUrl: string | undefined;
           try {
             let resumedSkinId = requestedSkinId;
             if (accountId && !resumedSkinId) {
@@ -2481,12 +2475,15 @@ wss.on("connection", (socket, request) => {
                 existingPlayer.skinSourceUrl = selectedSkin.imageUrl;
                 existingPlayer.skinIsPublic =
                   selectedSkin.visibility === "public";
-                const resumedSkinUrl = selectedSkin.imageUrl.startsWith(
+                const isPrivateSkin = selectedSkin.imageUrl.startsWith(
                   "private-skins/",
-                )
-                  ? await signPrivateSkinImage(selectedSkin.imageUrl)
+                );
+                deferredResumedSkinImageUrl = isPrivateSkin
+                  ? selectedSkin.imageUrl
+                  : undefined;
+                existingPlayer.skinUrl = isPrivateSkin
+                  ? undefined
                   : selectedSkin.imageUrl;
-                existingPlayer.skinUrl = resumedSkinUrl;
               }
             }
           } catch (error) {
@@ -2517,12 +2514,25 @@ wss.on("connection", (socket, request) => {
             teamCode: existingPlayer.teamCode ?? null,
             resumed: true,
           });
+          if (deferredResumedSkinImageUrl) {
+            const privateSkinSource = deferredResumedSkinImageUrl;
+            void signPrivateSkinImage(privateSkinSource).then((signedUrl) => {
+              if (
+                !signedUrl ||
+                socket.readyState !== WebSocket.OPEN ||
+                selectedRoom.sockets.get(subject) !== socket ||
+                selectedRoom.world.players.get(subject) !== existingPlayer
+              ) return;
+              existingPlayer.skinUrl = signedUrl;
+            });
+          }
           return;
         }
 
         let clanTag: string | undefined;
         let skinUrl: string | undefined;
         let skinSourceUrl: string | undefined;
+        let deferredSkinImageUrl: string | undefined;
         let skinIsPublic = false;
         let teamId: string | undefined;
         let teamCode: string | undefined;
@@ -2576,9 +2586,9 @@ wss.on("connection", (socket, request) => {
             membershipNumber = profile?.membershipNumber ?? undefined;
             skinSourceUrl = profile?.skinUrl ?? undefined;
             skinIsPublic = profile?.skinVisibility === "public";
-            skinUrl = profile?.skinUrl?.startsWith("private-skins/")
-              ? await signPrivateSkinImage(profile.skinUrl)
-              : (profile?.skinUrl ?? undefined);
+            const isPrivateSkin = profile?.skinUrl?.startsWith("private-skins/") ?? false;
+            deferredSkinImageUrl = isPrivateSkin ? profile?.skinUrl ?? undefined : undefined;
+            skinUrl = isPrivateSkin ? undefined : (profile?.skinUrl ?? undefined);
             teamId = profile?.teamId ?? undefined;
             teamCode = profile?.teamCode ?? undefined;
           } catch (error) {
@@ -2607,9 +2617,9 @@ wss.on("connection", (socket, request) => {
             const publicImageUrl = publicSkin?.imageUrl;
             skinSourceUrl = publicImageUrl ?? undefined;
             skinIsPublic = publicSkin?.visibility === "public";
-            skinUrl = publicImageUrl?.startsWith("private-skins/")
-              ? await signPrivateSkinImage(publicImageUrl)
-              : (publicImageUrl ?? undefined);
+            const isPrivateSkin = publicImageUrl?.startsWith("private-skins/") ?? false;
+            deferredSkinImageUrl = isPrivateSkin ? publicImageUrl ?? undefined : undefined;
+            skinUrl = isPrivateSkin ? undefined : (publicImageUrl ?? undefined);
           } catch (error) {
             process.stderr.write(
               `Guest public skin lookup failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
@@ -2690,6 +2700,18 @@ wss.on("connection", (socket, request) => {
           teamId: teamId ?? null,
           teamCode: teamCode ?? null,
         });
+        if (deferredSkinImageUrl) {
+          const privateSkinSource = deferredSkinImageUrl;
+          void signPrivateSkinImage(privateSkinSource).then((signedUrl) => {
+            if (
+              !signedUrl ||
+              socket.readyState !== WebSocket.OPEN ||
+              selectedRoom.sockets.get(subject) !== socket ||
+              selectedRoom.world.players.get(subject) !== createdPlayer
+            ) return;
+            createdPlayer.skinUrl = signedUrl;
+          });
+        }
       })();
       return;
     }
