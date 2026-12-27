@@ -158,8 +158,7 @@ export async function POST(request: NextRequest) {
   ) {
     return NextResponse.json(
       {
-        error:
-          "Bu oyuncu adı başka bir oyuncuya ait. Lütfen başka bir ad seç.",
+        error: "Bu oyuncu adı başka bir oyuncuya ait. Lütfen başka bir ad seç.",
       },
       { status: 409 },
     );

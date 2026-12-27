@@ -2475,9 +2475,8 @@ wss.on("connection", (socket, request) => {
                 existingPlayer.skinSourceUrl = selectedSkin.imageUrl;
                 existingPlayer.skinIsPublic =
                   selectedSkin.visibility === "public";
-                const isPrivateSkin = selectedSkin.imageUrl.startsWith(
-                  "private-skins/",
-                );
+                const isPrivateSkin =
+                  selectedSkin.imageUrl.startsWith("private-skins/");
                 deferredResumedSkinImageUrl = isPrivateSkin
                   ? selectedSkin.imageUrl
                   : undefined;
@@ -2522,7 +2521,8 @@ wss.on("connection", (socket, request) => {
                 socket.readyState !== WebSocket.OPEN ||
                 selectedRoom.sockets.get(subject) !== socket ||
                 selectedRoom.world.players.get(subject) !== existingPlayer
-              ) return;
+              )
+                return;
               existingPlayer.skinUrl = signedUrl;
             });
           }
@@ -2586,9 +2586,14 @@ wss.on("connection", (socket, request) => {
             membershipNumber = profile?.membershipNumber ?? undefined;
             skinSourceUrl = profile?.skinUrl ?? undefined;
             skinIsPublic = profile?.skinVisibility === "public";
-            const isPrivateSkin = profile?.skinUrl?.startsWith("private-skins/") ?? false;
-            deferredSkinImageUrl = isPrivateSkin ? profile?.skinUrl ?? undefined : undefined;
-            skinUrl = isPrivateSkin ? undefined : (profile?.skinUrl ?? undefined);
+            const isPrivateSkin =
+              profile?.skinUrl?.startsWith("private-skins/") ?? false;
+            deferredSkinImageUrl = isPrivateSkin
+              ? (profile?.skinUrl ?? undefined)
+              : undefined;
+            skinUrl = isPrivateSkin
+              ? undefined
+              : (profile?.skinUrl ?? undefined);
             teamId = profile?.teamId ?? undefined;
             teamCode = profile?.teamCode ?? undefined;
           } catch (error) {
@@ -2617,8 +2622,11 @@ wss.on("connection", (socket, request) => {
             const publicImageUrl = publicSkin?.imageUrl;
             skinSourceUrl = publicImageUrl ?? undefined;
             skinIsPublic = publicSkin?.visibility === "public";
-            const isPrivateSkin = publicImageUrl?.startsWith("private-skins/") ?? false;
-            deferredSkinImageUrl = isPrivateSkin ? publicImageUrl ?? undefined : undefined;
+            const isPrivateSkin =
+              publicImageUrl?.startsWith("private-skins/") ?? false;
+            deferredSkinImageUrl = isPrivateSkin
+              ? (publicImageUrl ?? undefined)
+              : undefined;
             skinUrl = isPrivateSkin ? undefined : (publicImageUrl ?? undefined);
           } catch (error) {
             process.stderr.write(
@@ -2708,7 +2716,8 @@ wss.on("connection", (socket, request) => {
               socket.readyState !== WebSocket.OPEN ||
               selectedRoom.sockets.get(subject) !== socket ||
               selectedRoom.world.players.get(subject) !== createdPlayer
-            ) return;
+            )
+              return;
             createdPlayer.skinUrl = signedUrl;
           });
         }

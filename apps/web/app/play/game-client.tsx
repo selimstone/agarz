@@ -458,7 +458,9 @@ export default function GameClient({
       return;
     const retryDelays = [500, 1_000, 2_000, 3_000, 5_000];
     const delay =
-      retryDelays[Math.min(reconnectAttemptRef.current, retryDelays.length - 1)]!;
+      retryDelays[
+        Math.min(reconnectAttemptRef.current, retryDelays.length - 1)
+      ]!;
     reconnectAttemptRef.current += 1;
     setStatus(
       "Bağlantı kesildi. " +
@@ -745,7 +747,11 @@ export default function GameClient({
                   ? `Sunucu bağlantıyı kapattı (kod ${event.code}): ${event.reason}`
                   : `Bağlantı kesildi (kod ${event.code}). Oturum korunuyor.`)),
         );
-        if (event.reason !== "leave" && event.code !== 1008 && event.code !== 4003) {
+        if (
+          event.reason !== "leave" &&
+          event.code !== 1008 &&
+          event.code !== 4003
+        ) {
           scheduleReconnect();
         }
       });
