@@ -2517,7 +2517,7 @@ wss.on("connection", (socket, request) => {
         return;
       }
       try {
-        const nameKey = nextName.toLocaleLowerCase("tr-TR");
+        const nameKey = nextName.toLowerCase();
         const [ownership] = await db
           .select({
             ownerUserId: nameOwnerships.ownerUserId,
