@@ -2242,8 +2242,12 @@ wss.on("connection", (socket, request) => {
             .where(eq(nameOwnerships.nameKey, normalizedName.toLowerCase()))
             .limit(1);
           if (accountId) {
+            // Signed-in players may use any unclaimed game nickname, or a name
+            // they own. Ticket validation has already rejected another
+            // account's claimed/reserved name.
             verifiedPlayerName =
-              ownership?.ownerUserId === accountId && !ownership.reserved
+              !ownership ||
+              (ownership.ownerUserId === accountId && !ownership.reserved)
                 ? normalizedName
                 : "Guest";
           } else {
