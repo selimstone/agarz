@@ -215,7 +215,8 @@ export default function HomePage() {
       /^[0-9a-f-]{36}$/i.test(requestedTournamentGameId)
     ) {
       const requestedRoom = params.get("room") ?? "ffa-1";
-      if (/^(?:ffa-[1-6]|safe-zone-[1-2])$/.test(requestedRoom)) setRoom(requestedRoom);
+      if (/^(?:ffa-[1-6]|safe-zone-[1-2])$/.test(requestedRoom))
+        setRoom(requestedRoom);
       setTournamentGameId(requestedTournamentGameId);
       setNotice("Turnuva maçı hazır. Katılmak için Oyna veya İzle seç.");
       window.history.replaceState({}, "", "/");

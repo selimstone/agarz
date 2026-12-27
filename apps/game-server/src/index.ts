@@ -117,8 +117,10 @@ function defaultRoomRuntimeSettings(roomId: string): RoomRuntimeSettings {
   };
 }
 const configuredRooms = new Set(
-  (process.env.GAME_SERVER_ROOMS ??
-    "ffa-1,ffa-2,ffa-3,ffa-4,ffa-5,ffa-6,safe-zone-1,safe-zone-2")
+  (
+    process.env.GAME_SERVER_ROOMS ??
+    "ffa-1,ffa-2,ffa-3,ffa-4,ffa-5,ffa-6,safe-zone-1,safe-zone-2"
+  )
     .split(",")
     .map((room) => room.trim())
     .filter((room) => /^(?:ffa-[1-6]|safe-zone-[1-2])$/.test(room)),
@@ -2480,7 +2482,7 @@ wss.on("connection", (socket, request) => {
                     requestedSkinId ?? playerProfiles.equippedSkinId,
                   ),
                   eq(skins.isActive, true),
-                    eq(skins.moderationStatus, "approved"),
+                  eq(skins.moderationStatus, "approved"),
                   or(
                     eq(skins.ownerUserId, accountId),
                     eq(skins.visibility, "public"),
@@ -2527,7 +2529,7 @@ wss.on("connection", (socket, request) => {
                 and(
                   eq(skins.id, requestedSkinId),
                   eq(skins.isActive, true),
-                    eq(skins.moderationStatus, "approved"),
+                  eq(skins.moderationStatus, "approved"),
                   eq(skins.visibility, "public"),
                 ),
               )
@@ -2710,7 +2712,7 @@ wss.on("connection", (socket, request) => {
               and(
                 eq(skins.id, data.skinId),
                 eq(skins.isActive, true),
-                    eq(skins.moderationStatus, "approved"),
+                eq(skins.moderationStatus, "approved"),
                 skinAccess,
               ),
             )

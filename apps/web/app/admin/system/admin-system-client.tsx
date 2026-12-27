@@ -4,8 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import { Gamepad2, Server, ShieldCheck, Users } from "lucide-react";
 
 type RoomId =
-  | "ffa-1" | "ffa-2" | "ffa-3" | "ffa-4" | "ffa-5" | "ffa-6"
-  | "safe-zone-1" | "safe-zone-2";
+  | "ffa-1"
+  | "ffa-2"
+  | "ffa-3"
+  | "ffa-4"
+  | "ffa-5"
+  | "ffa-6"
+  | "safe-zone-1"
+  | "safe-zone-2";
 type RoomSettings = {
   enabled: boolean;
   durationMinutes: number;
@@ -70,15 +76,26 @@ type GlobalSettings = {
   matchDurationMinutes: number;
 };
 const roomIds: RoomId[] = [
-  "ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6",
-  "safe-zone-1", "safe-zone-2",
+  "ffa-1",
+  "ffa-2",
+  "ffa-3",
+  "ffa-4",
+  "ffa-5",
+  "ffa-6",
+  "safe-zone-1",
+  "safe-zone-2",
 ];
 const fields: Array<{
   key: Exclude<
     keyof RoomSettings,
-    | "enabled" | "safeZoneEnabled" | "safeZoneCount" | "safeZoneStartDelaySeconds"
-    | "safeZoneShrinkIntervalSeconds" | "safeZoneShrinkFactor"
-    | "safeZoneMinimumRadius" | "safeZoneDamagePerSecond"
+    | "enabled"
+    | "safeZoneEnabled"
+    | "safeZoneCount"
+    | "safeZoneStartDelaySeconds"
+    | "safeZoneShrinkIntervalSeconds"
+    | "safeZoneShrinkFactor"
+    | "safeZoneMinimumRadius"
+    | "safeZoneDamagePerSecond"
   >;
   label: string;
   min: number;
@@ -127,7 +144,13 @@ const fields: Array<{
   },
 ];
 const safeZoneFields: Array<{
-  key: "safeZoneCount" | "safeZoneStartDelaySeconds" | "safeZoneShrinkIntervalSeconds" | "safeZoneShrinkFactor" | "safeZoneMinimumRadius" | "safeZoneDamagePerSecond";
+  key:
+    | "safeZoneCount"
+    | "safeZoneStartDelaySeconds"
+    | "safeZoneShrinkIntervalSeconds"
+    | "safeZoneShrinkFactor"
+    | "safeZoneMinimumRadius"
+    | "safeZoneDamagePerSecond";
   label: string;
   min: number;
   max: number;
@@ -595,9 +618,15 @@ export default function AdminSystemClient() {
                   <header className="ac-ffa-room-header">
                     <div>
                       <span className="ac-eyebrow">
-                        {roomId.startsWith("safe-zone-") ? "SAFE ZONE / BAĞIMSIZ MOD" : "ARENA / MÜCADELE FFA"}
+                        {roomId.startsWith("safe-zone-")
+                          ? "SAFE ZONE / BAĞIMSIZ MOD"
+                          : "ARENA / MÜCADELE FFA"}
                       </span>
-                      <h3>{roomId.startsWith("safe-zone-") ? "SAFE ZONE " + roomId.slice(-1) : roomId.toUpperCase()}</h3>
+                      <h3>
+                        {roomId.startsWith("safe-zone-")
+                          ? "SAFE ZONE " + roomId.slice(-1)
+                          : roomId.toUpperCase()}
+                      </h3>
                     </div>
                     <span
                       className={
@@ -652,7 +681,8 @@ export default function AdminSystemClient() {
                     </label>
                     {roomId.startsWith("safe-zone-") && (
                       <div className="ac-safe-zone-tag">
-                        Safe Zone modu etkin · Mücadeleci FFA odalarından bağımsız
+                        Safe Zone modu etkin · Mücadeleci FFA odalarından
+                        bağımsız
                       </div>
                     )}
                   </div>
@@ -768,38 +798,44 @@ export default function AdminSystemClient() {
                                 : player.gold.toLocaleString("tr-TR") + " Gold"}
                             </small>
                           </div>
-                          {roomId.startsWith("ffa-") && player.accountId && player.alive && (
-                            <div className="ac-ffa-player-actions">
-                              <button
-                                type="button"
-                                className="ac-button ac-button-quiet"
-                                disabled={
-                                  !canEdit ||
-                                  !serverAdminConfigured ||
-                                  isRoomBusy
-                                }
-                                onClick={() =>
-                                  void sendCommand("score-add", roomId, player)
-                                }
-                              >
-                                Skor ekle
-                              </button>
-                              <button
-                                type="button"
-                                className="ac-button ac-button-quiet"
-                                disabled={
-                                  !canEdit ||
-                                  !serverAdminConfigured ||
-                                  isRoomBusy
-                                }
-                                onClick={() =>
-                                  void sendCommand("gold-add", roomId, player)
-                                }
-                              >
-                                Gold ekle
-                              </button>
-                            </div>
-                          )}
+                          {roomId.startsWith("ffa-") &&
+                            player.accountId &&
+                            player.alive && (
+                              <div className="ac-ffa-player-actions">
+                                <button
+                                  type="button"
+                                  className="ac-button ac-button-quiet"
+                                  disabled={
+                                    !canEdit ||
+                                    !serverAdminConfigured ||
+                                    isRoomBusy
+                                  }
+                                  onClick={() =>
+                                    void sendCommand(
+                                      "score-add",
+                                      roomId,
+                                      player,
+                                    )
+                                  }
+                                >
+                                  Skor ekle
+                                </button>
+                                <button
+                                  type="button"
+                                  className="ac-button ac-button-quiet"
+                                  disabled={
+                                    !canEdit ||
+                                    !serverAdminConfigured ||
+                                    isRoomBusy
+                                  }
+                                  onClick={() =>
+                                    void sendCommand("gold-add", roomId, player)
+                                  }
+                                >
+                                  Gold ekle
+                                </button>
+                              </div>
+                            )}
                         </div>
                       ))
                     )}

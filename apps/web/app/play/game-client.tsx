@@ -175,11 +175,19 @@ export function ReferencePlayCardFields({
         disabled={fieldsDisabled}
       >
         {[
-          "ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6",
-          "safe-zone-1", "safe-zone-2",
+          "ffa-1",
+          "ffa-2",
+          "ffa-3",
+          "ffa-4",
+          "ffa-5",
+          "ffa-6",
+          "safe-zone-1",
+          "safe-zone-2",
         ].map((id) => (
           <option key={id} value={id}>
-            {id.startsWith("safe-zone-") ? "Safe Zone " + id.slice(-1) : "FFA " + id.slice(-1)}
+            {id.startsWith("safe-zone-")
+              ? "Safe Zone " + id.slice(-1)
+              : "FFA " + id.slice(-1)}
           </option>
         ))}
       </select>
@@ -1775,20 +1783,31 @@ export default function GameClient({
               </div>
               <div className="agarz-room-grid">
                 {[
-                  "ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6",
-                  "safe-zone-1", "safe-zone-2",
+                  "ffa-1",
+                  "ffa-2",
+                  "ffa-3",
+                  "ffa-4",
+                  "ffa-5",
+                  "ffa-6",
+                  "safe-zone-1",
+                  "safe-zone-2",
                 ].map((roomId, index) => (
-                    <button
-                      key={roomId}
-                      type="button"
-                      className={room === roomId ? "selected" : ""}
-                      onClick={() => setRoom(roomId)}
-                    >
-                      <strong>{roomId.startsWith("safe-zone-") ? "SZ" : index + 1}</strong>
-                      <span>{roomId.startsWith("safe-zone-") ? "SAFE ZONE " + roomId.slice(-1) : roomId.toUpperCase()}</span>
-                    </button>
-                  ),
-                )}
+                  <button
+                    key={roomId}
+                    type="button"
+                    className={room === roomId ? "selected" : ""}
+                    onClick={() => setRoom(roomId)}
+                  >
+                    <strong>
+                      {roomId.startsWith("safe-zone-") ? "SZ" : index + 1}
+                    </strong>
+                    <span>
+                      {roomId.startsWith("safe-zone-")
+                        ? "SAFE ZONE " + roomId.slice(-1)
+                        : roomId.toUpperCase()}
+                    </span>
+                  </button>
+                ))}
               </div>
               <label htmlFor="game-skin">Skin</label>
               <select

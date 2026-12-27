@@ -113,7 +113,18 @@ function normalizeSettings(value: Record<string, unknown> | undefined) {
   const source =
     raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   return Object.fromEntries(
-    (["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6", "safe-zone-1", "safe-zone-2"] as const).map((roomId) => {
+    (
+      [
+        "ffa-1",
+        "ffa-2",
+        "ffa-3",
+        "ffa-4",
+        "ffa-5",
+        "ffa-6",
+        "safe-zone-1",
+        "safe-zone-2",
+      ] as const
+    ).map((roomId) => {
       const candidate = source[roomId];
       const mergedCandidate =
         candidate && typeof candidate === "object"
