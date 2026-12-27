@@ -213,7 +213,7 @@ export function ReferencePlayCardFields({
       </div>
 
       <div className="agarz-reference-gallery-row">
-        <Link href="/skins" target="_blank" rel="noreferrer">
+        <Link href="/skins">
           Skin Galerisi
         </Link>
       </div>
