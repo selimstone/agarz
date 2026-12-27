@@ -3083,10 +3083,11 @@ setInterval(() => {
       tick: world.tick,
       roomId: room.id,
       world: { width: world.width, height: world.height },
-      lastWinner: lastFfaWinners[0] ?? null,
+      lastWinner:
+        lastFfaWinners.find((winner) => winner.roomId === room.id) ?? null,
       roomRecord: room.roomRecord,
       safeZones,
-      lastWinners: lastFfaWinners,
+      lastWinners: lastFfaWinners.filter((winner) => winner.roomId === room.id),
       remainingSeconds: Math.max(
         0,
         Math.ceil(
