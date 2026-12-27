@@ -257,7 +257,10 @@ export async function PATCH(request: NextRequest) {
       const serverUrls = getGameServerAdminUrls();
       if (!hasGameServerAdminToken() || serverUrls.length === 0)
         return NextResponse.json(
-          { error: "Dinamik oda silinmeden önce canlı sunucu durumu doğrulanmalı." },
+          {
+            error:
+              "Dinamik oda silinmeden önce canlı sunucu durumu doğrulanmalı.",
+          },
           { status: 409 },
         );
       const liveStates = await Promise.all(
@@ -267,7 +270,10 @@ export async function PATCH(request: NextRequest) {
       );
       if (liveStates.some((state) => !state.ok))
         return NextResponse.json(
-          { error: "Oda silinemedi: tüm oyun sunucularının durumu doğrulanamadı." },
+          {
+            error:
+              "Oda silinemedi: tüm oyun sunucularının durumu doğrulanamadı.",
+          },
           { status: 503 },
         );
       for (const roomId of removedDynamicRooms) {
@@ -278,10 +284,16 @@ export async function PATCH(request: NextRequest) {
               : [],
           )
           .find((room) => room.roomId === roomId);
-        const players = Array.isArray(liveRoom?.players) ? liveRoom.players : [];
+        const players = Array.isArray(liveRoom?.players)
+          ? liveRoom.players
+          : [];
         if (players.length > 0 || Boolean(liveRoom?.matchId)) {
           return NextResponse.json(
-            { error: roomId.toUpperCase() + " odasında oyuncu veya açık maç var; oda silinemez." },
+            {
+              error:
+                roomId.toUpperCase() +
+                " odasında oyuncu veya açık maç var; oda silinemez.",
+            },
             { status: 409 },
           );
         }

@@ -295,11 +295,19 @@ export default function AdminSystemClient() {
       setMessage("Canlı oyuncusu veya açık maçı olan oda kaldırılamaz.");
       return;
     }
-    if (!window.confirm(roomId.toUpperCase() + " odasını kaldırmak istediğine emin misin?")) return;
+    if (
+      !window.confirm(
+        roomId.toUpperCase() + " odasını kaldırmak istediğine emin misin?",
+      )
+    )
+      return;
     const next = { ...rooms };
     delete next[roomId];
     setRooms(next);
-    setMessage(roomId.toUpperCase() + " kaldırıldı. Kalıcı olması için bütün ayarları kaydet.");
+    setMessage(
+      roomId.toUpperCase() +
+        " kaldırıldı. Kalıcı olması için bütün ayarları kaydet.",
+    );
   }
 
   function addRoom() {
@@ -707,7 +715,11 @@ export default function AdminSystemClient() {
                           type="button"
                           className="ac-button ac-button-quiet"
                           onClick={() =>
-                            removeRoom(roomId, currentCount, Boolean(liveRoom?.matchId))
+                            removeRoom(
+                              roomId,
+                              currentCount,
+                              Boolean(liveRoom?.matchId),
+                            )
                           }
                           disabled={
                             !canEdit ||
