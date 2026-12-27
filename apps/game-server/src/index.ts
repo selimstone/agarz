@@ -216,7 +216,7 @@ async function signPrivateSkinImage(
   if (!value) return undefined;
   const prefix = "private-skins/";
   if (!value.startsWith(prefix)) return value;
-  const baseUrl = (process.env.SUPABASE_URL ?? "").replace(/\/$/, "");
+  const baseUrl = (process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/$/, "");
   const serviceKey =
     process.env.SUPABASE_SECRET_KEY?.trim() ||
     process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
