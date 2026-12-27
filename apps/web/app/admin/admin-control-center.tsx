@@ -245,29 +245,51 @@ function initials(name: string) {
     .join("");
 }
 
+const adminRolePower: Record<string, number> = {
+  owner: 4,
+  administrator: 3,
+  moderator: 2,
+  support: 1,
+};
+
+function canManageUser(actorRoles: string[], targetRoles: string[]) {
+  const actorPower = Math.max(0, ...actorRoles.map((role) => adminRolePower[role] ?? 0));
+  const targetPower = Math.max(0, ...targetRoles.map((role) => adminRolePower[role] ?? 0));
+  return actorPower > targetPower;
+}
+
 function actionLabel(action: string) {
   const labels: Record<string, string> = {
-    "user.ban": "Oyuncu yasaklandı",
-    "user.unban": "Oyuncu yasağı kaldırıldı",
-    "user.chat_muted": "Sohbet yasaklandı",
-    "user.chat_unmuted": "Sohbet yasağı kaldırıldı",
+    "user.ban": "Kullanıcı yasaklandı",
+    "user.unban": "Kullanıcı yasağı kaldırıldı",
+    "user.chat_muted": "Kullanıcının sohbeti susturuldu",
+    "user.chat_unmuted": "Kullanıcının sohbet yasağı kaldırıldı",
     "wallet.gold_adjusted": "Gold bakiyesi düzenlendi",
     "admin.role.grant": "Yönetici rolü verildi",
     "admin.role.revoke": "Yönetici rolü kaldırıldı",
-    "report.status_changed": "Rapor durumu değiştirildi",
+    "report.status_changed": "Rapor durumu güncellendi",
     "skin.approved": "Skin onaylandı",
     "skin.rejected": "Skin reddedildi",
+    "skin.catalog.upload": "Skin kataloğa yüklendi",
+    "skin.catalog.renamed": "Skin adı değiştirildi",
+    "skin.catalog.deactivated": "Skin geçici olarak kaldırıldı",
+    "skin.catalog.activated": "Skin yeniden etkinleştirildi",
+    "skin.catalog.deleted": "Skin kalıcı olarak silindi",
+    "game.announcement.created": "Duyuru oluşturuldu",
+    "game.announcement.updated": "Duyuru güncellendi",
+    "game.announcement.deleted": "Duyuru silindi",
+    "game.ffa.settings.updated": "FFA oda ayarları güncellendi",
+    "game.global_settings.updated": "Genel oyun ayarları güncellendi",
     "settings.game_updated": "Oyun ayarları güncellendi",
-    "member.profile_code_changed": "Profil kodu değiştirildi",
+    "member.profile_code_changed": "Profil bağlantı kodu değiştirildi",
     "temporary_account.disable": "Geçici hesap kapatıldı",
+    "skin.rename": "Skin adı değiştirildi",
+    "skin.delete": "Skin silindi",
+    "skin.equip": "Skin kuşanıldı",
+    "skin.unequip": "Skin çıkarıldı",
+    "skin.purchase": "Skin satın alındı",
   };
-  if (labels[action]) return labels[action];
-  return action
-    .replace(/^admin\./, "")
-    .replace(/[._-]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^./, (letter) => letter.toLocaleUpperCase("tr-TR"));
+  return labels[action] ?? "Diğer işlem kaydedildi";
 }
 
 export default function AdminControlCenter({ section }: { section: Section }) {
@@ -744,6 +766,7 @@ export default function AdminControlCenter({ section }: { section: Section }) {
           {section === "overview" && <OverviewSection overview={overview} />}
           {section === "users" && (
             <UsersSection
+              actorRoles={overview?.roles ?? []}
               users={users}
               query={userQuery}
               setQuery={setUserQuery}
@@ -1052,6 +1075,7 @@ function OverviewSection({ overview }: { overview: Overview | null }) {
 }
 
 function UsersSection(props: {
+  actorRoles: string[];
   users: AdminUser[];
   query: string;
   setQuery: (value: string) => void;
@@ -1286,6 +1310,7 @@ function UsersSection(props: {
               </div>
               <div className="ac-user-actions">
                 {props.canModerate &&
+                  canManageUser(props.actorRoles, user.roles) &&
                   (user.isBanned ? (
                     <button
                       className="ac-button ac-button-quiet"
@@ -1445,7 +1470,7 @@ function ReportsSection(props: {
               )}
             </div>
             <div className="ac-report-actions">
-              {report.targetUserId && (
+              {props.canResolve && report.targetUserId && (
                 <button
                   className="ac-button ac-button-secondary"
                   type="button"
