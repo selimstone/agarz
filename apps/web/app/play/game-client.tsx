@@ -1053,7 +1053,7 @@ export default function GameClient({
                   ? "#37b978"
                   : "#dc7474";
           const skinImage =
-            showSkins && !isSelf && player.skinUrl
+            showSkins && player.skinUrl
               ? getPlayerSkinImage(player.skinUrl)
               : null;
           if (skinImage?.complete && skinImage.naturalWidth > 0) {
