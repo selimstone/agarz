@@ -980,7 +980,10 @@ export default function AdminClient({
                     <div>
                       <p className="admin-kicker">OPERATIONS OVERVIEW</p>
                       <h2>Yönetim merkezi</h2>
-                      <p>Oyuncu hesaplarını, moderasyonu ve sunucu durumunu tek yerden yönetin.</p>
+                      <p>
+                        Oyuncu hesaplarını, moderasyonu ve sunucu durumunu tek
+                        yerden yönetin.
+                      </p>
                     </div>
                     <span className="admin-dashboard-live">
                       <i />
@@ -999,11 +1002,16 @@ export default function AdminClient({
                       <span className="admin-dashboard-copy">
                         <small>ACCOUNTS</small>
                         <strong>Kullanıcı yönetimi</strong>
-                        <em>Hesapları, rolleri ve oyuncu durumlarını yönetin.</em>
+                        <em>
+                          Hesapları, rolleri ve oyuncu durumlarını yönetin.
+                        </em>
                       </span>
                       <b>{overview.stats.users.toLocaleString("tr-TR")}</b>
                     </Link>
-                    <Link href="/admin/reports" className="admin-dashboard-card">
+                    <Link
+                      href="/admin/reports"
+                      className="admin-dashboard-card"
+                    >
                       <span className="admin-dashboard-icon">
                         <Flag size={20} />
                       </span>
@@ -1012,7 +1020,9 @@ export default function AdminClient({
                         <strong>Rapor kuyruğu</strong>
                         <em>İnceleme bekleyen oyuncu bildirimlerini açın.</em>
                       </span>
-                      <b>{overview.stats.openReports.toLocaleString("tr-TR")}</b>
+                      <b>
+                        {overview.stats.openReports.toLocaleString("tr-TR")}
+                      </b>
                     </Link>
                     <Link href="/admin/users" className="admin-dashboard-card">
                       <span className="admin-dashboard-icon">
@@ -1026,27 +1036,37 @@ export default function AdminClient({
                       <b>{overview.stats.activeBans.toLocaleString("tr-TR")}</b>
                     </Link>
                     {isOwner && (
-                      <Link href="/admin/servers" className="admin-dashboard-card">
+                      <Link
+                        href="/admin/servers"
+                        className="admin-dashboard-card"
+                      >
                         <span className="admin-dashboard-icon">
                           <Server size={20} />
                         </span>
                         <span className="admin-dashboard-copy">
                           <small>INFRASTRUCTURE</small>
                           <strong>Sunucu yönetimi</strong>
-                          <em>Sunucu sağlığını ve çalışma metriklerini inceleyin.</em>
+                          <em>
+                            Sunucu sağlığını ve çalışma metriklerini inceleyin.
+                          </em>
                         </span>
                         <b>OPEN</b>
                       </Link>
                     )}
                     {isOwner && (
-                      <Link href="/admin/settings" className="admin-dashboard-card">
+                      <Link
+                        href="/admin/settings"
+                        className="admin-dashboard-card"
+                      >
                         <span className="admin-dashboard-icon">
                           <Settings size={20} />
                         </span>
                         <span className="admin-dashboard-copy">
                           <small>CONFIGURATION</small>
                           <strong>Oyun ayarları</strong>
-                          <em>Oyun kurallarını ve sistem seçeneklerini düzenleyin.</em>
+                          <em>
+                            Oyun kurallarını ve sistem seçeneklerini düzenleyin.
+                          </em>
                         </span>
                         <b>OPEN</b>
                       </Link>
