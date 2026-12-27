@@ -5,5 +5,10 @@ export default async function HomeClansPage({
   params: Promise<{ membershipNumber: string }>;
 }) {
   const { membershipNumber } = await params;
-  return <ClansManagementClient membershipNumber={membershipNumber} />;
+  return (
+    <ClansManagementClient
+      membershipNumber={membershipNumber}
+      redirectToPublic
+    />
+  );
 }

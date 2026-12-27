@@ -46,8 +46,14 @@ type ClanData = {
 
 export default function ClansManagementClient({
   membershipNumber,
+  embedded = false,
+  redirectToPublic = false,
+  onBack,
 }: {
   membershipNumber: string;
+  embedded?: boolean;
+  redirectToPublic?: boolean;
+  onBack?: () => void;
 }) {
   const router = useRouter();
   const [data, setData] = useState<ClanData | null>(null);
@@ -88,6 +94,10 @@ export default function ClansManagementClient({
         response.json().catch(() => null),
         invitationResponse.json().catch(() => null),
       ]);
+      if (redirectToPublic && response.ok && result?.clans?.[0]?.clanNumber) {
+        router.replace("/tr/clans/" + result.clans[0].clanNumber);
+        return;
+      }
       if (!response.ok)
         throw new Error(result?.error ?? "Klan verileri alınamadı.");
       if (!invitationResponse.ok)
@@ -106,7 +116,7 @@ export default function ClansManagementClient({
     } finally {
       setLoading(false);
     }
-  }, [membershipNumber, router]);
+  }, [membershipNumber, router, redirectToPublic]);
 
   useEffect(() => {
     void refresh();
@@ -357,8 +367,11 @@ export default function ClansManagementClient({
   const isLeader = role === "leader";
 
   return (
-    <main className="agarz-white-page">
+    <main className={embedded ? "agarz-white-page agarz-clan-embedded" : "agarz-white-page"}>
       <header className="agarz-white-header">
+        {embedded && onBack ? (
+          <button type="button" onClick={onBack}>Klan profiline dön</button>
+        ) : null}
         <Link href="/" className="agarz-white-brand">
           AGARZ
         </Link>
