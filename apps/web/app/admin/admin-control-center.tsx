@@ -1442,10 +1442,11 @@ function UsersSection(props: {
                   <History size={15} />
                 </button>
                 {(props.owner ||
-                  props.actorRoles.includes("administrator")) && (
+                  (props.actorRoles.includes("administrator") &&
+                    !user.roles.includes("owner"))) && (
                   <button
                     className="ac-button ac-button-icon"
-                    title="Profil bağlantısı"
+                    title="Profil kodu ve hesap numarasını düzenle"
                     type="button"
                     onClick={() => {
                       props.onOpenModal({ kind: "profile", user });
