@@ -85,7 +85,7 @@ export default function PrivateSkinsClient({
         setSkins(refreshed.skins ?? []);
         setEquipped(refreshed.equippedSkinId ?? null);
       }
-      setNotice("Özel skinin yüklendi ve koleksiyonuna eklendi.");
+      setNotice("Skin yüklendi ve koleksiyonuna eklendi. Güvenlik incelemesi tamamlanıp yönetici onayı verildikten sonra kuşanabileceksin.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Skin yüklenemedi.");
     } finally {
