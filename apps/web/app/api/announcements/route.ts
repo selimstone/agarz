@@ -6,6 +6,11 @@ import { gameAnnouncements } from "@agarz/database/schema";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function isMissingAnnouncementsTable(error: unknown) {
+  const value = error as { code?: string; message?: string };
+  return value?.code === "42P01" || value?.message?.includes("game_announcements");
+}
+
 export async function GET(_request: NextRequest) {
   try {
     const now = new Date();
@@ -40,7 +45,11 @@ export async function GET(_request: NextRequest) {
   } catch (error) {
     console.error("Public game announcements lookup failed", error);
     return NextResponse.json(
-      { error: "Duyurular alınamıyor." },
+      {
+        error: isMissingAnnouncementsTable(error)
+          ? "Duyuru veritabanı tablosu eksik. Geliştirme veritabanında pnpm --filter @agarz/database repair:admin-ffa komutunu çalıştır."
+          : "Duyurular alınamıyor.",
+      },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }
