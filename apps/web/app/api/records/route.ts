@@ -33,6 +33,7 @@ export async function GET(_request: NextRequest) {
             "ffa-3",
             "ffa-4",
             "ffa-5",
+            "ffa-6",
           ]),
         ),
       )
