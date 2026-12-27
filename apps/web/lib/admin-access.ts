@@ -6,6 +6,22 @@ import { getRequestUser } from "@/lib/auth-session";
 
 export type AdminRole = "owner" | "administrator" | "moderator" | "support";
 
+const ROLE_POWER: Record<AdminRole, number> = {
+  owner: 4,
+  administrator: 3,
+  moderator: 2,
+  support: 1,
+};
+
+export function canManageAdminTarget(
+  actorRoles: readonly AdminRole[],
+  targetRoles: readonly AdminRole[],
+) {
+  const actorPower = Math.max(0, ...actorRoles.map((role) => ROLE_POWER[role]));
+  const targetPower = Math.max(0, ...targetRoles.map((role) => ROLE_POWER[role]));
+  return actorPower > targetPower;
+}
+
 export async function requireAdmin(
   request: NextRequest,
   allowedRoles: AdminRole[] = ["owner", "administrator"],
