@@ -236,6 +236,11 @@ export const skins = pgTable(
       table.moderationStatus,
       table.visibility,
     ),
+    index("skins_active_public_idx").on(
+      table.isActive,
+      table.visibility,
+      table.moderationStatus,
+    ),
   ],
 );
 
