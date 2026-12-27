@@ -2343,6 +2343,57 @@ wss.on("connection", (socket, request) => {
           const graceTimer = disconnectedPlayerTimers.get(timerKey);
           if (graceTimer) clearTimeout(graceTimer);
           disconnectedPlayerTimers.delete(timerKey);
+
+          // A resumed session must use the latest selected skin, not the stale
+          // URL retained on the in-memory Player from before the disconnect.
+          try {
+            let resumedSkinId = requestedSkinId;
+            if (accountId && !resumedSkinId) {
+              const [profile] = await db
+                .select({ equippedSkinId: playerProfiles.equippedSkinId })
+                .from(playerProfiles)
+                .where(eq(playerProfiles.userId, accountId))
+                .limit(1);
+              resumedSkinId = profile?.equippedSkinId ?? undefined;
+            }
+
+            if (!resumedSkinId) {
+              existingPlayer.skinUrl = undefined;
+            } else {
+              const skinAccess = accountId
+                ? or(
+                    eq(skins.ownerUserId, accountId),
+                    eq(skins.visibility, "public"),
+                  )
+                : eq(skins.visibility, "public");
+              const [selectedSkin] = await db
+                .select({ imageUrl: skins.imageUrl })
+                .from(skins)
+                .where(
+                  and(
+                    eq(skins.id, resumedSkinId),
+                    eq(skins.moderationStatus, "approved"),
+                    skinAccess,
+                  ),
+                )
+                .limit(1);
+              if (!selectedSkin) {
+                existingPlayer.skinUrl = undefined;
+              } else {
+                const resumedSkinUrl = selectedSkin.imageUrl.startsWith(
+                  "private-skins/",
+                )
+                  ? await signPrivateSkinImage(selectedSkin.imageUrl)
+                  : selectedSkin.imageUrl;
+                existingPlayer.skinUrl = resumedSkinUrl;
+              }
+            }
+          } catch (error) {
+            process.stderr.write(
+              `Resumed player skin refresh failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+            );
+          }
+
           room = selectedRoom;
           player = existingPlayer;
           playerId = subject;
