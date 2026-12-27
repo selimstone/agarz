@@ -367,10 +367,16 @@ export default function ClansManagementClient({
   const isLeader = role === "leader";
 
   return (
-    <main className={embedded ? "agarz-white-page agarz-clan-embedded" : "agarz-white-page"}>
+    <main
+      className={
+        embedded ? "agarz-white-page agarz-clan-embedded" : "agarz-white-page"
+      }
+    >
       <header className="agarz-white-header">
         {embedded && onBack ? (
-          <button type="button" onClick={onBack}>Klan profiline dön</button>
+          <button type="button" onClick={onBack}>
+            Klan profiline dön
+          </button>
         ) : null}
         <Link href="/" className="agarz-white-brand">
           AGARZ

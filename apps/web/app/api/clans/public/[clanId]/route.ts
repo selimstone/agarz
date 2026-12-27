@@ -73,7 +73,9 @@ export async function GET(
           publicName: playerProfiles.publicName,
           membershipNumber: playerProfiles.membershipNumber,
           isPublic: playerProfiles.isPublic,
-          latestPlayerName: sql<string | null>`(SELECT latest.player_name FROM player_records AS latest WHERE latest.user_id = ${playerProfiles.userId} ORDER BY latest.created_at DESC, latest.id DESC LIMIT 1)`,
+          latestPlayerName: sql<
+            string | null
+          >`(SELECT latest.player_name FROM player_records AS latest WHERE latest.user_id = ${playerProfiles.userId} ORDER BY latest.created_at DESC, latest.id DESC LIMIT 1)`,
         })
         .from(clanMembers)
         .innerJoin(
@@ -109,7 +111,10 @@ export async function GET(
               membershipNumber: playerProfiles.membershipNumber,
             })
             .from(clanMembers)
-            .innerJoin(playerProfiles, eq(playerProfiles.userId, clanMembers.userId))
+            .innerJoin(
+              playerProfiles,
+              eq(playerProfiles.userId, clanMembers.userId),
+            )
             .where(
               and(
                 eq(clanMembers.clanId, clan.id),
