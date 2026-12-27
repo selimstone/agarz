@@ -62,7 +62,7 @@ test("safe-zone damage drains only cells outside the zone", () => {
   player.cells.push(outside);
   const zone = createSafeZoneSnapshot(world, 0, 0, config)[0]!;
 
-  applySafeZoneDamage(player, [zone], 20, 1_000, 1_000);
+  applySafeZoneDamage(player, [zone], 80, 250, 1_000);
 
   assert.equal(player.cells.length, 2);
   assert.equal(player.cells[0]!.mass, 100);
