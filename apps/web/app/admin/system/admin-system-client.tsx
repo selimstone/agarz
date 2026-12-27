@@ -359,7 +359,7 @@ export default function AdminSystemClient() {
           " odası Supabase'e kaydedildi ve oyun sunucularına bildirildi.",
       );
     } catch (error) {
-      setRooms(nextRooms);
+      setRooms(rooms);
       setMessage(
         error instanceof Error
           ? error.message
