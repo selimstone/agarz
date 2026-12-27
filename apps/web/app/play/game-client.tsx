@@ -42,7 +42,12 @@ type RoomHighlight = {
   roomId: string;
   recordTitle?: string | null;
 };
-type PlayerAnnouncement = { id: string; title: string; message: string };
+type PlayerAnnouncement = {
+  id: string;
+  title: string;
+  message: string;
+  subText?: string | null;
+};
 type Snapshot = {
   type: "snapshot";
   lastWinner?: RoomHighlight | null;
@@ -2057,6 +2062,7 @@ export default function GameClient({
         <aside className="agarz-announcement-banner" aria-live="polite">
           <strong>{announcement.title}</strong>
           <span>{announcement.message}</span>
+          {announcement.subText && <small>{announcement.subText}</small>}
         </aside>
       )}
       <aside className="agarz-ffa-stats" aria-label="Canlı oyun istatistikleri">

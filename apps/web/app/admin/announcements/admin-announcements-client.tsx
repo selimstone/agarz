@@ -7,6 +7,7 @@ type Announcement = {
   id: string;
   title: string;
   message: string;
+  subText: string | null;
   isPublished: boolean;
   startsAt: string | null;
   endsAt: string | null;
@@ -30,6 +31,7 @@ export default function AdminAnnouncementsClient() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
+  const [subText, setSubText] = useState("");
   const [published, setPublished] = useState(true);
   const [startsAt, setStartsAt] = useState("");
   const [endsAt, setEndsAt] = useState("");
@@ -57,6 +59,7 @@ export default function AdminAnnouncementsClient() {
     setEditingId(null);
     setTitle("");
     setMessage("");
+    setSubText("");
     setPublished(true);
     setStartsAt("");
     setEndsAt("");
@@ -66,6 +69,7 @@ export default function AdminAnnouncementsClient() {
     setEditingId(item.id);
     setTitle(item.title);
     setMessage(item.message);
+    setSubText(item.subText ?? "");
     setPublished(item.isPublished);
     setStartsAt(toLocalInput(item.startsAt));
     setEndsAt(toLocalInput(item.endsAt));
@@ -85,6 +89,7 @@ export default function AdminAnnouncementsClient() {
           ...(editingId ? { id: editingId } : {}),
           title,
           message,
+          subText,
           isPublished: published,
           startsAt: toIso(startsAt),
           endsAt: toIso(endsAt),
@@ -207,6 +212,18 @@ export default function AdminAnnouncementsClient() {
             />
             <small>{message.length} / 2000 karakter</small>
           </label>
+          <label className="ac-field">
+            Duyuru alt metni
+            <textarea
+              className="ac-textarea"
+              value={subText}
+              onChange={(event) => setSubText(event.target.value)}
+              maxLength={1000}
+              rows={3}
+              placeholder="Duyuruya eşlik edecek üçüncü satırı yaz..."
+            />
+            <small>{subText.length} / 1000 karakter · İsteğe bağlı</small>
+          </label>
           <div className="ac-form-grid">
             <label>
               Yayın başlangıcı
@@ -292,6 +309,7 @@ export default function AdminAnnouncementsClient() {
                 </div>
               </div>
               <p>{item.message}</p>
+              {item.subText && <p className="ac-announcement-subtext">{item.subText}</p>}
               <div className="ac-announcement-meta">
                 <span>
                   Başlangıç:{" "}

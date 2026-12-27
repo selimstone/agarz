@@ -21,6 +21,7 @@ export async function GET(_request: NextRequest) {
         id: gameAnnouncements.id,
         title: gameAnnouncements.title,
         message: gameAnnouncements.message,
+        subText: gameAnnouncements.subText,
         startsAt: gameAnnouncements.startsAt,
         endsAt: gameAnnouncements.endsAt,
       })

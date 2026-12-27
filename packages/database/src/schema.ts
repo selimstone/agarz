@@ -221,6 +221,7 @@ export const skins = pgTable(
     moderationStatus: moderationStatusEnum("moderation_status")
       .notNull()
       .default("pending"),
+    isActive: boolean("is_active").notNull().default(true),
     priceGold: bigint("price_gold", { mode: "number" }).notNull().default(0),
     createdAt: createdAt(),
   },
@@ -857,6 +858,7 @@ export const gameAnnouncements = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     title: varchar("title", { length: 120 }).notNull(),
     message: varchar("message", { length: 2_000 }).notNull(),
+    subText: varchar("sub_text", { length: 1_000 }),
     isPublished: boolean("is_published").notNull().default(false),
     startsAt: timestamp("starts_at", { withTimezone: true }),
     endsAt: timestamp("ends_at", { withTimezone: true }),

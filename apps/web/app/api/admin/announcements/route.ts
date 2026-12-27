@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 const fields = {
   title: z.string().trim().min(3).max(120),
   message: z.string().trim().min(3).max(2_000),
+  subText: z.string().trim().max(1_000).nullable().optional(),
   isPublished: z.boolean(),
   startsAt: z.string().datetime().nullable().optional(),
   endsAt: z.string().datetime().nullable().optional(),
@@ -81,6 +82,7 @@ export async function POST(request: NextRequest) {
         .values({
           title: parsed.data.title,
           message: parsed.data.message,
+          subText: parsed.data.subText?.trim() || null,
           isPublished: parsed.data.isPublished,
           startsAt: parsed.data.startsAt
             ? new Date(parsed.data.startsAt)
@@ -146,6 +148,7 @@ export async function PATCH(request: NextRequest) {
         .set({
           title: parsed.data.title,
           message: parsed.data.message,
+          subText: parsed.data.subText?.trim() || null,
           isPublished: parsed.data.isPublished,
           startsAt: parsed.data.startsAt
             ? new Date(parsed.data.startsAt)
