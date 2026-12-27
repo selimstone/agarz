@@ -2,12 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Moon, Sun } from "lucide-react";
-import { useAdminTheme } from "../admin-theme-provider";
 
 export default function AdminLoginClient() {
   const router = useRouter();
-  const { theme, toggleTheme } = useAdminTheme();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -26,22 +23,20 @@ export default function AdminLoginClient() {
       });
       const loginData = await login.json().catch(() => null);
       if (!login.ok) {
-        throw new Error(loginData?.error ?? "Admin girişi başarısız.");
+        throw new Error(loginData?.error ?? "Giriş bilgileri hatalı.");
       }
       const check = await fetch("/api/admin/overview", { cache: "no-store" });
       const checkData = await check.json().catch(() => null);
       if (!check.ok) {
         await fetch("/api/auth/logout", { method: "POST" });
         throw new Error(
-          checkData?.error ?? "Bu hesapta admin yetkisi bulunmuyor.",
+          checkData?.error ?? "Bu hesapta yönetici yetkisi bulunmuyor.",
         );
       }
       router.replace("/admin");
       router.refresh();
     } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "Admin girişi başarısız.",
-      );
+      setMessage(error instanceof Error ? error.message : "Giriş yapılamadı.");
     } finally {
       setBusy(false);
     }
@@ -50,50 +45,30 @@ export default function AdminLoginClient() {
   return (
     <main className="ac-login-page">
       <section className="ac-login-card">
-        <div className="ac-login-toolbar">
-          <span>AGARZ · CONTROL ROOM ACCESS</span>
-          <button type="button" onClick={toggleTheme}>
-            {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
-            {theme === "dark" ? "Açık tema" : "Koyu tema"}
-          </button>
-        </div>
-        <div className="ac-login-brand">
-          <span className="ac-login-brand-mark">A</span>
-          <span>
-            <strong>AGARZ</strong>
-            <small>ADMINISTRATION</small>
-          </span>
-        </div>
-        <h1>Yönetici girişi</h1>
-        <p>
-          Bu alan yalnızca yetkilendirilmiş AGARZ hesaplarına açıktır. Girişin
-          ardından rolün doğrulanır.
-        </p>
+        <h1>Yönetici Girişi</h1>
         <form onSubmit={submit}>
           <label>
-            E-posta adresi
+            E-posta
             <input
               type="email"
               autoComplete="username"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="admin@example.com"
               required
             />
           </label>
           <label>
-            Parola
+            Şifre
             <input
               type="password"
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              placeholder="Parolanı gir"
               required
             />
           </label>
           <button type="submit" disabled={busy}>
-            {busy ? "Yetki doğrulanıyor..." : "Güvenli giriş yap"}
+            {busy ? "Giriş yapılıyor..." : "Giriş yap"}
           </button>
         </form>
         {message && (
