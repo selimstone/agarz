@@ -2431,7 +2431,10 @@ wss.on("connection", (socket, request) => {
                 ),
               )
               .limit(1);
-            skinUrl = publicSkin?.imageUrl ?? undefined;
+            const publicImageUrl = publicSkin?.imageUrl;
+            skinUrl = publicImageUrl?.startsWith("private-skins/")
+              ? await signPrivateSkinImage(publicImageUrl)
+              : (publicImageUrl ?? undefined);
           } catch (error) {
             process.stderr.write(
               `Guest public skin lookup failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
