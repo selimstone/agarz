@@ -46,7 +46,6 @@ export default function AdminSettingsWorkspace({
               >
                 Genel Ayarlar
               </button>
-  
             )}
             <button
               className={
