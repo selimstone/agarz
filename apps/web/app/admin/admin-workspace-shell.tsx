@@ -268,7 +268,10 @@ export default function AdminWorkspaceShell({
   return (
     <div className="ac-app-shell">
       <header className="ac-topbar">
-        <Link href="/admin" className="ac-brand">
+        <Link
+          href={roles.includes("support") ? "/admin/reports" : "/admin"}
+          className="ac-brand"
+        >
           <span className="ac-brand-mark">A</span>
           <span className="ac-brand-word">
             <strong>AGARZ</strong>
