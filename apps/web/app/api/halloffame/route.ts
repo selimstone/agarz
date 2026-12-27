@@ -9,14 +9,29 @@ export const dynamic = "force-dynamic";
 
 const rooms = ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"];
 
-function turkishAssetPath(value: string | null) {
-  if (!value || !value.startsWith("/")) return value;
-  if (value === "/tr") return "/tr/";
-  if (value === "/tr/" || value.startsWith("/tr/")) return value;
-  return value === "/" ? "/tr/" : "/tr" + value;
+function turkishAssetPath(value: string | null, siteHost: string) {
+  if (!value) return value;
+  const localizePath = (pathname: string) => {
+    if (pathname === "/tr") return "/tr/";
+    if (pathname === "/tr/" || pathname.startsWith("/tr/")) return pathname;
+    return pathname === "/" ? "/tr/" : "/tr" + pathname;
+  };
+
+  if (value.startsWith("/")) return localizePath(value);
+  if (!/^https?:\\/\\//i.test(value)) return value;
+
+  try {
+    const url = new URL(value);
+    if (url.host !== siteHost) return value;
+    url.pathname = localizePath(url.pathname);
+    return url.toString();
+  } catch {
+    return value;
+  }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const siteHost = new URL(request.url).host;
   try {
     const servers = await Promise.all(
       rooms.map(async (roomId) => {
