@@ -911,8 +911,30 @@ export default function AdminClient({
           <div className="admin-heading">
             <div>
               <p className="admin-kicker">SYSTEM MANAGEMENT</p>
-              <h1>Yönetim paneli</h1>
-              <p>Oyuncu güvenliği, hesaplar ve moderasyon kayıtları.</p>
+              <h1>
+                {{
+                  overview: "Yönetim merkezi",
+                  users: "Kullanıcı yönetimi",
+                  reports: "Oyuncu raporları",
+                  skins: "Skin onay kuyruğu",
+                  settings: "Oyun ve sunucu ayarları",
+                  audit: "İşlem geçmişi",
+                  servers: "Sunucu yönetimi",
+                  seo: "SEO yönetimi",
+                }[initialSection] ?? "Yönetim paneli"}
+              </h1>
+              <p>
+                {{
+                  overview: "AGARZ operasyonlarını, oyuncuları ve oyun altyapısını tek yerden yönetin.",
+                  users: "Hesapları, rolleri, Gold bakiyelerini ve oyuncu güvenliğini yönetin.",
+                  reports: "Oyuncu bildirimlerini inceleyin ve moderasyon kararlarını takip edin.",
+                  skins: "Oyuncu skinlerini doğrulayın, onaylayın veya reddedin.",
+                  settings: "Oyun kurallarını ve küresel FFA seçeneklerini kontrol edin.",
+                  audit: "Hesap ve yönetici işlemlerini denetlenebilir biçimde inceleyin.",
+                  servers: "Canlı sunucu örneklerini ve oda sağlığını takip edin.",
+                  seo: "Sayfa meta verilerini ve arama görünürlüğünü yönetin.",
+                }[initialSection] ?? "Oyuncu güvenliği, hesaplar ve moderasyon kayıtları."}
+              </p>
             </div>
             <ShieldCheck size={34} />
           </div>
@@ -1093,6 +1115,7 @@ export default function AdminClient({
               {initialSection === "servers" && <AdminServers />}
               {initialSection === "seo" && <AdminSeo canEdit={isOwner} />}
 
+{initialSection === "users" && (
               <section className="admin-section" id="users">
                 <div className="admin-section-title">
                   <div>
@@ -1408,6 +1431,9 @@ export default function AdminClient({
                 </div>
               </section>
 
+{initialSection === "reports" && (
+
+)}
               <section className="admin-section" id="reports">
                 <div className="admin-section-title">
                   <div>
@@ -1534,6 +1560,9 @@ export default function AdminClient({
                 )}
               </section>
 
+{initialSection === "skins" && (
+
+)}
               <section className="admin-section" id="skins">
                 {canUploadCatalogSkins && (
                   <form
@@ -1629,6 +1658,9 @@ export default function AdminClient({
                 )}
               </section>
 
+{initialSection === "settings" && (
+
+)}
               <section className="admin-section" id="settings">
                 <div className="admin-section-title">
                   <div>
@@ -1749,6 +1781,9 @@ export default function AdminClient({
                 )}
               </section>
 
+{initialSection === "audit" && (
+
+)}
               <section className="admin-section" id="audit">
                 {initialSection === "audit" && (
                   <div className="admin-account-activity">
@@ -1890,6 +1925,8 @@ export default function AdminClient({
                   </>
                 )}
               </section>
+)}
+
             </>
           )}
           {banHistoryTarget && (
