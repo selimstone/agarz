@@ -9,7 +9,6 @@ import {
   ChevronRight,
   ClipboardList,
   Flag,
-  Gamepad2,
   History,
   LayoutDashboard,
   LogOut,
