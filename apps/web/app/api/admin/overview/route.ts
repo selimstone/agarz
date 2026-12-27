@@ -133,7 +133,7 @@ export async function GET(request: NextRequest) {
         healthUrl = undefined;
       }
     }
-    if (access.roles.includes("owner") && healthUrl) {
+    if (healthUrl) {
       try {
         const response = await fetch(healthUrl, {
           cache: "no-store",
@@ -164,7 +164,7 @@ export async function GET(request: NextRequest) {
           activeBans: banCount?.value ?? 0,
           openReports: reportCount?.value ?? 0,
           uptimeMinutes: access.roles.includes("owner") ? uptimeMinutes : null,
-          serverStatus: access.roles.includes("owner") ? serverStatus : null,
+          serverStatus,
           activePlayers: access.roles.includes("owner") ? activePlayers : null,
         },
         roles: roleRows.map((row) => row.role),
