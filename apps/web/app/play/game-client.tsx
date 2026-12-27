@@ -90,9 +90,12 @@ type ReferencePlayCardFieldsProps = {
   onSkinNameChange: (value: string) => void;
   room: string;
   onRoomChange: (value: string) => void;
+  teamCode: string;
+  onTeamCodeChange: (value: string) => void;
   skinOptions: Array<{ id: string; name: string }>;
+  favoriteSkinIds: string[];
+  onToggleSkinFavorite: () => void;
   skinLoading?: boolean;
-  skinHint?: string;
   notice?: string;
   disabled?: boolean;
   fieldsDisabled?: boolean;
@@ -108,9 +111,12 @@ export function ReferencePlayCardFields({
   onSkinNameChange,
   room,
   onRoomChange,
+  teamCode,
+  onTeamCodeChange,
   skinOptions,
+  favoriteSkinIds,
+  onToggleSkinFavorite,
   skinLoading = false,
-  skinHint,
   notice = "",
   disabled = false,
   fieldsDisabled = false,
@@ -118,99 +124,148 @@ export function ReferencePlayCardFields({
   onWatch,
   skinListId,
 }: ReferencePlayCardFieldsProps) {
+  const selectedSkin = skinOptions.find(
+    (skin) =>
+      skin.name.normalize("NFKC").trim().toLowerCase() ===
+      skinName.normalize("NFKC").trim().toLowerCase(),
+  );
+  const isFavorite = selectedSkin
+    ? favoriteSkinIds.includes(selectedSkin.id)
+    : false;
+  const sortedSkinOptions = [...skinOptions].sort((a, b) => {
+    const favoriteOrder =
+      Number(favoriteSkinIds.includes(b.id)) -
+      Number(favoriteSkinIds.includes(a.id));
+    return favoriteOrder || a.name.localeCompare(b.name, "tr");
+  });
+
   return (
-    <>
-      <div className="agarz-reference-logo">AGARZ</div>
-      <p className="agarz-reference-tagline">ÇOK OYUNCULU FFA ARENASI</p>
+    <form
+      className="agarz-reference-entry-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onPlay();
+      }}
+    >
+      <input
+        id="nick"
+        className="agarz-reference-entry-input"
+        value={name}
+        onChange={(event) => onNameChange(event.target.value)}
+        placeholder="İsim"
+        aria-label="Oyuncu adı"
+        maxLength={15}
+        autoComplete="off"
+        disabled={fieldsDisabled}
+      />
 
-      <label className="agarz-reference-field">
-        <span>Oyuncu Adı</span>
-        <input
-          value={name}
-          onChange={(event) => onNameChange(event.target.value)}
-          maxLength={24}
-          minLength={1}
-          autoComplete="off"
-          placeholder="Oyuncu adını yaz"
-          aria-describedby="agarz-reference-name-help"
-          className="agarz-reference-name-input"
-          disabled={fieldsDisabled}
-        />
-      </label>
-      <small
-        id="agarz-reference-name-help"
-        className="agarz-reference-name-help"
+      <select
+        id="gamemode"
+        className="agarz-reference-entry-input"
+        value={room}
+        onChange={(event) => onRoomChange(event.target.value)}
+        aria-label="Oyun modu"
+        required
+        disabled={fieldsDisabled}
       >
-        İsim satın alman gerekmiyor; boşta olan istediğin adı yazabilirsin.
-      </small>
+        {["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"].map((id) => (
+          <option key={id} value={id}>
+            FFA {id.slice(-1)}
+          </option>
+        ))}
+      </select>
 
-      <label className="agarz-reference-field">
-        <span>Skin Adı</span>
+      <div className="agarz-reference-skin-input-row">
         <input
+          id="txtSkin"
+          className="agarz-reference-entry-input"
           list={skinListId}
           value={skinName}
           onChange={(event) => onSkinNameChange(event.target.value)}
-          placeholder="Skin adı yaz (boş: skinsiz)"
+          placeholder="Skin"
+          aria-label="Skin"
           autoComplete="off"
-          aria-describedby="agarz-reference-skin-help"
+          maxLength={45}
           disabled={fieldsDisabled || skinLoading}
         />
+        <button
+          id="skinFavori"
+          className={isFavorite ? "is-favorite" : ""}
+          type="button"
+          value="F"
+          aria-label={
+            isFavorite ? "Seçili skini favorilerden çıkar" : "Seçili skini favorilere ekle"
+          }
+          aria-pressed={isFavorite}
+          title={isFavorite ? "Favorilerden çıkar" : "Favorilere ekle"}
+          onClick={onToggleSkinFavorite}
+          disabled={!selectedSkin || fieldsDisabled || skinLoading}
+        >
+          F
+        </button>
         <datalist id={skinListId}>
-          {skinOptions.map((skin) => (
+          {sortedSkinOptions.map((skin) => (
             <option key={skin.id} value={skin.name} />
           ))}
         </datalist>
-      </label>
-      <div className="agarz-reference-skin-row">
-        <span id="agarz-reference-skin-help">
-          {skinLoading
-            ? "Skinler yükleniyor..."
-            : (skinHint ??
-              (skinName.trim()
-                ? "Yazdığın skin adı kontrol edilecek."
-                : "Skin kullanmadan oynayabilirsin."))}
-        </span>
-        <Link href="/skins">Skin Galerisi</Link>
       </div>
 
-      <label className="agarz-reference-field">
-        <span>FFA Sunucusu</span>
-        <select
-          value={room}
-          onChange={(event) => onRoomChange(event.target.value)}
-          disabled={fieldsDisabled}
-        >
-          {["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"].map((id) => (
-            <option key={id} value={id}>
-              {id.toUpperCase()}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="agarz-reference-gallery-row">
+        <Link href="/skins" target="_blank" rel="noreferrer">
+          Skin Galerisi
+        </Link>
+      </div>
+
+      <input
+        id="myTeam"
+        className="agarz-reference-entry-input"
+        value={teamCode}
+        onChange={(event) => onTeamCodeChange(event.target.value)}
+        placeholder="Takım"
+        aria-label="Takım kodu"
+        autoComplete="off"
+        maxLength={6}
+        disabled={fieldsDisabled}
+      />
+
+      {skinLoading && (
+        <small className="agarz-reference-skin-loading" role="status">
+          Skinler yükleniyor...
+        </small>
+      )}
 
       <div className="agarz-reference-play-actions">
         <button
-          type="button"
+          id="playBtn"
+          type="submit"
           className="primary"
-          onClick={onPlay}
           disabled={disabled || skinLoading}
         >
           Oyna
         </button>
         <button
+          id="spectateBtn"
           type="button"
           onClick={onWatch}
           disabled={disabled || skinLoading}
         >
           İzle
         </button>
+        <Link
+          id="replayBtn"
+          className="agarz-reference-replay-button"
+          href="/replays"
+        >
+          Tekrar
+        </Link>
       </div>
+
       {notice && (
         <p className="agarz-reference-notice" role="status">
           {notice}
         </p>
       )}
-    </>
+    </form>
   );
 }
 export type GamePreferences = {
