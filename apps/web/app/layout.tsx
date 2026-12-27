@@ -4,8 +4,6 @@ import "./pq6-overrides.css";
 import "./lobby-v2.css";
 import "./reference-lobby.css";
 import "./play/play.css";
-import "./admin/admin-v2.css";
-import "./admin/admin-light.css";
 import "./theme.css";
 import ThemeProvider from "./theme-provider";
 
