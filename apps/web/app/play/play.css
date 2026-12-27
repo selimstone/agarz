@@ -1155,3 +1155,9 @@
     font-size: 12px;
   }
 }
+
+@media (max-width: 480px) {
+  .game-screen .agarz-announcement-banner {
+    left: calc(50% - 75px);
+  }
+}

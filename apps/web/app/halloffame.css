@@ -548,3 +548,37 @@
     letter-spacing: 1.5px;
   }
 }
+
+/* Pixel-level alignment with the supplied standalone HTML reference. */
+.agarz-hall-page {
+  overflow: visible;
+  background:
+    radial-gradient(ellipse at top, #192b49 0%, transparent 55%),
+    linear-gradient(135deg, #080d18, #101827 55%, #080d18);
+  background-attachment: fixed;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.agarz-hall-page .agarz-gold-eyebrow,
+.agarz-hall-page .agarz-global-score,
+.agarz-hall-page .agarz-record-identity {
+  font-size: 19px;
+  line-height: 1.8;
+}
+
+.agarz-hall-page .agarz-hall-table th {
+  padding: 17px 14px;
+}
+
+.agarz-hall-page .agarz-hall-table thead th:first-child {
+  border-radius: 12px 0 0 12px;
+}
+
+.agarz-hall-page .agarz-hall-table thead th:last-child {
+  border-radius: 0 12px 12px 0;
+}
+
+.agarz-hall-page .agarz-hall-table tbody tr:hover {
+  transform: scale(1.008);
+}
