@@ -45,6 +45,7 @@ export async function GET(request: NextRequest) {
         imageUrl: skins.imageUrl,
         visibility: skins.visibility,
         moderationStatus: skins.moderationStatus,
+        isActive: skins.isActive,
         priceGold: skins.priceGold,
         createdAt: skins.createdAt,
       })

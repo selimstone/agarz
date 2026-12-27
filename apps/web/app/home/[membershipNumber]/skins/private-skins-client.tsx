@@ -8,6 +8,7 @@ type Skin = {
   imageUrl: string;
   visibility: string;
   moderationStatus: string;
+  isActive: boolean;
   createdAt: string;
 };
 export default function PrivateSkinsClient({
@@ -199,15 +200,19 @@ export default function PrivateSkinsClient({
                   </div>
                   <strong>{s.name}</strong>
                   <small>
-                    {s.moderationStatus === "approved"
-                      ? "Onaylandı"
-                      : s.moderationStatus === "pending"
-                        ? "İncelemede"
-                        : "Reddedildi"}
+                    {!s.isActive
+                      ? "Geçici olarak kaldırıldı"
+                      : s.moderationStatus === "approved"
+                        ? "Onaylandı"
+                        : s.moderationStatus === "pending"
+                          ? "İncelemede"
+                          : "Reddedildi"}
                   </small>
                   <button
                     disabled={
-                      busy === s.id || s.moderationStatus !== "approved"
+                      busy === s.id ||
+                      !s.isActive ||
+                      s.moderationStatus !== "approved"
                     }
                     onClick={() => void equip(s)}
                   >

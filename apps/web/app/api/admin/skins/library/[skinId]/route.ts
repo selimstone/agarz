@@ -77,6 +77,13 @@ export async function PATCH(
         });
       if (!updated) return null;
 
+      if (parsed.data.isActive === false && before.isActive) {
+        await tx
+          .update(playerProfiles)
+          .set({ equippedSkinId: null, updatedAt: new Date() })
+          .where(eq(playerProfiles.equippedSkinId, skinId));
+      }
+
       if (parsed.data.name !== undefined && parsed.data.name !== before.name) {
         await tx.insert(adminAuditLog).values({
           actorUserId: access.user.id,
