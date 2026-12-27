@@ -49,10 +49,7 @@ export function createSafeZoneSnapshot(
     Math.max(0, finiteOr(config.minimumRadius, 0)),
   );
   const startDelayMs = Math.max(0, finiteOr(config.startDelayMs, 0));
-  const intervalMs = Math.max(
-    1_000,
-    finiteOr(config.shrinkIntervalMs, 90_000),
-  );
+  const intervalMs = Math.max(1_000, finiteOr(config.shrinkIntervalMs, 90_000));
   const shrinkFactor = Math.min(
     0.99,
     Math.max(0.5, finiteOr(config.shrinkFactor, 0.82)),
