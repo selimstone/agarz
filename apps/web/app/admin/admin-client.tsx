@@ -1431,9 +1431,9 @@ export default function AdminClient({
                 </div>
               </section>
 
-{initialSection === "reports" && (
 
 )}
+{initialSection === "reports" && (
               <section className="admin-section" id="reports">
                 <div className="admin-section-title">
                   <div>
@@ -1560,9 +1560,9 @@ export default function AdminClient({
                 )}
               </section>
 
-{initialSection === "skins" && (
 
 )}
+{initialSection === "skins" && (
               <section className="admin-section" id="skins">
                 {canUploadCatalogSkins && (
                   <form
@@ -1658,9 +1658,9 @@ export default function AdminClient({
                 )}
               </section>
 
-{initialSection === "settings" && (
 
 )}
+{initialSection === "settings" && (
               <section className="admin-section" id="settings">
                 <div className="admin-section-title">
                   <div>
@@ -1781,9 +1781,9 @@ export default function AdminClient({
                 )}
               </section>
 
-{initialSection === "audit" && (
 
 )}
+{initialSection === "audit" && (
               <section className="admin-section" id="audit">
                 {initialSection === "audit" && (
                   <div className="admin-account-activity">
