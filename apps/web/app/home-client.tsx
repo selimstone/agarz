@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import GameClient, { type GamePreferences } from "./play/game-client";
+import GameClient, {
+  ReferencePlayCardFields,
+  type GamePreferences,
+} from "./play/game-client";
 
 type Account = {
   id: string;
@@ -660,93 +663,29 @@ export default function HomePage() {
           </div>
 
           <section className="agarz-reference-play-card">
-            <div className="agarz-reference-logo">AGARZ</div>
-            <p className="agarz-reference-tagline">ÇOK OYUNCULU FFA ARENASI</p>
-
-            <label className="agarz-reference-field">
-              <span>Oyuncu Adı</span>
-              <input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                maxLength={24}
-                minLength={1}
-                placeholder="Oyuncu adını yaz"
-                aria-describedby={account ? "agarz-name-help" : undefined}
-              />
-            </label>
-            <small id="agarz-name-help">
-              Boşta olan herhangi bir oyuncu adını kullanabilirsin.
-            </small>
-
-            <label className="agarz-reference-field">
-              <span>FFA Sunucusu</span>
-              <select
-                value={room}
-                onChange={(event) => {
-                  setRoom(event.target.value);
-                  setNotice("");
-                }}
-              >
-                {Array.from({ length: 5 }, (_, index) => {
-                  const id = "ffa-" + (index + 1);
-                  return (
-                    <option key={id} value={id}>
-                      {id.toUpperCase()}
-                    </option>
-                  );
-                })}
-              </select>
-            </label>
-
-            <label className="agarz-reference-field">
-              <span>Skin Adı</span>
-              <input
-                list="agarz-home-skin-options"
-                value={skinName}
-                onChange={(event) => setSkinName(event.target.value)}
-                placeholder="Skin adı yaz (boş: skinsiz)"
-                autoComplete="off"
-                aria-describedby="agarz-skin-help"
-              />
-              <datalist id="agarz-home-skin-options">
-                {availableSkins.map((skin) => (
-                  <option key={skin.id} value={skin.name} />
-                ))}
-              </datalist>
-            </label>
-            <div className="agarz-reference-skin-row">
-              <span id="agarz-skin-help">
-                {skinLoading
-                  ? "Skinler yükleniyor..."
-                  : skinName.trim()
-                    ? "Yazdığın skin adı kontrol edilecek."
-                    : "Skin kullanmadan oynayabilirsin."}
-              </span>
-              <Link href="/skins">Skin Galerisi</Link>
-            </div>
-
-            <div className="agarz-reference-play-actions">
-              <button
-                type="button"
-                className="primary"
-                onClick={() => enterGame("player")}
-                disabled={gameDisabled}
-              >
-                Oyna
-              </button>
-              <button
-                type="button"
-                onClick={() => enterGame("observer")}
-                disabled={gameDisabled}
-              >
-                İzle
-              </button>
-            </div>
-            {notice && (
-              <p className="agarz-reference-notice" role="status">
-                {notice}
-              </p>
-            )}
+            <ReferencePlayCardFields
+              name={name}
+              onNameChange={setName}
+              skinName={skinName}
+              onSkinNameChange={setSkinName}
+              room={room}
+              onRoomChange={(nextRoom) => {
+                setRoom(nextRoom);
+                setNotice("");
+              }}
+              skinOptions={availableSkins}
+              skinLoading={skinLoading}
+              skinHint={
+                skinName.trim()
+                  ? "Yazdığın skin adı kontrol edilecek."
+                  : "Skin kullanmadan oynayabilirsin."
+              }
+              notice={notice}
+              disabled={gameDisabled}
+              onPlay={() => void enterGame("player")}
+              onWatch={() => void enterGame("observer")}
+              skinListId="agarz-home-skin-options"
+            />
 
             <section className="agarz-reference-settings">
               <div className="agarz-reference-settings-title">
