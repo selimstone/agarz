@@ -708,3 +708,584 @@
   color: var(--admin-text);
   font-weight: 750;
 }
+
+
+/* AGARZ Control — full admin workspace redesign */
+.agarz-admin-root {
+  --admin-bg: #070b13;
+  --admin-surface: #0d1421;
+  --admin-surface-raised: #121e2e;
+  --admin-surface-soft: #17263a;
+  --admin-border: #24354b;
+  --admin-text: #f1f5fb;
+  --admin-muted: #91a2b8;
+  --admin-accent: #8aa8ff;
+  --admin-accent-strong: #6d8df2;
+  --admin-accent-soft: #1b2c4b;
+  --admin-good: #56d6ad;
+  --admin-danger: #f18c98;
+  min-height: 100vh;
+  color-scheme: dark;
+  background:
+    radial-gradient(ellipse at 12% 0%, #203b6333 0, transparent 36%),
+    radial-gradient(ellipse at 92% 4%, #274f4930 0, transparent 30%),
+    var(--admin-bg);
+  color: var(--admin-text);
+}
+.agarz-admin-root[data-admin-theme="dark"] {
+  color-scheme: dark;
+}
+.agarz-admin-root .admin-shell {
+  min-height: 100vh;
+  background: transparent;
+  color: var(--admin-text);
+  font-family: Inter, "DM Sans", Arial, sans-serif;
+}
+.agarz-admin-root .admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: 76px;
+  padding: 0 clamp(20px, 3.4vw, 54px);
+  border-bottom: 1px solid #283a514f;
+  background: #080f1beF;
+  box-shadow: 0 12px 38px #00000024;
+  backdrop-filter: blur(22px);
+}
+.agarz-admin-root .admin-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 13px;
+  color: #f3f6fc;
+  font-size: 15px;
+  font-weight: 850;
+  letter-spacing: .19em;
+}
+.agarz-admin-root .admin-brand span {
+  width: 39px;
+  height: 39px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #9bb5ff, #60d8c5);
+  color: #08111f;
+  box-shadow: 0 7px 26px #7f9fff36;
+}
+.agarz-admin-root .admin-brand small {
+  margin-left: 1px;
+  color: #8295af;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .25em;
+}
+.agarz-admin-root .admin-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #a7b6ca;
+  font-size: 12px;
+}
+.agarz-admin-root .admin-top-actions > span {
+  margin-right: 8px;
+  padding: 8px 12px;
+  border: 1px solid #2b3e57;
+  border-radius: 999px;
+  background: #111d2c;
+  color: #b7c7dc;
+  font-weight: 650;
+}
+.agarz-admin-root .admin-top-actions button,
+.agarz-admin-root .admin-top-actions a {
+  min-height: 38px;
+  padding: 9px 13px;
+  border: 1px solid #2d425e;
+  border-radius: 10px;
+  background: #122034;
+  color: #d0def1;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform .16s ease, border-color .16s ease, background .16s ease;
+}
+.agarz-admin-root .admin-top-actions button:hover,
+.agarz-admin-root .admin-top-actions a:hover {
+  transform: translateY(-1px);
+  border-color: #7899ed;
+  background: #1a2d49;
+}
+.agarz-admin-root .admin-layout {
+  display: grid;
+  grid-template-columns: 258px minmax(0, 1fr);
+  align-items: start;
+  gap: 26px;
+  width: min(100%, 1800px);
+  margin: 0 auto;
+  padding: 28px clamp(16px, 2.5vw, 40px) 64px;
+}
+.agarz-admin-root .admin-sidebar {
+  position: sticky;
+  top: 102px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  height: calc(100vh - 130px);
+  min-height: 560px;
+  padding: 17px 13px;
+  overflow-y: auto;
+  border: 1px solid #293b52;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #111e2e 0%, #0b1421 100%);
+  box-shadow: 0 24px 65px #00000036, inset 0 1px #ffffff08;
+}
+.agarz-admin-root .admin-sidebar-label {
+  padding: 8px 12px 13px;
+  color: #7186a2;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .2em;
+}
+.agarz-admin-root .admin-sidebar > a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 11px 13px 11px 15px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: #a7b7cc;
+  font-size: 12px;
+  font-weight: 680;
+  text-decoration: none;
+  transition: color .16s ease, background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.agarz-admin-root .admin-sidebar > a::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-right: 12px;
+  border-radius: 50%;
+  background: #536a87;
+  box-shadow: 0 0 0 4px #536a8718;
+  flex: 0 0 auto;
+}
+.agarz-admin-root .admin-sidebar > a:hover,
+.agarz-admin-root .admin-sidebar > a:focus-visible {
+  transform: translateX(2px);
+  border-color: #344c69;
+  background: #17283d;
+  color: #f1f6ff;
+  outline: none;
+}
+.agarz-admin-root .admin-sidebar > a:hover::before {
+  background: #8caaff;
+  box-shadow: 0 0 0 4px #8caaff20;
+}
+.agarz-admin-root .admin-shell[data-page="overview"] .admin-sidebar a[href="/admin#overview"],
+.agarz-admin-root .admin-shell[data-page="users"] .admin-sidebar a[href="/admin/users"],
+.agarz-admin-root .admin-shell[data-page="reports"] .admin-sidebar a[href="/admin/reports"],
+.agarz-admin-root .admin-shell[data-page="skins"] .admin-sidebar a[href="/admin/skins"],
+.agarz-admin-root .admin-shell[data-page="settings"] .admin-sidebar a[href="/admin/settings"],
+.agarz-admin-root .admin-shell[data-page="audit"] .admin-sidebar a[href="/admin/audit"],
+.agarz-admin-root .admin-shell[data-page="announcements"] .admin-sidebar a[href="/admin/announcements"],
+.agarz-admin-root .admin-shell[data-page="lastupdates"] .admin-sidebar a[href="/admin/lastupdates"],
+.agarz-admin-root .admin-shell[data-page="servers"] .admin-sidebar a[href="/admin/servers"],
+.agarz-admin-root .admin-shell[data-page="system"] .admin-sidebar a[href="/admin/system"],
+.agarz-admin-root .admin-shell[data-page="seo"] .admin-sidebar a[href="/admin/seo"] {
+  border-color: #526fa54d;
+  background: linear-gradient(100deg, #263d60b8, #1b2b40a8);
+  color: #f4f7ff;
+  box-shadow: inset 3px 0 #8aa8ff, 0 7px 20px #00000014;
+}
+.agarz-admin-root .admin-shell[data-page="overview"] .admin-sidebar a[href="/admin#overview"]::before,
+.agarz-admin-root .admin-shell[data-page="users"] .admin-sidebar a[href="/admin/users"]::before,
+.agarz-admin-root .admin-shell[data-page="reports"] .admin-sidebar a[href="/admin/reports"]::before,
+.agarz-admin-root .admin-shell[data-page="skins"] .admin-sidebar a[href="/admin/skins"]::before,
+.agarz-admin-root .admin-shell[data-page="settings"] .admin-sidebar a[href="/admin/settings"]::before,
+.agarz-admin-root .admin-shell[data-page="audit"] .admin-sidebar a[href="/admin/audit"]::before,
+.agarz-admin-root .admin-shell[data-page="announcements"] .admin-sidebar a[href="/admin/announcements"]::before,
+.agarz-admin-root .admin-shell[data-page="lastupdates"] .admin-sidebar a[href="/admin/lastupdates"]::before,
+.agarz-admin-root .admin-shell[data-page="servers"] .admin-sidebar a[href="/admin/servers"]::before,
+.agarz-admin-root .admin-shell[data-page="system"] .admin-sidebar a[href="/admin/system"]::before,
+.agarz-admin-root .admin-shell[data-page="seo"] .admin-sidebar a[href="/admin/seo"]::before {
+  background: #9bb5ff;
+  box-shadow: 0 0 0 4px #8aa8ff23, 0 0 14px #8aa8ff80;
+}
+.agarz-admin-root .admin-sidebar-bottom {
+  display: grid;
+  gap: 6px;
+  margin-top: auto;
+  padding: 16px 12px 8px;
+  border-top: 1px solid #2a3b51;
+}
+.agarz-admin-root .admin-sidebar-bottom span {
+  color: #dce7f6;
+  font-size: 11px;
+  font-weight: 750;
+}
+.agarz-admin-root .admin-sidebar-bottom small {
+  color: #758aa5;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.agarz-admin-root .admin-content {
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 48px;
+}
+.agarz-admin-root .admin-heading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 154px;
+  margin: 0 0 24px;
+  padding: 30px clamp(22px, 3vw, 38px);
+  overflow: hidden;
+  border: 1px solid #344b68;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 88% 12%, #82a6ff25 0, transparent 28%),
+    radial-gradient(circle at 73% 110%, #55d7bd18 0, transparent 28%),
+    linear-gradient(115deg, #15283f, #0e1928 72%);
+  box-shadow: 0 25px 65px #00000029, inset 0 1px #ffffff0a;
+}
+.agarz-admin-root .admin-heading::after {
+  content: "";
+  position: absolute;
+  right: 8%;
+  top: -78px;
+  width: 220px;
+  height: 220px;
+  border: 1px solid #a8c0ff18;
+  border-radius: 50%;
+  box-shadow: 0 0 0 26px #a8c0ff08, 0 0 0 54px #a8c0ff05;
+  pointer-events: none;
+}
+.agarz-admin-root .admin-heading > div,
+.agarz-admin-root .admin-heading > svg {
+  position: relative;
+  z-index: 1;
+}
+.agarz-admin-root .admin-heading h1 {
+  margin: 5px 0 9px;
+  color: #f4f7fd;
+  font-size: clamp(27px, 3vw, 39px);
+  font-weight: 820;
+  letter-spacing: -.055em;
+}
+.agarz-admin-root .admin-heading p:last-child {
+  margin: 0;
+  color: #9baec7;
+  font-size: 13px;
+}
+.agarz-admin-root .admin-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 7px;
+  color: #9bb5ff;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .21em;
+}
+.agarz-admin-root .admin-kicker::before {
+  content: "";
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #8eabff, #61d7c4);
+}
+.agarz-admin-root .admin-heading > svg {
+  width: 48px;
+  height: 48px;
+  padding: 10px;
+  border: 1px solid #7897c655;
+  border-radius: 15px;
+  background: #8aa8ff12;
+  color: #a8c0ff;
+  filter: drop-shadow(0 5px 15px #7596ff35);
+}
+.agarz-admin-root .admin-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+  margin: 0 0 24px;
+}
+.agarz-admin-root .admin-stats article {
+  position: relative;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px 12px;
+  min-width: 0;
+  min-height: 118px;
+  padding: 20px 18px;
+  overflow: hidden;
+  border: 1px solid #2a3d55;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #142338, #0e1927);
+  box-shadow: 0 14px 34px #0000001c, inset 0 1px #ffffff08;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.agarz-admin-root .admin-stats article::after {
+  content: "";
+  position: absolute;
+  right: -26px;
+  top: -35px;
+  width: 110px;
+  height: 110px;
+  border: 1px solid #91aaff15;
+  border-radius: 50%;
+  box-shadow: 0 0 0 15px #91aaff08;
+  pointer-events: none;
+}
+.agarz-admin-root .admin-stats article:hover {
+  transform: translateY(-3px);
+  border-color: #536f9a;
+  box-shadow: 0 20px 42px #0000002a, inset 0 1px #ffffff10;
+}
+.agarz-admin-root .admin-stats article > svg {
+  grid-row: span 2;
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+  border: 1px solid #607eaf40;
+  border-radius: 12px;
+  background: #8baaff12;
+  color: #9bb5ff;
+}
+.agarz-admin-root .admin-stats article > span {
+  color: #8fa3bd;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.agarz-admin-root .admin-stats article > strong {
+  color: #f1f5fc;
+  font-size: clamp(18px, 2vw, 25px);
+  font-weight: 800;
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+.agarz-admin-root .admin-stats article > strong.online {
+  color: #5edbb5;
+}
+.agarz-admin-root .admin-section {
+  margin: 0 0 18px;
+  padding: clamp(18px, 2vw, 25px);
+  border: 1px solid #293c54;
+  border-radius: 17px;
+  background: linear-gradient(145deg, #111e2e, #0c1623);
+  box-shadow: 0 16px 42px #00000020, inset 0 1px #ffffff06;
+}
+.agarz-admin-root .admin-section-title {
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.agarz-admin-root .admin-section-title h2 {
+  color: #edf3fc;
+  font-size: 17px;
+  font-weight: 780;
+  letter-spacing: -.025em;
+}
+.agarz-admin-root .admin-section-title p {
+  color: #879bb5;
+  font-size: 11px;
+}
+.agarz-admin-root .admin-search {
+  min-height: 48px;
+  border: 1px solid #304761;
+  border-radius: 11px;
+  background: #091321;
+  color: #90a3bd;
+}
+.agarz-admin-root .admin-search:focus-within {
+  border-color: #7897e8;
+  box-shadow: 0 0 0 3px #7897e81f;
+}
+.agarz-admin-root .admin-search input {
+  color: #edf4ff;
+}
+.agarz-admin-root .admin-search button,
+.agarz-admin-root .admin-settings-form > button,
+.agarz-admin-root .admin-section button[type="submit"] {
+  border: 1px solid #91aaff55;
+  border-radius: 9px;
+  background: linear-gradient(110deg, #91aaff, #67d8c4);
+  color: #07111e;
+  font-weight: 800;
+}
+.agarz-admin-root .admin-user,
+.agarz-admin-root .admin-audit-list article,
+.agarz-admin-root .admin-report,
+.agarz-admin-root .admin-skin-row,
+.agarz-admin-root .admin-server-card {
+  border-color: #2b4059;
+  background: #101e2e;
+}
+.agarz-admin-root .admin-user {
+  padding: 14px;
+  border: 1px solid #293e57;
+  border-radius: 12px;
+}
+.agarz-admin-root .admin-user + .admin-user {
+  margin-top: 8px;
+}
+.agarz-admin-root .admin-user-avatar {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #4b6690;
+  background: linear-gradient(145deg, #263e61, #192b43);
+  color: #c5d5ff;
+}
+.agarz-admin-root .admin-user-info strong,
+.agarz-admin-root .admin-audit-list strong,
+.agarz-admin-root .admin-skin-row strong {
+  color: #e8eff9;
+  font-size: 12px;
+}
+.agarz-admin-root .admin-user-info span,
+.agarz-admin-root .admin-user-info small,
+.agarz-admin-root .admin-user-state,
+.agarz-admin-root .admin-audit-list span,
+.agarz-admin-root .admin-audit-list small,
+.agarz-admin-root .admin-audit-list time {
+  color: #8ca0ba;
+}
+.agarz-admin-root .admin-role-controls select,
+.agarz-admin-root .admin-role-controls button,
+.agarz-admin-root .admin-report-filter,
+.agarz-admin-root .admin-section select,
+.agarz-admin-root .admin-section input:not([type="checkbox"]),
+.agarz-admin-root .admin-section textarea {
+  border: 1px solid #314862;
+  border-radius: 9px;
+  background: #091522;
+  color: #e7effa;
+}
+.agarz-admin-root .admin-section input:focus,
+.agarz-admin-root .admin-section textarea:focus,
+.agarz-admin-root .admin-section select:focus {
+  border-color: #8ba8ff;
+  outline: 3px solid #8ba8ff20;
+}
+.agarz-admin-root .admin-settings-form > label:not(.admin-setting-toggle) {
+  color: #b2c0d3;
+}
+.agarz-admin-root .admin-setting-toggle {
+  border-color: #2c415b;
+  border-radius: 12px;
+  background: #0c1928;
+}
+.agarz-admin-root .admin-setting-toggle strong {
+  color: #e9f0fa;
+}
+.agarz-admin-root .admin-setting-toggle small {
+  color: #8da1ba;
+}
+.agarz-admin-root .admin-report,
+.agarz-admin-root .admin-skin-row,
+.agarz-admin-root .admin-server-card {
+  border-radius: 12px;
+}
+.agarz-admin-root .admin-muted,
+.agarz-admin-root .admin-empty {
+  color: #8499b4;
+}
+.agarz-admin-root .admin-message {
+  border-color: #38577a;
+  border-radius: 11px;
+  background: #142840;
+  color: #c5d9f5;
+}
+.agarz-admin-root .admin-message.denied {
+  border-color: #714653;
+  background: #321c29;
+  color: #ffc1c6;
+}
+.agarz-admin-root .admin-content button:focus-visible,
+.agarz-admin-root .admin-content a:focus-visible,
+.agarz-admin-root .admin-sidebar a:focus-visible {
+  outline: 3px solid #91aaff55;
+  outline-offset: 2px;
+}
+@media (max-width: 1180px) {
+  .agarz-admin-root .admin-layout {
+    grid-template-columns: 225px minmax(0, 1fr);
+    gap: 17px;
+    padding: 20px 16px 50px;
+  }
+  .agarz-admin-root .admin-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 820px) {
+  .agarz-admin-root .admin-layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 14px;
+  }
+  .agarz-admin-root .admin-sidebar {
+    position: static;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    padding: 10px;
+  }
+  .agarz-admin-root .admin-sidebar-label,
+  .agarz-admin-root .admin-sidebar-bottom {
+    display: none;
+  }
+  .agarz-admin-root .admin-sidebar > a {
+    min-height: 36px;
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+  .agarz-admin-root .admin-sidebar > a::before {
+    width: 5px;
+    height: 5px;
+    margin-right: 8px;
+  }
+  .agarz-admin-root .admin-content {
+    padding-bottom: 32px;
+  }
+}
+@media (max-width: 680px) {
+  .agarz-admin-root .admin-topbar {
+    height: auto;
+    min-height: 66px;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+  .agarz-admin-root .admin-top-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .agarz-admin-root .admin-top-actions > span {
+    display: none;
+  }
+  .agarz-admin-root .admin-heading {
+    min-height: 0;
+    padding: 22px 19px;
+  }
+  .agarz-admin-root .admin-heading > svg {
+    width: 39px;
+    height: 39px;
+    flex: 0 0 auto;
+  }
+  .agarz-admin-root .admin-stats {
+    grid-template-columns: 1fr;
+  }
+  .agarz-admin-root .admin-user {
+    flex-wrap: wrap;
+  }
+  .agarz-admin-root .admin-user-state {
+    margin-left: auto;
+  }
+}
