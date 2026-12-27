@@ -26,7 +26,7 @@ const updateSchema = z
       .trim()
       .min(3)
       .max(24)
-      .regex(/^[\p{L}\p{N}_-]+$/u)
+      .regex(/^[\p{L}\p{N}_ .-]+$/u)
       .optional(),
     recordDisplayName: z
       .string()
