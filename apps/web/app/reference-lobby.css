@@ -1356,3 +1356,12 @@
     font-size: 13px;
   }
 }
+
+/* Keep colored lobby actions legible after the global theme layer. */
+html[data-theme] .agarz-reference-gallery-row a,
+html[data-theme] .agarz-reference-play-actions button,
+html[data-theme] .agarz-reference-play-actions a,
+html[data-theme] .agarz-reference-gallery-row a:hover,
+html[data-theme] .agarz-reference-play-actions a:hover {
+  color: #fff;
+}
