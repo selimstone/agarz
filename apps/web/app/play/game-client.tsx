@@ -101,6 +101,7 @@ type ReferencePlayCardFieldsProps = {
   skinHint?: string;
   notice?: string;
   disabled?: boolean;
+  fieldsDisabled?: boolean;
   onPlay: () => void;
   onWatch: () => void;
   skinListId: string;
@@ -118,6 +119,7 @@ export function ReferencePlayCardFields({
   skinHint,
   notice = "",
   disabled = false,
+  fieldsDisabled = false,
   onPlay,
   onWatch,
   skinListId,
@@ -137,11 +139,12 @@ export function ReferencePlayCardFields({
           autoComplete="off"
           placeholder="Oyuncu adını yaz"
           aria-describedby="agarz-reference-name-help"
-          disabled={disabled}
+          className="agarz-reference-name-input"
+          disabled={fieldsDisabled}
         />
       </label>
-      <small id="agarz-reference-name-help">
-        Boşta olan herhangi bir oyuncu adını kullanabilirsin.
+      <small id="agarz-reference-name-help" className="agarz-reference-name-help">
+        İsim satın alman gerekmiyor; boşta olan istediğin adı yazabilirsin.
       </small>
 
       <label className="agarz-reference-field">
@@ -153,7 +156,7 @@ export function ReferencePlayCardFields({
           placeholder="Skin adı yaz (boş: skinsiz)"
           autoComplete="off"
           aria-describedby="agarz-reference-skin-help"
-          disabled={disabled || skinLoading}
+          disabled={fieldsDisabled || skinLoading}
         />
         <datalist id={skinListId}>
           {skinOptions.map((skin) => (
@@ -178,7 +181,7 @@ export function ReferencePlayCardFields({
         <select
           value={room}
           onChange={(event) => onRoomChange(event.target.value)}
-          disabled={disabled}
+          disabled={fieldsDisabled}
         >
           {["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"].map((id) => (
             <option key={id} value={id}>
@@ -2448,6 +2451,7 @@ export default function GameClient({
               }
               notice={menuNotice}
               disabled={menuBusy}
+              fieldsDisabled={menuBusy}
               onPlay={() => void submitInGameMenu("player")}
               onWatch={() => void submitInGameMenu("observer")}
               skinListId="agarz-pause-skin-options"
