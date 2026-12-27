@@ -35,6 +35,12 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
         .regex(/^[\p{L}\p{N}_ .-]+$/u),
     })
     .strict(),
+  z
+    .object({
+      type: z.literal("skin"),
+      skinId: z.string().uuid().nullable(),
+    })
+    .strict(),
   z.object({ type: z.literal("ping"), sentAt: z.number().finite() }).strict(),
 ]);
 
