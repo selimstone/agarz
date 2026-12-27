@@ -160,7 +160,7 @@ export async function PATCH(request: NextRequest) {
           and(
             eq(
               nameOwnerships.nameKey,
-              normalizedName.toLocaleLowerCase("tr-TR"),
+              normalizedName.toLowerCase(),
             ),
             eq(nameOwnerships.ownerUserId, user.id),
             eq(nameOwnerships.reserved, false),
