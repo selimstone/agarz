@@ -1,22 +1,16 @@
 import { NextResponse } from "next/server";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@agarz/database";
-import { playerProfiles, playerRecords } from "@agarz/database/schema";
+import { appSettings, playerProfiles, playerRecords } from "@agarz/database/schema";
 import { signPrivateSkinUrl } from "@/lib/avatar-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const rooms = [
-  "ffa-1",
-  "ffa-2",
-  "ffa-3",
-  "ffa-4",
-  "ffa-5",
-  "ffa-6",
-  "safe-zone-1",
-  "safe-zone-2",
-] as const;
+const defaultRooms = [
+  "ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6",
+  "safe-zone-1", "safe-zone-2",
+];
 
 function turkishAssetPath(value: string | null, siteHost: string) {
   if (!value) return value;
@@ -44,6 +38,17 @@ function turkishAssetPath(value: string | null, siteHost: string) {
 export async function GET(request: Request) {
   const siteHost = new URL(request.url).host;
   try {
+    const [systemRow] = await db
+      .select({ value: appSettings.value })
+      .from(appSettings)
+      .where(eq(appSettings.key, "game_system"))
+      .limit(1);
+    const rawRooms = systemRow?.value?.rooms;
+    const configuredRooms =
+      rawRooms && typeof rawRooms === "object"
+        ? Object.keys(rawRooms).filter((roomId) => /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId))
+        : [];
+    const rooms = configuredRooms.length ? configuredRooms : defaultRooms;
     const servers = await Promise.all(
       rooms.map(async (roomId) => {
         const [winner] = await db
