@@ -21,6 +21,7 @@ import {
   Search,
   Server,
   Settings,
+  Shield,
   ShieldCheck,
   Sun,
   Users,
