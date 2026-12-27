@@ -75,6 +75,7 @@ export default function HomePage() {
   const [statusLoading, setStatusLoading] = useState(true);
   const [notice, setNotice] = useState("");
   const [launch, setLaunch] = useState<Launch | null>(null);
+  const [tournamentGameId, setTournamentGameId] = useState<string | null>(null);
   const [preferences, setPreferences] =
     useState<GamePreferences>(defaultPreferences);
   const [localThemeAllowed, setLocalThemeAllowed] = useState(false);
@@ -208,48 +209,20 @@ export default function HomePage() {
     } else if (requestedAuth === "forgot") {
       window.location.replace("/resetpass");
     }
-    const tournamentGameId = params.get("tournamentGameId");
-    if (tournamentGameId) {
+    const requestedTournamentGameId = params.get("tournamentGameId");
+    if (
+      requestedTournamentGameId &&
+      /^[0-9a-f-]{36}$/i.test(requestedTournamentGameId)
+    ) {
       const requestedRoom = params.get("room") ?? "ffa-1";
-      const requestedMode =
-        params.get("mode") === "observer" ? "observer" : "player";
       if (/^ffa-[1-5]$/.test(requestedRoom)) setRoom(requestedRoom);
-      const tournamentLaunch: Launch = {
-        room: /^ffa-[1-5]$/.test(requestedRoom) ? requestedRoom : "ffa-1",
-        mode: requestedMode,
-        name: "",
-        tournamentGameId,
-      };
-      setLaunch(tournamentLaunch);
-      window.sessionStorage.setItem(
-        "agarz-active-game",
-        JSON.stringify(tournamentLaunch),
-      );
+      setTournamentGameId(requestedTournamentGameId);
+      setNotice("Turnuva maçı hazır. Katılmak için Oyna veya İzle seç.");
       window.history.replaceState({}, "", "/");
-    } else {
-      try {
-        const rawLaunch = window.sessionStorage.getItem("agarz-active-game");
-        if (rawLaunch) {
-          const savedLaunch = JSON.parse(rawLaunch) as Launch;
-          if (
-            /^ffa-[1-5]$/.test(savedLaunch.room) &&
-            (savedLaunch.mode === "player" ||
-              savedLaunch.mode === "observer") &&
-            typeof savedLaunch.name === "string" &&
-            (savedLaunch.skinId === undefined ||
-              savedLaunch.skinId === null ||
-              (typeof savedLaunch.skinId === "string" &&
-                /^[0-9a-f-]{36}$/i.test(savedLaunch.skinId)))
-          ) {
-            setLaunch(savedLaunch);
-          } else {
-            window.sessionStorage.removeItem("agarz-active-game");
-          }
-        }
-      } catch {
-        window.sessionStorage.removeItem("agarz-active-game");
-      }
     }
+
+    // Visiting the lobby must never resume a previous game automatically.
+    window.sessionStorage.removeItem("agarz-active-game");
     const verified = params.get("verified");
     if (verified === "1")
       setNotice("E-posta adresin doğrulandı. Artık giriş yapabilirsin.");
@@ -465,11 +438,8 @@ export default function HomePage() {
       mode,
       name: nextName,
       ...(selectedSkinId ? { skinId: selectedSkinId } : {}),
+      ...(tournamentGameId ? { tournamentGameId } : {}),
     };
-    window.sessionStorage.setItem(
-      "agarz-active-game",
-      JSON.stringify(nextLaunch),
-    );
     setLaunch(nextLaunch);
   }
 
