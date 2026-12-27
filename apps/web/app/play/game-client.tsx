@@ -456,11 +456,14 @@ export default function GameClient({
         } else if (data.type === "match:ending") {
           setMatchNotice("Süre doldu · maç sonucu kaydediliyor...");
         } else if (data.type === "match:ended") {
-          const winnerName = typeof data.winner === "string" ? data.winner : null;
+          const winnerName =
+            typeof data.winner === "string" ? data.winner : null;
           const winningScore = Number(data.score ?? 0);
-          setMatchNotice(winnerName
-            ? `MAÇ TAMAMLANDI · Kazanan: ${winnerName} · ${winningScore.toLocaleString("tr-TR")} skor`
-            : "MAÇ TAMAMLANDI · Bu maçta kazanan belirlenemedi.");
+          setMatchNotice(
+            winnerName
+              ? `MAÇ TAMAMLANDI · Kazanan: ${winnerName} · ${winningScore.toLocaleString("tr-TR")} skor`
+              : "MAÇ TAMAMLANDI · Bu maçta kazanan belirlenemedi.",
+          );
           if (matchNoticeTimerRef.current !== null)
             window.clearTimeout(matchNoticeTimerRef.current);
           matchNoticeTimerRef.current = window.setTimeout(() => {
@@ -1240,7 +1243,9 @@ export default function GameClient({
   useEffect(() => {
     if (!joined) return;
     const countdownTimer = window.setInterval(() => {
-      setRemainingSeconds((current) => current === null ? null : Math.max(0, current - 1));
+      setRemainingSeconds((current) =>
+        current === null ? null : Math.max(0, current - 1),
+      );
     }, 1_000);
     const sendInput = () => {
       const canvas = canvasRef.current;
@@ -1752,7 +1757,11 @@ export default function GameClient({
         <span>Maks.: {maxScore.toLocaleString("tr-TR")}</span>
         <span>Parçalar: {partsCount}/25</span>
       </aside>
-      {matchNotice && <aside className="agarz-match-notice" role="status">{matchNotice}</aside>}
+      {matchNotice && (
+        <aside className="agarz-match-notice" role="status">
+          {matchNotice}
+        </aside>
+      )}
       <section className="agarz-ffa-center-hud" aria-live="polite">
         <strong>
           {room.toUpperCase()} [

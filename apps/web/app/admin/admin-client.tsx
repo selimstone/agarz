@@ -803,7 +803,9 @@ export default function AdminClient({
             type="button"
             className="admin-theme-toggle"
             onClick={toggleTheme}
-            aria-label={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
+            aria-label={
+              theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"
+            }
           >
             {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
             {theme === "dark" ? "Açık tema" : "Koyu tema"}

@@ -51,7 +51,11 @@ export default function AdminLoginClient() {
       <section className="pq6-account-card admin-login-card">
         <div className="admin-login-toolbar">
           <span>AGARZ CONTROL · ADMIN ACCESS</span>
-          <button type="button" className="admin-theme-toggle" onClick={toggleTheme}>
+          <button
+            type="button"
+            className="admin-theme-toggle"
+            onClick={toggleTheme}
+          >
             {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
             {theme === "dark" ? "Açık tema" : "Koyu tema"}
           </button>
