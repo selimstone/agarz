@@ -235,6 +235,28 @@ docker compose exec postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.
 
 ## 7. Web sitesini ve oyun sunucusunu başlatma
 
+Uygulamalar kök dizindeki `.env` dosyasını kendileri yükler. Bu nedenle her uygulamayı kendi klasöründen bağımsız çalıştırabilirsin.
+
+### Yalnızca Web uygulaması
+
+```powershell
+cd C:\Projeler\agarz\apps\web
+pnpm dev
+```
+
+Bu modda Next.js, PostgreSQL'deki sıralama, klan, profil ve admin verilerini sunmaya devam eder; Game Server başlatılmaz. Admin üst çubuğu oyun sunucusunun durumunu ayrıca gösterir. **Server aktif değil. FFA'lar çalışmıyor.** mesajı oyun sunucusu kapalı olduğunda görünür. Normal web sayfalarını incelemek için Redis veya Game Server'ı çalıştırman gerekmez; oyun bileti ve maç akışları için ikisi gerekir.
+
+### Yalnızca Game Server
+
+```powershell
+cd C:\Projeler\agarz\apps\game-server
+pnpm dev
+```
+
+Bu komut database workspace paketini derler, kök `.env` dosyasını yükler ve yalnızca WebSocket oyun sunucusunu başlatır. Game Server için `DATABASE_URL` ve `REDIS_URL` değerleri doğru yapılandırılmış, PostgreSQL ve Redis erişilebilir olmalıdır. Sağlık kontrolü: http://localhost:4000/health
+
+### İki uygulamayı birlikte çalıştırma
+
 Repository kökünde:
 
 ```powershell

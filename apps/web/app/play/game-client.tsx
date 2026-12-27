@@ -339,6 +339,7 @@ export default function GameClient({
   const reconnectTimerRef = useRef<number | null>(null);
   const reconnectAttemptRef = useRef(0);
   const intentionalCloseRef = useRef(false);
+  const serverErrorRef = useRef<string | null>(null);
   const sessionIdRef = useRef<string | null>(null);
   const sessionStorageKeyRef = useRef<string | null>(null);
   const connectFunctionRef = useRef<() => void>(() => undefined);
@@ -455,10 +456,11 @@ export default function GameClient({
       reconnectTimerRef.current !== null
     )
       return;
-    const delay = Math.min(
-      15_000,
-      1_000 * 2 ** Math.min(reconnectAttemptRef.current, 4),
-    );
+    const retryDelays = [500, 1_000, 2_000, 3_000, 5_000];
+    const delay =
+      retryDelays[
+        Math.min(reconnectAttemptRef.current, retryDelays.length - 1)
+      ]!;
     reconnectAttemptRef.current += 1;
     setStatus(
       "Bağlantı kesildi. " +
@@ -476,6 +478,8 @@ export default function GameClient({
     if (socketRef.current && socketRef.current.readyState <= WebSocket.OPEN)
       return;
     connectingRef.current = true;
+    serverErrorRef.current = null;
+    let shouldRetry = true;
     setStatus("");
     try {
       const storageKey =
@@ -516,6 +520,15 @@ export default function GameClient({
       });
       if (!ticketResponse.ok) {
         const problem = await ticketResponse.json().catch(() => null);
+        if (
+          ticketResponse.status >= 400 &&
+          ticketResponse.status < 500 &&
+          ticketResponse.status !== 408 &&
+          ticketResponse.status !== 425 &&
+          ticketResponse.status !== 429
+        ) {
+          shouldRetry = false;
+        }
         throw new Error(problem?.error ?? "Oyun bileti alınamadı.");
       }
       const ticketData = (await ticketResponse.json()) as {
@@ -549,7 +562,7 @@ export default function GameClient({
       socket.addEventListener("open", () => {
         connectingRef.current = false;
         setConnected(true);
-        setStatus("");
+        setStatus("Sunucuya bağlanıldı, oyun bileti doğrulanıyor...");
         socket.send(
           JSON.stringify({ type: "auth", ticket: ticketData.ticket }),
         );
@@ -706,6 +719,13 @@ export default function GameClient({
           ]);
         } else if (data.type === "chat:error") {
           setStatus(data.message ?? "Sohbet mesajı gönderilemedi.");
+        } else if (data.type === "error") {
+          const message =
+            typeof data.message === "string"
+              ? data.message.slice(0, 200)
+              : "Oyun sunucusu bağlantıyı reddetti.";
+          serverErrorRef.current = message;
+          setStatus(message);
         } else if (data.type === "pong") {
           if (typeof data.sentAt === "number")
             setPingMs(Math.max(0, Date.now() - data.sentAt));
@@ -717,12 +737,23 @@ export default function GameClient({
         connectingRef.current = false;
         setConnected(false);
         setJoined(false);
+        const serverMessage = serverErrorRef.current;
+        serverErrorRef.current = null;
         setStatus(
           event.reason === "leave"
             ? "Lobiye dönülüyor..."
-            : "Bağlantı kesildi. Oturum korunuyor.",
+            : (serverMessage ??
+                (event.reason
+                  ? `Sunucu bağlantıyı kapattı (kod ${event.code}): ${event.reason}`
+                  : `Bağlantı kesildi (kod ${event.code}). Oturum korunuyor.`)),
         );
-        if (event.reason !== "leave") scheduleReconnect();
+        if (
+          event.reason !== "leave" &&
+          event.code !== 1008 &&
+          event.code !== 4003
+        ) {
+          scheduleReconnect();
+        }
       });
       socket.addEventListener("error", () =>
         setStatus("Sunucuya ulaşılamıyor. Game server çalışıyor mu?"),
@@ -735,7 +766,7 @@ export default function GameClient({
           ? error.message
           : "Oyuna bağlanırken bilinmeyen bir hata oluştu.",
       );
-      scheduleReconnect();
+      if (shouldRetry) scheduleReconnect();
     }
   }, [mode, name, room, skinId, tournamentGameId, scheduleReconnect]);
 

@@ -105,12 +105,9 @@ export default function AdminServers() {
           <span>{error}</span>
         </div>
       )}
-      {!configured && (
+      {!loading && !servers.some((server) => server.status === "online") && (
         <div className="ac-feedback is-error" role="status">
-          <span>
-            Sunucu adresi yapılandırılmamış. GAME_SERVER_PUBLIC_URL veya
-            GAME_SERVER_HEALTH_URLS değişkenlerini kontrol et.
-          </span>
+          <span>Server aktif değil. FFA'lar çalışmıyor.</span>
         </div>
       )}
 

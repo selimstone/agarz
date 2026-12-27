@@ -4,12 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "pnpm --filter @agarz/database build && dotenv -e ../../.env -- tsx watch src/index.ts",
     "smoke:multiplayer": "node scripts/multiplayer-smoke.mjs",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "tsx --test src/index.test.ts",
-    "lint": "prettier --check ."
+    "lint": "prettier --check .",
+    "dev:workspace": "tsx watch src/index.ts"
   },
   "dependencies": {
     "@agarz/game-core": "workspace:*",

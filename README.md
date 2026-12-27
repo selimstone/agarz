@@ -94,13 +94,40 @@ docker compose ps
 
 ## Uygulamayı çalıştırma
 
-Önce Redis ve PostgreSQL bağlantılarının hazır olduğunu doğrula. Sonra depo kökünde:
+PostgreSQL bağlantısı web ve oyun sunucusunun veritabanı işlemleri için gereklidir. Redis, oyun sunucusu ve gerçek zamanlı oyun akışları için gereklidir; yalnızca web sayfalarını, sıralamaları, klanları, profilleri veya admin panelini görüntülemek için oyun sunucusunu başlatman gerekmez.
+
+### Yalnızca Web uygulaması
+
+Kök dizindeki `.env` dosyasını kullanarak yalnızca Next.js uygulamasını başlatır. Oyun sunucusunu başlatmaz:
 
 ```powershell
+cd C:\Projeler\agarz\apps\web
 pnpm dev
 ```
 
-Bu komut database workspace derlemesini yapar ve web uygulamasıyla oyun sunucusunu paralel başlatır. Terminal penceresini açık tut.
+Web sayfaları ve veritabanına bağlı içerikler PostgreSQL'den yüklenmeye devam eder. Oyun sunucusu kapalıysa admin üst çubuğunda **Server aktif değil. FFA'lar çalışmıyor.** durumu gösterilir. Oyun bileti/maç başlatma akışları için Game Server ve Redis gerekir.
+
+### Yalnızca Game Server
+
+Kök dizindeki `.env` dosyasını yükler, database workspace paketini derler ve yalnızca WebSocket oyun sunucusunu başlatır:
+
+```powershell
+cd C:\Projeler\agarz\apps\game-server
+pnpm dev
+```
+
+Sağlık uç noktası: http://localhost:4000/health
+
+### Web ve Game Server birlikte
+
+İki uygulamayı da başlatmak için depo köküne dön:
+
+```powershell
+cd C:\Projeler\agarz
+pnpm dev
+```
+
+Bu komut database workspace paketini bir kez derler ve Web ile Game Server uygulamalarını paralel başlatır. Her iki uygulama da aynı kök `.env` dosyasını kullanır. Terminal penceresini açık tut.
 
 | Servis                        | Adres                        |
 | ----------------------------- | ---------------------------- |

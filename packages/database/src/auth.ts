@@ -384,34 +384,29 @@ export async function revokeSession(token: string): Promise<void> {
 }
 
 export async function isAccountAllowedToPlay(userId: string): Promise<boolean> {
+  const now = new Date();
   const [account] = await db
-    .select({
-      status: users.status,
-      isTemporary: users.isTemporary,
-      temporaryExpiresAt: users.temporaryExpiresAt,
-    })
+    .select({ id: users.id })
     .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-  if (
-    !account ||
-    account.status !== "active" ||
-    (account.isTemporary &&
-      (!account.temporaryExpiresAt ||
-        account.temporaryExpiresAt.getTime() <= Date.now()))
-  )
-    return false;
-
-  const [activeBan] = await db
-    .select({ id: bans.id })
-    .from(bans)
     .where(
       and(
-        eq(bans.userId, userId),
-        isNull(bans.revokedAt),
-        or(isNull(bans.expiresAt), gt(bans.expiresAt, new Date())),
+        eq(users.id, userId),
+        eq(users.status, "active"),
+        or(eq(users.isTemporary, false), gt(users.temporaryExpiresAt, now)),
+        notExists(
+          db
+            .select({ id: bans.id })
+            .from(bans)
+            .where(
+              and(
+                eq(bans.userId, users.id),
+                isNull(bans.revokedAt),
+                or(isNull(bans.expiresAt), gt(bans.expiresAt, now)),
+              ),
+            ),
+        ),
       ),
     )
     .limit(1);
-  return !activeBan;
+  return Boolean(account);
 }
