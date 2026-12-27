@@ -1352,3 +1352,131 @@
     margin-right: 7px;
   }
 }
+
+
+/* Overview landing area: actionable management shortcuts */
+.agarz-admin-root .admin-dashboard-overview {
+  margin: 0 0 22px;
+  padding: 24px;
+  border: 1px solid #2a3d55;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 96% 0%, #6f91e414, transparent 35%),
+    linear-gradient(145deg, #101d2c, #0b1522);
+  box-shadow: 0 18px 48px #00000020, inset 0 1px #ffffff07;
+}
+.agarz-admin-root .admin-dashboard-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 19px;
+}
+.agarz-admin-root .admin-dashboard-intro h2 {
+  margin: 2px 0 6px;
+  color: #f1f5fc;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -.045em;
+}
+.agarz-admin-root .admin-dashboard-intro p:last-child {
+  margin: 0;
+  color: #8fa2bb;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.agarz-admin-root .admin-dashboard-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 8px 11px;
+  border: 1px solid #3a5a5b;
+  border-radius: 999px;
+  background: #102b2a;
+  color: #8fe2cb;
+  font-size: 10px;
+  font-weight: 750;
+}
+.agarz-admin-root .admin-dashboard-live i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #5bdfb8;
+  box-shadow: 0 0 12px #5bdfb880;
+}
+.agarz-admin-root .admin-dashboard-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+.agarz-admin-root .admin-dashboard-card {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 92px;
+  padding: 15px;
+  border: 1px solid #293e57;
+  border-radius: 13px;
+  background: linear-gradient(120deg, #142338, #101c2a);
+  text-decoration: none;
+  transition: transform .16s ease, border-color .16s ease, background .16s ease, box-shadow .16s ease;
+}
+.agarz-admin-root .admin-dashboard-card:hover {
+  transform: translateY(-2px);
+  border-color: #6786c5;
+  background: linear-gradient(120deg, #1a2d48, #122338);
+  box-shadow: 0 14px 28px #00000024;
+}
+.agarz-admin-root .admin-dashboard-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #607eaf45;
+  border-radius: 12px;
+  background: #8baaff14;
+  color: #a8bdff;
+}
+.agarz-admin-root .admin-dashboard-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.agarz-admin-root .admin-dashboard-copy small {
+  color: #8297b5;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .16em;
+}
+.agarz-admin-root .admin-dashboard-copy strong {
+  color: #eaf1fc;
+  font-size: 12px;
+  font-weight: 780;
+}
+.agarz-admin-root .admin-dashboard-copy em {
+  color: #8498b3;
+  font-size: 9px;
+  font-style: normal;
+  line-height: 1.45;
+}
+.agarz-admin-root .admin-dashboard-card > b {
+  color: #c8d7f2;
+  font-size: 13px;
+  font-weight: 850;
+  letter-spacing: -.02em;
+}
+@media (max-width: 760px) {
+  .agarz-admin-root .admin-dashboard-overview {
+    padding: 17px;
+  }
+  .agarz-admin-root .admin-dashboard-intro {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .agarz-admin-root .admin-dashboard-cards {
+    grid-template-columns: 1fr;
+  }
+}
