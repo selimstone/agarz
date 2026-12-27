@@ -18,7 +18,9 @@ function turkishAssetPath(value: string | null, siteHost: string) {
   };
 
   if (value.startsWith("/")) return localizePath(value);
-  if (!/^https?:\\/\\//i.test(value)) return value;
+  if (!value.startsWith("http://") && !value.startsWith("https://")) {
+    return value;
+  }
 
   try {
     const url = new URL(value);
