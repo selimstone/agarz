@@ -249,7 +249,7 @@ export async function PATCH(request: NextRequest) {
         : {};
     const removedDynamicRooms = Object.keys(currentRooms).filter(
       (roomId) =>
-        /^(?:ffa|safe-zone)-[1-9]\\d{0,2}$/.test(roomId) &&
+        /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId) &&
         !baseRoomIds.includes(roomId as (typeof baseRoomIds)[number]) &&
         !(roomId in parsed.data.rooms),
     );

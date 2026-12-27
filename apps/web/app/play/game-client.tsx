@@ -1594,9 +1594,10 @@ export default function GameClient({
       if (ranked.length) followRank(ranked.length - 1);
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" || event.code === "Escape") {
         event.preventDefault();
-        if (intentionalCloseRef.current) return;
+        event.stopPropagation();
+        if (event.repeat || intentionalCloseRef.current) return;
         if (ejectTimer) {
           window.clearInterval(ejectTimer);
           ejectTimer = 0;
@@ -1709,7 +1710,7 @@ export default function GameClient({
         Math.min(1.85, zoomTargetRef.current * wheelFactor),
       );
     };
-    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", onWindowBlur);
     canvasRef.current?.addEventListener("pointermove", onPointerMove);
@@ -1717,7 +1718,7 @@ export default function GameClient({
     return () => {
       window.clearInterval(countdownTimer);
       window.clearInterval(inputTimer);
-      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onWindowBlur);
       if (ejectTimer) window.clearInterval(ejectTimer);

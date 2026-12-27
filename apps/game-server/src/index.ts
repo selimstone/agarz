@@ -119,17 +119,42 @@ function defaultRoomRuntimeSettings(roomId: string): RoomRuntimeSettings {
     safeZoneDamagePerSecond: 0,
   };
 }
-const configuredRooms = new Set(
-  (
-    process.env.GAME_SERVER_ROOMS ??
-    "ffa-1,ffa-2,ffa-3,ffa-4,ffa-5,ffa-6,safe-zone-1,safe-zone-2"
-  )
+const defaultConfiguredRoomIds = [
+  "ffa-1",
+  "ffa-2",
+  "ffa-3",
+  "ffa-4",
+  "ffa-5",
+  "ffa-6",
+  "safe-zone-1",
+  "safe-zone-2",
+] as const;
+
+// Supabase app_settings.game_system.rooms is authoritative. The built-in list
+// is only a safe startup fallback before the first database settings read.
+const configuredRooms = new Set<string>(defaultConfiguredRoomIds);
+const environmentAssignedRoomIds = new Set(
+  (process.env.GAME_SERVER_ROOMS ?? "")
     .split(",")
-    .map((room) => room.trim())
-    .filter((room) => /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(room)),
+    .map((roomId) => roomId.trim())
+    .filter((roomId) => /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId)),
 );
 
-const environmentConfiguredRooms = new Set(configuredRooms);
+function isRoomAssignedToThisInstance(roomId: string): boolean {
+  // Keep optional static allocation for the built-in rooms. Dynamic rooms
+  // created in Supabase are lease-assigned automatically and need no .env edit.
+  if (
+    !defaultConfiguredRoomIds.includes(
+      roomId as (typeof defaultConfiguredRoomIds)[number],
+    )
+  ) {
+    return true;
+  }
+  return (
+    environmentAssignedRoomIds.size === 0 ||
+    environmentAssignedRoomIds.has(roomId)
+  );
+}
 
 const roomRuntimeSettings = new Map<string, RoomRuntimeSettings>(
   [...configuredRooms].map((roomId) => [
@@ -325,7 +350,7 @@ function roomLeaseKey(roomId: string): string {
 function canServeRoom(roomId: string): boolean {
   if (redisClient) return redisReady && ownedRooms.has(roomId);
   return (
-    configuredRooms.has(roomId) ||
+    (configuredRooms.has(roomId) && isRoomAssignedToThisInstance(roomId)) ||
     (/^tournament-[0-9a-f-]{36}$/i.test(roomId) && configuredRooms.size > 0)
   );
 }
@@ -375,6 +400,7 @@ async function claimRoomLeases(): Promise<void> {
     publicUrl: gameServerPublicUrl,
   });
   for (const roomId of configuredRooms) {
+    if (!isRoomAssignedToThisInstance(roomId)) continue;
     const key = roomLeaseKey(roomId);
     const claimed = await redisClient.set(key, leaseValue, {
       EX: Math.ceil(roomLeaseMs / 1_000),
@@ -597,17 +623,17 @@ async function refreshRuntimeSettings(): Promise<void> {
     const databaseRoomIds = Object.keys(configured)
       .filter((roomId) => /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId))
       .slice(0, 100);
-    const databaseRoomSet = new Set(databaseRoomIds);
-    for (const roomId of databaseRoomIds) {
+    const activeRoomIds = databaseRoomIds.length
+      ? databaseRoomIds
+      : [...defaultConfiguredRoomIds];
+    const databaseRoomSet = new Set(activeRoomIds);
+    for (const roomId of activeRoomIds) {
       configuredRooms.add(roomId);
       if (!roomRuntimeSettings.has(roomId))
         roomRuntimeSettings.set(roomId, defaultRoomRuntimeSettings(roomId));
     }
     for (const roomId of [...configuredRooms]) {
-      if (
-        environmentConfiguredRooms.has(roomId) ||
-        databaseRoomSet.has(roomId)
-      ) {
+      if (databaseRoomSet.has(roomId)) {
         continue;
       }
       const room = rooms.get(roomId);
@@ -1526,7 +1552,7 @@ async function handleInternalAdminRequest(
   if (pathname === "/admin/state" && request.method === "GET") {
     const localRoomIds = redisClient
       ? [...ownedRooms.keys()]
-      : [...configuredRooms];
+      : [...configuredRooms].filter(isRoomAssignedToThisInstance);
     const localRooms = localRoomIds.map((roomId) => getRoom(roomId));
     await Promise.all(localRooms.map((room) => ensureMatchRecord(room)));
 
@@ -1913,7 +1939,7 @@ const server = createServer(async (request, response) => {
     // be observed and its server-side match timer remains authoritative.
     const localRoomIds = redisClient
       ? [...ownedRooms.keys()]
-      : [...configuredRooms];
+      : [...configuredRooms].filter(isRoomAssignedToThisInstance);
     for (const roomId of localRoomIds) getRoom(roomId);
     const playerCount = [...rooms.values()].reduce(
       (total, room) => total + room.world.players.size,

@@ -49,8 +49,7 @@ export default function HomeProfileClient({
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [name, setName] = useState("");
-  const [recordTitles, setRecordTitles] = useState<Record<string, string>>({});
-  const [recordSavingId, setRecordSavingId] = useState<string | null>(null);
+  const [recordDisplayName, setRecordDisplayName] = useState("");
   const [bio, setBio] = useState("");
   const [buyName, setBuyName] = useState("");
   const [namePurchasePrice, setNamePurchasePrice] = useState(1000);
@@ -75,15 +74,15 @@ export default function HomeProfileClient({
       setProfile(data.profile);
       setIsOwner(Boolean(data.isOwner));
       setName(data.profile.publicName);
-      setRecordTitles(
-        Object.fromEntries(
-          data.profile.recordOwnerships.map(
-            (record: { id: string; recordTitle: string }) => [
-              record.id,
-              record.recordTitle,
-            ],
-          ),
-        ),
+      const existingFfaRecordName =
+        data.profile.recordOwnerships.find(
+          (record: { roomId: string }) => record.roomId === "ffa-1",
+        )?.recordTitle ?? data.profile.recordOwnerships[0]?.recordTitle;
+      setRecordDisplayName(
+        data.profile.recordDisplayName &&
+          data.profile.recordDisplayName !== "Oyuncu"
+          ? data.profile.recordDisplayName
+          : (existingFfaRecordName ?? data.profile.recordDisplayName ?? ""),
       );
       setBio(data.profile.bio ?? "");
       setBuyName("");
@@ -122,6 +121,7 @@ export default function HomeProfileClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           publicName: name,
+          recordDisplayName,
           bio,
         }),
       });
@@ -167,47 +167,6 @@ export default function HomeProfileClient({
       );
     } finally {
       setBuyingName(false);
-    }
-  }
-
-  async function saveRecordTitle(recordId: string) {
-    const record = profile?.recordOwnerships.find(
-      (item) => item.id === recordId,
-    );
-    if (!record) return;
-    const recordTitle = (recordTitles[recordId] ?? record.recordTitle).trim();
-    if (recordTitle.length < 2 || recordTitle.length > 48) {
-      setNotice("Rekor adı 2–48 karakter olmalı.");
-      return;
-    }
-    setRecordSavingId(recordId);
-    setNotice("");
-    try {
-      const response = await fetch("/api/profile/records/" + recordId, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recordTitle }),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok)
-        throw new Error(result?.error ?? "Rekor adı güncellenemedi.");
-      setProfile((current) =>
-        current
-          ? {
-              ...current,
-              recordOwnerships: current.recordOwnerships.map((item) =>
-                item.id === recordId ? { ...item, recordTitle } : item,
-              ),
-            }
-          : current,
-      );
-      setNotice(record.roomId.toUpperCase() + " rekorunun adı güncellendi.");
-    } catch (error) {
-      setNotice(
-        error instanceof Error ? error.message : "Rekor adı kaydedilemedi.",
-      );
-    } finally {
-      setRecordSavingId(null);
     }
   }
 
@@ -320,11 +279,6 @@ export default function HomeProfileClient({
                   )}
                 </strong>
               </div>
-              {isOwner && (
-                <Link href={"/home/" + profile.membershipNumber + "/clans"}>
-                  Klanımı Yönet →
-                </Link>
-              )}
             </div>
             {profile.recordOwnerships.length > 0 && (
               <section className="pq6-record-owner-card">
@@ -333,43 +287,16 @@ export default function HomeProfileClient({
                   <div className="pq6-record-owner-row" key={record.id}>
                     <strong>{record.roomId.toUpperCase()}</strong>
                     <span>{record.score.toLocaleString("tr-TR")} skor</span>
+                    <span>
+                      Rekor ismi:{" "}
+                      {profile.recordDisplayName &&
+                      profile.recordDisplayName !== "Oyuncu"
+                        ? profile.recordDisplayName
+                        : record.recordTitle || profile.recordDisplayName}
+                    </span>
                     <time>
                       {new Date(record.createdAt).toLocaleString("tr-TR")}
                     </time>
-                    {isOwner ? (
-                      <div className="pq6-record-title-editor">
-                        <input
-                          aria-label={
-                            record.roomId.toUpperCase() + " rekor ismi"
-                          }
-                          value={recordTitles[record.id] ?? record.recordTitle}
-                          minLength={2}
-                          maxLength={48}
-                          onChange={(event) =>
-                            setRecordTitles((current) => ({
-                              ...current,
-                              [record.id]: event.target.value,
-                            }))
-                          }
-                        />
-                        <button
-                          type="button"
-                          disabled={
-                            recordSavingId === record.id ||
-                            (
-                              recordTitles[record.id] ?? record.recordTitle
-                            ).trim().length < 2
-                          }
-                          onClick={() => void saveRecordTitle(record.id)}
-                        >
-                          {recordSavingId === record.id
-                            ? "Kaydediliyor..."
-                            : "Rekor adını kaydet"}
-                        </button>
-                      </div>
-                    ) : (
-                      <strong>{record.recordTitle}</strong>
-                    )}
                   </div>
                 ))}
               </section>
@@ -454,6 +381,22 @@ export default function HomeProfileClient({
                       maxLength={24}
                       required
                     />
+                  </label>
+                  <label>
+                    Rekor ismi
+                    <input
+                      value={recordDisplayName}
+                      onChange={(event) =>
+                        setRecordDisplayName(event.target.value)
+                      }
+                      minLength={3}
+                      maxLength={24}
+                      required
+                    />
+                    <small>
+                      Bu isim Onur Tablosu'nda kullanılır; satın aldığın oyuncu
+                      adından bağımsızdır.
+                    </small>
                   </label>
                   <label>
                     Biyografi

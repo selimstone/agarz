@@ -33,7 +33,9 @@ export async function requireAdminPageAccess(
   } catch {
     redirect("/admin/giris");
   }
-  if (!assignments.some((item) => allowedRoles.includes(item.role))) {
+  const roles = assignments.map((item) => item.role);
+  if (!roles.some((role) => allowedRoles.includes(role))) {
     redirect("/admin/giris");
   }
+  return { userId: user.id, roles };
 }

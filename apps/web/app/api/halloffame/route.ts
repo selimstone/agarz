@@ -87,6 +87,7 @@ export async function GET(request: Request) {
             userId: playerRecords.userId,
             playerName: playerRecords.playerName,
             recordTitle: playerRecords.recordTitle,
+            recordDisplayName: playerProfiles.recordDisplayName,
             score: playerRecords.score,
             membershipNumber: playerProfiles.membershipNumber,
             isPublic: playerProfiles.isPublic,
@@ -126,7 +127,12 @@ export async function GET(request: Request) {
                 playerName:
                   record.userId && record.isPublic === false
                     ? "Gizli oyuncu"
-                    : record.recordTitle || record.playerName,
+                    : (record.recordDisplayName &&
+                      record.recordDisplayName !== "Oyuncu"
+                        ? record.recordDisplayName
+                        : null) ||
+                      record.recordTitle ||
+                      record.playerName,
                 membershipNumber:
                   record.userId && record.isPublic === false
                     ? null
@@ -150,6 +156,7 @@ export async function GET(request: Request) {
         userId: playerRecords.userId,
         playerName: playerRecords.playerName,
         recordTitle: playerRecords.recordTitle,
+        recordDisplayName: playerProfiles.recordDisplayName,
         score: playerRecords.score,
         membershipNumber: playerProfiles.membershipNumber,
         isPublic: playerProfiles.isPublic,
@@ -171,7 +178,12 @@ export async function GET(request: Request) {
           playerName:
             globalRow.userId && globalRow.isPublic === false
               ? "Gizli oyuncu"
-              : globalRow.recordTitle || globalRow.playerName,
+              : (globalRow.recordDisplayName &&
+                globalRow.recordDisplayName !== "Oyuncu"
+                  ? globalRow.recordDisplayName
+                  : null) ||
+                globalRow.recordTitle ||
+                globalRow.playerName,
           membershipNumber:
             globalRow.userId && globalRow.isPublic === false
               ? null
