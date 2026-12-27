@@ -34,6 +34,11 @@ type Launch = {
   tournamentGameId?: string | null;
   skinId?: string | null;
 };
+type AvailableSkin = {
+  id: string;
+  name: string;
+  moderationStatus: string;
+};
 
 const defaultPreferences: GamePreferences = {
   theme: "light",
@@ -56,6 +61,10 @@ const defaultPreferences: GamePreferences = {
 export default function HomePage() {
   const [name, setName] = useState("");
   const [room, setRoom] = useState("ffa-1");
+  const [skinName, setSkinName] = useState("");
+  const [availableSkins, setAvailableSkins] = useState<AvailableSkin[]>([]);
+  const [skinLoading, setSkinLoading] = useState(false);
+  const [equippedSkinId, setEquippedSkinId] = useState<string | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
   const [gameStatus, setGameStatus] = useState<GameStatus | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
@@ -73,6 +82,66 @@ export default function HomePage() {
   const [publicName, setPublicName] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [authNotice, setAuthNotice] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setSkinLoading(true);
+    void (async () => {
+      try {
+        const [galleryResponse, accountResponse] = await Promise.all([
+          fetch("/api/skins/gallery", { cache: "no-store" }).catch(() => null),
+          fetch("/api/skins", { cache: "no-store" }).catch(() => null),
+        ]);
+        const galleryData = galleryResponse?.ok
+          ? await galleryResponse.json().catch(() => null)
+          : null;
+        const accountData = accountResponse?.ok
+          ? await accountResponse.json().catch(() => null)
+          : null;
+        const publicSkins: AvailableSkin[] = (galleryData?.skins ?? []).map(
+          (skin: { id: string; name: string }) => ({
+            id: skin.id,
+            name: skin.name,
+            moderationStatus: "approved",
+          }),
+        );
+        const ownedSkins: AvailableSkin[] = (accountData?.skins ?? [])
+          .filter(
+            (skin: AvailableSkin) => skin.moderationStatus === "approved",
+          )
+          .map((skin: AvailableSkin) => ({
+            id: skin.id,
+            name: skin.name,
+            moderationStatus: skin.moderationStatus,
+          }));
+        const unique = new Map<string, AvailableSkin>();
+        for (const skin of [...publicSkins, ...ownedSkins])
+          unique.set(skin.id, skin);
+        const nextSkins = [...unique.values()];
+        const guestSkinId = window.sessionStorage.getItem("agarz-guest-skin");
+        const selectedId = accountResponse?.ok
+          ? (accountData?.equippedSkinId ?? null)
+          : guestSkinId && /^[0-9a-f-]{36}$/i.test(guestSkinId)
+            ? guestSkinId
+            : null;
+
+        if (!active) return;
+        setAvailableSkins(nextSkins);
+        setEquippedSkinId(selectedId);
+        const selectedSkin = nextSkins.find((skin) => skin.id === selectedId);
+        if (selectedSkin) {
+          setSkinName((current) => current.trim() || selectedSkin.name);
+        }
+      } catch {
+        if (active) setAvailableSkins([]);
+      } finally {
+        if (active) setSkinLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [account?.id]);
 
   const refreshStatus = useCallback(async () => {
     try {
@@ -265,39 +334,63 @@ export default function HomePage() {
       );
       return;
     }
-    if (account && nextName !== account.publicName) {
-      try {
-        const response = await fetch("/api/profile", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ publicName: nextName }),
-          cache: "no-store",
-        });
-        const data = await response.json().catch(() => null);
-        if (!response.ok)
-          throw new Error(data?.error ?? "Oyuncu adı güncellenemedi.");
-        setAccount((current) =>
-          current
-            ? { ...current, publicName: data.profile?.publicName ?? nextName }
-            : current,
-        );
-      } catch (error) {
-        setNotice(
-          error instanceof Error ? error.message : "Oyuncu adı güncellenemedi.",
-        );
-        return;
-      }
+
+    const requestedSkinName = skinName.trim();
+    const selectedSkin = requestedSkinName
+      ? availableSkins.find(
+          (skin) =>
+            skin.name.normalize("NFKC").trim().toLowerCase() ===
+            requestedSkinName.normalize("NFKC").toLowerCase(),
+        )
+      : undefined;
+    if (requestedSkinName && !selectedSkin) {
+      setNotice(
+        "Bu isimde kullanılabilir bir skin bulunamadı. Skin adını galeride göründüğü şekilde yaz.",
+      );
+      return;
     }
-    const guestSkinId = account
-      ? null
-      : window.sessionStorage.getItem("agarz-guest-skin");
+
+    const selectedSkinId = selectedSkin?.id ?? null;
+    try {
+      if (account && selectedSkinId !== equippedSkinId) {
+        const response = await fetch(
+          selectedSkinId
+            ? "/api/skins/" + selectedSkinId + "/equip"
+            : equippedSkinId
+              ? "/api/skins/" + equippedSkinId + "/equip"
+              : "",
+          selectedSkinId
+            ? { method: "PATCH" }
+            : equippedSkinId
+              ? { method: "DELETE" }
+              : { method: "GET" },
+        );
+        if (selectedSkinId || equippedSkinId) {
+          const data = await response.json().catch(() => null);
+          if (!response.ok)
+            throw new Error(data?.error ?? "Skin seçimi kaydedilemedi.");
+        }
+        setEquippedSkinId(selectedSkinId);
+      } else if (!account) {
+        if (selectedSkinId) {
+          window.sessionStorage.setItem("agarz-guest-skin", selectedSkinId);
+        } else {
+          window.sessionStorage.removeItem("agarz-guest-skin");
+        }
+        setEquippedSkinId(selectedSkinId);
+      }
+    } catch (error) {
+      setNotice(
+        error instanceof Error ? error.message : "Skin seçimi kaydedilemedi.",
+      );
+      return;
+    }
+
     const nextLaunch: Launch = {
       room,
       mode,
       name: nextName,
-      ...(guestSkinId && /^[0-9a-f-]{36}$/i.test(guestSkinId)
-        ? { skinId: guestSkinId }
-        : {}),
+      ...(selectedSkinId ? { skinId: selectedSkinId } : {}),
     };
     window.sessionStorage.setItem(
       "agarz-active-game",
