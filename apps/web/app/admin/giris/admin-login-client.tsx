@@ -65,7 +65,10 @@ export default function AdminLoginClient() {
           </span>
         </div>
         <h1>Yönetici girişi</h1>
-        <p>Bu alan yalnızca yetkilendirilmiş AGARZ hesaplarına açıktır. Girişin ardından rolün doğrulanır.</p>
+        <p>
+          Bu alan yalnızca yetkilendirilmiş AGARZ hesaplarına açıktır. Girişin
+          ardından rolün doğrulanır.
+        </p>
         <form onSubmit={submit}>
           <label>
             E-posta adresi
@@ -93,7 +96,11 @@ export default function AdminLoginClient() {
             {busy ? "Yetki doğrulanıyor..." : "Güvenli giriş yap"}
           </button>
         </form>
-        {message && <p className="ac-login-alert" role="alert">{message}</p>}
+        {message && (
+          <p className="ac-login-alert" role="alert">
+            {message}
+          </p>
+        )}
       </section>
     </main>
   );
