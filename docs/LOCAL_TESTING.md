@@ -231,7 +231,7 @@ docker compose exec postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.
 - Resend: RESEND_API_KEY, AUTH_EMAIL_FROM, NEXT_PUBLIC_APP_URL. Gönderen adresin Resend hesabında doğrulanmış olmalı.
 - iyzico: IYZICO_API_KEY, IYZICO_SECRET_KEY, IYZICO_BASE_URL, HTTPS IYZICO_CALLBACK_URL, sunucuya özel GOLD_PACKAGES_JSON. Sandbox testinde https://sandbox-api.iyzipay.com; canlı ortamda iyzico tarafından verilen production anahtar ve base URL gerekir. Kart bilgileri AGARZ'ta tutulmaz.
 - Gold paketleri için örnek JSON biçimi: [{"id":"small","name":"Small","gold":1000,"amountKurus":4990}]. Fiyatları istemci değil, yalnızca sunucu ortamı belirler.
-- Birden çok game-server instance çalıştırılacaksa her instance için farklı GAME_SERVER_INSTANCE_ID, birbirinden ayrılmış GAME_SERVER_ROOMS ve o instance'a erişilebilir GAME_SERVER_PUBLIC_URL=wss://... ayarla. Bütün instance'lar aynı Redis'i kullanmalıdır. Yerel tek instance için örnek env dosyasındaki ayarlar yeterlidir.
+- Birden çok game-server instance çalıştırılacaksa her instance için farklı GAME_SERVER_INSTANCE_ID ve o instance'a erişilebilir GAME_SERVER_PUBLIC_URL=wss://... ayarla. Bütün instance'lar aynı Redis'i kullanmalıdır. GAME_SERVER_ROOMS yalnızca yerleşik odaların isteğe bağlı dağıtımında kullanılır; Supabase üzerinden oluşturulan yeni FFA odaları Redis lease ile otomatik olarak bir instance'a atanır ve .env değişikliği gerektirmez.
 
 ## 7. Web sitesini ve oyun sunucusunu başlatma
 
@@ -535,7 +535,7 @@ Yerel `.env` dosyan Git tarafından yok sayılır ve güncelleme sırasında gö
 - **E-posta:** Resend test hesabı ve doğrulanmış sender gerekir. Yeni kayıt doğrulama olmadan oturum açamamalı; link tek kullanımlı olmalı; parola reset sonrası eski oturumlar kapatılmalı.
 - **Turnuva:** Owner/Administrator 4/8/16/... katılımcılı turnuva oluştursun. İki katılımcı özel maç odasına bağlansın; iki oyuncu gelmeden süre başlamasın. Maç tamamlanınca skor/winner otomatik kaydedilsin, bracket sonraki turu açsın; finalde turnuva tamamlanmalı.
 - **Observer/Replay:** İzleyici hareket gönderememeli; 1/Q/2 hedef geçişi çalışmalı. Replay tamamlanmış maçları listelemeli, abandoned/yarıda kesilmiş maçları göstermemeli.
-- **Çoklu sunucu:** İki game-server instance farklı GAME_SERVER_ROOMS ve benzersiz instance ID ile aynı Redis'e bağlanmalı. Room owner lease ve API ticket routing doğru instance'a gitmeli. Redis kesilince odaya yeni girişler engellenmeli ve mevcut maç abandoned olarak işaretlenmeli.
+- **Çoklu sunucu:** İki game-server instance benzersiz instance ID ile aynı Redis'e bağlanmalı. Yerleşik odalar gerekirse farklı GAME_SERVER_ROOMS listeleriyle dağıtılabilir; Supabase'de sonradan oluşturulan odalar lease mekanizmasıyla otomatik atanır. Room owner lease ve API ticket routing doğru instance'a gitmeli. Redis kesilince odaya yeni girişler engellenmeli ve mevcut maç abandoned olarak işaretlenmeli.
 
 ## 19. Dış erişim ve production doğrulaması
 
