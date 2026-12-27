@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Server } from "lucide-react";
+import { Activity, Network, RefreshCw, Server, Users } from "lucide-react";
 
 type ServerStatus = {
   id: string;
@@ -60,105 +60,84 @@ export default function AdminServers() {
     const timer = window.setInterval(() => void refresh(), 15000);
     return () => window.clearInterval(timer);
   }, [refresh]);
+  const totalPlayers = servers.reduce((sum, server) => sum + (server.players ?? 0), 0);
+  const totalRooms = servers.reduce((sum, server) => sum + (server.rooms ?? 0), 0);
+  const onlineServers = servers.filter((server) => server.status === "online").length;
+
   return (
-    <section className="admin-section admin-server-section" id="servers">
-      <div className="admin-section-title">
+    <main className="ac-page">
+      <div className="ac-page-heading">
         <div>
-          <h2>FFA Server Yönetimi</h2>
-          <p>
-            Sunucunun gerçek /health durumu, oda dolulukları ve FFA bağlantı
-            kontrolü. Bilgiler 15 saniyede bir yenilenir.
-          </p>
-          <a href="#settings" className="admin-action-link">
-            FFA erişimini aç / kapat →
-          </a>
+          <span className="ac-eyebrow">ALTYAPI GÖZETİMİ</span>
+          <h1>Sunucu sağlığı</h1>
+          <p>Gerçek health yanıtlarını, gecikmeyi, Redis bağlantısını ve oda doluluklarını takip et.</p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setLoading(true);
-            void refresh();
-          }}
-          disabled={loading}
-        >
-          <RefreshCw size={14} /> Yenile
+        <button className="ac-button ac-button-secondary" type="button" onClick={() => { setLoading(true); void refresh(); }} disabled={loading}>
+          <RefreshCw size={14} className={loading ? "ac-spin" : ""} /> Yenile
         </button>
       </div>
-      {error && <p className="admin-message denied">{error}</p>}
+
+      {error && <div className="ac-feedback is-error" role="status"><span>{error}</span></div>}
       {!configured && (
-        <p className="admin-empty">
-          Sunucu adresi yapılandırılmamış. GAME_SERVER_PUBLIC_URL veya
-          GAME_SERVER_HEALTH_URLS eklenmeli.
-        </p>
+        <div className="ac-feedback is-error" role="status">
+          <span>Sunucu adresi yapılandırılmamış. GAME_SERVER_PUBLIC_URL veya GAME_SERVER_HEALTH_URLS değişkenlerini kontrol et.</span>
+        </div>
       )}
-      {configured && !servers.length && (
-        <p className="admin-empty">
-          {loading ? "Sunucu kontrol ediliyor..." : "Sunucu verisi alınamadı."}
-        </p>
-      )}
-      <div className="admin-server-grid">
-        {servers.map((server) => (
-          <article className="admin-server-card" key={server.id}>
-            <div className="admin-server-heading">
-              <Server size={18} />
-              <strong>{server.url}</strong>
-              <span className={"admin-server-state " + server.status}>
-                {server.status === "online"
-                  ? "Çevrimiçi"
-                  : server.status === "degraded"
-                    ? "Sorunlu"
-                    : "Çevrimdışı"}
-              </span>
-            </div>
-            <div className="admin-server-metrics">
-              <div>
-                <b>{duration(server.uptimeSeconds)}</b>
-                <small>Çalışma süresi</small>
-              </div>
-              <div>
-                <b>{server.latencyMs} ms</b>
-                <small>Yanıt süresi</small>
-              </div>
-              <div>
-                <b>{server.rooms ?? "—"}</b>
-                <small>Aktif oda</small>
-              </div>
-              <div>
-                <b>{server.players ?? "—"}</b>
-                <small>Oyuncu</small>
-              </div>
-            </div>
-            <small className="admin-server-foot">
-              FFA: {server.ffaEnabled ? "Bağlantılara açık" : "Kapalı"} · Redis:{" "}
-              {server.redis} ·{" "}
-              {server.startedAt
-                ? new Date(server.startedAt).toLocaleString("tr-TR")
-                : "Başlangıç bilgisi yok"}
-            </small>
-            <div className="admin-server-rooms">
-              {server.roomStats.map((room) => (
-                <span
-                  key={room.roomId}
-                  className={room.status === "active" ? "active" : ""}
-                >
-                  <b>{room.roomId.toUpperCase()}</b>
-                  {room.status === "active"
-                    ? "Aktif"
-                    : room.status === "disabled"
-                      ? "Kapalı"
-                      : "Hazır"}
-                  · {room.players} oyuncu
+
+      <section className="ac-stat-grid">
+        <article className="ac-stat-card"><span className="ac-stat-icon green"><Server size={18} /></span><div><small>Çevrimiçi sunucu</small><strong>{number(onlineServers)} / {number(servers.length)}</strong></div></article>
+        <article className="ac-stat-card"><span className="ac-stat-icon blue"><Users size={18} /></span><div><small>Canlı oyuncu</small><strong>{number(totalPlayers)}</strong></div></article>
+        <article className="ac-stat-card"><span className="ac-stat-icon amber"><Network size={18} /></span><div><small>Aktif oda</small><strong>{number(totalRooms)}</strong></div></article>
+        <article className="ac-stat-card"><span className="ac-stat-icon blue"><Activity size={18} /></span><div><small>Son kontrol</small><strong>{checkedAt ? new Date(checkedAt).toLocaleTimeString("tr-TR") : "—"}</strong></div></article>
+      </section>
+
+      <section className="ac-panel">
+        <div className="ac-panel-heading">
+          <div><span className="ac-eyebrow">SUNUCU ÖRNEKLERİ</span><h2>Bağlantı durumu</h2><p>Veriler otomatik olarak 15 saniyede bir yenilenir.</p></div>
+          <span className="ac-count">{servers.length} örnek</span>
+        </div>
+        <div className="ac-server-grid">
+          {servers.map((server) => (
+            <article className="ac-server-card" key={server.id}>
+              <header>
+                <div className="ac-server-mark"><Server size={18} /></div>
+                <div className="ac-server-title">
+                  <strong>{server.url}</strong>
+                  <small>{server.instanceId ?? "Instance kimliği bulunamadı"}</small>
+                </div>
+                <span className={"ac-state-pill " + (server.status === "online" ? "is-good" : server.status === "degraded" ? "is-warning" : "is-danger")}>
+                  {server.status === "online" ? "Çevrimiçi" : server.status === "degraded" ? "Sorunlu" : "Çevrimdışı"}
                 </span>
-              ))}
-            </div>
-          </article>
-        ))}
-      </div>
-      {checkedAt && (
-        <p className="admin-server-checked">
-          Son kontrol: {new Date(checkedAt).toLocaleTimeString("tr-TR")}
-        </p>
-      )}
-    </section>
+              </header>
+              <div className="ac-server-metrics">
+                <div><strong>{duration(server.uptimeSeconds)}</strong><small>Çalışma süresi</small></div>
+                <div><strong>{number(server.latencyMs)} ms</strong><small>Yanıt süresi</small></div>
+                <div><strong>{number(server.rooms)}</strong><small>Oda</small></div>
+                <div><strong>{number(server.players)}</strong><small>Oyuncu</small></div>
+              </div>
+              <div className="ac-server-details">
+                <span>FFA <b>{server.ffaEnabled ? "Açık" : "Kapalı"}</b></span>
+                <span>Redis <b>{server.redis}</b></span>
+                <span>Başlangıç <b>{server.startedAt ? new Date(server.startedAt).toLocaleString("tr-TR") : "—"}</b></span>
+              </div>
+              <div className="ac-server-rooms">
+                <strong>Oda durumu</strong>
+                {server.roomStats.length ? server.roomStats.map((room) => (
+                  <div className="ac-server-room" key={room.roomId}>
+                    <span className={room.status === "active" ? "is-active" : ""}>{room.roomId.toUpperCase()}</span>
+                    <small>{room.status === "active" ? "Aktif" : room.status === "disabled" ? "Kapalı" : "Hazır"}</small>
+                    <b>{room.players} oyuncu</b>
+                    <small>{room.observers} izleyici</small>
+                  </div>
+                )) : <p>Bu sunucuda listelenecek oda bulunamadı.</p>}
+              </div>
+            </article>
+          ))}
+          {configured && !servers.length && (
+            <div className="ac-empty-state"><Server size={25} /><strong>Sunucu verisi alınamadı</strong><p>{loading ? "Health endpoint kontrol ediliyor." : "Sunucular yanıt verdiğinde burada görüntülenecek."}</p></div>
+          )}
+        </div>
+      </section>
+    </main>
   );
 }
