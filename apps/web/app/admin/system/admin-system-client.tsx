@@ -16,6 +16,12 @@ type RoomSettings = {
   goldBoostLargeCost: number;
   goldBoostLargeMass: number;
   winnerRewardGold: number;
+  safeZoneEnabled: boolean;
+  safeZoneStartDelaySeconds: number;
+  safeZoneShrinkIntervalSeconds: number;
+  safeZoneShrinkFactor: number;
+  safeZoneMinimumRadius: number;
+  safeZoneDamagePerSecond: number;
 };
 type LivePlayer = {
   playerId: string;
@@ -62,10 +68,11 @@ type GlobalSettings = {
 };
 const roomIds: RoomId[] = ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"];
 const fields: Array<{
-  key: Exclude<keyof RoomSettings, "enabled">;
+  key: Exclude<keyof RoomSettings, "enabled" | "safeZoneEnabled">;
   label: string;
   min: number;
   max: number;
+  step?: number;
 }> = [
   { key: "durationMinutes", label: "Oyun süresi (dakika)", min: 1, max: 180 },
   { key: "maxPlayers", label: "Maksimum oyuncu", min: 2, max: 200 },
@@ -106,6 +113,38 @@ const fields: Array<{
     label: "Maç birincisi Gold ödülü",
     min: 0,
     max: 1_000_000,
+  },
+  {
+    key: "safeZoneStartDelaySeconds",
+    label: "Safe Zone başlangıç gecikmesi (sn)",
+    min: 0,
+    max: 3_600,
+  },
+  {
+    key: "safeZoneShrinkIntervalSeconds",
+    label: "Safe Zone küçülme aralığı (sn)",
+    min: 10,
+    max: 3_600,
+  },
+  {
+    key: "safeZoneShrinkFactor",
+    label: "Safe Zone küçülme katsayısı",
+    min: 0.5,
+    max: 0.99,
+    step: 0.01,
+  },
+  {
+    key: "safeZoneMinimumRadius",
+    label: "Safe Zone minimum yarıçap",
+    min: 100,
+    max: 5_000,
+  },
+  {
+    key: "safeZoneDamagePerSecond",
+    label: "Safe Zone saniyelik kütle hasarı",
+    min: 0,
+    max: 1_000,
+    step: 0.1,
   },
 ];
 function formatTime(value: number) {
@@ -549,6 +588,21 @@ export default function AdminSystemClient() {
                     />
                     Oda bağlantılara açık
                   </label>
+                  <label className="admin-ffa-toggle">
+                    <input
+                      type="checkbox"
+                      checked={settings.safeZoneEnabled}
+                      disabled={!canEdit}
+                      onChange={(event) =>
+                        changeRoom(
+                          roomId,
+                          "safeZoneEnabled",
+                          event.target.checked,
+                        )
+                      }
+                    />
+                    Safe Zone etkin
+                  </label>
                   <div className="admin-ffa-settings-grid">
                     {fields.map((field) => (
                       <label key={field.key}>
@@ -557,6 +611,7 @@ export default function AdminSystemClient() {
                           type="number"
                           min={field.min}
                           max={field.max}
+                          step={field.step ?? 1}
                           value={settings[field.key]}
                           disabled={!canEdit}
                           onChange={(event) =>

@@ -27,6 +27,12 @@ const roomSchema = z
     goldBoostLargeCost: z.number().int().min(1).max(1_000_000),
     goldBoostLargeMass: z.number().int().min(1).max(1_000_000),
     winnerRewardGold: z.number().int().min(0).max(1_000_000),
+    safeZoneEnabled: z.boolean(),
+    safeZoneStartDelaySeconds: z.number().int().min(0).max(3_600),
+    safeZoneShrinkIntervalSeconds: z.number().int().min(10).max(3_600),
+    safeZoneShrinkFactor: z.number().min(0.5).max(0.99),
+    safeZoneMinimumRadius: z.number().int().min(100).max(5_000),
+    safeZoneDamagePerSecond: z.number().min(0).max(1_000),
   })
   .strict();
 
@@ -81,6 +87,12 @@ function defaults(roomId: string): RoomSettings {
     goldBoostLargeCost: 100,
     goldBoostLargeMass: 250,
     winnerRewardGold: 50_000,
+    safeZoneEnabled: false,
+    safeZoneStartDelaySeconds: 60,
+    safeZoneShrinkIntervalSeconds: 90,
+    safeZoneShrinkFactor: 0.82,
+    safeZoneMinimumRadius: 600,
+    safeZoneDamagePerSecond: 0,
   };
 }
 
@@ -210,7 +222,31 @@ export async function PATCH(request: NextRequest) {
           .limit(1)
           .then((rows) => rows[0]),
       ]);
-      const roomValue = { rooms: parsed.data.rooms };
+      const previousValue =
+        beforeRooms?.value && typeof beforeRooms.value === "object"
+          ? (beforeRooms.value as Record<string, unknown>)
+          : {};
+      const previousRooms =
+        previousValue.rooms && typeof previousValue.rooms === "object"
+          ? (previousValue.rooms as Record<string, unknown>)
+          : {};
+      const mergedRooms: Record<string, unknown> = { ...previousRooms };
+      for (const roomId of [
+        "ffa-1",
+        "ffa-2",
+        "ffa-3",
+        "ffa-4",
+        "ffa-5",
+      ] as const) {
+        const previousRoom = previousRooms[roomId];
+        mergedRooms[roomId] = {
+          ...(previousRoom && typeof previousRoom === "object"
+            ? (previousRoom as Record<string, unknown>)
+            : {}),
+          ...parsed.data.rooms[roomId],
+        };
+      }
+      const roomValue = { ...previousValue, rooms: mergedRooms };
       const [afterRooms] = await tx
         .insert(appSettings)
         .values({

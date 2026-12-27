@@ -23,6 +23,18 @@ type Player = {
 };
 type Food = { id: string; x: number; y: number; mass: number; color: string };
 type Virus = { id: string; x: number; y: number; mass: number };
+type SafeZone = {
+  id: string;
+  x: number;
+  y: number;
+  radius: number;
+  targetX: number;
+  targetY: number;
+  targetRadius: number;
+  phase: number;
+  startsAt: number;
+  endsAt: number;
+};
 type RoomHighlight = {
   playerName: string;
   score: number;
@@ -43,6 +55,7 @@ type Snapshot = {
   players: Player[];
   food: Food[];
   viruses: Virus[];
+  safeZones?: SafeZone[];
   world?: { width: number; height: number };
 };
 type ChatMessage = {
@@ -934,6 +947,33 @@ export default function GameClient({
         context.stroke();
       }
 
+      for (const zone of state.safeZones ?? []) {
+        context.beginPath();
+        context.arc(zone.x, zone.y, zone.radius, 0, Math.PI * 2);
+        context.fillStyle = "rgba(34,197,94,0.035)";
+        context.fill();
+        context.strokeStyle = "#34d399";
+        context.lineWidth = 10 / scale;
+        context.setLineDash([42 / scale, 24 / scale]);
+        context.stroke();
+        context.setLineDash([]);
+        if (zone.targetRadius < zone.radius - 1) {
+          context.beginPath();
+          context.arc(
+            zone.targetX,
+            zone.targetY,
+            zone.targetRadius,
+            0,
+            Math.PI * 2,
+          );
+          context.strokeStyle = "#f59e0b";
+          context.lineWidth = 5 / scale;
+          context.setLineDash([18 / scale, 18 / scale]);
+          context.stroke();
+          context.setLineDash([]);
+        }
+      }
+
       for (const food of state.food) {
         const foodRadius = Math.max(
           4,
@@ -1055,6 +1095,37 @@ export default function GameClient({
         theme === "light" ? "rgba(130,144,162,.45)" : "rgba(113,136,168,.42)";
       context.lineWidth = 1;
       context.strokeRect(mapX, mapY, mapSize, mapSize);
+      for (const zone of state.safeZones ?? []) {
+        const mapScale = mapSize / worldSizeRef.current.width;
+        const mapCenterX = mapX + zone.x * mapScale;
+        const mapCenterY = mapY + zone.y * mapScale;
+        context.beginPath();
+        context.arc(
+          mapCenterX,
+          mapCenterY,
+          zone.radius * mapScale,
+          0,
+          Math.PI * 2,
+        );
+        context.strokeStyle = "#34d399";
+        context.lineWidth = 2;
+        context.setLineDash([5, 3]);
+        context.stroke();
+        if (zone.targetRadius < zone.radius - 1) {
+          context.beginPath();
+          context.arc(
+            mapX + zone.targetX * mapScale,
+            mapY + zone.targetY * mapScale,
+            zone.targetRadius * mapScale,
+            0,
+            Math.PI * 2,
+          );
+          context.strokeStyle = "#f59e0b";
+          context.setLineDash([3, 3]);
+          context.stroke();
+        }
+        context.setLineDash([]);
+      }
       const mapFocus = spectator ? followedPlayer : me;
       let allyLabels = 0;
       for (const player of state.players) {

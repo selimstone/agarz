@@ -39,6 +39,8 @@ import {
 } from "drizzle-orm";
 import { ClientMessageSchema, PROTOCOL_VERSION } from "@agarz/protocol";
 import {
+  applySafeZoneDamage,
+  createSafeZoneSnapshot,
   createPlayer,
   ejectMass,
   GAME_RULES,
@@ -81,6 +83,12 @@ type RoomRuntimeSettings = {
   goldBoostLargeCost: number;
   goldBoostLargeMass: number;
   winnerRewardGold: number;
+  safeZoneEnabled: boolean;
+  safeZoneStartDelaySeconds: number;
+  safeZoneShrinkIntervalSeconds: number;
+  safeZoneShrinkFactor: number;
+  safeZoneMinimumRadius: number;
+  safeZoneDamagePerSecond: number;
 };
 
 function defaultRoomRuntimeSettings(roomId: string): RoomRuntimeSettings {
@@ -96,6 +104,12 @@ function defaultRoomRuntimeSettings(roomId: string): RoomRuntimeSettings {
     goldBoostLargeCost: 100,
     goldBoostLargeMass: 250,
     winnerRewardGold: 50_000,
+    safeZoneEnabled: false,
+    safeZoneStartDelaySeconds: 60,
+    safeZoneShrinkIntervalSeconds: 90,
+    safeZoneShrinkFactor: 0.82,
+    safeZoneMinimumRadius: 600,
+    safeZoneDamagePerSecond: 0,
   };
 }
 const configuredRooms = new Set(
@@ -158,6 +172,22 @@ type RoomState = {
   lastReplayFrameAt: number;
   replayCaptureInFlight: boolean;
 };
+
+function getRoomSafeZones(room: RoomState, now = Date.now()) {
+  return createSafeZoneSnapshot(
+    room.world,
+    room.matchStartedAt.getTime(),
+    now,
+    {
+      enabled: room.settings.safeZoneEnabled,
+      startDelayMs: room.settings.safeZoneStartDelaySeconds * 1_000,
+      shrinkIntervalMs: room.settings.safeZoneShrinkIntervalSeconds * 1_000,
+      shrinkFactor: room.settings.safeZoneShrinkFactor,
+      minimumRadius: room.settings.safeZoneMinimumRadius,
+      damagePerSecond: room.settings.safeZoneDamagePerSecond,
+    },
+  );
+}
 
 const rooms = new Map<string, RoomState>();
 let lastFfaWinners: RoomHighlight[] = [];
@@ -605,6 +635,42 @@ async function refreshRuntimeSettings(): Promise<void> {
                 Math.min(1_000_000, Math.floor(record.winnerRewardGold)),
               )
             : defaults.winnerRewardGold,
+        safeZoneEnabled:
+          typeof record.safeZoneEnabled === "boolean"
+            ? record.safeZoneEnabled
+            : defaults.safeZoneEnabled,
+        safeZoneStartDelaySeconds:
+          typeof record.safeZoneStartDelaySeconds === "number"
+            ? Math.max(
+                0,
+                Math.min(3_600, Math.floor(record.safeZoneStartDelaySeconds)),
+              )
+            : defaults.safeZoneStartDelaySeconds,
+        safeZoneShrinkIntervalSeconds:
+          typeof record.safeZoneShrinkIntervalSeconds === "number"
+            ? Math.max(
+                10,
+                Math.min(
+                  3_600,
+                  Math.floor(record.safeZoneShrinkIntervalSeconds),
+                ),
+              )
+            : defaults.safeZoneShrinkIntervalSeconds,
+        safeZoneShrinkFactor:
+          typeof record.safeZoneShrinkFactor === "number"
+            ? Math.max(0.5, Math.min(0.99, record.safeZoneShrinkFactor))
+            : defaults.safeZoneShrinkFactor,
+        safeZoneMinimumRadius:
+          typeof record.safeZoneMinimumRadius === "number"
+            ? Math.max(
+                100,
+                Math.min(5_000, Math.floor(record.safeZoneMinimumRadius)),
+              )
+            : defaults.safeZoneMinimumRadius,
+        safeZoneDamagePerSecond:
+          typeof record.safeZoneDamagePerSecond === "number"
+            ? Math.max(0, Math.min(1_000, record.safeZoneDamagePerSecond))
+            : defaults.safeZoneDamagePerSecond,
       };
       roomRuntimeSettings.set(roomId, next);
 
@@ -765,6 +831,7 @@ async function captureReplayFrame(room: RoomState): Promise<void> {
       roomId: room.id,
       tick: room.world.tick,
       world: { width: room.world.width, height: room.world.height },
+      safeZones: getRoomSafeZones(room, now),
       players,
       food: [...room.world.food.values()].slice(0, 100).map((food) => ({
         x: Math.round(food.position.x),
@@ -2753,6 +2820,7 @@ setInterval(() => {
   for (const room of rooms.values()) {
     const world = room.world;
     world.tick += 1;
+    const safeZones = getRoomSafeZones(room);
 
     for (const player of world.players.values()) {
       if (
@@ -2781,6 +2849,13 @@ setInterval(() => {
       }
       if (!player.alive) continue;
       movePlayer(player, delta, world);
+      applySafeZoneDamage(
+        player,
+        safeZones,
+        room.settings.safeZoneDamagePerSecond,
+        delta,
+      );
+      if (!player.alive) continue;
       resolveCellMerging(player);
       rememberMatchParticipant(room, player);
     }
@@ -2818,6 +2893,7 @@ setInterval(() => {
       world: { width: world.width, height: world.height },
       lastWinner: lastFfaWinners[0] ?? null,
       roomRecord: room.roomRecord,
+      safeZones,
       lastWinners: lastFfaWinners,
       remainingSeconds: Math.max(
         0,
