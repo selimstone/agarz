@@ -1596,6 +1596,7 @@ export default function GameClient({
           setMenuRoom(room);
           setMenuSkinId(skinId);
           setMenuNotice("");
+          void refreshSkins();
         }
         setPauseMenuOpen((current) => !current);
         return;
@@ -1726,6 +1727,7 @@ export default function GameClient({
     room,
     skinId,
     pauseMenuOpen,
+    refreshSkins,
   ]);
 
   if (!joined && !autoStart) {
