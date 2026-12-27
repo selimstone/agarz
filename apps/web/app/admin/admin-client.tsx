@@ -7,9 +7,18 @@ import AdminSeo from "./admin-seo";
 import {
   Activity,
   Ban,
+  ClipboardList,
   Crown,
+  Flag,
+  Gamepad2,
+  History,
+  LayoutDashboard,
+  Megaphone,
+  Palette,
   RefreshCw,
   Search,
+  Server,
+  Settings,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -798,30 +807,85 @@ export default function AdminClient({
 
       <div className="admin-layout">
         <aside className="admin-sidebar">
-          <span className="admin-sidebar-label">YÖNETİM</span>
-          <Link href="/admin#overview">Genel Bakış</Link>
-          {isOwner && <Link href="/admin/servers">Sunucular</Link>}
-          {isOwner && <Link href="/admin/system">FFA System</Link>}
+          <span className="admin-sidebar-label">WORKSPACE</span>
+          <Link className="admin-nav-link" href="/admin#overview">
+            <LayoutDashboard size={17} />
+            <span>Genel Bakış</span>
+          </Link>
+          {isOwner && (
+            <Link className="admin-nav-link" href="/admin/servers">
+              <Server size={17} />
+              <span>Sunucular</span>
+            </Link>
+          )}
+          {isOwner && (
+            <Link className="admin-nav-link" href="/admin/system">
+              <Gamepad2 size={17} />
+              <span>FFA System</span>
+            </Link>
+          )}
+          <span className="admin-sidebar-label admin-sidebar-group-label">
+            PLAYER OPERATIONS
+          </span>
           {(isOwner ||
             overview?.roles.some((role) =>
               ["administrator", "moderator"].includes(role),
-            )) && <Link href="/admin/users">Kullanıcılar</Link>}
+            )) && (
+            <Link className="admin-nav-link" href="/admin/users">
+              <Users size={17} />
+              <span>Kullanıcılar</span>
+            </Link>
+          )}
           {(isOwner ||
             overview?.roles.some((role) =>
               ["administrator", "moderator", "support"].includes(role),
-            )) && <Link href="/admin/reports">Raporlar</Link>}
+            )) && (
+            <Link className="admin-nav-link" href="/admin/reports">
+              <Flag size={17} />
+              <span>Raporlar</span>
+            </Link>
+          )}
           {(isOwner ||
             overview?.roles.some((role) =>
               ["administrator", "moderator"].includes(role),
-            )) && <Link href="/admin/skins">Skinler</Link>}
-          {isOwner && <Link href="/admin/seo">SEO Yönetimi</Link>}
-          {isOwner && <Link href="/admin/settings">Sistem Ayarları</Link>}
-          {isOwner && <Link href="/admin/audit">İşlem Geçmişi</Link>}
-          {(isOwner || overview?.roles.includes("administrator")) && (
-            <Link href="/admin/lastupdates">Son Güncellemeler</Link>
+            )) && (
+            <Link className="admin-nav-link" href="/admin/skins">
+              <Palette size={17} />
+              <span>Skinler</span>
+            </Link>
+          )}
+          <span className="admin-sidebar-label admin-sidebar-group-label">
+            SYSTEM
+          </span>
+          {isOwner && (
+            <Link className="admin-nav-link" href="/admin/seo">
+              <Search size={17} />
+              <span>SEO Yönetimi</span>
+            </Link>
+          )}
+          {isOwner && (
+            <Link className="admin-nav-link" href="/admin/settings">
+              <Settings size={17} />
+              <span>Sistem Ayarları</span>
+            </Link>
+          )}
+          {isOwner && (
+            <Link className="admin-nav-link" href="/admin/audit">
+              <ClipboardList size={17} />
+              <span>İşlem Geçmişi</span>
+            </Link>
           )}
           {(isOwner || overview?.roles.includes("administrator")) && (
-            <Link href="/admin/announcements">Oyuncu Duyuruları</Link>
+            <Link className="admin-nav-link" href="/admin/lastupdates">
+              <History size={17} />
+              <span>Son Güncellemeler</span>
+            </Link>
+          )}
+          {(isOwner || overview?.roles.includes("administrator")) && (
+            <Link className="admin-nav-link" href="/admin/announcements">
+              <Megaphone size={17} />
+              <span>Oyuncu Duyuruları</span>
+            </Link>
           )}
           <div className="admin-sidebar-bottom">
             <span>Güvenli yönetim alanı</span>
