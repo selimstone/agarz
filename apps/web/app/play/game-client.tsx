@@ -459,9 +459,12 @@ export default function GameClient({
           const winnerName =
             typeof data.winner === "string" ? data.winner : null;
           const winningScore = Number(data.score ?? 0);
+          const rewardNote = data.rewardUnavailable
+            ? " · Gold ödülü için veritabanı güncellemesi gerekli"
+            : "";
           setMatchNotice(
             winnerName
-              ? `MAÇ TAMAMLANDI · Kazanan: ${winnerName} · ${winningScore.toLocaleString("tr-TR")} skor`
+              ? `MAÇ TAMAMLANDI · Kazanan: ${winnerName} · ${winningScore.toLocaleString("tr-TR")} skor${rewardNote}`
               : "MAÇ TAMAMLANDI · Bu maçta kazanan belirlenemedi.",
           );
           if (matchNoticeTimerRef.current !== null)
