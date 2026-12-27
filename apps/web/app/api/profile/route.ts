@@ -158,7 +158,7 @@ export async function PATCH(request: NextRequest) {
         .from(nameOwnerships)
         .where(
           and(
-            eq(nameOwnerships.nameKey, normalizedName.toLowerCase()),
+            eq(nameOwnerships.nameKey, normalizedName.toLocaleLowerCase("tr-TR")),
             eq(nameOwnerships.ownerUserId, user.id),
             eq(nameOwnerships.reserved, false),
           ),
