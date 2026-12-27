@@ -36,7 +36,12 @@ export async function GET(_request: NextRequest) {
         and(
           eq(playerRecords.rank, 1),
           inArray(playerRecords.roomId, [
-            "ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6",
+            "ffa-1",
+            "ffa-2",
+            "ffa-3",
+            "ffa-4",
+            "ffa-5",
+            "ffa-6",
           ]),
           eq(playerProfiles.isPublic, true),
           isNotNull(playerRecords.userId),
