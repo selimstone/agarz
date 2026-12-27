@@ -1848,7 +1848,9 @@ export default function GameClient({
             </div>
           ))}
           {!activeLeaderboard.length && (
-            <p className="agarz-rail-empty">Oyuncular bağlandığında sıralama burada görünecek.</p>
+            <p className="agarz-rail-empty">
+              Oyuncular bağlandığında sıralama burada görünecek.
+            </p>
           )}
         </div>
       </aside>
