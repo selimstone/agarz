@@ -353,11 +353,12 @@ export default function AdminSystemClient() {
       if (!response.ok)
         throw new Error(data?.error ?? "Yeni FFA odası kaydedilemedi.");
       setRooms(data.rooms ?? nextRooms);
+      const runtimeMessage =
+        typeof data.message === "string"
+          ? data.message
+          : "Oyun sunucusu oda ayarlarını yenileyecek.";
       await refresh();
-      setMessage(
-        roomId.toUpperCase() +
-          " odası Supabase'e kaydedildi ve oyun sunucularına bildirildi.",
-      );
+      setMessage(roomId.toUpperCase() + " odası Supabase'e kaydedildi. " + runtimeMessage);
     } catch (error) {
       setRooms(rooms);
       setMessage(
@@ -384,8 +385,9 @@ export default function AdminSystemClient() {
       if (!response.ok)
         throw new Error(data?.error ?? "FFA ayarları kaydedilemedi.");
       setRooms(data.rooms ?? rooms);
-      setMessage(data.message ?? "FFA ayarları kaydedildi.");
+      const successMessage = data.message ?? "FFA ayarları kaydedildi.";
       await refresh();
+      setMessage(successMessage);
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "FFA ayarları kaydedilemedi.",
