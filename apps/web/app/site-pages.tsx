@@ -433,16 +433,6 @@ export default function SitePage({ kind }: { kind: PageKind }) {
             </section>
 
             <section className="agarz-hall-card">
-              <div className="agarz-hall-card-heading">
-                <div>
-                  <span className="agarz-gold-eyebrow">FFA SUNUCULARI</span>
-                  <h2>Oda bazlı onur tablosu</h2>
-                </div>
-                <span className="agarz-live-indicator">
-                  <i />
-                  Canlı veriler
-                </span>
-              </div>
               {hallError && (
                 <p className="agarz-hall-error" role="alert">
                   {hallError}

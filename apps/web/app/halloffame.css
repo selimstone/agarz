@@ -113,19 +113,18 @@
 }
 
 .agarz-global-record {
-  width: min(760px, 100%);
-  margin: 0 auto 38px;
-  padding: 25px clamp(18px, 4vw, 34px);
+  width: min(700px, 100%);
+  margin: 0 auto;
+  padding: 5px 20px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(22px, 5vw, 56px);
-  border: 1px solid #d4a84f52;
-  border-radius: 18px;
-  background: linear-gradient(145deg, #16243aee, #0e1829ee);
-  box-shadow:
-    0 18px 55px #0005,
-    inset 0 1px #ffffff0b;
+  gap: 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   text-align: center;
 }
 
@@ -164,8 +163,8 @@
 
 .agarz-global-skin-frame {
   flex: 0 0 auto;
-  width: 174px;
-  height: 174px;
+  width: 256px;
+  height: 256px;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -193,11 +192,12 @@
 }
 
 .agarz-hall-card {
-  overflow: hidden;
-  border: 1px solid #d4a84f30;
-  border-radius: 16px;
-  background: #0e1929d9;
-  box-shadow: 0 18px 45px #0004;
+  width: 100%;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .agarz-hall-card-heading {
@@ -248,15 +248,16 @@
 .agarz-hall-table-scroll {
   width: 100%;
   overflow-x: auto;
-  padding: 4px 14px 18px;
+  margin-top: 20px;
+  padding: 0;
 }
 
 .agarz-hall-table {
-  width: 100%;
-  min-width: 870px;
-  margin: 14px auto 0;
+  width: min(1150px, 100%);
+  min-width: 850px;
+  margin: 30px auto;
   border-collapse: separate;
-  border-spacing: 0 8px;
+  border-spacing: 0 9px;
   color: #fff;
   font-family: Verdana, Arial, sans-serif;
 }
@@ -284,24 +285,25 @@
 }
 
 .agarz-hall-table td {
-  padding: 16px 12px;
+  margin: 0;
+  padding: 17px 14px;
   border-top: 1px solid #ffffff0c;
   border-bottom: 1px solid #ffffff0c;
   background: #152033eb;
   color: #e5ebf4;
-  font-size: 12px;
+  font-size: 13px;
   text-align: left;
   white-space: nowrap;
 }
 
 .agarz-hall-table td:first-child {
   border-left: 1px solid #ffffff0c;
-  border-radius: 11px 0 0 11px;
+  border-radius: 12px 0 0 12px;
 }
 
 .agarz-hall-table td:last-child {
   border-right: 1px solid #ffffff0c;
-  border-radius: 0 11px 11px 0;
+  border-radius: 0 12px 12px 0;
 }
 
 .agarz-hall-table tbody tr {
@@ -375,26 +377,9 @@
     align-items: center;
   }
 
-  .agarz-global-record {
-    flex-direction: column-reverse;
-    gap: 20px;
-    padding: 24px 18px;
-  }
-
   .agarz-global-skin-frame {
-    width: 148px;
-    height: 148px;
-  }
-
-  .agarz-hall-card-heading {
-    align-items: flex-start;
-    flex-direction: column;
-    padding: 18px;
-  }
-
-  .agarz-hall-table-scroll {
-    padding-right: 9px;
-    padding-left: 9px;
+    width: 180px;
+    height: 180px;
   }
 }
 
@@ -418,10 +403,5 @@
 
   .agarz-global-score {
     font-size: 38px;
-  }
-
-  .agarz-global-skin-frame {
-    width: 132px;
-    height: 132px;
   }
 }
