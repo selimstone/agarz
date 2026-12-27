@@ -43,6 +43,10 @@ type AvailableSkin = {
   moderationStatus: string;
 };
 
+const defaultRoomOptions = [
+  "ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6",
+  "safe-zone-1", "safe-zone-2",
+];
 const defaultPreferences: GamePreferences = {
   theme: "light",
   showNames: true,
@@ -735,6 +739,11 @@ export default function HomePage() {
                 setNotice("");
               }}
               room={room}
+              roomOptions={
+                gameStatus?.availableRooms?.length
+                  ? gameStatus.availableRooms
+                  : defaultRoomOptions
+              }
               onRoomChange={(nextRoom) => {
                 setRoom(nextRoom);
                 setNotice("");

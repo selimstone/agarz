@@ -95,6 +95,7 @@ type ReferencePlayCardFieldsProps = {
   skinName: string;
   onSkinNameChange: (value: string) => void;
   room: string;
+  roomOptions: string[];
   onRoomChange: (value: string) => void;
   teamCode: string;
   onTeamCodeChange: (value: string) => void;
@@ -116,6 +117,7 @@ export function ReferencePlayCardFields({
   skinName,
   onSkinNameChange,
   room,
+  roomOptions,
   onRoomChange,
   teamCode,
   onTeamCodeChange,
@@ -174,20 +176,11 @@ export function ReferencePlayCardFields({
         required
         disabled={fieldsDisabled}
       >
-        {[
-          "ffa-1",
-          "ffa-2",
-          "ffa-3",
-          "ffa-4",
-          "ffa-5",
-          "ffa-6",
-          "safe-zone-1",
-          "safe-zone-2",
-        ].map((id) => (
+        {roomOptions.map((id) => (
           <option key={id} value={id}>
             {id.startsWith("safe-zone-")
-              ? "Safe Zone " + id.slice(-1)
-              : "FFA " + id.slice(-1)}
+              ? "Safe Zone " + id.slice("safe-zone-".length)
+              : id.toUpperCase()}
           </option>
         ))}
       </select>
@@ -217,7 +210,7 @@ export function ReferencePlayCardFields({
           }
           aria-pressed={isFavorite}
           title={isFavorite ? "Favorilerden çıkar" : "Favorilere ekle"}
-          onClick={onToggleSkinFavorite}
+          onClick={() => undefined}
           disabled={!selectedSkin || fieldsDisabled || skinLoading}
         >
           F
