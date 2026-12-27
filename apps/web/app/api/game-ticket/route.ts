@@ -4,11 +4,12 @@ import { SignJWT } from "jose";
 import { consumeApiRateLimit, db, getSession } from "@agarz/database";
 import {
   nameOwnerships,
+  playerProfiles,
   skins,
   tournamentGames,
   tournaments,
 } from "@agarz/database/schema";
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 import { getWebRedisClient } from "@/lib/redis";
@@ -97,9 +98,9 @@ export async function POST(request: NextRequest) {
     sessionId,
     tournamentGameId,
   } = parsedBody.data;
-  const requestedName = (account?.publicName ?? guestName).normalize("NFKC");
+  const requestedName = guestName.normalize("NFKC").trim();
   const nameKey = requestedName.toLowerCase();
-  let name = requestedName;
+  const name = requestedName;
   try {
     const [ownership] = await db
       .select({
@@ -109,15 +110,28 @@ export async function POST(request: NextRequest) {
       .from(nameOwnerships)
       .where(eq(nameOwnerships.nameKey, nameKey))
       .limit(1);
-    if (account) {
-      if (
-        !ownership ||
-        ownership.ownerUserId !== account.id ||
-        ownership.reserved
-      )
-        name = "Guest";
-    } else if (ownership) {
-      name = "Guest";
+    const defaultGuestName = nameKey === "guest";
+    if (
+      ownership &&
+      !defaultGuestName &&
+      (ownership.reserved || ownership.ownerUserId !== (account?.id ?? null))
+    ) {
+      return NextResponse.json(
+        { error: "Bu oyuncu adı başka bir oyuncuya ait. Lütfen başka bir ad seç." },
+        { status: 409 },
+      );
+    }
+
+    const [profileOwner] = await db
+      .select({ userId: playerProfiles.userId })
+      .from(playerProfiles)
+      .where(sql`lower(${playerProfiles.publicName}) = ${nameKey}`)
+      .limit(1);
+    if (profileOwner && profileOwner.userId !== account?.id) {
+      return NextResponse.json(
+        { error: "Bu oyuncu adı başka bir hesap tarafından kullanılıyor." },
+        { status: 409 },
+      );
     }
   } catch (error) {
     console.error("Game name ownership validation failed", error);
