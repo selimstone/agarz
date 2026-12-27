@@ -764,7 +764,7 @@
   }
 }
 
-/* Reference-style FFA rail and ESC pause menu. */
+/* Reference-style FFA rail. */
 .game-screen .agarz-leaderboard {
   top: 10px;
   right: 10px;
@@ -813,71 +813,6 @@
   right: 22px;
   bottom: 20px;
   width: min(calc(21vw - 28px), 330px);
-}
-.agarz-pause-backdrop {
-  position: absolute;
-  z-index: 50;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgba(3, 7, 13, 0.68);
-  backdrop-filter: blur(10px);
-}
-.agarz-pause-panel {
-  display: grid;
-  width: min(100%, 390px);
-  gap: 14px;
-  padding: 26px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 18px;
-  background: #111b2a;
-  color: #f4f7ff;
-  box-shadow: 0 24px 90px rgba(0, 0, 0, 0.45);
-}
-.agarz-pause-eyebrow {
-  margin: 0;
-  color: #8aa8ff;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-}
-.agarz-pause-panel h2 {
-  margin: 0;
-  font-size: 24px;
-}
-.agarz-pause-panel form {
-  display: grid;
-  gap: 9px;
-}
-.agarz-pause-panel label,
-.agarz-pause-panel small {
-  color: #9eacc0;
-  font-size: 12px;
-}
-.agarz-pause-panel input {
-  min-width: 0;
-  height: 44px;
-  padding: 0 12px;
-  border: 1px solid #344863;
-  border-radius: 9px;
-  outline: none;
-  background: #0a1320;
-  color: #fff;
-}
-.agarz-pause-panel button {
-  min-height: 42px;
-  border: 0;
-  border-radius: 9px;
-  background: #8da6ff;
-  color: #0b1321;
-  font-weight: 800;
-  cursor: pointer;
-}
-.agarz-pause-panel .agarz-pause-resume {
-  border: 1px solid #3b4b62;
-  background: #17263a;
-  color: #e8efff;
 }
 @media (max-width: 760px) {
   .game-screen .agarz-leaderboard {
