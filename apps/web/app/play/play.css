@@ -453,16 +453,12 @@
   font-weight: 900;
   letter-spacing: 0.04em;
 }
-.agarz-gold-widget strong {
-  color: #fff12e;
-  font-size: 23px;
-  font-weight: 900;
-  text-shadow: 0 1px 4px #000;
-}
+.agarz-gold-widget strong,
 .agarz-gold-widget small {
   color: #fff12e;
   font-size: 18px;
   font-weight: 900;
+  line-height: 1.2;
   text-shadow: 0 1px 4px #000;
 }
 .agarz-ffa-center-hud {
@@ -611,9 +607,7 @@
     min-width: 0;
     padding: 0;
   }
-  .agarz-gold-widget strong {
-    font-size: 17px;
-  }
+  .agarz-gold-widget strong,
   .agarz-gold-widget small {
     font-size: 13px;
   }
@@ -859,45 +853,16 @@
     inset 0 1px rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(18px);
 }
-.agarz-rail-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 2px 2px 13px;
-  border-bottom: 1px solid rgba(164, 190, 230, 0.16);
-}
-.agarz-rail-heading > div {
-  display: grid;
-  gap: 4px;
-}
-.agarz-rail-heading small,
 .agarz-rail-winner small {
   color: #7f96b7;
   font-size: 8px;
   font-weight: 850;
   letter-spacing: 0.16em;
 }
-.agarz-rail-heading strong {
-  color: #f1f6ff;
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 0.045em;
-}
-.agarz-rail-heading > span {
-  padding: 6px 8px;
-  border: 1px solid rgba(130, 164, 230, 0.24);
-  border-radius: 999px;
-  background: rgba(91, 128, 198, 0.13);
-  color: #a9c2f5;
-  font-size: 8px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-}
 .agarz-rail-winner {
   display: grid;
   gap: 5px;
-  margin: 12px 0 8px;
+  margin: 0 0 8px;
   padding: 12px;
   border: 1px solid rgba(232, 194, 89, 0.2);
   border-radius: 12px;
@@ -1002,17 +967,6 @@
     padding: 9px 7px 128px;
     border-radius: 12px;
   }
-  .agarz-rail-heading {
-    gap: 4px;
-    padding-bottom: 8px;
-  }
-  .agarz-rail-heading strong {
-    font-size: 9px;
-  }
-  .agarz-rail-heading > span {
-    padding: 4px 5px;
-    font-size: 7px;
-  }
   .agarz-rail-winner {
     padding: 8px 7px;
   }
@@ -1039,5 +993,51 @@
     padding: 8px 10px;
     border-radius: 10px;
     font-size: 9px;
+  }
+}
+
+/* Compact FFA HUD: role, Gold, prize and clan share one visual stack. */
+.game-screen .agarz-gold-widget {
+  gap: 4px;
+}
+.game-screen .agarz-gold-widget .agarz-admin-role-label {
+  margin-bottom: 1px;
+}
+.game-screen .agarz-player-hud {
+  gap: 3px;
+}
+.game-screen .agarz-rail-winner {
+  margin-top: 0;
+  padding: 12px 11px;
+}
+.game-screen .agarz-rail-winner strong {
+  font-size: 16px;
+  line-height: 1.2;
+}
+.game-screen .agarz-rail-winner span {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.game-screen .agarz-live-ranking-divider {
+  margin: 7px 0;
+}
+.game-screen .agarz-rail-list {
+  gap: 1px;
+}
+.game-screen .agarz-rail-empty {
+  margin: 8px 2px;
+  color: #7085a3;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .game-screen .agarz-gold-widget {
+    gap: 3px;
+  }
+  .game-screen .agarz-rail-winner {
+    gap: 4px;
+    padding: 8px 7px;
+  }
+  .game-screen .agarz-rail-winner strong {
+    font-size: 10px;
   }
 }
