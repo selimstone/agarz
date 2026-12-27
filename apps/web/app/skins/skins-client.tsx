@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 type PublicSkin = {
   id: string;
   name: string;
@@ -91,6 +92,9 @@ export default function SkinsClient() {
           <p>HERKESE AÇIK KOLEKSİYON</p>
           <h1>Genel Skin Galerisi</h1>
           <span>Onaylanmış ve tüm oyuncuların kullanabildiği skinler.</span>
+          <Link href="/" className="agarz-skin-gallery-back">
+            Lobiye dön
+          </Link>
         </div>
         {message && <p className="agarz-white-state error">{message}</p>}
         {loading && (
