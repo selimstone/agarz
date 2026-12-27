@@ -6,8 +6,14 @@ import AdminSystemClient from "../system/admin-system-client";
 
 type SettingsTab = "general" | "rooms";
 
-export default function AdminSettingsWorkspace() {
-  const [tab, setTab] = useState<SettingsTab>("general");
+export default function AdminSettingsWorkspace({
+  canAccessGeneral = true,
+}: {
+  canAccessGeneral?: boolean;
+}) {
+  const [tab, setTab] = useState<SettingsTab>(
+    canAccessGeneral ? "general" : "rooms",
+  );
 
   return (
     <div className="ac-stack">
@@ -26,19 +32,22 @@ export default function AdminSettingsWorkspace() {
               flexWrap: "wrap",
             }}
           >
-            <button
-              className={
-                "ac-button " +
-                (tab === "general"
-                  ? "ac-button-primary"
-                  : "ac-button-secondary")
-              }
-              type="button"
-              aria-pressed={tab === "general"}
-              onClick={() => setTab("general")}
-            >
-              Genel Ayarlar
-            </button>
+            {canAccessGeneral && (
+              <button
+                className={
+                  "ac-button " +
+                  (tab === "general"
+                    ? "ac-button-primary"
+                    : "ac-button-secondary")
+                }
+                type="button"
+                aria-pressed={tab === "general"}
+                onClick={() => setTab("general")}
+              >
+                Genel Ayarlar
+              </button>
+  
+            )}
             <button
               className={
                 "ac-button " +
@@ -53,7 +62,7 @@ export default function AdminSettingsWorkspace() {
           </div>
         </div>
       </section>
-      {tab === "general" ? (
+      {tab === "general" && canAccessGeneral ? (
         <AdminControlCenter section="settings" />
       ) : (
         <AdminSystemClient />
