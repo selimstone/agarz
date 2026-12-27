@@ -578,7 +578,7 @@ export default function HomePage() {
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 maxLength={24}
-                minLength={1}
+                minLength={account ? 3 : 1}
                 placeholder="Oyuncu adını yaz"
                 aria-describedby={account ? "agarz-name-help" : undefined}
               />
