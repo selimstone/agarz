@@ -467,7 +467,8 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                         <tr key={row.roomId}>
                           <td className="agarz-room-name">
                             {row.roomId.startsWith("safe-zone-")
-                              ? "SAFE ZONE " + row.roomId.slice("safe-zone-".length)
+                              ? "SAFE ZONE " +
+                                row.roomId.slice("safe-zone-".length)
                               : row.roomId.toUpperCase()}
                           </td>
                           <td>

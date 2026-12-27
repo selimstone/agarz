@@ -150,7 +150,10 @@ export async function PATCH(
 
     if (result === "not-catalog")
       return NextResponse.json(
-        { error: "Yalnızca genel katalog skinlerinin satış fiyatı değiştirilebilir." },
+        {
+          error:
+            "Yalnızca genel katalog skinlerinin satış fiyatı değiştirilebilir.",
+        },
         { status: 400 },
       );
     if (!result)

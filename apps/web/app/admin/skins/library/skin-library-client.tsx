@@ -299,7 +299,9 @@ export default function SkinLibraryClient() {
                             nextPrice < 0 ||
                             nextPrice > 100_000_000
                           ) {
-                            setError("Fiyat 0 ile 100.000.000 Gold arasında tam sayı olmalı.");
+                            setError(
+                              "Fiyat 0 ile 100.000.000 Gold arasında tam sayı olmalı.",
+                            );
                             return;
                           }
                           void updateSkin(skin, { priceGold: nextPrice });
@@ -316,14 +318,18 @@ export default function SkinLibraryClient() {
                             max={100_000_000}
                             step={1}
                             value={editedPrice}
-                            onChange={(event) => setEditedPrice(event.target.value)}
+                            onChange={(event) =>
+                              setEditedPrice(event.target.value)
+                            }
                             disabled={busy === skin.id}
                             required
                           />
                           <button
                             className="ac-button ac-button-icon"
                             type="submit"
-                            disabled={busy === skin.id || editedPrice.trim() === ""}
+                            disabled={
+                              busy === skin.id || editedPrice.trim() === ""
+                            }
                             aria-label="Skin fiyatını kaydet"
                           >
                             <Check size={15} />
@@ -343,7 +349,9 @@ export default function SkinLibraryClient() {
                     ) : (
                       <div className="ac-skin-library-price-current">
                         <span>Satış fiyatı</span>
-                        <strong>{skin.priceGold.toLocaleString("tr-TR")} Gold</strong>
+                        <strong>
+                          {skin.priceGold.toLocaleString("tr-TR")} Gold
+                        </strong>
                         <button
                           className="ac-button ac-button-secondary"
                           type="button"
