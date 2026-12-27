@@ -23,6 +23,7 @@ export async function GET() {
         and(
           eq(skins.visibility, "public"),
           eq(skins.moderationStatus, "approved"),
+          eq(skins.isActive, true),
         ),
       )
       .orderBy(desc(skins.createdAt))

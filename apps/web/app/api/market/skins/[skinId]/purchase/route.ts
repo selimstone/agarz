@@ -45,6 +45,7 @@ export async function POST(
             eq(skins.id, skinId),
             eq(skins.visibility, "public"),
             eq(skins.moderationStatus, "approved"),
+            eq(skins.isActive, true),
             gte(skins.priceGold, 1),
           ),
         )

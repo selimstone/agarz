@@ -32,6 +32,7 @@ export async function PATCH(
       .where(
         and(
           eq(skins.id, skinId),
+          eq(skins.isActive, true),
           eq(skins.moderationStatus, "approved"),
           or(eq(skins.ownerUserId, user.id), eq(skins.visibility, "public")),
         ),

@@ -84,6 +84,12 @@ const NAVIGATION: Array<{ label: string; items: Item[] }> = [
         icon: Palette,
         roles: MODERATION,
       },
+      {
+        href: "/admin/skins/library",
+        label: "Yüklenmiş Skinler",
+        icon: Palette,
+        roles: CONTENT,
+      },
     ],
   },
   {
@@ -145,6 +151,7 @@ const PAGE_NAMES: Record<string, string> = {
   "/admin/users": "Kullanıcılar",
   "/admin/reports": "Rapor Merkezi",
   "/admin/skins": "Skin Moderasyonu",
+  "/admin/skins/library": "Yüklenmiş Skinler",
   "/admin/system": "FFA Kontrolü",
   "/admin/servers": "Sunucu Sağlığı",
   "/admin/settings": "Oyun Ayarları",
