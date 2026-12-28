@@ -107,10 +107,17 @@ export async function POST(request: NextRequest) {
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    const cause = (error as {
-      cause?: { constraint_name?: string; code?: string; message?: string };
-    }).cause;
-    const details = [message, cause?.constraint_name, cause?.code, cause?.message]
+    const cause = (
+      error as {
+        cause?: { constraint_name?: string; code?: string; message?: string };
+      }
+    ).cause;
+    const details = [
+      message,
+      cause?.constraint_name,
+      cause?.code,
+      cause?.message,
+    ]
       .filter(Boolean)
       .join(" ");
     if (details.includes("clans_tag_numeric_length_check"))
