@@ -11,16 +11,7 @@ import { signPrivateSkinUrl } from "@/lib/avatar-storage";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const defaultRooms = [
-  "ffa-1",
-  "ffa-2",
-  "ffa-3",
-  "ffa-4",
-  "ffa-5",
-  "ffa-6",
-  "safe-zone-1",
-  "safe-zone-2",
-];
+const defaultRooms = ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6"];
 
 function turkishAssetPath(value: string | null, siteHost: string) {
   if (!value) return value;
@@ -57,7 +48,7 @@ export async function GET(request: Request) {
     const configuredRooms =
       rawRooms && typeof rawRooms === "object"
         ? Object.keys(rawRooms).filter((roomId) =>
-            /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
+            /^ffa-[1-9]\d{0,2}$/.test(roomId),
           )
         : [];
     const rooms = configuredRooms.length ? configuredRooms : defaultRooms;

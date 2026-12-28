@@ -840,6 +840,7 @@ export const siteUpdates = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
     title: varchar("title", { length: 160 }).notNull(),
+    version: varchar("version", { length: 32 }),
     content: varchar("content", { length: 8000 }).notNull(),
     publishedAt: timestamp("published_at", { withTimezone: true })
       .notNull()

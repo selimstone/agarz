@@ -12,6 +12,7 @@ export async function GET() {
       .select({
         id: siteUpdates.id,
         title: siteUpdates.title,
+        version: siteUpdates.version,
         content: siteUpdates.content,
         publishedAt: siteUpdates.publishedAt,
       })

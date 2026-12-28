@@ -12,6 +12,37 @@ type Win = {
   playerName: string;
   createdAt: string;
 };
+type ProfileFetchResult = {
+  ok: boolean;
+  status: number;
+  data: unknown;
+};
+
+const inFlightProfileRequests = new Map<string, Promise<ProfileFetchResult>>();
+
+function fetchProfileOnce(membershipNumber: string) {
+  const existing = inFlightProfileRequests.get(membershipNumber);
+  if (existing) return existing;
+
+  const request = fetch(
+    "/api/profiles/" + encodeURIComponent(membershipNumber),
+    { cache: "no-store" },
+  )
+    .then(async (response) => ({
+      ok: response.ok,
+      status: response.status,
+      data: await response.json().catch(() => null),
+    }))
+    .finally(() => {
+      if (inFlightProfileRequests.get(membershipNumber) === request) {
+        inFlightProfileRequests.delete(membershipNumber);
+      }
+    });
+
+  inFlightProfileRequests.set(membershipNumber, request);
+  return request;
+}
+
 type Profile = {
   membershipNumber: number;
   profileCode: string;
@@ -68,11 +99,13 @@ export default function HomeProfileClient({
     setLoading(true);
     if (!profile) setProfileStatus("loading");
     try {
-      const response = await fetch(
-        "/api/profiles/" + encodeURIComponent(membershipNumber),
-        { cache: "no-store" },
-      );
-      const data = await response.json().catch(() => null);
+      const response = await fetchProfileOnce(membershipNumber);
+      const data = response.data as {
+        error?: string;
+        private?: boolean;
+        profile: Profile;
+        isOwner?: boolean;
+      } | null;
       if (response.status === 404) {
         setProfile(null);
         setIsOwner(false);
@@ -81,6 +114,8 @@ export default function HomeProfileClient({
         return;
       }
       if (!response.ok) throw new Error(data?.error ?? "Profil yüklenemedi.");
+      if (!data)
+        throw new Error("Profil sunucusundan geçerli yanıt alınamadı.");
       if (data.private) {
         setProfile(null);
         setIsOwner(false);
@@ -487,10 +522,10 @@ export default function HomeProfileClient({
               )}
               <div className="agarz-account-profile-main">
                 <div className="agarz-account-avatar-wrap">
-                  {profile.skinUrl || profile.avatarUrl ? (
+                  {profile.avatarUrl || profile.skinUrl ? (
                     <img
                       className="agarz-account-avatar"
-                      src={profile.skinUrl ?? profile.avatarUrl ?? ""}
+                      src={profile.avatarUrl ?? profile.skinUrl ?? ""}
                       alt={profile.publicName + " profil resmi"}
                     />
                   ) : (
@@ -570,9 +605,7 @@ export default function HomeProfileClient({
                       onChange={(event) =>
                         setRecordDisplayName(event.target.value)
                       }
-                      minLength={3}
                       maxLength={24}
-                      required
                     />
                   </label>
                   <label className="agarz-account-full-field">

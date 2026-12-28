@@ -31,10 +31,12 @@ const updateSchema = z
     recordDisplayName: z
       .string()
       .trim()
-      .min(3)
       .max(24)
-      .regex(/^[\p{L}\p{N}_ .-]+$/u)
-      .refine((value) => value.normalize("NFKC").toLowerCase() !== "guest")
+      .regex(/^[\p{L}\p{N}_ .-]*$/u)
+      .refine(
+        (value) =>
+          value === "" || value.normalize("NFKC").toLowerCase() !== "guest",
+      )
       .optional(),
     bio: z.string().trim().max(500).optional(),
     isPublic: z.boolean().optional(),
@@ -151,8 +153,13 @@ export async function PATCH(request: NextRequest) {
       .where(eq(playerProfiles.userId, user.id))
       .limit(1);
 
-    if (parsed.data.publicName !== undefined) {
-      const normalizedName = parsed.data.publicName.normalize("NFKC");
+    const publicNameChanged =
+      parsed.data.publicName !== undefined &&
+      parsed.data.publicName.normalize("NFKC").toLowerCase() !==
+        previous?.publicName.normalize("NFKC").toLowerCase();
+
+    if (publicNameChanged) {
+      const normalizedName = parsed.data.publicName!.normalize("NFKC");
       const [ownedName] = await db
         .select({ id: nameOwnerships.id })
         .from(nameOwnerships)

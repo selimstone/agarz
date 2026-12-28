@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 const updateSchema = z
   .object({
     title: z.string().trim().min(3).max(160),
+    version: z.string().trim().max(32).nullable().optional(),
     content: z.string().trim().min(3).max(8000),
     publishedAt: z.string().datetime().optional(),
     isPublished: z.boolean().optional(),
@@ -63,6 +64,7 @@ export async function POST(request: NextRequest) {
       .insert(siteUpdates)
       .values({
         title: parsed.data.title,
+        version: parsed.data.version || null,
         content: parsed.data.content,
         publishedAt: parsed.data.publishedAt
           ? new Date(parsed.data.publishedAt)
@@ -101,6 +103,9 @@ export async function PATCH(request: NextRequest) {
       .update(siteUpdates)
       .set({
         title: parsed.data.title,
+        ...(parsed.data.version !== undefined
+          ? { version: parsed.data.version || null }
+          : {}),
         content: parsed.data.content,
         ...(parsed.data.publishedAt
           ? { publishedAt: new Date(parsed.data.publishedAt) }

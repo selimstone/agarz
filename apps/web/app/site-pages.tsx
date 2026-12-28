@@ -55,6 +55,7 @@ const copy: Record<
 type SiteUpdate = {
   id: string;
   title: string;
+  version: string | null;
   content: string;
   publishedAt: string;
 };
@@ -230,7 +231,14 @@ export default function SitePage({ kind }: { kind: PageKind }) {
   }
 
   return (
-    <main className={"site-page" + (kind === "hall" ? " agarz-hall-page" : "")}>
+    <main
+      className={
+        "site-page" +
+        (kind === "hall" ? " agarz-hall-page" : "") +
+        (kind === "names" ? " agarz-name-search-page" : "") +
+        (kind === "updates" ? " agarz-updates-page" : "")
+      }
+    >
       <header className="site-header">
         <Link href="/" className="site-brand">
           AGARZ
@@ -312,10 +320,10 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                   value={term}
                   onChange={(e) => setTerm(e.target.value)}
                   maxLength={24}
-                  placeholder="Kontrol etmek istediğin ismi yaz"
+                  placeholder="Oyuncu ismi..."
                 />
                 <button type="submit" disabled={nameBusy}>
-                  {nameBusy ? "Sorgulanıyor..." : "İsim Ara"}
+                  {nameBusy ? "Aranıyor..." : "Ara"}
                 </button>
               </div>
             </form>
@@ -380,6 +388,11 @@ export default function SitePage({ kind }: { kind: PageKind }) {
             <div className="pq6-update-list">
               {updates.map((update) => (
                 <article className="site-update" key={update.id}>
+                  {update.version && (
+                    <span className="site-update-version">
+                      {update.version}
+                    </span>
+                  )}
                   <time>
                     {new Date(update.publishedAt).toLocaleDateString("tr-TR")}
                   </time>
@@ -391,10 +404,10 @@ export default function SitePage({ kind }: { kind: PageKind }) {
           </section>
         ) : kind === "hall" ? (
           <>
-            <section className="agarz-global-record">
+            <section className="agarz-global-record" aria-label="Genel rekor">
               <div className="agarz-global-record-copy">
-                <span className="agarz-gold-eyebrow">En iyi skor</span>
-                <strong className="agarz-global-score">
+                <h2 className="agarz-best-score-title">En iyi skor</h2>
+                <strong className="agarz-global-score agarz-best-score-value">
                   {globalRecord
                     ? globalRecord.score.toLocaleString("tr-TR")
                     : "—"}
@@ -436,7 +449,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
               </div>
             </section>
 
-            <section className="agarz-hall-card">
+            <section className="agarz-hall-card" aria-label="FFA odaları">
               {hallError && (
                 <p className="agarz-hall-error" role="alert">
                   {hallError}
@@ -446,10 +459,9 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                 <table className="agarz-hall-table">
                   <thead>
                     <tr>
-                      <th aria-hidden="true" />
+                      <th>FFA</th>
                       <th colSpan={2}>Son Kazanan</th>
-                      <th aria-hidden="true" />
-                      <th colSpan={2}>En yüksek skor</th>
+                      <th colSpan={2}>En Yüksek Skor</th>
                       <th>Kalan Süre</th>
                     </tr>
                   </thead>
@@ -467,19 +479,20 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                             );
                       return (
                         <tr key={row.roomId}>
-                          <td className="agarz-room-name">
+                          <td className="agarz-room-name" data-label="FFA">
                             {row.roomId.startsWith("safe-zone-")
                               ? "SAFE ZONE " +
                                 row.roomId.slice("safe-zone-".length)
                               : row.roomId.toUpperCase()}
                           </td>
-                          <td>
+                          <td data-label="Son kazanan">
                             {row.lastWinner ? (
                               row.lastWinner.membershipNumber ? (
                                 <Link
                                   href={
                                     "/home/" + row.lastWinner.membershipNumber
                                   }
+                                  className="agarz-player-link"
                                 >
                                   {row.lastWinner.playerName}
                                 </Link>
@@ -492,19 +505,22 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                               </span>
                             )}
                           </td>
-                          <td className="agarz-score-cell">
+                          <td
+                            className="agarz-score-cell"
+                            data-label="Kazanırkenki skor"
+                          >
                             {row.lastWinner
                               ? row.lastWinner.score.toLocaleString("tr-TR")
                               : "—"}
                           </td>
-                          <td aria-hidden="true" />
-                          <td>
+                          <td data-label="Rekor sahibi">
                             {row.recordHolder ? (
                               row.recordHolder.membershipNumber ? (
                                 <Link
                                   href={
                                     "/home/" + row.recordHolder.membershipNumber
                                   }
+                                  className="agarz-player-link"
                                 >
                                   {row.recordHolder.playerName}
                                 </Link>
@@ -517,12 +533,18 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                               </span>
                             )}
                           </td>
-                          <td className="agarz-score-cell">
+                          <td
+                            className="agarz-score-cell"
+                            data-label="Rekor skoru"
+                          >
                             {row.recordHolder
                               ? row.recordHolder.score.toLocaleString("tr-TR")
                               : "—"}
                           </td>
-                          <td className="agarz-time-cell">
+                          <td
+                            className="agarz-time-cell"
+                            data-label="Kalan süre"
+                          >
                             {remaining === null
                               ? "—"
                               : String(Math.floor(remaining / 60)).padStart(
