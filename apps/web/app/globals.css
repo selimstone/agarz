@@ -5993,3 +5993,16 @@ body:has(.lobby-page) {
   text-decoration-color: #82a4ff;
   text-underline-offset: 4px;
 }
+
+
+.agarz-skin-upload-badges {
+  display: grid;
+  justify-items: end;
+  gap: 7px;
+}
+.agarz-skin-balance {
+  color: #c4d2e7;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .09em;
+}
