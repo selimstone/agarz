@@ -582,3 +582,122 @@
 .agarz-hall-page .agarz-hall-table tbody tr:hover {
   transform: scale(1.008);
 }
+
+
+/* Supplied onur-tablosu.html layout alignment */
+.agarz-hall-page .agarz-global-record {
+  width: min(700px, 100%);
+  margin: 0 auto 30px;
+  padding: 8px 20px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+}
+.agarz-hall-page .agarz-global-record-copy {
+  justify-items: center;
+  gap: 10px;
+}
+.agarz-hall-page .agarz-global-skin-frame {
+  width: 190px;
+  height: 190px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, .25);
+}
+.agarz-hall-page .agarz-global-skin-frame img {
+  border-radius: 50%;
+  object-fit: cover;
+}
+.agarz-hall-page .agarz-hall-card {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid #263446;
+  border-radius: 14px;
+  background: rgba(17, 25, 37, .9);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, .18);
+}
+.agarz-hall-page .agarz-hall-card-heading {
+  min-height: 68px;
+  padding: 17px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid #263446;
+  background: rgba(255, 255, 255, .015);
+}
+.agarz-hall-page .agarz-hall-card-heading h2 {
+  margin: 4px 0 0;
+  color: #f1f5fa;
+  font-size: 16px;
+  font-weight: 800;
+}
+.agarz-hall-page .agarz-hall-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  margin: 0;
+  padding: 0;
+}
+.agarz-hall-page .agarz-hall-table {
+  width: 100%;
+  min-width: 760px;
+  margin: 0;
+  border-collapse: collapse;
+  border-spacing: 0;
+  color: #f1f5fa;
+}
+.agarz-hall-page .agarz-hall-table th {
+  padding: 13px 16px;
+  border: 0;
+  border-bottom: 1px solid #263446;
+  background: #141e2b;
+  color: #91a0b3;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-align: left;
+  white-space: nowrap;
+}
+.agarz-hall-page .agarz-hall-table td {
+  padding: 16px;
+  border-bottom: 1px solid rgba(38, 52, 70, .72);
+  color: #dbe3ed;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.agarz-hall-page .agarz-hall-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.agarz-hall-page .agarz-hall-table tbody tr:hover {
+  background: rgba(139, 167, 255, .045);
+}
+.agarz-hall-page .agarz-hall-table .agarz-room-name {
+  color: #8ba7ff;
+  font-weight: 800;
+}
+.agarz-hall-page .agarz-hall-table .agarz-score-cell {
+  color: #c4d2e5;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.agarz-hall-page .agarz-hall-table .agarz-time-cell {
+  color: #8ba7ff;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 680px) {
+  .agarz-hall-page .agarz-hall-table-scroll {
+    overflow: visible;
+  }
+  .agarz-hall-page .agarz-hall-table {
+    min-width: 0;
+  }
+}
