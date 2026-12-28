@@ -16,10 +16,20 @@
   margin: 0;
   padding: 0;
   background:
-    radial-gradient(ellipse at 50% -18%, rgba(88, 115, 179, .18), transparent 42%),
+    radial-gradient(
+      ellipse at 50% -18%,
+      rgba(88, 115, 179, 0.18),
+      transparent 42%
+    ),
     var(--hall-bg) !important;
   color: var(--hall-text) !important;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family:
+    Inter,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif !important;
   font-size: 14px;
   line-height: 1.5;
 }
@@ -63,7 +73,13 @@ html[data-theme] .agarz-hall-page .site-page-heading h1 {
   padding: 0 !important;
   border: 0 !important;
   color: #fff !important;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family:
+    Inter,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif !important;
   font-size: clamp(30px, 5vw, 43px) !important;
   font-weight: 900 !important;
   line-height: 1.15 !important;
@@ -107,7 +123,7 @@ html[data-theme] .agarz-hall-page .agarz-global-score {
   font-size: 24px !important;
   font-weight: 800 !important;
   line-height: 1.15 !important;
-  letter-spacing: -.4px !important;
+  letter-spacing: -0.4px !important;
   text-shadow: none !important;
   text-transform: none !important;
   font-variant-numeric: tabular-nums;
@@ -148,7 +164,7 @@ html[data-theme] .agarz-hall-page .agarz-record-identity {
   border: 0 !important;
   border-radius: 50%;
   background: transparent !important;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, .25) !important;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25) !important;
 }
 
 .agarz-hall-page .agarz-global-skin-frame img {
@@ -172,16 +188,16 @@ html[data-theme] .agarz-hall-page .agarz-record-identity {
   overflow: hidden;
   border: 1px solid var(--hall-line) !important;
   border-radius: 14px !important;
-  background: rgba(17, 25, 37, .90) !important;
-  box-shadow: 0 18px 55px rgba(0, 0, 0, .18) !important;
+  background: rgba(17, 25, 37, 0.9) !important;
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.18) !important;
 }
 
 .agarz-hall-page .agarz-hall-error {
   margin: 16px 18px 0;
   padding: 12px 14px;
-  border: 1px solid rgba(168, 84, 84, .4);
+  border: 1px solid rgba(168, 84, 84, 0.4);
   border-radius: 9px;
-  background: rgba(81, 39, 39, .3);
+  background: rgba(81, 39, 39, 0.3);
   color: #ffc1bc !important;
   font-size: 12px;
 }
@@ -208,25 +224,25 @@ html[data-theme] .agarz-hall-page .agarz-record-identity {
   padding: 13px 16px;
   border: 0;
   border-bottom: 1px solid var(--hall-line);
-  background: rgba(255, 255, 255, .025) !important;
+  background: rgba(255, 255, 255, 0.025) !important;
   color: #9ba9bd !important;
   font-size: 10px;
   font-weight: 800;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
   text-align: left;
   text-transform: uppercase;
   white-space: nowrap;
 }
 
 .agarz-hall-page .agarz-hall-table thead tr:first-child th {
-  background: rgba(255, 255, 255, .035) !important;
+  background: rgba(255, 255, 255, 0.035) !important;
   color: #cbd5e3 !important;
 }
 
 .agarz-hall-page .agarz-hall-table td {
   padding: 16px;
   border: 0;
-  border-bottom: 1px solid rgba(38, 52, 70, .72);
+  border-bottom: 1px solid rgba(38, 52, 70, 0.72);
   background: transparent !important;
   color: #dbe3ed !important;
   font-size: 13px;
@@ -235,11 +251,11 @@ html[data-theme] .agarz-hall-page .agarz-record-identity {
 }
 
 .agarz-hall-page .agarz-hall-table tbody tr {
-  transition: background .18s ease;
+  transition: background 0.18s ease;
 }
 
 .agarz-hall-page .agarz-hall-table tbody tr:hover {
-  background: rgba(139, 167, 255, .045) !important;
+  background: rgba(139, 167, 255, 0.045) !important;
 }
 
 .agarz-hall-page .agarz-hall-table tbody tr:last-child td {
@@ -338,7 +354,7 @@ html[data-theme] .agarz-hall-page .agarz-hall-empty {
     padding: 13px;
     border: 1px solid var(--hall-line);
     border-radius: 10px;
-    background: rgba(255, 255, 255, .018) !important;
+    background: rgba(255, 255, 255, 0.018) !important;
   }
 
   .agarz-hall-page .agarz-hall-table tbody td {
@@ -357,7 +373,7 @@ html[data-theme] .agarz-hall-page .agarz-hall-empty {
     content: attr(data-label);
     font-size: 9px;
     font-weight: 800;
-    letter-spacing: .08em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
   }
 }
