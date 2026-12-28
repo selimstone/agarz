@@ -313,69 +313,6 @@ export default function HomeProfileClient({
   }
 
 
-  async function updateRecordTitle(recordId: string) {
-    const record = profile?.recordOwnerships.find((entry) => entry.id === recordId);
-    if (!record) return;
-    const nextTitle = (recordTitleDrafts[recordId] ?? record.recordTitle).trim();
-    if (nextTitle.length < 2 || nextTitle.length > 48) {
-      setNotice("Rekor ismi 2–48 karakter olmalı.");
-      return;
-    }
-    setSavingRecordId(recordId);
-    setNotice("");
-    try {
-      const response = await fetch("/api/profile/records/" + encodeURIComponent(recordId), {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recordTitle: nextTitle }),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(result?.error ?? "Rekor ismi güncellenemedi.");
-      setProfile((current) =>
-        current
-          ? {
-              ...current,
-              recordOwnerships: current.recordOwnerships.map((entry) =>
-                entry.id === recordId ? { ...entry, recordTitle: result.record.recordTitle } : entry,
-              ),
-            }
-          : current,
-      );
-      setRecordTitleDrafts((current) => ({
-        ...current,
-        [recordId]: result.record.recordTitle,
-      }));
-      setNotice(result.record.roomId.toUpperCase() + " rekor ismi güncellendi.");
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Rekor ismi güncellenemedi.");
-    } finally {
-      setSavingRecordId("");
-    }
-  }
-
-  async function deleteRegisteredName(registeredName: string) {
-    if (!window.confirm(registeredName + " isim kaydını kalıcı olarak silmek istiyor musun?")) return;
-    setDeletingName(registeredName);
-    setNotice("");
-    try {
-      const nameKey = registeredName.normalize("NFKC").toLowerCase();
-      const response = await fetch(
-        "/api/profile/names/" + encodeURIComponent(nameKey),
-        { method: "DELETE" },
-      );
-      const result = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(result?.error ?? "İsim silinemedi.");
-      await refresh();
-      setNotice('"' + registeredName + '" kalıcı olarak silindi ve yeniden satın alınabilir.');
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "İsim silinemedi.");
-    } finally {
-      setDeletingName("");
-    }
-  }
-
-  const ffaWins = profile?.wins.filter((win) => /^ffa-[1-6]$/.test(win.roomId)) ?? [];
-
   return (
     <main className="agarz-white-page agarz-shared-redesign agarz-home-redesign">
       <header className="agarz-redesign-header">
