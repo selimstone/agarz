@@ -119,6 +119,7 @@ export default function HomeProfileClient({
         return;
       }
       if (!response.ok) throw new Error(data?.error ?? "Profil yüklenemedi.");
+      if (!data) throw new Error("Profil sunucusundan geçerli yanıt alınamadı.");
       if (data.private) {
         setProfile(null);
         setIsOwner(false);
