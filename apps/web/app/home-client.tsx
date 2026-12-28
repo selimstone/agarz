@@ -1096,11 +1096,11 @@ export default function HomePage() {
       <>
         <GameClient
           key={launch.mode}
-          initialName={name || launch.name}
-          initialRoom={room}
+          initialName={launch.name}
+          initialRoom={launch.room}
           initialMode={launch.mode}
           initialTournamentGameId={launch.tournamentGameId ?? null}
-          initialSkinId={equippedSkinId}
+          initialSkinId={launch.skinId ?? null}
           autoStart
           mainMenuVisible={mainPageVisible}
           onMainMenuToggle={handleGameMenuToggle}
