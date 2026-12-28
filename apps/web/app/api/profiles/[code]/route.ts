@@ -142,7 +142,11 @@ export async function GET(
               })
               .from(playerRecords)
               .where(eq(playerRecords.roomId, roomId))
-              .orderBy(desc(playerRecords.score), desc(playerRecords.createdAt))
+              .orderBy(
+                desc(playerRecords.score),
+                desc(playerRecords.createdAt),
+                desc(playerRecords.id),
+              )
               .limit(1);
             return holder?.userId === profile.userId
               ? {
