@@ -623,7 +623,10 @@ async function refreshRuntimeSettings(): Promise<void> {
     const databaseRoomIds = Object.keys(configured)
       .filter((roomId) => /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId))
       .slice(0, 100);
-    const activeRoomIds = databaseRoomIds.length
+    const hasStoredRoomMap = Boolean(
+      rawRooms && typeof rawRooms === "object" && !Array.isArray(rawRooms),
+    );
+    const activeRoomIds = hasStoredRoomMap
       ? databaseRoomIds
       : [...defaultConfiguredRoomIds];
     const databaseRoomSet = new Set(activeRoomIds);
@@ -639,13 +642,12 @@ async function refreshRuntimeSettings(): Promise<void> {
       const room = rooms.get(roomId);
       if (
         room &&
-        (room.world.players.size > 0 ||
-          room.observers.size > 0 ||
-          room.matchId !== null)
+        (room.world.players.size > 0 || room.observers.size > 0)
       ) {
         room.settings.enabled = false;
         continue;
       }
+      if (room) await abandonRoom(room, "Oda yönetici tarafından kaldırıldı.");
       await releaseSpecificRoomLease(roomId);
       rooms.delete(roomId);
       configuredRooms.delete(roomId);
@@ -1620,6 +1622,7 @@ async function handleInternalAdminRequest(
           ),
         ),
         matchId: room.matchId,
+        observers: room.observers.size,
         players: [...room.world.players.values()].map((player) => ({
           playerId: player.id,
           accountId: player.accountId ?? null,
