@@ -27,6 +27,7 @@ import {
 } from "@agarz/database/schema";
 import {
   and,
+  asc,
   desc,
   eq,
   gt,
@@ -1465,8 +1466,8 @@ async function loadRoomHighlights(room: RoomState): Promise<void> {
       .where(eq(playerRecords.roomId, room.id))
       .orderBy(
         desc(playerRecords.score),
-        desc(playerRecords.createdAt),
-        desc(playerRecords.id),
+        asc(playerRecords.createdAt),
+        asc(playerRecords.id),
       )
       .limit(1);
     if (recordHolder)
