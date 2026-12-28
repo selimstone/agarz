@@ -415,6 +415,23 @@ const auditValueLabels: Record<string, string> = {
   gold: "Gold",
   enabled: "Etkin",
   disabled: "Devre dışı",
+  active: "Etkin",
+  inactive: "Etkin değil",
+  open: "Açık",
+  closed: "Kapalı",
+  reviewing: "İnceleniyor",
+  resolved: "Çözüldü",
+  dismissed: "Reddedildi",
+  accepted: "Kabul edildi",
+  rejected: "Reddedildi",
+  cancelled: "İptal edildi",
+  leader: "Lider",
+  officer: "Yetkili",
+  member: "Üye",
+  public: "Herkese açık",
+  private: "Gizli",
+  approved: "Onaylandı",
+  pending: "Beklemede",
   owner: "Ana yönetici",
   administrator: "Yönetici",
   moderator: "Moderatör",
@@ -444,6 +461,23 @@ const auditFieldLabels: Record<string, string> = {
   startingMass: "Başlangıç kütlesi",
   winnerRewardGold: "Birincilik Gold ödülü",
   safeZoneCount: "Safe Zone sayısı",
+  userId: "Kullanıcı kimliği",
+  actorUserId: "İşlemi yapan hesap kimliği",
+  targetType: "Hedef türü",
+  targetId: "Hedef kimliği",
+  matchId: "Maç kimliği",
+  skinId: "Skin kimliği",
+  skinName: "Skin adı",
+  clanId: "Klan kimliği",
+  clanName: "Klan adı",
+  tag: "Klan etiketi",
+  email: "E-posta",
+  createdAt: "Oluşturulma tarihi",
+  updatedAt: "Güncellenme tarihi",
+  expiresAt: "Bitiş tarihi",
+  currency: "Para birimi",
+  entryType: "Kayıt türü",
+  action: "İşlem",
 };
 
 function auditTargetLabel(value: string | null) {
@@ -453,7 +487,7 @@ function auditTargetLabel(value: string | null) {
 
 function auditSourceLabel(value: string | null) {
   if (!value) return "";
-  return auditSourceLabels[value] ?? value.replace(/[._-]+/g, " ");
+  return auditSourceLabels[value] ?? "Diğer sistem kaynağı";
 }
 
 function auditTargetIdLabel(value: string | null) {
@@ -471,7 +505,12 @@ function localizeAuditData(value: unknown): unknown {
       ]),
     );
   }
-  if (typeof value === "string") return auditValueLabels[value] ?? value;
+  if (typeof value === "string") {
+    if (/^ffa-[1-9]\\d{0,2}$/.test(value)) return value.toUpperCase();
+    const safeZone = value.match(/^safe-zone-([1-9]\\d{0,2})$/);
+    if (safeZone) return "Safe Zone " + safeZone[1];
+    return auditValueLabels[value] ?? value;
+  }
   return value;
 }
 
