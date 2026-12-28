@@ -158,7 +158,7 @@ export async function signClanImageUrl(value: string | null | undefined) {
     const response = await fetch(
       config.baseUrl +
         "/storage/v1/object/sign/" +
-        CLAN_MEDIA_BUCKET +
+        bucket +
         "/" +
         encodeObjectPath(objectPath),
       {
