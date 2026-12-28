@@ -399,31 +399,28 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                     ? globalRecord.score.toLocaleString("tr-TR")
                     : "—"}
                 </strong>
-                {globalRecord && (
-                  <strong className="agarz-global-record-holder">
-                    {globalRecord.playerName}
-                  </strong>
-                )}
-                <p className="agarz-record-identity">
-                  {globalRecord ? (
-                    globalRecord.membershipNumber ? (
-                      <Link
-                        href={"/home/" + globalRecord.membershipNumber}
-                        title={"Rekor sahibi: " + globalRecord.playerName}
-                        aria-label={
-                          "Şu ana kadarki en yüksek skor verisi. Rekor sahibi: " +
-                          globalRecord.playerName
-                        }
-                      >
-                        ŞU ANA KADARKİ EN YÜKSEK SKOR VERİSİ
-                      </Link>
-                    ) : (
-                      <strong>ŞU ANA KADARKİ EN YÜKSEK SKOR VERİSİ</strong>
-                    )
+                {globalRecord &&
+                  (globalRecord.membershipNumber ? (
+                    <Link
+                      className="agarz-global-record-holder-link"
+                      href={"/home/" + globalRecord.membershipNumber}
+                      title={"Rekor sahibi: " + globalRecord.playerName}
+                      aria-label={"Rekor sahibi: " + globalRecord.playerName}
+                    >
+                      <strong className="agarz-global-record-holder">
+                        {globalRecord.playerName}
+                      </strong>
+                    </Link>
                   ) : (
-                    "Henüz genel oda rekoru kaydedilmedi."
-                  )}
-                </p>
+                    <strong className="agarz-global-record-holder">
+                      {globalRecord.playerName}
+                    </strong>
+                  ))}
+                {!globalRecord && (
+                  <p className="agarz-record-identity">
+                    Henüz genel oda rekoru kaydedilmedi.
+                  </p>
+                )}
               </div>
               <div className="agarz-global-skin-frame">
                 {globalRecord?.skinUrl ? (
