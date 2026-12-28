@@ -24,97 +24,85 @@ export default function BestClansClient() {
     fetch("/api/bestclans", { cache: "no-store" })
       .then(async (response) => {
         const data = await response.json().catch(() => null);
-        if (!response.ok)
+        if (!response.ok) {
           throw new Error(data?.error ?? "En iyi klanlar alınamadı.");
+        }
         if (active) setRows(data.clans ?? []);
       })
       .catch((reason: unknown) => {
-        if (active)
+        if (active) {
           setError(
             reason instanceof Error
               ? reason.message
               : "En iyi klanlar alınamadı.",
           );
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
       });
+
     return () => {
       active = false;
     };
   }, []);
 
+  const featured = rows[0];
+
   return (
-    <main className="agarz-white-page agarz-shared-redesign agarz-best-clans-redesign">
-      <section className="agarz-white-content agarz-redesign-content">
-        <div className="agarz-white-heading">
-          <p>TOPLULUK SIRALAMASI</p>
-          <h1>En İyi Klanlar</h1>
-          <span>
-            Klanlar, üyelerinin tamamlanmış maç galibiyetlerine göre sıralanır.
-          </span>
-        </div>
-        {loading && (
-          <p className="agarz-white-state">Klan kayıtları yükleniyor...</p>
-        )}
-        {error && <p className="agarz-white-state error">{error}</p>}
+    <main className="agarz-ref-page agarz-ref-page--clans">
+      <div className="agarz-ref-container">
+        <h1 className="agarz-ref-title">En İyi Klanlar</h1>
+
+        {loading && <p className="agarz-ref-state" role="status">Klan kayıtları yükleniyor...</p>}
+        {error && <p className="agarz-ref-state is-error" role="alert">{error}</p>}
         {!loading && !error && rows.length === 0 && (
-          <p className="agarz-white-state">
-            Henüz sıralanabilecek bir klan bulunmuyor.
-          </p>
+          <p className="agarz-ref-state">Henüz sıralanabilecek bir klan bulunmuyor.</p>
         )}
-        {rows.length > 0 && (
+
+        {featured && (
           <>
-            <div className="agarz-winners-podium">
-              {rows.slice(0, 3).map((clan) => (
-                <article
-                  key={clan.id}
-                  className={"agarz-podium-card rank-" + clan.rank}
-                >
-                  <span className="agarz-podium-rank">{clan.rank}. sıra</span>
-                  <span className={"agarz-clan-emblem rank-" + clan.rank}>
-                    {clan.imageUrl ? (
-                      <img src={clan.imageUrl} alt="" />
-                    ) : (
-                      "[" + clan.tag + "]"
-                    )}
-                  </span>
-                  <strong>
-                    <Link href={"/tr/clans/" + clan.clanNumber}>
-                      {clan.name}
-                    </Link>
-                  </strong>
-                  <small>{clan.members.toLocaleString("tr-TR")} üye</small>
-                  <b>{clan.wins.toLocaleString("tr-TR")} galibiyet</b>
-                </article>
-              ))}
-            </div>
-            <div className="agarz-wins-list">
-              {rows.slice(3).map((clan) => (
-                <article key={clan.id} className="agarz-wins-row">
-                  <b className="agarz-wins-rank">{clan.rank}</b>
-                  <span className="agarz-clan-tag">[{clan.tag}]</span>
-                  <span className="agarz-wins-player">
-                    <strong>
-                      <Link href={"/tr/clans/" + clan.clanNumber}>
-                        {clan.name}
-                      </Link>
-                    </strong>
-                    <small>{clan.members.toLocaleString("tr-TR")} üye</small>
-                  </span>
-                  <b className="agarz-wins-total">
-                    {clan.wins.toLocaleString("tr-TR")} galibiyet
-                  </b>
-                </article>
-              ))}
-            </div>
+            <section className="agarz-ref-featured" aria-label="Birinci sıradaki klan">
+              <p className="agarz-ref-wins-label">Galibiyet sayısı</p>
+              <p className="agarz-ref-wins-value">{featured.wins.toLocaleString("tr-TR")}</p>
+              <Link className="agarz-ref-featured-link" href={"/tr/clans/" + featured.clanNumber}>
+                <h2 className="agarz-ref-featured-name">{featured.name}</h2>
+              </Link>
+              {featured.imageUrl ? (
+                <img
+                  className="agarz-ref-featured-image"
+                  src={featured.imageUrl}
+                  alt={featured.name + " klan görseli"}
+                />
+              ) : (
+                <div className="agarz-ref-featured-image" role="img" aria-label={featured.name + " klan görseli"}>
+                  {featured.tag}
+                </div>
+              )}
+            </section>
+
+            {rows.length > 1 && (
+              <section className="agarz-ref-ranking" aria-labelledby="agarz-clan-ranking-title">
+                <div className="agarz-ref-ranking-heading">
+                  <h2 id="agarz-clan-ranking-title">Klan sıralaması</h2>
+                </div>
+                {rows.slice(1).map((clan) => (
+                  <article className="agarz-ref-clan-row" key={clan.id}>
+                    <div className="agarz-ref-rank">{clan.rank}.</div>
+                    <h3 className="agarz-ref-clan-name">
+                      <Link href={"/tr/clans/" + clan.clanNumber}>{clan.name}</Link>
+                    </h3>
+                    <div className="agarz-ref-clan-wins">
+                      <span>Galibiyet</span>
+                      <strong>{clan.wins.toLocaleString("tr-TR")}</strong>
+                    </div>
+                  </article>
+                ))}
+              </section>
+            )}
           </>
         )}
-      </section>
-      <footer className="agarz-white-footer">
-        <span>© 2026 AGARZ</span>
-        <span>Klan galibiyetleri üye maç kayıtlarından hesaplanır.</span>
-      </footer>
+      </div>
     </main>
   );
 }
