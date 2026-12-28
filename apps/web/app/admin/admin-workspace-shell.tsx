@@ -270,6 +270,11 @@ export default function AdminWorkspaceShell({
         <Link
           href={roles.includes("support") ? "/admin/reports" : "/admin"}
           className="ac-brand"
+          onClick={() =>
+            setSelectedPath(
+              roles.includes("support") ? "/admin/reports" : "/admin",
+            )
+          }
         >
           <span className="ac-brand-mark">A</span>
           <span className="ac-brand-word">
