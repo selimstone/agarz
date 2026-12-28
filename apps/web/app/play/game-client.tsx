@@ -387,6 +387,7 @@ export default function GameClient({
     null,
   );
   const [goldBalance, setGoldBalance] = useState(0);
+  const [bonusGoldBalance, setBonusGoldBalance] = useState(0);
   const [adminRole, setAdminRole] = useState<
     "owner" | "administrator" | "moderator" | "support" | null
   >(null);
@@ -731,12 +732,15 @@ export default function GameClient({
           setStatus("Skin oyun içinde güncellendi.");
         } else if (data.type === "skin:error") {
           setStatus(data.message ?? "Skin değiştirilemedi.");
+        } else if (data.type === "bonus-gold:balance") {
+          setBonusGoldBalance(Number(data.balance ?? 0));
+          setStatus(
+            `FFA birincilik ödülü: +${Number(data.rewardAmount ?? 0).toLocaleString("tr-TR")} Bonus Gold`,
+          );
         } else if (data.type === "gold:balance") {
           setGoldBalance(Number(data.balance ?? 0));
           setStatus(
-            typeof data.rewardAmount === "number" && data.rewardAmount > 0
-              ? `FFA birincilik ödülü: +${data.rewardAmount.toLocaleString("tr-TR")} Gold`
-              : `+${data.massGain ?? 0} mass · ${Number(data.balance ?? 0).toLocaleString("tr-TR")} Gold remaining`,
+            `+${data.massGain ?? 0} mass · ${Number(data.balance ?? 0).toLocaleString("tr-TR")} Gold`,
           );
         } else if (data.type === "gold:error") {
           if (typeof data.balance === "number") setGoldBalance(data.balance);
@@ -886,7 +890,10 @@ export default function GameClient({
     try {
       const response = await fetch("/api/wallet", { cache: "no-store" });
       const data = await response.json().catch(() => null);
-      if (response.ok) setGoldBalance(Number(data.balance?.gold ?? 0));
+      if (response.ok) {
+        setGoldBalance(Number(data.balance?.gold ?? 0));
+        setBonusGoldBalance(Number(data.balance?.bonusGold ?? 0));
+      }
     } catch {
       // Guests and temporarily offline wallets display zero until the next refresh.
     }
@@ -2090,7 +2097,8 @@ export default function GameClient({
           </span>
         )}
         <strong>Gold: {goldBalance.toLocaleString("tr-TR")}</strong>
-        <small>Ödül: {winnerRewardGold.toLocaleString("tr-TR")} Gold</small>
+        <small>Bonus Gold: {bonusGoldBalance.toLocaleString("tr-TR")}</small>
+        <small>Galibiyet ödülü: {winnerRewardGold.toLocaleString("tr-TR")} Bonus Gold</small>
         {showInfo && myClanTag && <small>Clan: {myClanTag}</small>}
       </aside>
       <aside className="agarz-player-hud" aria-label="Oyuncu skor bilgileri">
