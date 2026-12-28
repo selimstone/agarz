@@ -6453,7 +6453,6 @@ button.ac-nav-link:focus-visible {
   outline-offset: -2px;
 }
 
-
 .agarz-best-clans-redesign .agarz-winners-podium {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -6476,7 +6475,9 @@ button.ac-nav-link:focus-visible {
   gap: 12px;
   padding: 24px;
 }
-.agarz-best-clans-redesign .agarz-podium-card :where(span,strong,small,b,a) {
+.agarz-best-clans-redesign
+  .agarz-podium-card
+  :where(span, strong, small, b, a) {
   color: #000 !important;
 }
 .agarz-best-clans-redesign .agarz-clan-emblem {
@@ -6508,7 +6509,7 @@ button.ac-nav-link:focus-visible {
   padding: 16px 8px;
   border-width: 0 0 1px;
 }
-.agarz-best-clans-redesign .agarz-wins-row :where(b,span,strong,small,a) {
+.agarz-best-clans-redesign .agarz-wins-row :where(b, span, strong, small, a) {
   color: #000 !important;
 }
 .agarz-best-clans-redesign .agarz-wins-player {
