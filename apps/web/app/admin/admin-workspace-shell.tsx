@@ -429,7 +429,9 @@ export default function AdminWorkspaceShell({
             ) : selectedPath === "/admin/audit" ? (
               <AdminControlCenter section="audit" />
             ) : selectedPath === "/admin/settings" ? (
-              <AdminSettingsWorkspace canAccessGeneral={roles.includes("owner")} />
+              <AdminSettingsWorkspace
+                canAccessGeneral={roles.includes("owner")}
+              />
             ) : selectedPath === "/admin/servers" ? (
               <AdminServers />
             ) : selectedPath === "/admin/announcements" ? (

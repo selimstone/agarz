@@ -6006,7 +6006,6 @@ body:has(.lobby-page) {
   letter-spacing: 0.09em;
 }
 
-
 /* AGARZ live ESC menu: overlay only; the canvas and socket remain mounted. */
 .agarz-live-menu-backdrop {
   position: fixed;
@@ -6210,9 +6209,18 @@ body:has(.lobby-page) {
   color: #000;
   background: #fff;
 }
-.agarz-white-page.agarz-shared-redesign .agarz-clan-embedded .agarz-white-heading p,
-.agarz-white-page.agarz-shared-redesign .agarz-clan-embedded .agarz-white-heading span,
-.agarz-white-page.agarz-shared-redesign .agarz-clan-embedded .agarz-white-heading h1,
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clan-embedded
+  .agarz-white-heading
+  p,
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clan-embedded
+  .agarz-white-heading
+  span,
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clan-embedded
+  .agarz-white-heading
+  h1,
 .agarz-white-page.agarz-shared-redesign .agarz-clan-embedded label,
 .agarz-white-page.agarz-shared-redesign .agarz-clan-embedded h2,
 .agarz-white-page.agarz-shared-redesign .agarz-clan-embedded p,
@@ -6220,10 +6228,19 @@ body:has(.lobby-page) {
 .agarz-white-page.agarz-shared-redesign .agarz-clan-embedded span {
   color: #000;
 }
-.agarz-white-page.agarz-shared-redesign .agarz-clan-embedded .agarz-clan-forms form,
-.agarz-white-page.agarz-shared-redesign .agarz-clan-embedded .agarz-clan-summary,
-.agarz-white-page.agarz-shared-redesign .agarz-clan-embedded .agarz-clan-requests,
-.agarz-white-page.agarz-shared-redesign .agarz-clan-embedded .agarz-clan-members {
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clan-embedded
+  .agarz-clan-forms
+  form,
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clan-embedded
+  .agarz-clan-summary,
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clan-embedded
+  .agarz-clan-requests,
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clan-embedded
+  .agarz-clan-members {
   border: 1px solid #000;
   border-radius: 0;
   color: #000;
@@ -6254,8 +6271,12 @@ body:has(.lobby-page) {
 .agarz-white-page.agarz-shared-redesign .agarz-clan-embedded-content {
   color: #000;
 }
-.agarz-white-page.agarz-shared-redesign .agarz-clan-embedded .agarz-clan-edit-tools,
-.agarz-white-page.agarz-shared-redesign .agarz-clan-embedded .agarz-clan-invite-form {
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clan-embedded
+  .agarz-clan-edit-tools,
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clan-embedded
+  .agarz-clan-invite-form {
   border-color: #000;
 }
 .agarz-white-page.agarz-shared-redesign .agarz-clan-embedded input {
@@ -6281,7 +6302,10 @@ body:has(.lobby-page) {
   color: #000;
   background: #fff;
 }
-.agarz-white-page.agarz-shared-redesign .agarz-redesign-skin-grid article button {
+.agarz-white-page.agarz-shared-redesign
+  .agarz-redesign-skin-grid
+  article
+  button {
   border-radius: 0;
 }
 .agarz-white-page.agarz-shared-redesign .agarz-profile-wins-section article,
@@ -6291,10 +6315,14 @@ body:has(.lobby-page) {
   color: #000;
   background: #fff;
 }
-.agarz-white-page.agarz-shared-redesign .agarz-clan-redesign .agarz-redesign-content {
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clan-redesign
+  .agarz-redesign-content {
   padding-top: 48px;
 }
-.agarz-white-page.agarz-shared-redesign .agarz-clan-redesign .agarz-redesign-card {
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clan-redesign
+  .agarz-redesign-card {
   border-radius: 0;
   box-shadow: none;
 }
@@ -6324,23 +6352,26 @@ body:has(.lobby-page) {
   }
 }
 
-
 /* Final strict black-and-white pass for the three account-facing areas. */
 .agarz-white-page.agarz-shared-redesign,
-.agarz-white-page.agarz-shared-redesign :where(section, article, aside, div, form) {
+.agarz-white-page.agarz-shared-redesign
+  :where(section, article, aside, div, form) {
   background-color: #fff;
 }
-.agarz-white-page.agarz-shared-redesign :where(h1,h2,h3,h4,p,span,strong,small,label,li,dt,dd,a) {
+.agarz-white-page.agarz-shared-redesign
+  :where(h1, h2, h3, h4, p, span, strong, small, label, li, dt, dd, a) {
   color: #000 !important;
 }
-.agarz-white-page.agarz-shared-redesign :where(button,input,select,textarea) {
+.agarz-white-page.agarz-shared-redesign
+  :where(button, input, select, textarea) {
   border: 1px solid #000 !important;
   border-radius: 0 !important;
   color: #000 !important;
   background: #fff !important;
   box-shadow: none !important;
 }
-.agarz-white-page.agarz-shared-redesign :where(button:hover,button:focus-visible,a:hover,a:focus-visible) {
+.agarz-white-page.agarz-shared-redesign
+  :where(button:hover, button:focus-visible, a:hover, a:focus-visible) {
   color: #000 !important;
   background: #fff !important;
   outline-color: #000;
@@ -6363,21 +6394,43 @@ body:has(.lobby-page) {
   border-radius: 0;
   box-shadow: none;
 }
-.agarz-white-page.agarz-shared-redesign .agarz-clans-redesign .agarz-white-content,
-.agarz-white-page.agarz-shared-redesign .agarz-clans-redesign .agarz-white-heading,
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clans-redesign
+  .agarz-white-content,
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clans-redesign
+  .agarz-white-heading,
 .agarz-white-page.agarz-shared-redesign .agarz-clan-embedded-content {
   color: #000;
   background: #fff;
 }
-.agarz-white-page.agarz-shared-redesign .agarz-clans-redesign .agarz-white-heading h1,
-.agarz-white-page.agarz-shared-redesign .agarz-clans-redesign .agarz-white-heading p,
-.agarz-white-page.agarz-shared-redesign .agarz-clans-redesign .agarz-white-heading span {
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clans-redesign
+  .agarz-white-heading
+  h1,
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clans-redesign
+  .agarz-white-heading
+  p,
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clans-redesign
+  .agarz-white-heading
+  span {
   color: #000;
 }
-.agarz-white-page.agarz-shared-redesign .agarz-clan-embedded .agarz-clan-forms form,
-.agarz-white-page.agarz-shared-redesign .agarz-clan-embedded .agarz-clan-summary,
-.agarz-white-page.agarz-shared-redesign .agarz-clan-embedded .agarz-clan-requests,
-.agarz-white-page.agarz-shared-redesign .agarz-clan-embedded .agarz-clan-members {
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clan-embedded
+  .agarz-clan-forms
+  form,
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clan-embedded
+  .agarz-clan-summary,
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clan-embedded
+  .agarz-clan-requests,
+.agarz-white-page.agarz-shared-redesign
+  .agarz-clan-embedded
+  .agarz-clan-members {
   background: #fff !important;
   border: 1px solid #000;
   border-radius: 0;
