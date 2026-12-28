@@ -383,6 +383,13 @@ const auditTargetLabels: Record<string, string> = {
   clan: "Klan",
   session: "Oturum",
   settings: "Ayarlar",
+  account: "Hesap",
+  wallet: "Cüzdan",
+  team: "Takım",
+  tournament: "Turnuva",
+  announcement: "Duyuru",
+  name: "Oyuncu adı",
+  profile: "Profil",
   admin_audit_log: "Yönetici işlem kaydı",
 };
 
@@ -398,6 +405,17 @@ const auditSourceLabels: Record<string, string> = {
   wallet: "Gold cüzdanı",
   game_server: "Oyun sunucusu",
   website: "Web sitesi",
+  web_login: "Giriş ekranı",
+  web_logout: "Çıkış işlemi",
+  web_register: "Kayıt ekranı",
+  clan_management: "Klan yönetimi",
+  admin_catalog: "Yönetici skin kataloğu",
+  report_api: "Rapor sistemi",
+  private_skins: "Özel skin yönetimi",
+  user_upload: "Kullanıcı yüklemesi",
+  team_api: "Takım sistemi",
+  official_catalog: "Resmî skin mağazası",
+  official_skin_catalog: "Resmî skin kataloğu",
 };
 
 const auditValueLabels: Record<string, string> = {
