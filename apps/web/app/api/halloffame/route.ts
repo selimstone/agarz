@@ -127,11 +127,11 @@ export async function GET(request: Request) {
                 playerName:
                   record.userId && record.isPublic === false
                     ? "Gizli oyuncu"
-                    : (record.recordDisplayName &&
-                      record.recordDisplayName !== "Oyuncu"
-                        ? record.recordDisplayName
+                    : (record.recordTitle &&
+                      record.recordTitle !== "Oyuncu" &&
+                      record.recordTitle !== "Rekor"
+                        ? record.recordTitle
                         : null) ||
-                      record.recordTitle ||
                       record.playerName,
                 membershipNumber:
                   record.userId && record.isPublic === false
@@ -178,11 +178,11 @@ export async function GET(request: Request) {
           playerName:
             globalRow.userId && globalRow.isPublic === false
               ? "Gizli oyuncu"
-              : (globalRow.recordDisplayName &&
-                globalRow.recordDisplayName !== "Oyuncu"
-                  ? globalRow.recordDisplayName
+              : (globalRow.recordTitle &&
+                globalRow.recordTitle !== "Oyuncu" &&
+                globalRow.recordTitle !== "Rekor"
+                  ? globalRow.recordTitle
                   : null) ||
-                globalRow.recordTitle ||
                 globalRow.playerName,
           membershipNumber:
             globalRow.userId && globalRow.isPublic === false
