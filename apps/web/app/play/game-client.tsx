@@ -453,43 +453,53 @@ export default function GameClient({
   const [reportSending, setReportSending] = useState(false);
   const [reportNotice, setReportNotice] = useState("");
 
-  const switchLiveRoom = useCallback((nextRoom: string) => {
-    if (!/^(?:ffa-[1-6]|safe-zone-[1-2])$/.test(nextRoom) || nextRoom === room) {
-      if (nextRoom === room) setMenuOpen(false);
-      return;
-    }
-    roomSwitchTargetRef.current = nextRoom;
-    connectionGenerationRef.current += 1;
-    intentionalCloseRef.current = true;
-    if (reconnectTimerRef.current !== null) {
-      window.clearTimeout(reconnectTimerRef.current);
-      reconnectTimerRef.current = null;
-    }
-    const previousSocket = socketRef.current;
-    socketRef.current = null;
-    connectingRef.current = false;
-    if (previousSocket && previousSocket.readyState < WebSocket.CLOSING) {
-      try {
-        previousSocket.close(1000, "room-switch");
-      } catch {
-        // The next room obtains a fresh ticket below.
+  const switchLiveRoom = useCallback(
+    (nextRoom: string) => {
+      if (
+        !/^(?:ffa-[1-6]|safe-zone-[1-2])$/.test(nextRoom) ||
+        nextRoom === room
+      ) {
+        if (nextRoom === room) setMenuOpen(false);
+        return;
       }
-    }
-    setConnected(false);
-    setJoined(false);
-    setMenuOpen(false);
-    onMainMenuToggle?.(false, { name, room: nextRoom, skinId: skinId || null });
-    setScore(0);
-    setMaxScore(0);
-    snapshotRef.current = {
-      type: "snapshot",
-      tick: 0,
-      players: [],
-      food: [],
-      viruses: [],
-    };
-    setRoom(nextRoom);
-  }, [name, onMainMenuToggle, room, skinId]);
+      roomSwitchTargetRef.current = nextRoom;
+      connectionGenerationRef.current += 1;
+      intentionalCloseRef.current = true;
+      if (reconnectTimerRef.current !== null) {
+        window.clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+      }
+      const previousSocket = socketRef.current;
+      socketRef.current = null;
+      connectingRef.current = false;
+      if (previousSocket && previousSocket.readyState < WebSocket.CLOSING) {
+        try {
+          previousSocket.close(1000, "room-switch");
+        } catch {
+          // The next room obtains a fresh ticket below.
+        }
+      }
+      setConnected(false);
+      setJoined(false);
+      setMenuOpen(false);
+      onMainMenuToggle?.(false, {
+        name,
+        room: nextRoom,
+        skinId: skinId || null,
+      });
+      setScore(0);
+      setMaxScore(0);
+      snapshotRef.current = {
+        type: "snapshot",
+        tick: 0,
+        players: [],
+        food: [],
+        viruses: [],
+      };
+      setRoom(nextRoom);
+    },
+    [name, onMainMenuToggle, room, skinId],
+  );
 
   useEffect(() => {
     setMenuOpen(mainMenuVisible);
@@ -1747,7 +1757,11 @@ export default function GameClient({
         }
         const nextMenuOpen = !menuOpen;
         setMenuOpen(nextMenuOpen);
-        onMainMenuToggle?.(nextMenuOpen, { name, room, skinId: skinId || null });
+        onMainMenuToggle?.(nextMenuOpen, {
+          name,
+          room,
+          skinId: skinId || null,
+        });
         return;
       }
       if (
