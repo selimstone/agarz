@@ -375,7 +375,13 @@ export default function ClansManagementClient({
   const Root = embedded ? "section" : "main";
 
   return (
-    <Root className={embedded ? "agarz-clan-embedded" : "agarz-white-page agarz-shared-redesign agarz-clans-redesign"}>
+    <Root
+      className={
+        embedded
+          ? "agarz-clan-embedded"
+          : "agarz-white-page agarz-shared-redesign agarz-clans-redesign"
+      }
+    >
       <div
         className={
           embedded ? "agarz-clan-embedded-content" : "agarz-white-content"

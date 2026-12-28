@@ -1649,7 +1649,13 @@ export default function GameClient({
     const sendInput = () => {
       const canvas = canvasRef.current;
       const socket = socketRef.current;
-      if (menuOpen || !canvas || !socket || socket.readyState !== WebSocket.OPEN) return;
+      if (
+        menuOpen ||
+        !canvas ||
+        !socket ||
+        socket.readyState !== WebSocket.OPEN
+      )
+        return;
       const me = snapshotRef.current.players.find(
         (player) => player.id === playerIdRef.current,
       );
@@ -2190,7 +2196,8 @@ export default function GameClient({
               </button>
             </div>
             <p className="agarz-live-menu-copy">
-              Menü açıkken arena canlı kalır. Sunucu bağlantın kesilmez ve maç duraklatılmaz.
+              Menü açıkken arena canlı kalır. Sunucu bağlantın kesilmez ve maç
+              duraklatılmaz.
             </p>
             <label>
               Oyuncu adı
@@ -2202,7 +2209,12 @@ export default function GameClient({
                 onKeyDown={(event) => event.stopPropagation()}
               />
             </label>
-            <button className="agarz-live-menu-action" type="button" onClick={applyLiveName} disabled={spectator}>
+            <button
+              className="agarz-live-menu-action"
+              type="button"
+              onClick={applyLiveName}
+              disabled={spectator}
+            >
               İsmi uygula
             </button>
             <label>
@@ -2216,19 +2228,33 @@ export default function GameClient({
                 {ownedSkins
                   .filter((skin) => skin.moderationStatus === "approved")
                   .map((skin) => (
-                    <option key={skin.id} value={skin.id}>{skin.name}</option>
+                    <option key={skin.id} value={skin.id}>
+                      {skin.name}
+                    </option>
                   ))}
               </select>
             </label>
-            <button className="agarz-live-menu-action" type="button" onClick={applyLiveSkin} disabled={spectator}>
+            <button
+              className="agarz-live-menu-action"
+              type="button"
+              onClick={applyLiveSkin}
+              disabled={spectator}
+            >
               Skini uygula
             </button>
             <label>
               Farklı FFA seç
-              <select value={room} onChange={(event) => switchLiveRoom(event.target.value)}>
-                {["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6"].map((roomId) => (
-                  <option key={roomId} value={roomId}>{roomId.toUpperCase()}</option>
-                ))}
+              <select
+                value={room}
+                onChange={(event) => switchLiveRoom(event.target.value)}
+              >
+                {["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6"].map(
+                  (roomId) => (
+                    <option key={roomId} value={roomId}>
+                      {roomId.toUpperCase()}
+                    </option>
+                  ),
+                )}
               </select>
             </label>
             <button
@@ -2245,7 +2271,11 @@ export default function GameClient({
             >
               Oyundan ayrıl ve lobiye dön
             </button>
-            {status && <p className="agarz-live-menu-status" role="status">{status}</p>}
+            {status && (
+              <p className="agarz-live-menu-status" role="status">
+                {status}
+              </p>
+            )}
             <small>Menüyü kapatmak için ESC tuşuna tekrar bas.</small>
           </section>
         </div>
