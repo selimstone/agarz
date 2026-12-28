@@ -12,6 +12,40 @@ type Win = {
   playerName: string;
   createdAt: string;
 };
+type ProfileFetchResult = {
+  ok: boolean;
+  status: number;
+  data: unknown;
+};
+
+const inFlightProfileRequests = new Map<
+  string,
+  Promise<ProfileFetchResult>
+>();
+
+function fetchProfileOnce(membershipNumber: string) {
+  const existing = inFlightProfileRequests.get(membershipNumber);
+  if (existing) return existing;
+
+  const request = fetch(
+    "/api/profiles/" + encodeURIComponent(membershipNumber),
+    { cache: "no-store" },
+  )
+    .then(async (response) => ({
+      ok: response.ok,
+      status: response.status,
+      data: await response.json().catch(() => null),
+    }))
+    .finally(() => {
+      if (inFlightProfileRequests.get(membershipNumber) === request) {
+        inFlightProfileRequests.delete(membershipNumber);
+      }
+    });
+
+  inFlightProfileRequests.set(membershipNumber, request);
+  return request;
+}
+
 type Profile = {
   membershipNumber: number;
   profileCode: string;
@@ -68,11 +102,15 @@ export default function HomeProfileClient({
     setLoading(true);
     if (!profile) setProfileStatus("loading");
     try {
-      const response = await fetch(
-        "/api/profiles/" + encodeURIComponent(membershipNumber),
-        { cache: "no-store" },
-      );
-      const data = await response.json().catch(() => null);
+      const response = await fetchProfileOnce(membershipNumber);
+      const data = response.data as
+        | {
+            error?: string;
+            private?: boolean;
+            profile: Profile;
+            isOwner?: boolean;
+          }
+        | null;
       if (response.status === 404) {
         setProfile(null);
         setIsOwner(false);
