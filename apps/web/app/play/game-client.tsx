@@ -462,9 +462,7 @@ export default function GameClient({
     preferences?.showAround ?? false,
   );
   const [showInfo, setShowInfo] = useState(preferences?.showInfo ?? true);
-  const [showBorder, setShowBorder] = useState(
-    preferences?.showBorder ?? true,
-  );
+  const [showBorder, setShowBorder] = useState(preferences?.showBorder ?? true);
   const [showClan, setShowClan] = useState(preferences?.showClan ?? true);
   const [fastChat, setFastChat] = useState(preferences?.fastChat ?? true);
   const [showAccountNumber, setShowAccountNumber] = useState(
