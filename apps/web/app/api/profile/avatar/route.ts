@@ -97,8 +97,11 @@ export async function POST(request: NextRequest) {
     );
 
   const bytes = new Uint8Array(await file.arrayBuffer());
+  // The file signature is authoritative. Browser-provided MIME labels can
+  // be empty or vary between platforms, so do not reject a valid image only
+  // because its declared type differs from the detected byte signature.
   const contentType = imageType(bytes);
-  if (!contentType || file.type !== contentType)
+  if (!contentType)
     return NextResponse.json(
       {
         error:
