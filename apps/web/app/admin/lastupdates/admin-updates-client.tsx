@@ -6,6 +6,7 @@ import { History } from "lucide-react";
 type Update = {
   id: string;
   title: string;
+  version: string | null;
   content: string;
   publishedAt: string;
   isPublished: boolean;
@@ -15,6 +16,7 @@ export default function AdminUpdatesClient() {
   const [rows, setRows] = useState<Update[]>([]);
   const [canDelete, setCanDelete] = useState(false);
   const [title, setTitle] = useState("");
+  const [version, setVersion] = useState("");
   const [content, setContent] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -50,6 +52,7 @@ export default function AdminUpdatesClient() {
         body: JSON.stringify({
           ...(editingId ? { id: editingId } : {}),
           title,
+          version: version.trim() || null,
           content,
           isPublished: true,
         }),
@@ -58,6 +61,7 @@ export default function AdminUpdatesClient() {
       if (!response.ok)
         throw new Error(data?.error ?? "Güncelleme kaydedilemedi.");
       setTitle("");
+      setVersion("");
       setContent("");
       setEditingId(null);
       await refresh();
@@ -129,6 +133,7 @@ export default function AdminUpdatesClient() {
               onClick={() => {
                 setEditingId(null);
                 setTitle("");
+                setVersion("");
                 setContent("");
               }}
               disabled={busy}
@@ -209,7 +214,10 @@ export default function AdminUpdatesClient() {
                     {row.isPublished ? "Yayında" : "Taslak"}
                   </span>
                 </div>
-                <time>{new Date(row.publishedAt).toLocaleString("tr-TR")}</time>
+                <time>
+                  {row.version ? row.version + " · " : ""}
+                  {new Date(row.publishedAt).toLocaleString("tr-TR")}
+                </time>
                 <p>{row.content}</p>
               </div>
               <div className="ac-update-actions">
@@ -219,6 +227,7 @@ export default function AdminUpdatesClient() {
                   onClick={() => {
                     setEditingId(row.id);
                     setTitle(row.title);
+                    setVersion(row.version ?? "");
                     setContent(row.content);
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
