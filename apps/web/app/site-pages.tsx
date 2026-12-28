@@ -5,16 +5,6 @@ import Link from "@/lib/localized-link";
 
 type PageKind = "hall" | "players" | "records" | "how" | "updates" | "names";
 
-const navigation = [
-  ["/", "Ana Sayfa"],
-  ["/halloffame", "Onur Tablosu"],
-  ["/bestplayers", "En İyi Oyuncular"],
-  ["/lastrecords", "Son Rekorlar"],
-  ["/howtoplay", "Nasıl Oynanır"],
-  ["/lastupdates", "Son Güncellemeler"],
-  ["/isimara", "İsim Ara"],
-] as const;
-
 const copy: Record<
   PageKind,
   { title: string; subtitle: string; label: string }
