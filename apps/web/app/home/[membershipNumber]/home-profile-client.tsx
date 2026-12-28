@@ -466,7 +466,10 @@ export default function HomeProfileClient({
                 <div>
                   <span className="agarz-redesign-eyebrow">FFA REKORLARI</span>
                   <h2>Rekor Sahipliği</h2>
-                  <p>Her rekor, skorun elde edildiği maçta kullanılan oyun içi isimle kaydedilir.</p>
+                  <p>
+                    Her rekor, skorun elde edildiği maçta kullanılan oyun içi
+                    isimle kaydedilir.
+                  </p>
                 </div>
                 <span className="agarz-redesign-count">
                   {profile.recordOwnerships.length} kayıt
