@@ -243,11 +243,19 @@ export async function PATCH(request: NextRequest) {
       currentRoomRow?.value && typeof currentRoomRow.value === "object"
         ? (currentRoomRow.value as Record<string, unknown>)
         : {};
+    const hasCurrentRoomMap = Boolean(
+      currentRoomValue.rooms &&
+        typeof currentRoomValue.rooms === "object" &&
+        !Array.isArray(currentRoomValue.rooms),
+    );
     const currentRooms =
-      currentRoomValue.rooms && typeof currentRoomValue.rooms === "object"
+      hasCurrentRoomMap && currentRoomValue.rooms
         ? (currentRoomValue.rooms as Record<string, unknown>)
         : {};
-    const removedRooms = Object.keys(currentRooms).filter(
+    const previousRoomIds = hasCurrentRoomMap
+      ? Object.keys(currentRooms)
+      : [...baseRoomIds];
+    const removedRooms = previousRoomIds.filter(
       (roomId) =>
         /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId) &&
         !(roomId in parsed.data.rooms),
