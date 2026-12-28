@@ -136,6 +136,7 @@ export default function ClansManagementClient({
       if (!response.ok)
         throw new Error(result?.error ?? "Klan adı güncellenemedi.");
       await refresh();
+      if (embedded) window.dispatchEvent(new Event("agarz:clans-updated"));
       setNotice("Klan adı ve TAG bilgisi güncellendi.");
     } catch (error) {
       setNotice(
@@ -161,6 +162,7 @@ export default function ClansManagementClient({
       if (!response.ok)
         throw new Error(result?.error ?? "Klan görseli yüklenemedi.");
       await refresh();
+      if (embedded) window.dispatchEvent(new Event("agarz:clans-updated"));
       setNotice("Klan kapak görseli güncellendi.");
     } catch (error) {
       setNotice(
@@ -202,6 +204,7 @@ export default function ClansManagementClient({
             : "Katılma talebin iletildi."),
       );
       await refresh();
+      if (embedded) window.dispatchEvent(new Event("agarz:clans-updated"));
     } catch (error) {
       setNotice(
         error instanceof Error ? error.message : "Klan işlemi tamamlanamadı.",
@@ -237,6 +240,7 @@ export default function ClansManagementClient({
             : "Talep iptal edildi.",
       );
       await refresh();
+      if (embedded) window.dispatchEvent(new Event("agarz:clans-updated"));
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Talep işlenemedi.");
     } finally {
@@ -265,6 +269,7 @@ export default function ClansManagementClient({
       setInviteMembershipNumber("");
       setNotice(result.message ?? "Klan daveti gönderildi.");
       await refresh();
+      if (embedded) window.dispatchEvent(new Event("agarz:clans-updated"));
     } catch (error) {
       setNotice(
         error instanceof Error ? error.message : "Klan daveti gönderilemedi.",
@@ -291,6 +296,7 @@ export default function ClansManagementClient({
         throw new Error(result?.error ?? "Klan daveti yanıtlanamadı.");
       setNotice(result.message ?? "Klan daveti yanıtlandı.");
       await refresh();
+      if (embedded) window.dispatchEvent(new Event("agarz:clans-updated"));
     } catch (error) {
       setNotice(
         error instanceof Error ? error.message : "Klan daveti yanıtlanamadı.",
@@ -320,6 +326,7 @@ export default function ClansManagementClient({
       if (!response.ok)
         throw new Error(result?.error ?? "Üye işlemi tamamlanamadı.");
       await refresh();
+      if (embedded) window.dispatchEvent(new Event("agarz:clans-updated"));
       setNotice(
         action === "remove"
           ? "Üye klandan çıkarıldı."
@@ -351,6 +358,7 @@ export default function ClansManagementClient({
       if (!response.ok)
         throw new Error(result?.error ?? "Klan işlemi başarısız.");
       await refresh();
+      if (embedded) window.dispatchEvent(new Event("agarz:clans-updated"));
       setNotice(action === "leave" ? "Klandan ayrıldın." : "Klan dağıtıldı.");
     } catch (error) {
       setNotice(
