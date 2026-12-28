@@ -155,6 +155,15 @@ export default function AdminUpdatesClient() {
             />
           </label>
           <label className="ac-field">
+            Sürüm
+            <input
+              value={version}
+              onChange={(event) => setVersion(event.target.value)}
+              maxLength={32}
+              placeholder="Örn. v2.5.0"
+            />
+          </label>
+          <label className="ac-field">
             Sürüm notu içeriği
             <textarea
               className="ac-textarea"
