@@ -55,6 +55,7 @@ const copy: Record<
 type SiteUpdate = {
   id: string;
   title: string;
+  version: string | null;
   content: string;
   publishedAt: string;
 };
@@ -380,6 +381,9 @@ export default function SitePage({ kind }: { kind: PageKind }) {
             <div className="pq6-update-list">
               {updates.map((update) => (
                 <article className="site-update" key={update.id}>
+                  {update.version && (
+                    <span className="site-update-version">{update.version}</span>
+                  )}
                   <time>
                     {new Date(update.publishedAt).toLocaleDateString("tr-TR")}
                   </time>
