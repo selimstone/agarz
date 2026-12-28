@@ -339,6 +339,8 @@ export default function GameClient({
   const reconnectTimerRef = useRef<number | null>(null);
   const reconnectAttemptRef = useRef(0);
   const intentionalCloseRef = useRef(false);
+  const connectionGenerationRef = useRef(0);
+  const roomSwitchTargetRef = useRef<string | null>(null);
   const serverErrorRef = useRef<string | null>(null);
   const sessionIdRef = useRef<string | null>(null);
   const sessionStorageKeyRef = useRef<string | null>(null);
@@ -414,6 +416,9 @@ export default function GameClient({
     preferences?.showLeaderboard ?? true,
   );
   const [showChat, setShowChat] = useState(preferences?.showChat ?? true);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuNameDraft, setMenuNameDraft] = useState(initialName);
+  const [menuSkinDraft, setMenuSkinDraft] = useState(initialSkinId ?? "");
   const [transparent] = useState(preferences?.transparent ?? false);
   const [simple] = useState(preferences?.simple ?? false);
   const [green] = useState(preferences?.green ?? false);
@@ -443,8 +448,73 @@ export default function GameClient({
   const [reportSending, setReportSending] = useState(false);
   const [reportNotice, setReportNotice] = useState("");
 
+  function applyLiveName() {
+    const nextName = menuNameDraft.normalize("NFKC").trim().slice(0, 24);
+    if (!/^[\\p{L}\\p{N}_ .-]{1,24}$/u.test(nextName)) {
+      setStatus("Oyuncu adı 1–24 karakter olmalı.");
+      return;
+    }
+    const socket = socketRef.current;
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
+      setStatus("Oyun bağlantısı hazır değil; isim değiştirilemedi.");
+      return;
+    }
+    socket.send(JSON.stringify({ type: "rename", name: nextName }));
+    setStatus("Oyuncu adı doğrulanıyor...");
+  }
+
+  function applyLiveSkin() {
+    const socket = socketRef.current;
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
+      setStatus("Oyun bağlantısı hazır değil; skin değiştirilemedi.");
+      return;
+    }
+    socket.send(
+      JSON.stringify({ type: "skin", skinId: menuSkinDraft || null }),
+    );
+    setStatus("Skin değişikliği uygulanıyor...");
+  }
+
+  function switchLiveRoom(nextRoom: string) {
+    if (!/^ffa-[1-6]$/.test(nextRoom) || nextRoom === room) {
+      if (nextRoom === room) setMenuOpen(false);
+      return;
+    }
+    roomSwitchTargetRef.current = nextRoom;
+    connectionGenerationRef.current += 1;
+    intentionalCloseRef.current = true;
+    if (reconnectTimerRef.current !== null) {
+      window.clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
+    const previousSocket = socketRef.current;
+    socketRef.current = null;
+    connectingRef.current = false;
+    if (previousSocket && previousSocket.readyState < WebSocket.CLOSING) {
+      try {
+        previousSocket.close(1000, "room-switch");
+      } catch {
+        // The next room obtains a fresh ticket below.
+      }
+    }
+    setConnected(false);
+    setJoined(false);
+    setMenuOpen(false);
+    setScore(0);
+    setMaxScore(0);
+    snapshotRef.current = {
+      type: "snapshot",
+      tick: 0,
+      players: [],
+      food: [],
+      viruses: [],
+    };
+    setRoom(nextRoom);
+  }
+
   const exitToLobby = useCallback(() => {
     if (intentionalCloseRef.current) return;
+    connectionGenerationRef.current += 1;
     intentionalCloseRef.current = true;
 
     if (reconnectTimerRef.current !== null) {
@@ -501,6 +571,7 @@ export default function GameClient({
 
   const connect = useCallback(async () => {
     if (intentionalCloseRef.current || connectingRef.current) return;
+    const connectionGeneration = connectionGenerationRef.current;
     if (socketRef.current && socketRef.current.readyState <= WebSocket.OPEN)
       return;
     connectingRef.current = true;
@@ -563,7 +634,10 @@ export default function GameClient({
         roomId?: string;
         sessionId?: string;
       };
-      if (intentionalCloseRef.current) {
+      if (
+        intentionalCloseRef.current ||
+        connectionGeneration !== connectionGenerationRef.current
+      ) {
         connectingRef.current = false;
         return;
       }
@@ -724,11 +798,13 @@ export default function GameClient({
         } else if (data.type === "rename:success") {
           const nextName = String(data.name ?? "").slice(0, 24);
           setName(nextName);
+          setMenuNameDraft(nextName);
           setStatus("Oyuncu adın güncellendi; oyun bağlantın korundu.");
         } else if (data.type === "rename:error") {
           setStatus(data.message ?? "Oyuncu adı değiştirilemedi.");
         } else if (data.type === "skin:success") {
           setSkinId(typeof data.skinId === "string" ? data.skinId : "");
+          setMenuSkinDraft(typeof data.skinId === "string" ? data.skinId : "");
           setStatus("Skin oyun içinde güncellendi.");
         } else if (data.type === "skin:error") {
           setStatus(data.message ?? "Skin değiştirilemedi.");
@@ -792,6 +868,7 @@ export default function GameClient({
         setStatus("Sunucuya ulaşılamıyor. Game server çalışıyor mu?"),
       );
     } catch (error) {
+      if (connectionGeneration !== connectionGenerationRef.current) return;
       connectingRef.current = false;
       setConnected(false);
       setStatus(
@@ -808,6 +885,15 @@ export default function GameClient({
       void connect();
     };
   }, [connect]);
+
+  useEffect(() => {
+    if (roomSwitchTargetRef.current !== room) return;
+    roomSwitchTargetRef.current = null;
+    intentionalCloseRef.current = false;
+    reconnectAttemptRef.current = 0;
+    setStatus(room.toUpperCase() + " odasına geçiliyor...");
+    window.setTimeout(() => connectFunctionRef.current(), 0);
+  }, [room]);
 
   useEffect(() => {
     if (!preferences) return;
@@ -1563,7 +1649,7 @@ export default function GameClient({
     const sendInput = () => {
       const canvas = canvasRef.current;
       const socket = socketRef.current;
-      if (!canvas || !socket || socket.readyState !== WebSocket.OPEN) return;
+      if (menuOpen || !canvas || !socket || socket.readyState !== WebSocket.OPEN) return;
       const me = snapshotRef.current.players.find(
         (player) => player.id === playerIdRef.current,
       );
@@ -1633,17 +1719,15 @@ export default function GameClient({
       if (event.key === "Escape" || event.code === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        if (event.repeat || intentionalCloseRef.current) return;
-        if (ejectTimer) {
-          window.clearInterval(ejectTimer);
-          ejectTimer = 0;
-        }
-        if (rapidEjectTimer) {
-          window.clearInterval(rapidEjectTimer);
-          rapidEjectTimer = 0;
-        }
-
-        exitToLobby();
+        if (event.repeat) return;
+        setMenuOpen((current) => {
+          const next = !current;
+          if (next) {
+            setMenuNameDraft(name);
+            setMenuSkinDraft(skinId);
+          }
+          return next;
+        });
         return;
       }
       if (
@@ -1651,6 +1735,7 @@ export default function GameClient({
         ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)
       )
         return;
+      if (menuOpen) return;
       if (spectator) {
         if (event.key === "1") followRank(0);
         if (event.key === "2") followRank(1);
@@ -1770,7 +1855,7 @@ export default function GameClient({
     name,
     room,
     skinId,
-    exitToLobby,
+    menuOpen,
   ]);
 
   if (!joined && !autoStart) {
@@ -2083,6 +2168,88 @@ export default function GameClient({
         .join(" ")}
     >
       <canvas ref={canvasRef} className="game-canvas" />
+      {menuOpen && (
+        <div className="agarz-live-menu-backdrop">
+          <section
+            className="agarz-live-menu"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="agarz-live-menu-title"
+          >
+            <div className="agarz-live-menu-heading">
+              <div>
+                <span>BAĞLANTI AKTİF · OYUN DEVAM EDİYOR</span>
+                <h2 id="agarz-live-menu-title">Oyun menüsü</h2>
+              </div>
+              <button
+                type="button"
+                aria-label="Menüyü kapat"
+                onClick={() => setMenuOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <p className="agarz-live-menu-copy">
+              Menü açıkken arena canlı kalır. Sunucu bağlantın kesilmez ve maç duraklatılmaz.
+            </p>
+            <label>
+              Oyuncu adı
+              <input
+                value={menuNameDraft}
+                maxLength={24}
+                disabled={spectator}
+                onChange={(event) => setMenuNameDraft(event.target.value)}
+                onKeyDown={(event) => event.stopPropagation()}
+              />
+            </label>
+            <button className="agarz-live-menu-action" type="button" onClick={applyLiveName} disabled={spectator}>
+              İsmi uygula
+            </button>
+            <label>
+              Skin
+              <select
+                value={menuSkinDraft}
+                disabled={spectator}
+                onChange={(event) => setMenuSkinDraft(event.target.value)}
+              >
+                <option value="">Varsayılan hücre</option>
+                {ownedSkins
+                  .filter((skin) => skin.moderationStatus === "approved")
+                  .map((skin) => (
+                    <option key={skin.id} value={skin.id}>{skin.name}</option>
+                  ))}
+              </select>
+            </label>
+            <button className="agarz-live-menu-action" type="button" onClick={applyLiveSkin} disabled={spectator}>
+              Skini uygula
+            </button>
+            <label>
+              Farklı FFA seç
+              <select value={room} onChange={(event) => switchLiveRoom(event.target.value)}>
+                {["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6"].map((roomId) => (
+                  <option key={roomId} value={roomId}>{roomId.toUpperCase()}</option>
+                ))}
+              </select>
+            </label>
+            <button
+              className="agarz-live-menu-resume"
+              type="button"
+              onClick={() => setMenuOpen(false)}
+            >
+              Oyuna dön
+            </button>
+            <button
+              className="agarz-live-menu-leave"
+              type="button"
+              onClick={exitToLobby}
+            >
+              Oyundan ayrıl ve lobiye dön
+            </button>
+            {status && <p className="agarz-live-menu-status" role="status">{status}</p>}
+            <small>Menüyü kapatmak için ESC tuşuna tekrar bas.</small>
+          </section>
+        </div>
+      )}
       <aside className="agarz-gold-widget" aria-label="Gold and FFA prize">
         {adminRole && (
           <span className="agarz-admin-role-label">
