@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "@/lib/localized-link";
 import ClansManagementClient from "./clans/clans-management-client";
+import ProfileStatusPage from "../../profile-status-page";
 
 type Win = {
   id: string;
@@ -40,6 +41,9 @@ export default function HomeProfileClient({
   membershipNumber: string;
 }) {
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileStatus, setProfileStatus] = useState<
+    "loading" | "profile" | "private" | "not-found" | "error"
+  >("loading");
   const [gold, setGold] = useState(0);
   const [bonusGold, setBonusGold] = useState(0);
   const [recordTitleDrafts, setRecordTitleDrafts] = useState<
@@ -62,20 +66,30 @@ export default function HomeProfileClient({
 
   async function refresh() {
     setLoading(true);
+    if (!profile) setProfileStatus("loading");
     try {
       const response = await fetch(
         "/api/profiles/" + encodeURIComponent(membershipNumber),
         { cache: "no-store" },
       );
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.error ?? "Profil bulunamadı.");
+      if (response.status === 404) {
+        setProfile(null);
+        setIsOwner(false);
+        setNotice("");
+        setProfileStatus("not-found");
+        return;
+      }
+      if (!response.ok) throw new Error(data?.error ?? "Profil yüklenemedi.");
       if (data.private) {
         setProfile(null);
         setIsOwner(false);
-        setNotice("Bu kullanıcı hesabını gizlemiş.");
+        setNotice("");
+        setProfileStatus("private");
         return;
       }
       setProfile(data.profile);
+      setProfileStatus("profile");
       setRecordTitleDrafts(
         Object.fromEntries(
           data.profile.recordOwnerships.map(
@@ -117,6 +131,7 @@ export default function HomeProfileClient({
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Profil yüklenemedi.");
       setProfile(null);
+      setProfileStatus("error");
     } finally {
       setLoading(false);
     }
@@ -201,12 +216,10 @@ export default function HomeProfileClient({
       const data = await response.json().catch(() => null);
       if (!response.ok)
         throw new Error(data?.error ?? "Gizlilik ayarı kaydedilemedi.");
-      await refresh();
-      setNotice(
-        profile.isPublic
-          ? "Hesabın artık gizli."
-          : "Hesabın yeniden herkese açık.",
-      );
+      // Reload only after the server confirms the database update. The same
+      // localized profile URL then resolves to the owner's full profile or
+      // the visitor-facing hidden state, depending on the authenticated user.
+      window.location.assign(window.location.pathname);
     } catch (error) {
       setNotice(
         error instanceof Error
@@ -346,6 +359,14 @@ export default function HomeProfileClient({
   const ffaWins =
     profile?.wins.filter((win) => /^ffa-[1-6]$/.test(win.roomId)) ?? [];
 
+  if (!loading && profileStatus === "private") {
+    return <ProfileStatusPage kind="private" />;
+  }
+
+  if (!loading && profileStatus === "not-found") {
+    return <ProfileStatusPage kind="not-found" />;
+  }
+
   return (
     <main className="agarz-white-page agarz-shared-redesign agarz-home-redesign">
       <section className="agarz-redesign-content">
@@ -368,6 +389,20 @@ export default function HomeProfileClient({
         {profile && (
           <>
             <section className="agarz-profile-intro">
+              {isOwner && (
+                <button
+                  type="button"
+                  className="agarz-profile-visibility-button"
+                  disabled={saving}
+                  onClick={() => void togglePrivacy()}
+                >
+                  {saving
+                    ? "Kaydediliyor..."
+                    : profile.isPublic
+                      ? "Profili Gizle"
+                      : "Profili Göster"}
+                </button>
+              )}
               <div>
                 <span className="agarz-redesign-eyebrow">
                   OYUNCU MERKEZİ · #{profile.membershipNumber}
@@ -630,25 +665,7 @@ export default function HomeProfileClient({
                   </div>
                 </form>
               )}
-              {isOwner && (
-                <div className="agarz-profile-privacy">
-                  <span>
-                    {profile.isPublic
-                      ? "Profilin herkese açık."
-                      : "Profilin diğer ziyaretçilere gizli."}
-                  </span>
-                  <button
-                    type="button"
-                    className="agarz-redesign-button is-secondary"
-                    disabled={saving}
-                    onClick={() => void togglePrivacy()}
-                  >
-                    {profile.isPublic
-                      ? "Hesabını Gizle"
-                      : "Hesabını Görünür Yap"}
-                  </button>
-                </div>
-              )}
+
             </section>
 
             {isOwner && (
