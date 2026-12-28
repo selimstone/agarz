@@ -151,8 +151,13 @@ export async function PATCH(request: NextRequest) {
       .where(eq(playerProfiles.userId, user.id))
       .limit(1);
 
-    if (parsed.data.publicName !== undefined) {
-      const normalizedName = parsed.data.publicName.normalize("NFKC");
+    const publicNameChanged =
+      parsed.data.publicName !== undefined &&
+      parsed.data.publicName.normalize("NFKC").toLowerCase() !==
+        previous?.publicName.normalize("NFKC").toLowerCase();
+
+    if (publicNameChanged) {
+      const normalizedName = parsed.data.publicName!.normalize("NFKC");
       const [ownedName] = await db
         .select({ id: nameOwnerships.id })
         .from(nameOwnerships)
