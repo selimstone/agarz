@@ -389,7 +389,9 @@ export default function SitePage({ kind }: { kind: PageKind }) {
               {updates.map((update) => (
                 <article className="site-update" key={update.id}>
                   {update.version && (
-                    <span className="site-update-version">{update.version}</span>
+                    <span className="site-update-version">
+                      {update.version}
+                    </span>
                   )}
                   <time>
                     {new Date(update.publishedAt).toLocaleDateString("tr-TR")}

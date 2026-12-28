@@ -7532,13 +7532,16 @@ button.ac-nav-link:focus-visible {
   }
 }
 
-
 /* AGARZ supplied dark page designs: skin gallery, name search and last records. */
 .agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign {
   min-height: 100vh;
   color: #f1f5fa;
   background:
-    radial-gradient(ellipse at 50% -18%, rgba(88, 115, 179, .18), transparent 42%),
+    radial-gradient(
+      ellipse at 50% -18%,
+      rgba(88, 115, 179, 0.18),
+      transparent 42%
+    ),
     #0b1018;
 }
 .agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign
@@ -7549,18 +7552,26 @@ button.ac-nav-link:focus-visible {
   :where(h1, h2, h3, p, span, strong, small, label, a) {
   color: #f1f5fa !important;
 }
-.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign .agarz-white-content {
+.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign
+  .agarz-white-content {
   width: min(1080px, calc(100% - 40px));
   padding: 30px 0 54px;
 }
-.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign .agarz-white-heading p {
+.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign
+  .agarz-white-heading
+  p {
   color: #8ba7ff !important;
 }
-.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign .agarz-white-heading span,
-.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign .agarz-white-state {
+.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign
+  .agarz-white-heading
+  span,
+.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign
+  .agarz-white-state {
   color: #91a0b3 !important;
 }
-.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign .agarz-public-skin-grid article {
+.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign
+  .agarz-public-skin-grid
+  article {
   display: grid;
   justify-items: center;
   gap: 12px;
@@ -7568,10 +7579,11 @@ button.ac-nav-link:focus-visible {
   border: 1px solid #263446 !important;
   border-radius: 14px !important;
   color: #f1f5fa !important;
-  background: rgba(17, 25, 37, .94) !important;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, .18) !important;
+  background: rgba(17, 25, 37, 0.94) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18) !important;
 }
-.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign .agarz-public-skin-image {
+.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign
+  .agarz-public-skin-image {
   width: min(100%, 190px);
   aspect-ratio: 1;
   display: grid;
@@ -7581,22 +7593,31 @@ button.ac-nav-link:focus-visible {
   border: 2px solid #34465f !important;
   border-radius: 50% !important;
   background:
-    radial-gradient(circle at 50% 45%, rgba(139, 167, 255, .12), transparent 58%),
+    radial-gradient(
+      circle at 50% 45%,
+      rgba(139, 167, 255, 0.12),
+      transparent 58%
+    ),
     #0d1521 !important;
-  box-shadow: inset 0 0 18px rgba(0, 0, 0, .25);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.25);
 }
-.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign .agarz-public-skin-image img {
+.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign
+  .agarz-public-skin-image
+  img {
   width: 100%;
   height: 100%;
   border-radius: 50%;
   object-fit: contain;
   filter: none;
 }
-.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign .agarz-skin-gallery-back {
+.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign
+  .agarz-skin-gallery-back {
   color: #8ba7ff !important;
 }
-.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign .agarz-white-footer,
-.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign .agarz-redesign-footer {
+.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign
+  .agarz-white-footer,
+.agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign
+  .agarz-redesign-footer {
   border-top: 1px solid #263446;
   color: #91a0b3;
   background: transparent;
@@ -7619,7 +7640,7 @@ button.ac-nav-link:focus-visible {
   border-radius: 12px;
   color: #f1f5fa;
   background: #111925;
-  box-shadow: 0 18px 55px rgba(0, 0, 0, .2);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.2);
 }
 .site-page.agarz-name-search-page .site-search-form {
   display: grid;
@@ -7666,7 +7687,7 @@ button.ac-nav-link:focus-visible {
   cursor: pointer;
 }
 .site-page.agarz-name-search-page .site-search-form button:disabled {
-  opacity: .6;
+  opacity: 0.6;
   cursor: wait;
 }
 .site-page.agarz-name-search-page .site-info-note {
@@ -7688,9 +7709,19 @@ button.ac-nav-link:focus-visible {
   padding: 30px 20px 50px;
   color: #f1f5fa;
   background:
-    radial-gradient(ellipse at 50% -18%, rgba(88, 115, 179, .18), transparent 42%),
+    radial-gradient(
+      ellipse at 50% -18%,
+      rgba(88, 115, 179, 0.18),
+      transparent 42%
+    ),
     #0b1018;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family:
+    Inter,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
 }
 .agarz-records-content {
   width: min(1050px, 100%);
@@ -7702,7 +7733,7 @@ button.ac-nav-link:focus-visible {
   text-align: center;
   font-size: 30px;
   font-weight: 800;
-  letter-spacing: -.8px;
+  letter-spacing: -0.8px;
 }
 .agarz-records-table-wrapper {
   width: 100%;
@@ -7732,7 +7763,7 @@ button.ac-nav-link:focus-visible {
   font-weight: 500;
 }
 .agarz-records-table tbody tr {
-  transition: background .15s ease;
+  transition: background 0.15s ease;
 }
 .agarz-records-table tbody tr:hover {
   background: #172333;
@@ -7765,7 +7796,8 @@ button.ac-nav-link:focus-visible {
   color: #ff9b9b;
 }
 @media (max-width: 600px) {
-  .agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign .agarz-white-content {
+  .agarz-white-page.agarz-shared-redesign.agarz-skin-gallery-redesign
+    .agarz-white-content {
     width: calc(100% - 28px);
     padding: 25px 0 36px;
   }
@@ -7795,13 +7827,16 @@ button.ac-nav-link:focus-visible {
   }
 }
 
-
 /* AGARZ player profile visual rebuild */
 .agarz-account-page {
   min-height: 100vh;
   padding: 0 0 28px;
   background:
-    radial-gradient(ellipse at 50% -14%, rgba(88, 115, 179, .2), transparent 44rem),
+    radial-gradient(
+      ellipse at 50% -14%,
+      rgba(88, 115, 179, 0.2),
+      transparent 44rem
+    ),
     #0b1018;
 }
 .agarz-account-shell {
@@ -7824,14 +7859,18 @@ button.ac-nav-link:focus-visible {
 }
 .agarz-account-record-card {
   display: grid;
-  grid-template-columns: minmax(150px, .75fr) minmax(0, 1.6fr);
+  grid-template-columns: minmax(150px, 0.75fr) minmax(0, 1.6fr);
   align-items: center;
   gap: 20px;
   padding: 18px 20px;
-  border-color: rgba(231, 196, 119, .34);
+  border-color: rgba(231, 196, 119, 0.34);
   border-radius: 12px;
   background:
-    radial-gradient(ellipse at 88% 50%, rgba(231, 196, 119, .11), transparent 48%),
+    radial-gradient(
+      ellipse at 88% 50%,
+      rgba(231, 196, 119, 0.11),
+      transparent 48%
+    ),
     #111925;
 }
 .agarz-account-record-heading {
@@ -7851,9 +7890,9 @@ button.ac-nav-link:focus-visible {
 .agarz-account-record-scores > div {
   min-width: 0;
   padding: 11px 12px;
-  border: 1px solid rgba(231, 196, 119, .18);
+  border: 1px solid rgba(231, 196, 119, 0.18);
   border-radius: 9px;
-  background: rgba(7, 12, 20, .38);
+  background: rgba(7, 12, 20, 0.38);
   text-align: left;
 }
 .agarz-account-record-scores > div > strong {
@@ -8006,16 +8045,14 @@ button.ac-nav-link:focus-visible {
   }
 }
 
-
 .site-page .site-update-version {
   display: inline-flex;
   margin: 0 0 7px;
   color: #8ba7ff;
   font-size: 12px;
   font-weight: 800;
-  letter-spacing: .04em;
+  letter-spacing: 0.04em;
 }
-
 
 .site-page.agarz-updates-page .site-content-card {
   width: min(100%, 850px);
@@ -8024,7 +8061,7 @@ button.ac-nav-link:focus-visible {
   border-radius: 12px;
   color: #f1f5fa;
   background: #111925;
-  box-shadow: 0 18px 55px rgba(0, 0, 0, .2);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.2);
 }
 .site-page.agarz-updates-page .pq6-update-list {
   display: flex;

@@ -8,7 +8,13 @@
     linear-gradient(135deg, #080d18 0%, #101827 55%, #080d18 100%);
   background-attachment: fixed;
   color: #fff;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family:
+    Inter,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
 }
 
 .agarz-hall-page::before {
@@ -583,7 +589,6 @@
   transform: scale(1.008);
 }
 
-
 /* Supplied onur-tablosu.html layout alignment */
 .agarz-hall-page .agarz-global-record {
   width: min(700px, 100%);
@@ -610,7 +615,7 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, .25);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
 }
 .agarz-hall-page .agarz-global-skin-frame img {
   border-radius: 50%;
@@ -621,8 +626,8 @@
   overflow: hidden;
   border: 1px solid #263446;
   border-radius: 14px;
-  background: rgba(17, 25, 37, .9);
-  box-shadow: 0 18px 55px rgba(0, 0, 0, .18);
+  background: rgba(17, 25, 37, 0.9);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.18);
 }
 .agarz-hall-page .agarz-hall-card-heading {
   min-height: 68px;
@@ -632,7 +637,7 @@
   justify-content: space-between;
   gap: 16px;
   border-bottom: 1px solid #263446;
-  background: rgba(255, 255, 255, .015);
+  background: rgba(255, 255, 255, 0.015);
 }
 .agarz-hall-page .agarz-hall-card-heading h2 {
   margin: 4px 0 0;
@@ -662,13 +667,13 @@
   color: #91a0b3;
   font-size: 10px;
   font-weight: 800;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
   text-align: left;
   white-space: nowrap;
 }
 .agarz-hall-page .agarz-hall-table td {
   padding: 16px;
-  border-bottom: 1px solid rgba(38, 52, 70, .72);
+  border-bottom: 1px solid rgba(38, 52, 70, 0.72);
   color: #dbe3ed;
   font-size: 13px;
   white-space: nowrap;
@@ -677,7 +682,7 @@
   border-bottom: 0;
 }
 .agarz-hall-page .agarz-hall-table tbody tr:hover {
-  background: rgba(139, 167, 255, .045);
+  background: rgba(139, 167, 255, 0.045);
 }
 .agarz-hall-page .agarz-hall-table .agarz-room-name {
   color: #8ba7ff;

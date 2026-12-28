@@ -47,8 +47,14 @@ export default function RecordsClient() {
     <main className="agarz-records-page">
       <section className="agarz-records-content">
         <h1 className="agarz-records-title">Son Rekorlar</h1>
-        {error && <p className="agarz-records-state is-error" role="alert">{error}</p>}
-        {loading && <p className="agarz-records-state">Rekorlar yükleniyor...</p>}
+        {error && (
+          <p className="agarz-records-state is-error" role="alert">
+            {error}
+          </p>
+        )}
+        {loading && (
+          <p className="agarz-records-state">Rekorlar yükleniyor...</p>
+        )}
         {!loading && !error && records.length === 0 && (
           <p className="agarz-records-state">Henüz rekor kaydı bulunmuyor.</p>
         )}
@@ -65,7 +71,9 @@ export default function RecordsClient() {
               <tbody>
                 {records.map((record) => (
                   <tr key={record.roomId}>
-                    <td className="agarz-records-room">{record.roomId.toUpperCase()}</td>
+                    <td className="agarz-records-room">
+                      {record.roomId.toUpperCase()}
+                    </td>
                     <td className="agarz-records-name">
                       {record.membershipNumber ? (
                         <Link href={"/home/" + record.membershipNumber}>

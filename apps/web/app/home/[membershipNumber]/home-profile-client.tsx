@@ -18,10 +18,7 @@ type ProfileFetchResult = {
   data: unknown;
 };
 
-const inFlightProfileRequests = new Map<
-  string,
-  Promise<ProfileFetchResult>
->();
+const inFlightProfileRequests = new Map<string, Promise<ProfileFetchResult>>();
 
 function fetchProfileOnce(membershipNumber: string) {
   const existing = inFlightProfileRequests.get(membershipNumber);
@@ -103,14 +100,12 @@ export default function HomeProfileClient({
     if (!profile) setProfileStatus("loading");
     try {
       const response = await fetchProfileOnce(membershipNumber);
-      const data = response.data as
-        | {
-            error?: string;
-            private?: boolean;
-            profile: Profile;
-            isOwner?: boolean;
-          }
-        | null;
+      const data = response.data as {
+        error?: string;
+        private?: boolean;
+        profile: Profile;
+        isOwner?: boolean;
+      } | null;
       if (response.status === 404) {
         setProfile(null);
         setIsOwner(false);
@@ -119,7 +114,8 @@ export default function HomeProfileClient({
         return;
       }
       if (!response.ok) throw new Error(data?.error ?? "Profil yüklenemedi.");
-      if (!data) throw new Error("Profil sunucusundan geçerli yanıt alınamadı.");
+      if (!data)
+        throw new Error("Profil sunucusundan geçerli yanıt alınamadı.");
       if (data.private) {
         setProfile(null);
         setIsOwner(false);

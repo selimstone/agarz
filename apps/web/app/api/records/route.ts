@@ -11,14 +11,7 @@ import { signAvatarUrl } from "@/lib/avatar-storage";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const defaultRoomIds = [
-  "ffa-1",
-  "ffa-2",
-  "ffa-3",
-  "ffa-4",
-  "ffa-5",
-  "ffa-6",
-];
+const defaultRoomIds = ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6"];
 
 export async function GET(_request: NextRequest) {
   try {
