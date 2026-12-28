@@ -123,15 +123,10 @@ export default function PrivateSkinsClient({
   }
 
   return (
-    <main className="agarz-white-page agarz-shared-redesign agarz-skin-redesign">
+    <main className="agarz-skin-management-page">
       <section className="agarz-redesign-content">
         <div className="agarz-page-intro">
-          <span className="agarz-redesign-eyebrow">KİŞİSEL KOLEKSİYON</span>
           <h1>Skin Yükle</h1>
-          <p>
-            Kendi görselini yükle, inceleme sürecini takip et ve özel skin
-            koleksiyonunu yönet.
-          </p>
         </div>
 
         {!accessGranted ? (
@@ -154,16 +149,7 @@ export default function PrivateSkinsClient({
             <section className="agarz-redesign-card agarz-skin-upload-card">
               <div className="agarz-redesign-section-heading">
                 <div>
-                  <span className="agarz-redesign-eyebrow">YENİ SKIN</span>
                   <h2>Görselini Yükle</h2>
-                </div>
-                <div className="agarz-skin-upload-badges">
-                  <span className="agarz-skin-upload-price">
-                    YÜKLEME · 1.000 GOLD
-                  </span>
-                  <span className="agarz-skin-balance">
-                    BAKİYE · {goldBalance.toLocaleString("tr-TR")} GOLD
-                  </span>
                 </div>
               </div>
               <form className="agarz-redesign-form" onSubmit={uploadSkin}>
@@ -190,10 +176,6 @@ export default function PrivateSkinsClient({
                   />
                   <small>JPG, PNG veya WebP · En fazla 5 MB</small>
                 </label>
-                <p className="agarz-redesign-muted">
-                  Yükleme ücreti 1.000 Gold. Skin, genel galeride görünmeden
-                  önce yönetici incelemesinden geçer.
-                </p>
                 <button
                   className="agarz-redesign-button"
                   type="submit"
@@ -207,8 +189,7 @@ export default function PrivateSkinsClient({
             <section className="agarz-redesign-card agarz-skin-collection-section">
               <div className="agarz-redesign-section-heading">
                 <div>
-                  <span className="agarz-redesign-eyebrow">KOLEKSİYON</span>
-                  <h2>Yüklediğim Skinler</h2>
+                  <h2>Skinler</h2>
                 </div>
                 <span className="agarz-redesign-count">
                   {skins.length} skin
@@ -217,48 +198,48 @@ export default function PrivateSkinsClient({
               {loading && (
                 <p className="agarz-redesign-muted">Skinlerin yükleniyor...</p>
               )}
-              <div className="agarz-redesign-skin-grid">
-                {skins.map((skin) => (
-                  <article className="agarz-redesign-skin-card" key={skin.id}>
-                    <div className="agarz-redesign-skin-preview">
-                      <img src={skin.imageUrl} alt={skin.name} />
-                    </div>
-                    <div className="agarz-redesign-skin-info">
-                      <strong>{skin.name}</strong>
-                      <span
-                        className={
-                          "agarz-skin-status " +
-                          (!skin.isActive
-                            ? "is-muted"
-                            : skin.moderationStatus === "approved"
-                              ? "is-approved"
-                              : skin.moderationStatus === "pending"
-                                ? "is-pending"
-                                : "is-rejected")
-                        }
-                      >
-                        {!skin.isActive
-                          ? "Geçici olarak kaldırıldı"
-                          : skin.moderationStatus === "approved"
-                            ? "Onaylandı"
-                            : skin.moderationStatus === "pending"
-                              ? "İncelemede"
-                              : "Reddedildi"}
-                      </span>
-                    </div>
-                    {skin.visibility === "private" && (
-                      <button
-                        type="button"
-                        className="agarz-redesign-button is-danger"
-                        disabled={busy === skin.id}
-                        onClick={() => void deleteSkin(skin)}
-                      >
-                        {busy === skin.id ? "Siliniyor..." : "Sil"}
-                      </button>
-                    )}
-                  </article>
-                ))}
-              </div>
+<div className="agarz-redesign-skin-grid">
+  {skins.map((skin) => (
+    <article className="agarz-redesign-skin-card" key={skin.id}>
+      <div className="agarz-redesign-skin-preview">
+        <img
+          className="agarz-private-skin-image"
+          src={skin.imageUrl}
+          alt={skin.name}
+        />
+      </div>
+
+      <div className="agarz-redesign-skin-info">
+        <strong>{skin.name}</strong>
+
+        {!skin.isActive ? (
+          <span className="agarz-skin-status is-muted">
+            Geçici olarak kaldırıldı
+          </span>
+        ) : skin.moderationStatus === "pending" ? (
+          <span className="agarz-skin-status is-pending">
+            Onay Bekliyor
+          </span>
+        ) : skin.moderationStatus === "rejected" ? (
+          <span className="agarz-skin-status is-rejected">
+            Reddedildi
+          </span>
+        ) : null}
+      </div>
+
+      {skin.visibility === "private" && (
+        <button
+          type="button"
+          className="agarz-redesign-button is-danger"
+          disabled={busy === skin.id}
+          onClick={() => void deleteSkin(skin)}
+        >
+          {busy === skin.id ? "Siliniyor..." : "Sil"}
+        </button>
+      )}
+    </article>
+  ))}
+</div>
               {!loading && !skins.length && (
                 <p className="agarz-redesign-muted">
                   Henüz yüklediğin bir skin bulunmuyor.

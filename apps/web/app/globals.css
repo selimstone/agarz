@@ -8238,6 +8238,107 @@ button.ac-nav-link:focus-visible {
   }
 }
 
+/* Kayıtlı isimler - tam ortalama */
+.agarz-account-page .agarz-account-saved-names {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+}
+
+.agarz-account-page .agarz-account-saved-names
+  .agarz-account-section-heading {
+  display: flex !important;
+  width: 100% !important;
+  justify-content: center !important;
+  align-items: center !important;
+  text-align: center !important;
+}
+
+.agarz-account-page .agarz-account-name-list {
+  display: flex !important;
+  width: 100% !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+
+.agarz-account-page .agarz-account-name-list article {
+  display: flex !important;
+  width: 100% !important;
+  min-height: 36px !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 10px !important;
+  text-align: center !important;
+  padding: 3px 0 !important;
+}
+
+.agarz-account-page .agarz-account-name-list article strong {
+  text-align: center !important;
+}
+
+.agarz-account-page .agarz-account-name-actions {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.agarz-account-page .agarz-account-name-move {
+  display: inline-grid !important;
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 30px !important;
+  place-items: center !important;
+  padding: 0 !important;
+  font-size: 18px !important;
+}
+
+/* İsim satın alma alanını ortala */
+.agarz-account-page .agarz-account-name-purchase {
+  display: flex !important;
+  width: 100% !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+}
+
+.agarz-account-page .agarz-account-name-purchase > div {
+  display: flex !important;
+  width: min(100%, 520px) !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 auto !important;
+}
+
+.agarz-account-page .agarz-account-name-purchase input {
+  flex: 1 1 auto !important;
+  max-width: 360px !important;
+  text-align: center !important;
+}
+
+.agarz-account-page .agarz-account-name-purchase > span,
+.agarz-account-page .agarz-account-saved-names > .agarz-account-muted {
+  width: 100% !important;
+  text-align: center !important;
+}
+
+/* Mobil görünüm */
+@media (max-width: 520px) {
+  .agarz-account-page .agarz-account-name-purchase > div {
+    flex-direction: column !important;
+  }
+
+  .agarz-account-page .agarz-account-name-purchase input,
+  .agarz-account-page .agarz-account-name-purchase button {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
 /* Saved player names: centered layout and compact reorder controls */
 .agarz-account-page .agarz-account-saved-names {
   display: flex;
@@ -8354,5 +8455,493 @@ button.ac-nav-link:focus-visible {
 
   .agarz-account-page .agarz-account-name-list article {
     gap: 7px;
+  }
+}
+
+/* Kayıtlı isimler: sabit hizalama ve tek ayırıcı çizgi */
+
+.agarz-account-page .agarz-account-name-list article {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 220px minmax(0, 1fr) !important;
+  align-items: center !important;
+  justify-content: initial !important;
+  gap: 0 !important;
+  width: 100% !important;
+  position: relative;
+}
+
+/* İsimler her satırda tam merkezde */
+.agarz-account-page .agarz-account-name-list article strong {
+  grid-column: 2 !important;
+  justify-self: center !important;
+  text-align: center !important;
+  max-width: 220px;
+}
+
+/* Sil ve yukarı butonları aynı sabit hizada */
+.agarz-account-page .agarz-account-name-actions {
+  grid-column: 3 !important;
+  justify-self: start !important;
+  margin-left: 12px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  white-space: nowrap;
+}
+
+/* Son kayıtlı ismin altındaki çizgiyi kaldır */
+.agarz-account-page .agarz-account-name-list article:last-child {
+  border-bottom: 0 !important;
+  margin-bottom: 0 !important;
+  padding-bottom: 3px !important;
+}
+
+/* Yalnızca isim satın alma alanının üstünde çizgi olsun */
+.agarz-account-page .agarz-account-name-purchase {
+  border-top: 1px solid #263446 !important;
+  margin-top: 8px !important;
+  padding-top: 15px !important;
+}
+
+/* Mobil hizalama */
+@media (max-width: 520px) {
+  .agarz-account-page .agarz-account-name-list article {
+    grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr) !important;
+  }
+
+  .agarz-account-page .agarz-account-name-list article strong {
+    max-width: 128px;
+    overflow-wrap: anywhere;
+  }
+
+  .agarz-account-page .agarz-account-name-actions {
+    margin-left: 0 !important;
+    gap: 3px !important;
+  }
+
+  .agarz-account-page .agarz-account-name-actions .agarz-account-button {
+    padding: 4px 6px !important;
+  }
+
+  .agarz-account-page .agarz-account-name-move {
+    width: 26px !important;
+    min-width: 26px !important;
+  }
+}
+/* AGARZ - Kişisel Skin Yönetimi */
+.agarz-skin-management-page {
+  min-height: 100vh;
+  color-scheme: dark;
+  color: #f1f5fa;
+  background:
+    radial-gradient(
+      ellipse at 50% -15%,
+      rgba(88, 115, 179, 0.2),
+      transparent 44rem
+    ),
+    #0b1018;
+}
+
+.agarz-skin-management-page .agarz-redesign-content {
+  width: min(1050px, calc(100% - 36px));
+  margin: 0 auto;
+  padding: 38px 0 60px;
+  display: grid;
+  gap: 22px;
+}
+
+.agarz-skin-management-page .agarz-page-intro {
+  padding: 12px 0 20px;
+  text-align: center;
+}
+
+.agarz-skin-management-page .agarz-page-intro h1 {
+  margin: 9px 0;
+  color: #f1f5fa;
+  font-size: clamp(30px, 5vw, 42px);
+  font-weight: 850;
+  letter-spacing: -1.5px;
+}
+
+.agarz-skin-management-page .agarz-page-intro p {
+  max-width: 560px;
+  margin: 0 auto;
+  color: #91a0b3;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.agarz-skin-management-page .agarz-redesign-eyebrow {
+  color: #8ba7ff;
+}
+
+.agarz-skin-management-page .agarz-redesign-card {
+  padding: 23px;
+  border: 1px solid #263446;
+  border-radius: 13px;
+  background: #111925;
+  box-shadow: none;
+}
+
+.agarz-skin-management-page .agarz-redesign-section-heading {
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.agarz-skin-management-page .agarz-redesign-section-heading h2 {
+  color: #f1f5fa;
+  font-size: 19px;
+}
+
+.agarz-skin-management-page .agarz-skin-upload-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.agarz-skin-management-page .agarz-skin-upload-price,
+.agarz-skin-management-page .agarz-skin-balance {
+  padding: 7px 10px;
+  border: 1px solid #34465f;
+  border-radius: 7px;
+  color: #cbd8ed;
+  background: #172335;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.agarz-skin-management-page .agarz-skin-upload-price {
+  color: #f0d58b;
+  border-color: #695b37;
+  background: #292519;
+}
+
+.agarz-skin-management-page .agarz-redesign-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.agarz-skin-management-page .agarz-redesign-form label {
+  color: #b9c7da;
+}
+
+.agarz-skin-management-page .agarz-redesign-form input {
+  min-height: 43px;
+  border: 1px solid #2b3d55;
+  border-radius: 8px;
+  color: #f1f5fa;
+  background: #0b1018;
+}
+
+.agarz-skin-management-page .agarz-redesign-form input:focus {
+  border-color: #8ba7ff;
+  outline: 2px solid #8ba7ff22;
+}
+
+.agarz-skin-management-page .agarz-redesign-form label small {
+  color: #788ba5;
+}
+
+.agarz-skin-management-page .agarz-redesign-form > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #8595aa;
+  font-size: 11px;
+}
+
+.agarz-skin-management-page .agarz-redesign-form > button {
+  justify-self: start;
+}
+
+.agarz-skin-management-page .agarz-redesign-button {
+  min-height: 39px;
+  padding: 0 15px;
+  border: 1px solid #7897ff55;
+  border-radius: 8px;
+  color: #fff;
+  background: #496bc7;
+  font-size: 11px;
+}
+
+.agarz-skin-management-page .agarz-redesign-button.is-danger {
+  border-color: #74404b;
+  color: #ffb8c1;
+  background: #321e28;
+}
+
+.agarz-skin-management-page .agarz-redesign-skin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 13px;
+}
+
+.agarz-skin-management-page .agarz-redesign-skin-card {
+  display: grid;
+  gap: 11px;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid #263446;
+  border-radius: 11px;
+  background: #0c1420;
+}
+
+.agarz-skin-management-page .agarz-redesign-skin-preview {
+  width: 100%;
+  aspect-ratio: 1;
+  height: auto;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #263446;
+  border-radius: 8px;
+  background:
+    radial-gradient(circle, #1b2a40, transparent 70%),
+    #080e18;
+}
+
+.agarz-skin-management-page .agarz-redesign-skin-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.agarz-skin-management-page .agarz-redesign-skin-info {
+  display: grid;
+  gap: 8px;
+}
+
+.agarz-skin-management-page .agarz-redesign-skin-info strong {
+  overflow-wrap: anywhere;
+  color: #edf3fc;
+  font-size: 13px;
+}
+
+.agarz-skin-management-page .agarz-skin-status {
+  width: fit-content;
+  padding: 4px 8px;
+  border: 1px solid #34465f;
+  border-radius: 20px;
+  color: #bdc9da;
+  font-size: 10px;
+}
+
+.agarz-skin-management-page .agarz-skin-status.is-approved {
+  color: #8ee0b4;
+  border-color: #306b50;
+  background: #142d23;
+}
+
+.agarz-skin-management-page .agarz-skin-status.is-pending {
+  color: #f2d58e;
+  border-color: #756032;
+  background: #302819;
+}
+
+.agarz-skin-management-page .agarz-skin-status.is-rejected,
+.agarz-skin-management-page .agarz-skin-status.is-muted {
+  color: #f0a3aa;
+  border-color: #70404a;
+  background: #301e26;
+}
+
+.agarz-skin-management-page .agarz-redesign-notice {
+  border: 1px solid #344b70;
+  border-radius: 8px;
+  color: #cbdcff;
+  background: #14243a;
+}
+
+.agarz-skin-management-page .agarz-redesign-muted {
+  color: #91a0b3;
+  font-size: 12px;
+}
+
+.agarz-skin-management-page .agarz-redesign-footer {
+  padding: 18px;
+  border-top: 1px solid #263446;
+  color: #718096;
+  background: transparent;
+  text-align: center;
+}
+
+@media (max-width: 650px) {
+  .agarz-skin-management-page .agarz-redesign-content {
+    padding: 25px 0 40px;
+  }
+
+  .agarz-skin-management-page .agarz-redesign-card {
+    padding: 17px;
+  }
+
+  .agarz-skin-management-page .agarz-redesign-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .agarz-skin-management-page .agarz-skin-upload-badges {
+    justify-content: flex-start;
+  }
+
+  .agarz-skin-management-page .agarz-redesign-form {
+    grid-template-columns: 1fr;
+  }
+
+  .agarz-skin-management-page .agarz-redesign-form > p {
+    grid-column: auto;
+  }
+
+  .agarz-skin-management-page .agarz-redesign-form > button {
+    width: 100%;
+  }
+
+  .agarz-skin-management-page .agarz-redesign-skin-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 360px) {
+  .agarz-skin-management-page .agarz-redesign-skin-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* Kişisel skin koleksiyonu - kutusuz ve yuvarlak görünüm */
+
+.agarz-skin-management-page .agarz-redesign-skin-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  justify-items: center;
+  align-items: start;
+  gap: 28px 20px;
+}
+
+.agarz-skin-management-page .agarz-redesign-skin-card {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.agarz-skin-management-page .agarz-redesign-skin-preview {
+  width: 158px;
+  height: 158px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+
+  display: grid;
+  place-items: center;
+  overflow: visible;
+
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+}
+
+.agarz-skin-management-page .agarz-private-skin-image {
+  display: block;
+  width: 158px;
+  height: 158px;
+  max-width: 70vw;
+  aspect-ratio: 1;
+  margin: 0 auto;
+
+  object-fit: cover;
+  object-position: center;
+
+  border: 0;
+  border-radius: 50% !important;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+}
+
+.agarz-skin-management-page .agarz-redesign-skin-info {
+  width: 100%;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.agarz-skin-management-page .agarz-redesign-skin-info strong {
+  max-width: 100%;
+  color: #f1f5fa;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.agarz-skin-management-page .agarz-skin-status {
+  border-radius: 99px !important;
+  padding: 5px 11px;
+  font-size: 10px;
+}
+
+/* Skin yükleme formu - eşit hizalı iki sütun */
+
+.agarz-skin-management-page .agarz-redesign-form {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: start;
+  gap: 16px 20px;
+}
+
+.agarz-skin-management-page .agarz-redesign-form > label {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 9px;
+}
+
+.agarz-skin-management-page .agarz-redesign-form > label input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  box-sizing: border-box;
+}
+
+.agarz-skin-management-page
+  .agarz-redesign-form
+  > label
+  input[type="file"] {
+  padding: 7px 9px;
+  font-size: 11px;
+}
+
+.agarz-skin-management-page .agarz-redesign-form > button {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(100%, 250px);
+  margin-top: 4px;
+}
+
+/* Mobil */
+@media (max-width: 600px) {
+  .agarz-skin-management-page .agarz-redesign-form {
+    grid-template-columns: 1fr !important;
+  }
+
+  .agarz-skin-management-page .agarz-redesign-form > button {
+    grid-column: 1;
+    width: 100%;
+  }
+
+  .agarz-skin-management-page .agarz-redesign-skin-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 10px;
+  }
+
+  .agarz-skin-management-page .agarz-redesign-skin-preview,
+  .agarz-skin-management-page .agarz-private-skin-image {
+    width: 125px;
+    height: 125px;
   }
 }
