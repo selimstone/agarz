@@ -774,3 +774,4 @@ export default function HomeProfileClient({
       </footer>
     </main>
   );
+}
