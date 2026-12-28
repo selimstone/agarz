@@ -1627,3 +1627,68 @@ html[data-theme] .agarz-reference-play-actions a:hover {
   background: #f7f9fc;
   color: #17212f;
 }
+
+
+/* Final FFA rail alignment and chat text-selection behavior. */
+.game-screen .agarz-leaderboard {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  text-align: center;
+}
+.game-screen .agarz-rail-winner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 8px;
+  background: transparent;
+  text-align: center;
+}
+.game-screen .agarz-rail-winner strong {
+  display: block;
+  width: 100%;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.game-screen .agarz-rail-list {
+  align-items: center;
+  padding: 8px 8px 12px;
+  text-align: center;
+}
+.game-screen .agarz-last-winner-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 2px;
+  text-align: center;
+}
+.game-screen .agarz-live-rank {
+  flex: 0 0 auto;
+  min-width: 2ch;
+  color: #9ca7b5;
+  font-weight: 800;
+  text-align: right;
+}
+.game-screen .agarz-live-player-name {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+  text-align: center;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.game-screen .agarz-game-chat,
+.game-screen .agarz-game-chat * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+.game-screen .agarz-game-chat input,
+.game-screen .agarz-game-chat textarea {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
