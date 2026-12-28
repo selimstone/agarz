@@ -7870,7 +7870,7 @@ button.ac-nav-link:focus-visible {
 .agarz-account-profile-main {
   align-items: center;
   gap: 22px;
-  padding-right: 0;
+  padding-right: 160px;
 }
 .agarz-account-avatar-wrap {
   width: 108px;
