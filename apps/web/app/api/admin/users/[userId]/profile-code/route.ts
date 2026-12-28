@@ -65,7 +65,6 @@ export async function PATCH(
         })
         .where(eq(playerProfiles.userId, userId))
         .returning({
-          profileCode: playerProfiles.profileCode,
           membershipNumber: playerProfiles.membershipNumber,
         });
       if (!updated) return { error: "not-found" as const };
@@ -115,7 +114,7 @@ export async function PATCH(
       );
     console.error("Admin profile code update failed", error);
     return NextResponse.json(
-      { error: "Profil kodu güncellenemedi." },
+      { error: "Hesap numarası güncellenemedi." },
       { status: 503 },
     );
   }
