@@ -2129,7 +2129,8 @@ function AuditSection(props: {
                           (entry.targetMembershipNumber
                             ? " (#" + number(entry.targetMembershipNumber) + ")"
                             : "")
-                        : entry.targetEmail ?? auditTargetIdLabel(entry.targetId))}
+                        : (entry.targetEmail ??
+                          auditTargetIdLabel(entry.targetId)))}
                   </span>
                   <small>{entry.reason ?? "Gerekçe belirtilmedi"}</small>
                 </div>
