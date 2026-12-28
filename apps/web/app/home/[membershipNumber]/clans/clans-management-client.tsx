@@ -366,12 +366,11 @@ export default function ClansManagementClient({
   const canManage = role === "leader" || role === "officer";
   const isLeader = role === "leader";
 
+  const Root = embedded ? "section" : "main";
+
   return (
-    <main
-      className={
-        embedded ? "agarz-white-page agarz-clan-embedded" : "agarz-white-page"
-      }
-    >
+    <Root className={embedded ? "agarz-clan-embedded" : "agarz-white-page"}>
+      {!embedded && (
       <header className="agarz-white-header">
         {embedded && onBack ? (
           <button type="button" onClick={onBack}>
@@ -389,7 +388,8 @@ export default function ClansManagementClient({
           <Link href="/bestplayers">En İyi Oyuncular</Link>
         </nav>
       </header>
-      <section className="agarz-white-content">
+      )}
+      <div className={embedded ? "agarz-clan-embedded-content" : "agarz-white-content"}>
         <div className="agarz-white-heading">
           <p>OYUNCU TOPLULUĞU</p>
           <h1>Klan Yönetimi</h1>
@@ -547,11 +547,13 @@ export default function ClansManagementClient({
               <p>
                 Klan lideri: {clan.ownerName} · {clan.memberCount}/50 üye
               </p>
+              {!embedded && (
               <p>
                 <Link href={"/tr/clans/" + clan.clanNumber}>
                   Klan profilini görüntüle
                 </Link>
               </p>
+              )}
               {canManage && (
                 <form
                   className="agarz-clan-invite-form"
@@ -732,11 +734,11 @@ export default function ClansManagementClient({
             </section>
           </div>
         )}
-      </section>
-      <footer className="agarz-white-footer">
+      </div>
+      {!embedded && <footer className="agarz-white-footer">
         <span>© 2026 AGARZ</span>
         <span>Klan üyeliği ve yetki yönetimi</span>
-      </footer>
-    </main>
+      </footer>}
+    </Root>
   );
 }
