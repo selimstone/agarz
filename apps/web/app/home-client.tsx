@@ -273,11 +273,6 @@ export default function HomePage() {
     } catch {
       setPreferences(defaultPreferences);
     }
-    if (!allowDark) {
-      window.localStorage.setItem("agarz-theme", "light");
-      document.documentElement.dataset.theme = "light";
-    }
-
     void refreshStatus();
     const timer = window.setInterval(() => void refreshStatus(), 10000);
     return () => {
@@ -299,14 +294,6 @@ export default function HomePage() {
         "agarz-lobby-preferences",
         JSON.stringify(next),
       );
-      if (key === "theme") {
-        const theme = localThemeAllowed
-          ? (value as GamePreferences["theme"])
-          : "light";
-        window.localStorage.setItem("agarz-theme", theme);
-        document.documentElement.dataset.theme = theme;
-        window.dispatchEvent(new Event("agarz-theme-change"));
-      }
       return next;
     });
   }
@@ -825,7 +812,7 @@ export default function HomePage() {
                         )
                       }
                     />{" "}
-                    Karanlık (yalnızca localhost)
+                    Oyun İçi Karanlık (localhost)
                   </label>
                 )}
                 <label>
@@ -836,7 +823,7 @@ export default function HomePage() {
                       updatePreference("transparent", e.target.checked)
                     }
                   />{" "}
-                  Saydam
+                  Yarı Saydam Zemin
                 </label>
                 <label>
                   <input
@@ -846,7 +833,7 @@ export default function HomePage() {
                       updatePreference("showLeaderboard", e.target.checked)
                     }
                   />{" "}
-                  Skor Göster
+                  Oyuncu Sıralamasını Göster
                 </label>
                 <label>
                   <input
@@ -856,7 +843,7 @@ export default function HomePage() {
                       updatePreference("simple", e.target.checked)
                     }
                   />{" "}
-                  Basit
+                  Izgarayı Gizle
                 </label>
                 <label>
                   <input
@@ -866,7 +853,7 @@ export default function HomePage() {
                       updatePreference("green", e.target.checked)
                     }
                   />{" "}
-                  Yeşil
+                  Rakipleri Yeşil Göster
                 </label>
                 <label>
                   <input
@@ -886,7 +873,7 @@ export default function HomePage() {
                       updatePreference("showAround", e.target.checked)
                     }
                   />{" "}
-                  Etrafı Göster
+                  Mini Haritada Rakipleri Göster
                 </label>
                 <label>
                   <input
@@ -916,7 +903,7 @@ export default function HomePage() {
                       updatePreference("showBorder", e.target.checked)
                     }
                   />{" "}
-                  Kenar
+                  Kenarlıkları Göster
                 </label>
                 <label>
                   <input
@@ -926,7 +913,7 @@ export default function HomePage() {
                       updatePreference("showClan", e.target.checked)
                     }
                   />{" "}
-                  Klan
+                  Klan Bilgilerini Göster
                 </label>
                 <label>
                   <input
@@ -936,7 +923,7 @@ export default function HomePage() {
                       updatePreference("fastChat", e.target.checked)
                     }
                   />{" "}
-                  Hızlı Sohbet
+                  Enter ile Sohbeti Aç
                 </label>
                 <label>
                   <input
@@ -1106,6 +1093,7 @@ export default function HomePage() {
           onMainMenuToggle={handleGameMenuToggle}
           onExit={handleGameExit}
           preferences={preferences}
+          onPreferenceChange={updatePreference}
           menuContent={mainPageVisible ? lobbyPage : null}
         />
       </>

@@ -315,6 +315,10 @@ type GameClientProps = {
     skinId: string | null;
   }) => void;
   preferences?: GamePreferences;
+  onPreferenceChange?: <K extends keyof GamePreferences>(
+    key: K,
+    value: GamePreferences[K],
+  ) => void;
   mainMenuVisible?: boolean;
   menuContent?: ReactNode | null;
   onMainMenuToggle?: (
@@ -354,6 +358,7 @@ export default function GameClient({
   initialSkinId = null,
   autoStart = false,
   preferences,
+  onPreferenceChange,
   mainMenuVisible = false,
   menuContent = null,
   onMainMenuToggle,
@@ -447,16 +452,24 @@ export default function GameClient({
   );
   const [showChat, setShowChat] = useState(preferences?.showChat ?? true);
   const [menuOpen, setMenuOpen] = useState(mainMenuVisible);
-  const [transparent] = useState(preferences?.transparent ?? false);
-  const [simple] = useState(preferences?.simple ?? false);
-  const [green] = useState(preferences?.green ?? false);
+  const [transparent, setTransparent] = useState(
+    preferences?.transparent ?? false,
+  );
+  const [simple, setSimple] = useState(preferences?.simple ?? false);
+  const [green, setGreen] = useState(preferences?.green ?? false);
   const [macro, setMacro] = useState(preferences?.macro ?? true);
-  const [showAround] = useState(preferences?.showAround ?? false);
-  const [showInfo] = useState(preferences?.showInfo ?? true);
-  const [showBorder] = useState(preferences?.showBorder ?? true);
-  const [showClan] = useState(preferences?.showClan ?? true);
-  const [fastChat] = useState(preferences?.fastChat ?? true);
-  const [showAccountNumber] = useState(preferences?.showAccountNumber ?? false);
+  const [showAround, setShowAround] = useState(
+    preferences?.showAround ?? false,
+  );
+  const [showInfo, setShowInfo] = useState(preferences?.showInfo ?? true);
+  const [showBorder, setShowBorder] = useState(
+    preferences?.showBorder ?? true,
+  );
+  const [showClan, setShowClan] = useState(preferences?.showClan ?? true);
+  const [fastChat, setFastChat] = useState(preferences?.fastChat ?? true);
+  const [showAccountNumber, setShowAccountNumber] = useState(
+    preferences?.showAccountNumber ?? false,
+  );
   const [showSettings, setShowSettings] = useState(false);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatChannel, setChatChannel] = useState<"everyone" | "team" | "clan">(
@@ -977,6 +990,16 @@ export default function GameClient({
     setShowLeaderboard(preferences.showLeaderboard);
     setShowChat(preferences.showChat);
     setChatOpen(preferences.showChat);
+    setTransparent(preferences.transparent);
+    setSimple(preferences.simple);
+    setGreen(preferences.green);
+    setMacro(preferences.macro);
+    setShowAround(preferences.showAround);
+    setShowInfo(preferences.showInfo);
+    setShowBorder(preferences.showBorder);
+    setShowClan(preferences.showClan);
+    setFastChat(preferences.fastChat);
+    setShowAccountNumber(preferences.showAccountNumber);
   }, [preferences]);
 
   useEffect(() => {
@@ -1982,12 +2005,6 @@ export default function GameClient({
             <Link href="/?auth=login">Account</Link>
           </nav>
           <div className="agarz-header-actions">
-            <button
-              type="button"
-              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-            >
-              {theme === "light" ? "Dark mode" : "White mode"}
-            </button>
             <Link href="/?auth=login">Login</Link>
           </div>
         </header>
@@ -2211,22 +2228,6 @@ export default function GameClient({
                     {showSettings ? "CLOSE" : "OPEN"}
                   </button>
                 </div>
-                <div className="agarz-theme-switch">
-                  <button
-                    type="button"
-                    className={theme === "light" ? "active" : ""}
-                    onClick={() => setTheme("light")}
-                  >
-                    WHITE
-                  </button>
-                  <button
-                    type="button"
-                    className={theme === "dark" ? "active" : ""}
-                    onClick={() => setTheme("dark")}
-                  >
-                    BLACK
-                  </button>
-                </div>
                 {showSettings && (
                   <div className="agarz-control-list">
                     <span>
@@ -2349,14 +2350,20 @@ export default function GameClient({
             <button
               type="button"
               className={theme === "light" ? "active" : ""}
-              onClick={() => setTheme("light")}
+              onClick={() => {
+                setTheme("light");
+                onPreferenceChange?.("theme", "light");
+              }}
             >
               WHITE
             </button>
             <button
               type="button"
               className={theme === "dark" ? "active" : ""}
-              onClick={() => setTheme("dark")}
+              onClick={() => {
+                setTheme("dark");
+                onPreferenceChange?.("theme", "dark");
+              }}
             >
               BLACK
             </button>
