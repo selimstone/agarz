@@ -38,7 +38,6 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [imageUploading, setImageUploading] = useState(false);
-  const [managementOpen, setManagementOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -99,117 +98,130 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
     }
   }
 
-  if (managementOpen && data?.clan.viewerMembershipNumber) {
-    return (
-      <ClansManagementClient
-        membershipNumber={String(data.clan.viewerMembershipNumber)}
-        embedded
-        onBack={() => setManagementOpen(false)}
-      />
-    );
-  }
-
   return (
-    <main className="agarz-white-page">
-      <section className="agarz-white-content pq6-clan-profile">
-        {loading && <p>Klan bilgileri yükleniyor...</p>}
-        {error && <p role="alert">{error}</p>}
+    <main className="agarz-white-page agarz-shared-redesign agarz-clan-redesign">
+      <header className="agarz-redesign-header">
+        <Link href="/" className="agarz-white-brand">AGARZ</Link>
+        <nav aria-label="Klan gezinme">
+          <Link href="/tr/bestclans">En İyi Klanlar</Link>
+          <Link href="/bestplayers">En İyi Oyuncular</Link>
+          <Link href="/lastrecords">Son Rekorlar</Link>
+        </nav>
+      </header>
+
+      <section className="agarz-redesign-content">
+        {loading && <p className="agarz-redesign-state">Klan bilgileri yükleniyor...</p>}
+        {error && <p className="agarz-redesign-notice" role="alert">{error}</p>}
+
         {data && (
           <>
-            <div className="pq6-clan-hero">
-              {data.clan.imageUrl ? (
-                <img src={data.clan.imageUrl} alt="" />
-              ) : (
-                <span>[{data.clan.tag}]</span>
-              )}
-              <div>
-                <p>
-                  KLÂN PROFİLİ · #{data.clan.clanNumber} · [{data.clan.tag}]
-                </p>
-                <h1>{data.clan.name}</h1>
-                {data.clan.isLeader && (
-                  <label className="agarz-clan-public-upload">
-                    Klan görselini değiştir
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      disabled={imageUploading}
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        void uploadClanImage(file);
-                        event.target.value = "";
-                      }}
-                    />
-                    <small>
-                      {imageUploading
-                        ? "Görsel yükleniyor..."
-                        : "JPG, PNG veya WebP · en fazla 5 MB"}
-                    </small>
-                  </label>
-                )}
-                {data.clan.viewerRole && (
-                  <button
-                    type="button"
-                    onClick={() => setManagementOpen(true)}
-                    className="agarz-clan-manage-link"
-                  >
-                    Klanı yönet
-                  </button>
-                )}
-                <div className="pq6-clan-stats">
-                  <strong>
-                    {data.clan.wins.toLocaleString("tr-TR")} galibiyet
-                  </strong>
-                  <strong>
-                    {data.clan.memberCount.toLocaleString("tr-TR")} üye
-                  </strong>
+            <section className="agarz-clan-hero-redesign agarz-redesign-card">
+              <div className="agarz-clan-hero-identity">
+                <div className="agarz-clan-emblem">
+                  {data.clan.imageUrl ? (
+                    <img src={data.clan.imageUrl} alt={data.clan.name + " klan görseli"} />
+                  ) : (
+                    <span>[{data.clan.tag}]</span>
+                  )}
+                </div>
+                <div>
+                  <span className="agarz-redesign-eyebrow">KLAN PROFİLİ · # {data.clan.clanNumber}</span>
+                  <h1>{data.clan.name}</h1>
+                  <p className="agarz-clan-tagline">[{data.clan.tag}] · AGARZ topluluğu</p>
+                  {data.clan.isLeader && (
+                    <label className="agarz-clan-public-upload agarz-redesign-button is-secondary">
+                      {imageUploading ? "Görsel yükleniyor..." : "Klan görselini değiştir"}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={imageUploading}
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          void uploadClanImage(file);
+                          event.target.value = "";
+                        }}
+                      />
+                    </label>
+                  )}
+                  <small className="agarz-clan-upload-hint">JPG, PNG veya WebP · En fazla 5 MB</small>
                 </div>
               </div>
-            </div>
-            <section className="pq6-clan-section">
-              <h2>Son Galibiyetler</h2>
+              <div className="agarz-clan-stat-grid">
+                <article><span>ÜYE</span><strong>{data.clan.memberCount.toLocaleString("tr-TR")}</strong></article>
+                <article><span>GALİBİYET</span><strong>{data.clan.wins.toLocaleString("tr-TR")}</strong></article>
+              </div>
+            </section>
+
+            <section className="agarz-redesign-card agarz-clan-wins-section">
+              <div className="agarz-redesign-section-heading">
+                <div><span className="agarz-redesign-eyebrow">SONUÇLAR</span><h2>Son Galibiyetler</h2></div>
+                <span className="agarz-redesign-count">{data.wins.length} kayıt</span>
+              </div>
               {data.wins.length ? (
-                data.wins.map((win) => (
-                  <article key={win.id}>
-                    <strong>{win.roomId.toUpperCase()}</strong>
-                    <span>{win.score.toLocaleString("tr-TR")} skor</span>
-                    <span>{win.playerName}</span>
-                    {win.membershipNumber ? (
-                      <Link href={"/home/" + win.membershipNumber}>
-                        {win.profileName}
-                      </Link>
-                    ) : (
-                      <span>Gizli oyuncu</span>
-                    )}
-                    <time>
-                      {new Date(win.createdAt).toLocaleString("tr-TR")}
-                    </time>
-                  </article>
-                ))
+                <div className="agarz-clan-win-list">
+                  {data.wins.map((win) => (
+                    <article key={win.id}>
+                      <div>
+                        <strong>{win.roomId.toUpperCase()}</strong>
+                        <span>{win.score.toLocaleString("tr-TR")} skor</span>
+                      </div>
+                      <div className="agarz-clan-win-player">
+                        <span>{win.playerName}</span>
+                        {win.membershipNumber ? (
+                          <Link href={"/home/" + win.membershipNumber}>{win.profileName}</Link>
+                        ) : (
+                          <small>Gizli oyuncu</small>
+                        )}
+                      </div>
+                      <time>{new Date(win.createdAt).toLocaleString("tr-TR")}</time>
+                    </article>
+                  ))}
+                </div>
               ) : (
-                <p>Henüz galibiyet kaydı bulunmuyor.</p>
+                <p className="agarz-redesign-muted">Henüz galibiyet kaydı bulunmuyor.</p>
               )}
             </section>
-            <section className="pq6-clan-section">
-              <h2>Üyeler</h2>
-              <div className="pq6-clan-members">
+
+            <section className="agarz-redesign-card agarz-clan-members-section">
+              <div className="agarz-redesign-section-heading">
+                <div><span className="agarz-redesign-eyebrow">TOPLULUK</span><h2>Klan Üyeleri</h2></div>
+                <span className="agarz-redesign-count">{data.members.length} üye</span>
+              </div>
+              <div className="agarz-clan-member-grid">
                 {data.members.map((member, index) => (
-                  <div key={index}>
+                  <article key={member.membershipNumber ?? member.publicName + index}>
                     {member.membershipNumber ? (
-                      <Link href={"/home/" + member.membershipNumber}>
-                        {member.publicName}
-                      </Link>
+                      <Link href={"/home/" + member.membershipNumber}>{member.publicName}</Link>
                     ) : (
                       <span>{member.publicName}</span>
                     )}
-                  </div>
+                    {member.membershipNumber && <small>Üye #{member.membershipNumber}</small>}
+                  </article>
                 ))}
               </div>
             </section>
+
+            {data.clan.viewerRole && data.clan.viewerMembershipNumber && (
+              <section className="agarz-redesign-card agarz-clan-inline-management">
+                <div className="agarz-redesign-section-heading">
+                  <div><span className="agarz-redesign-eyebrow">KLANA ÖZEL</span><h2>Klan İşlemleri</h2></div>
+                </div>
+                <ClansManagementClient
+                  membershipNumber={String(data.clan.viewerMembershipNumber)}
+                  embedded
+                />
+              </section>
+            )}
           </>
         )}
-        <Link href="/tr/bestclans">En iyi klanlara dön</Link>
+
+        <Link className="agarz-clan-back-link" href="/tr/bestclans">En iyi klanlara dön</Link>
       </section>
+
+      <footer className="agarz-white-footer agarz-redesign-footer">
+        <span>© 2026 AGARZ</span>
+        <span>Klan topluluğu</span>
+      </footer>
     </main>
   );
 }
