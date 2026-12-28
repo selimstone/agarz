@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, count, desc, eq, inArray, max, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, max, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import {
   appSettings,
@@ -208,8 +208,8 @@ const [[stats], wins, [clan], recordHolders, ownedNames] =
       .orderBy(
         playerRecords.roomId,
         desc(playerRecords.score),
-        desc(playerRecords.createdAt),
-        desc(playerRecords.id),
+        asc(playerRecords.createdAt),
+        asc(playerRecords.id),
       ),
 
     // Oyuncunun sahip olduğu isimler
@@ -217,7 +217,11 @@ const [[stats], wins, [clan], recordHolders, ownedNames] =
       .select({ name: nameOwnerships.name })
       .from(nameOwnerships)
       .where(eq(nameOwnerships.ownerUserId, profile.userId))
-      .orderBy(desc(nameOwnerships.createdAt)),
+      .orderBy(
+        asc(nameOwnerships.sortOrder),
+        desc(nameOwnerships.createdAt),
+        asc(nameOwnerships.id),
+      ),
   ]);
 
 const recordOwnerships = recordHolders
@@ -227,7 +231,9 @@ const recordOwnerships = recordHolders
     roomId: holder.roomId,
     score: holder.score,
     recordTitle:
-      holder.recordTitle && holder.recordTitle !== "Oyuncu"
+      holder.recordTitle &&
+      holder.recordTitle !== "Oyuncu" &&
+      holder.recordTitle !== "Rekor"
         ? holder.recordTitle
         : holder.playerName,
     createdAt: holder.createdAt,

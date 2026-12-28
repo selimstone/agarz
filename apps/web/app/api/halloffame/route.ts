@@ -166,7 +166,11 @@ export async function GET(request: Request) {
 playerName:
   globalRow.userId && globalRow.isPublic === false
     ? "Gizli oyuncu"
-    : globalRow.playerName,
+    : (globalRow.recordTitle &&
+      globalRow.recordTitle !== "Oyuncu" &&
+      globalRow.recordTitle !== "Rekor"
+        ? globalRow.recordTitle
+        : globalRow.playerName),
           membershipNumber:
             globalRow.userId && globalRow.isPublic === false
               ? null

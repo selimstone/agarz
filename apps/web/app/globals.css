@@ -8237,3 +8237,122 @@ button.ac-nav-link:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+/* Saved player names: centered layout and compact reorder controls */
+.agarz-account-page .agarz-account-saved-names {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.agarz-account-page .agarz-account-saved-names .agarz-account-section-heading {
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-align: center;
+}
+
+.agarz-account-page .agarz-account-name-list {
+  display: grid;
+  width: 100%;
+  gap: 4px;
+}
+
+.agarz-account-page .agarz-account-name-list article {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 3px 0;
+  text-align: center;
+}
+
+.agarz-account-page .agarz-account-name-list article strong {
+  text-align: center;
+}
+
+.agarz-account-name-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.agarz-account-page .agarz-account-name-actions .agarz-account-button {
+  min-height: 30px;
+  padding: 5px 10px;
+  line-height: 1;
+}
+
+.agarz-account-page .agarz-account-name-move {
+  display: inline-grid;
+  width: 32px;
+  min-width: 32px;
+  place-items: center;
+  padding: 0 !important;
+  border: 1px solid #34445b !important;
+  border-radius: 7px;
+  color: #c8d6ed !important;
+  background: #172333 !important;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.agarz-account-page .agarz-account-name-move:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.agarz-account-page .agarz-account-name-purchase {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  margin-top: 8px;
+  padding-top: 14px;
+  text-align: center;
+}
+
+.agarz-account-page .agarz-account-name-purchase > div {
+  display: flex;
+  width: min(100%, 520px);
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.agarz-account-page .agarz-account-name-purchase input {
+  width: 100%;
+  max-width: 360px;
+  min-width: 0;
+  flex: 1 1 auto;
+  text-align: center;
+}
+
+.agarz-account-page .agarz-account-name-purchase > span {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+
+@media (max-width: 520px) {
+  .agarz-account-page .agarz-account-name-purchase > div {
+    flex-direction: column;
+  }
+
+  .agarz-account-page .agarz-account-name-purchase input,
+  .agarz-account-page .agarz-account-name-purchase button {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .agarz-account-page .agarz-account-name-list article {
+    gap: 7px;
+  }
+}

@@ -1,4 +1,4 @@
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, max, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@agarz/database";
@@ -177,11 +177,18 @@ export async function POST(request: NextRequest) {
         .returning({ gold: walletBalances.gold });
       if (!updatedWallet) return { error: "balance-changed" as const };
 
+      const [lastNameOrder] = await tx
+        .select({ sortOrder: max(nameOwnerships.sortOrder) })
+        .from(nameOwnerships)
+        .where(eq(nameOwnerships.ownerUserId, user.id));
+      const nextSortOrder = (lastNameOrder?.sortOrder ?? -1) + 1;
+
       await tx.insert(nameOwnerships).values({
         name,
         nameKey,
         ownerUserId: user.id,
         reserved: false,
+        sortOrder: nextSortOrder,
       });
       const [updatedProfile] = await tx
         .update(playerProfiles)

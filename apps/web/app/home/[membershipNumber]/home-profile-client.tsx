@@ -88,6 +88,7 @@ export default function HomeProfileClient({
   >({});
   const [savingRecordId, setSavingRecordId] = useState("");
   const [deletingName, setDeletingName] = useState("");
+  const [movingName, setMovingName] = useState("");
   const [isOwner, setIsOwner] = useState(false);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
@@ -239,26 +240,63 @@ useEffect(() => {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!profile) return;
+
     setSaving(true);
     setNotice("");
-    try {
+
+    const updateProfile = async (payload: {
+      publicName?: string;
+      bio?: string;
+    }) => {
       const response = await fetch("/api/profile", {
         method: "PATCH",
+        cache: "no-store",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          publicName: name,
-          bio,
-        }),
+        body: JSON.stringify(payload),
       });
-      const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.error ?? "Profil kaydedilemedi.");
-      setEditing(false);
-      await refresh();
-      setNotice("Profil bilgileri kaydedildi.");
-    } catch (error) {
-      setNotice(
-        error instanceof Error ? error.message : "Profil kaydedilemedi.",
+      const data = (await response.json().catch(() => null)) as {
+        error?: string;
+        profile?: { publicName: string; bio: string | null };
+      } | null;
+
+      if (!response.ok || !data?.profile) {
+        throw new Error(data?.error ?? "Profil kaydedilemedi.");
+      }
+
+      const updatedProfile = data.profile;
+      setProfile((current) =>
+        current
+          ? {
+              ...current,
+              publicName: updatedProfile.publicName,
+              bio: updatedProfile.bio,
+            }
+          : current,
       );
+      setName(updatedProfile.publicName);
+      setBio(updatedProfile.bio ?? "");
+    };
+
+    try {
+      const nextBio = bio.trim();
+      const nextName = name.trim();
+      const bioChanged = nextBio !== (profile.bio ?? "");
+      const nameChanged = nextName !== profile.publicName;
+
+      // Biography is saved independently. An unowned new name must not block it.
+      if (bioChanged) await updateProfile({ bio: nextBio });
+      if (nameChanged) await updateProfile({ publicName: nextName });
+
+      setEditing(false);
+      setNotice(
+        bioChanged || nameChanged
+          ? "Profil bilgileri kaydedildi."
+          : "Profil bilgilerin zaten güncel.",
+      );
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Profil kaydedilemedi.");
     } finally {
       setSaving(false);
     }
@@ -358,16 +396,26 @@ useEffect(() => {
       form.set("avatar", file);
       const response = await fetch("/api/profile/avatar", {
         method: "POST",
+        credentials: "same-origin",
         body: form,
+        cache: "no-store",
       });
-      const data = await response.json().catch(() => null);
+      const data = (await response.json().catch(() => null)) as {
+        error?: string;
+        avatarUrl?: string | null;
+      } | null;
       if (!response.ok) throw new Error(data?.error ?? "Fotoğraf yüklenemedi.");
-      await refresh();
-      setNotice("Profil fotoğrafın güncellendi.");
-    } catch (error) {
-      setNotice(
-        error instanceof Error ? error.message : "Fotoğraf yüklenemedi.",
+
+      setProfile((current) =>
+        current ? { ...current, avatarUrl: data?.avatarUrl ?? null } : current,
       );
+      setNotice(
+        data?.avatarUrl
+          ? "Profil fotoğrafın güncellendi."
+          : "Fotoğraf yüklendi ancak görüntü bağlantısı oluşturulamadı. Supabase Storage yapılandırmasını kontrol et.",
+      );
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Fotoğraf yüklenemedi.");
     } finally {
       setUploading(false);
     }
@@ -375,16 +423,25 @@ useEffect(() => {
 
   async function removeAvatar() {
     setUploading(true);
+    setNotice("");
     try {
-      const response = await fetch("/api/profile/avatar", { method: "DELETE" });
-      const data = await response.json().catch(() => null);
+      const response = await fetch("/api/profile/avatar", {
+        method: "DELETE",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const data = (await response.json().catch(() => null)) as {
+        error?: string;
+      } | null;
       if (!response.ok)
         throw new Error(data?.error ?? "Fotoğraf kaldırılamadı.");
-      await refresh();
-    } catch (error) {
-      setNotice(
-        error instanceof Error ? error.message : "Fotoğraf kaldırılamadı.",
+
+      setProfile((current) =>
+        current ? { ...current, avatarUrl: null } : current,
       );
+      setNotice("Profil fotoğrafı kaldırıldı.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Fotoğraf kaldırılamadı.");
     } finally {
       setUploading(false);
     }
@@ -471,6 +528,45 @@ useEffect(() => {
       setNotice(error instanceof Error ? error.message : "İsim silinemedi.");
     } finally {
       setDeletingName("");
+    }
+  }
+
+  async function moveRegisteredNameUp(registeredName: string) {
+    if (!profile || movingName) return;
+    const nameKey = registeredName.normalize("NFKC").toLowerCase();
+    setMovingName(registeredName);
+    setNotice("");
+    try {
+      const response = await fetch(
+        "/api/profile/names/" + encodeURIComponent(nameKey),
+        {
+          method: "PATCH",
+          credentials: "same-origin",
+          cache: "no-store",
+        },
+      );
+      const result = (await response.json().catch(() => null)) as {
+        error?: string;
+        registeredNames?: string[];
+        moved?: boolean;
+      } | null;
+      if (!response.ok || !Array.isArray(result?.registeredNames))
+        throw new Error(result?.error ?? "İsim sırası güncellenemedi.");
+
+      setProfile((current) =>
+        current
+          ? { ...current, registeredNames: result.registeredNames! }
+          : current,
+      );
+      setNotice(
+        result.moved
+          ? '"' + registeredName + '" bir sıra yukarı taşındı.'
+          : "Bu isim zaten en üst sırada.",
+      );
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "İsim sırası güncellenemedi.");
+    } finally {
+      setMovingName("");
     }
   }
 
@@ -753,25 +849,34 @@ useEffect(() => {
               </div>
               {profile.registeredNames.length ? (
                 <div className="agarz-account-name-list">
-                  {profile.registeredNames.map((registeredName) => (
+                  {profile.registeredNames.map((registeredName, index) => (
                     <article key={registeredName}>
                       <strong>{registeredName}</strong>
                       {isOwner && (
-                        <button
-                          type="button"
-                          className="agarz-account-button is-danger"
-                          disabled={deletingName === registeredName}
-                          onClick={() =>
-                            void deleteRegisteredName(registeredName)
-                          }
-                        >
-                          {deletingName === registeredName
-                            ? "Siliniyor..."
-                            : "Sil"}
-                        </button>
+                        <div className="agarz-account-name-actions">
+                          <button
+                            type="button"
+                            className="agarz-account-button is-danger"
+                            disabled={deletingName === registeredName}
+                            onClick={() => void deleteRegisteredName(registeredName)}
+                          >
+                            {deletingName === registeredName ? "Siliniyor..." : "Sil"}
+                          </button>
+                          <button
+                            type="button"
+                            className="agarz-account-button agarz-account-name-move"
+                            disabled={index === 0 || Boolean(movingName)}
+                            aria-label={registeredName + " ismini bir sıra yukarı taşı"}
+                            title="Bir sıra yukarı taşı"
+                            onClick={() => void moveRegisteredNameUp(registeredName)}
+                          >
+                            {movingName === registeredName ? "…" : "↑"}
+                          </button>
+                        </div>
                       )}
                     </article>
                   ))}
+
                 </div>
               ) : (
                 <p className="agarz-account-muted">

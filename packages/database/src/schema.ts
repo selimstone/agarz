@@ -120,6 +120,7 @@ export const nameOwnerships = pgTable(
       onDelete: "cascade",
     }),
     reserved: boolean("reserved").notNull().default(false),
+    sortOrder: integer("sort_order").notNull().default(0),
     createdAt: createdAt(),
   },
   (table) => [
@@ -129,6 +130,11 @@ export const nameOwnerships = pgTable(
     ),
     uniqueIndex("name_ownerships_name_key_uidx").on(table.nameKey),
     index("name_ownerships_owner_idx").on(table.ownerUserId),
+    index("name_ownerships_owner_sort_idx").on(
+      table.ownerUserId,
+      table.sortOrder,
+      table.createdAt,
+    ),
   ],
 );
 

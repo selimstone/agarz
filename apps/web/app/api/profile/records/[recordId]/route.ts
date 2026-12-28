@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@agarz/database";
@@ -72,8 +72,8 @@ export async function PATCH(
         .where(eq(playerRecords.roomId, target.roomId))
         .orderBy(
           desc(playerRecords.score),
-          desc(playerRecords.createdAt),
-          desc(playerRecords.id),
+          asc(playerRecords.createdAt),
+          asc(playerRecords.id),
         )
         .limit(1);
       if (currentHolder?.id !== target.id)
