@@ -419,19 +419,28 @@ export default function SitePage({ kind }: { kind: PageKind }) {
           </section>
         ) : kind === "hall" ? (
           <>
-            <section className="agarz-global-record" aria-label="Genel FFA rekoru">
+            <section
+              className="agarz-global-record"
+              aria-label="Genel FFA rekoru"
+            >
               <div className="agarz-global-record-topline">
                 <span className="agarz-global-record-kicker">
                   <i aria-hidden="true" />
                   GLOBAL RECORD
                 </span>
-                <span className="agarz-global-record-scope">TÜM FFA ODALARI</span>
+                <span className="agarz-global-record-scope">
+                  TÜM FFA ODALARI
+                </span>
               </div>
               <div className="agarz-global-record-body">
                 <div className="agarz-global-record-copy">
-                  <span className="agarz-global-record-label">ARENA REKORU</span>
+                  <span className="agarz-global-record-label">
+                    ARENA REKORU
+                  </span>
                   <strong className="agarz-global-score">
-                    {globalRecord ? globalRecord.score.toLocaleString("tr-TR") : "—"}
+                    {globalRecord
+                      ? globalRecord.score.toLocaleString("tr-TR")
+                      : "—"}
                     <small>PUAN</small>
                   </strong>
                   {globalRecord &&
@@ -476,14 +485,22 @@ export default function SitePage({ kind }: { kind: PageKind }) {
               </div>
             </section>
 
-            <section className="agarz-hall-board" aria-labelledby="agarz-hall-board-title">
+            <section
+              className="agarz-hall-board"
+              aria-labelledby="agarz-hall-board-title"
+            >
               <div className="agarz-hall-section-heading">
                 <div>
                   <span>LIVE SERVER OVERVIEW</span>
                   <h2 id="agarz-hall-board-title">Sunucu sıralaması</h2>
-                  <p>Her arenanın son galibi, oda rekoru ve kalan tur süresi.</p>
+                  <p>
+                    Her arenanın son galibi, oda rekoru ve kalan tur süresi.
+                  </p>
                 </div>
-                <div className="agarz-hall-room-count" aria-label={hallRows.length + " oda"}>
+                <div
+                  className="agarz-hall-room-count"
+                  aria-label={hallRows.length + " oda"}
+                >
                   <strong>{String(hallRows.length).padStart(2, "0")}</strong>
                   <span>ODA</span>
                 </div>
@@ -517,7 +534,10 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                           String(remaining % 60).padStart(2, "0");
 
                     return (
-                      <article className="agarz-hall-room-card" key={row.roomId}>
+                      <article
+                        className="agarz-hall-room-card"
+                        key={row.roomId}
+                      >
                         <div className="agarz-hall-room-heading">
                           <div className="agarz-hall-room-identity">
                             <span className="agarz-hall-room-index">
@@ -542,19 +562,28 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                             </div>
                             <div className="agarz-hall-person">
                               <span className="agarz-hall-person-mark">
-                                {row.lastWinner?.playerName?.slice(0, 1).toUpperCase() ?? "—"}
+                                {row.lastWinner?.playerName
+                                  ?.slice(0, 1)
+                                  .toUpperCase() ?? "—"}
                               </span>
                               <div className="agarz-hall-person-copy">
                                 {row.lastWinner ? (
                                   row.lastWinner.membershipNumber ? (
-                                    <Link href={"/home/" + row.lastWinner.membershipNumber}>
+                                    <Link
+                                      href={
+                                        "/home/" +
+                                        row.lastWinner.membershipNumber
+                                      }
+                                    >
                                       {row.lastWinner.playerName}
                                     </Link>
                                   ) : (
                                     <strong>{row.lastWinner.playerName}</strong>
                                   )
                                 ) : (
-                                  <strong className="agarz-hall-no-player">Henüz kazanan yok</strong>
+                                  <strong className="agarz-hall-no-player">
+                                    Henüz kazanan yok
+                                  </strong>
                                 )}
                                 <small>Son tamamlanan maç</small>
                               </div>
@@ -576,19 +605,30 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                             </div>
                             <div className="agarz-hall-person">
                               <span className="agarz-hall-person-mark">
-                                {row.recordHolder?.playerName?.slice(0, 1).toUpperCase() ?? "—"}
+                                {row.recordHolder?.playerName
+                                  ?.slice(0, 1)
+                                  .toUpperCase() ?? "—"}
                               </span>
                               <div className="agarz-hall-person-copy">
                                 {row.recordHolder ? (
                                   row.recordHolder.membershipNumber ? (
-                                    <Link href={"/home/" + row.recordHolder.membershipNumber}>
+                                    <Link
+                                      href={
+                                        "/home/" +
+                                        row.recordHolder.membershipNumber
+                                      }
+                                    >
                                       {row.recordHolder.playerName}
                                     </Link>
                                   ) : (
-                                    <strong>{row.recordHolder.playerName}</strong>
+                                    <strong>
+                                      {row.recordHolder.playerName}
+                                    </strong>
                                   )
                                 ) : (
-                                  <strong className="agarz-hall-no-player">Henüz rekor yok</strong>
+                                  <strong className="agarz-hall-no-player">
+                                    Henüz rekor yok
+                                  </strong>
                                 )}
                                 <small>En yüksek doğrulanmış skor</small>
                               </div>
@@ -597,7 +637,9 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                               <span>EN YÜKSEK SKOR</span>
                               <strong>
                                 {row.recordHolder
-                                  ? row.recordHolder.score.toLocaleString("tr-TR")
+                                  ? row.recordHolder.score.toLocaleString(
+                                      "tr-TR",
+                                    )
                                   : "—"}
                               </strong>
                             </div>
@@ -625,7 +667,9 @@ export default function SitePage({ kind }: { kind: PageKind }) {
               )}
 
               <div className="agarz-hall-board-footer">
-                <span><i aria-hidden="true" /> Otomatik güncelleme açık</span>
+                <span>
+                  <i aria-hidden="true" /> Otomatik güncelleme açık
+                </span>
                 <span>
                   {hallSyncedAt > 0
                     ? "Son senkronizasyon: " +
