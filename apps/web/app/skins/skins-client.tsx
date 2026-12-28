@@ -104,6 +104,7 @@ export default function SkinsClient() {
             {filteredSkins.map((skin) => (
               <article className="agarz-skin-card" key={skin.id}>
                 <div className="agarz-skin-preview">
+                  {/* Render the signed image URL belonging to this skin record. */}
                   {skin.imageUrl && !failedImages[skin.id] ? (
                     <img
                       src={skin.imageUrl}
