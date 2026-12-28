@@ -44,9 +44,12 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
     const loadClan = async () => {
       setLoading(true);
       try {
-        const response = await fetch("/api/clans/public/" + encodeURIComponent(clanId), {
-          cache: "no-store",
-        });
+        const response = await fetch(
+          "/api/clans/public/" + encodeURIComponent(clanId),
+          {
+            cache: "no-store",
+          },
+        );
         const result = await response.json().catch(() => null);
         if (!response.ok) throw new Error(result?.error ?? "Klan bulunamadı.");
         if (!active) return;
@@ -57,7 +60,9 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
       } catch (reason) {
         if (active) {
           setData(null);
-          setError(reason instanceof Error ? reason.message : "Klan yüklenemedi.");
+          setError(
+            reason instanceof Error ? reason.message : "Klan yüklenemedi.",
+          );
         }
       } finally {
         if (active) setLoading(false);
