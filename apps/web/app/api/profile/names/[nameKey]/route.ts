@@ -7,10 +7,7 @@ import {
   nameOwnerships,
   playerProfiles,
 } from "@agarz/database/schema";
-import {
-  getRequestUser,
-  isSameOriginRequest,
-} from "@/lib/auth-session";
+import { getRequestUser, isSameOriginRequest } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,7 +29,10 @@ export async function DELETE(
   const { nameKey: rawNameKey } = await context.params;
   const parsedNameKey = z.string().trim().min(1).max(24).safeParse(rawNameKey);
   if (!parsedNameKey.success)
-    return NextResponse.json({ error: "Geçersiz oyuncu adı." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Geçersiz oyuncu adı." },
+      { status: 400 },
+    );
 
   const nameKey = parsedNameKey.data.normalize("NFKC").toLowerCase();
 
@@ -150,7 +150,10 @@ export async function DELETE(
     });
 
     if (result.error === "profile")
-      return NextResponse.json({ error: "Profil bulunamadı." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Profil bulunamadı." },
+        { status: 404 },
+      );
     if (result.error === "not-owner")
       return NextResponse.json(
         { error: "Bu oyuncu adı hesabına ait değil." },

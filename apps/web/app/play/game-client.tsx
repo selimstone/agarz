@@ -2098,7 +2098,9 @@ export default function GameClient({
         )}
         <strong>Gold: {goldBalance.toLocaleString("tr-TR")}</strong>
         <small>Bonus Gold: {bonusGoldBalance.toLocaleString("tr-TR")}</small>
-        <small>Galibiyet ödülü: {winnerRewardGold.toLocaleString("tr-TR")} Bonus Gold</small>
+        <small>
+          Galibiyet ödülü: {winnerRewardGold.toLocaleString("tr-TR")} Bonus Gold
+        </small>
         {showInfo && myClanTag && <small>Clan: {myClanTag}</small>}
       </aside>
       <aside className="agarz-player-hud" aria-label="Oyuncu skor bilgileri">
