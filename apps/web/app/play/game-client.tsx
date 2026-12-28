@@ -1727,6 +1727,14 @@ export default function GameClient({
         event.preventDefault();
         event.stopPropagation();
         if (event.repeat) return;
+        if (ejectTimer) {
+          window.clearInterval(ejectTimer);
+          ejectTimer = 0;
+        }
+        if (rapidEjectTimer) {
+          window.clearInterval(rapidEjectTimer);
+          rapidEjectTimer = 0;
+        }
         setMenuOpen((current) => {
           const next = !current;
           if (next) {
