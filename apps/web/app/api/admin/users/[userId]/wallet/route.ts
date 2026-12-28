@@ -125,7 +125,10 @@ export async function PATCH(
         .select({ role: adminRoles.role })
         .from(adminRoles)
         .where(eq(adminRoles.userId, userId));
-      if (targetRoles.length > 0 && !access.roles.includes("owner"))
+      if (
+        targetRoles.length > 0 &&
+        !access.roles.some((role) => ["owner", "administrator"].includes(role))
+      )
         return { error: "protected" as const };
 
       await tx.insert(walletBalances).values({ userId }).onConflictDoNothing();
@@ -210,7 +213,7 @@ export async function PATCH(
       return NextResponse.json(
         {
           error:
-            "Yönetici hesaplarının Gold bakiyesini yalnızca Owner değiştirebilir.",
+            "Yönetici hesaplarının Gold bakiyesini yalnızca Owner veya Admin değiştirebilir.",
         },
         { status: 403 },
       );
