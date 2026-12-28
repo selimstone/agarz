@@ -3286,7 +3286,6 @@
   font-size: 8px;
 }
 
-
 /* Light theme: keep every sidebar surface and navigation state on the light palette. */
 .agarz-admin-root[data-admin-theme="light"] .ac-sidebar,
 .agarz-admin-root[data-admin-theme="light"] .ac-sidebar-profile,

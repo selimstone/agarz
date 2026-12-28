@@ -632,7 +632,10 @@ export default function AdminControlCenter({ section }: { section: Section }) {
   const [chatHours, setChatHours] = useState("24");
 
   const isOwner = overview?.roles.includes("owner") ?? false;
-  const canCreateTemporary = overview?.roles.some((role) => role === "owner" || role === "administrator") ?? false;
+  const canCreateTemporary =
+    overview?.roles.some(
+      (role) => role === "owner" || role === "administrator",
+    ) ?? false;
 
   const loadOverview = useCallback(async () => {
     const data = await api<Overview>("/api/admin/overview");

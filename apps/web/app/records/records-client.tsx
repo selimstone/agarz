@@ -63,7 +63,9 @@ export default function RecordsClient() {
             Her oyun modunun güncel rekoru ve onu elinde tutan oyuncu.
           </span>
         </div>
-        {loading && <p className="agarz-white-state">Rekor kayıtları yükleniyor...</p>}
+        {loading && (
+          <p className="agarz-white-state">Rekor kayıtları yükleniyor...</p>
+        )}
         {error && <p className="agarz-white-state error">{error}</p>}
         <div className="agarz-record-list">
           {records.map((record) =>
