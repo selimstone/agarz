@@ -18,6 +18,7 @@ export default function PrivateSkinsClient({
 }) {
   const router = useRouter();
   const [skins, setSkins] = useState<Skin[]>([]);
+  const [goldBalance, setGoldBalance] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
@@ -46,6 +47,9 @@ export default function PrivateSkinsClient({
         if (!s.ok) throw new Error(sd.error ?? "Skin listesi alınamadı");
         if (active) {
           setSkins(sd.skins ?? []);
+          const walletResponse = await fetch("/api/wallet", { cache: "no-store" });
+          const walletData = await walletResponse.json().catch(() => null);
+          if (walletResponse.ok) setGoldBalance(Number(walletData?.balance?.gold ?? 0));
         }
       } catch (e) {
         if (active)
@@ -83,6 +87,9 @@ export default function PrivateSkinsClient({
       if (refresh.ok) {
         setSkins(refreshed.skins ?? []);
       }
+      const walletResponse = await fetch("/api/wallet", { cache: "no-store" });
+      const walletData = await walletResponse.json().catch(() => null);
+      if (walletResponse.ok) setGoldBalance(Number(walletData?.balance?.gold ?? 0));
       setNotice(
         (data?.message ?? "Skin yüklendi. Yönetici incelemesi bekleniyor.") +
           " 1.000 Gold tahsil edildi.",
@@ -158,7 +165,10 @@ export default function PrivateSkinsClient({
                   <span className="agarz-redesign-eyebrow">YENİ SKIN</span>
                   <h2>Görselini Yükle</h2>
                 </div>
-                <span className="agarz-skin-upload-price">1.000 GOLD</span>
+                <div className="agarz-skin-upload-badges">
+                  <span className="agarz-skin-upload-price">YÜKLEME · 1.000 GOLD</span>
+                  <span className="agarz-skin-balance">BAKİYE · {goldBalance.toLocaleString("tr-TR")} GOLD</span>
+                </div>
               </div>
               <form className="agarz-redesign-form" onSubmit={uploadSkin}>
                 <label>
