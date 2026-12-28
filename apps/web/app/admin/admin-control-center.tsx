@@ -43,6 +43,8 @@ type Overview = {
     targetType: string;
     targetId: string | null;
     reason: string | null;
+    actorName: string | null;
+    actorEmail: string | null;
     createdAt: string;
   }>;
 };
@@ -104,6 +106,9 @@ type ActivityEntry = {
   actorEmail: string | null;
   actorName: string | null;
   subjectUserId: string | null;
+  subjectName: string | null;
+  subjectEmail: string | null;
+  subjectMembershipNumber: number | null;
   action: string;
   targetType: string | null;
   targetId: string | null;
@@ -295,6 +300,8 @@ function actionLabel(action: string) {
       "Profil kodu ve üyelik numarası değiştirildi",
     "admin.member.profile_and_membership_updated":
       "Profil kodu ve üyelik numarası değiştirildi",
+    "member.membership_number_updated": "Hesap numarası değiştirildi",
+    "admin.member.membership_number_updated": "Hesap numarası değiştirildi",
     "auth.login": "Hesaba giriş yapıldı",
     "auth.logout": "Hesaptan çıkış yapıldı",
     "account.create": "Hesap oluşturuldu",
@@ -331,6 +338,9 @@ function actionLabel(action: string) {
     "record.title.update": "Rekor başlığı güncellendi",
     "name.purchase": "Oyuncu adı satın alındı",
     "name.activate": "Oyuncu adı etkinleştirildi",
+    "name.delete": "Kayıtlı oyuncu adı silindi",
+    muted: "Sohbet susturuldu",
+    unmuted: "Sohbet susturması kaldırıldı",
     "report.create": "Rapor oluşturuldu",
     "team.create": "Takım oluşturuldu",
     "team.join": "Takıma katılındı",
@@ -359,6 +369,111 @@ function actionLabel(action: string) {
     ? action.slice("admin.".length)
     : action;
   return labels[action] ?? labels[normalizedAction] ?? "Diğer işlem kaydedildi";
+}
+
+const auditTargetLabels: Record<string, string> = {
+  user: "Kullanıcı hesabı",
+  player: "Oyuncu",
+  match: "Maç",
+  game_system: "Oyun sistemi",
+  player_profile: "Oyuncu profili",
+  player_record: "Oyuncu rekoru",
+  skin: "Skin",
+  report: "Rapor",
+  clan: "Klan",
+  session: "Oturum",
+};
+
+const auditSourceLabels: Record<string, string> = {
+  admin_audit_log: "Yönetici işlem kayıtları",
+  admin_system: "Oyun yönetimi",
+  admin_users: "Kullanıcı yönetimi",
+  admin_settings: "Yönetim ayarları",
+  game_system: "Oyun sistemi",
+  session: "Oturum",
+  home_profile: "Oyuncu profili",
+  profile: "Oyuncu profili",
+  wallet: "Gold cüzdanı",
+  game_server: "Oyun sunucusu",
+  website: "Web sitesi",
+};
+
+const auditValueLabels: Record<string, string> = {
+  "all-ffa-rooms": "Tüm FFA ve Safe Zone odaları",
+  admin_audit_log: "Yönetici işlem kayıtları",
+  game_system: "Oyun sistemi",
+  session: "Oturum",
+  success: "Başarılı",
+  failed: "Başarısız",
+  credit: "Gold ekleme",
+  debit: "Gold düşme",
+  adjustment: "Düzenleme",
+  bonus_gold: "Bonus Gold",
+  gold: "Gold",
+  enabled: "Etkin",
+  disabled: "Devre dışı",
+  owner: "Ana yönetici",
+  administrator: "Yönetici",
+  moderator: "Moderatör",
+  support: "Destek",
+};
+
+const auditFieldLabels: Record<string, string> = {
+  roomId: "Oyun modu",
+  gold: "Gold bakiyesi",
+  bonusGold: "Bonus Gold bakiyesi",
+  goldDelta: "Gold değişimi",
+  score: "Skor",
+  scoreDelta: "Skor değişimi",
+  amount: "Miktar",
+  operation: "İşlem türü",
+  source: "İşlem kaynağı",
+  role: "Yetki",
+  status: "Durum",
+  reason: "Gerekçe",
+  profileCode: "Profil kodu",
+  membershipNumber: "Hesap numarası",
+  publicName: "Oyuncu adı",
+  recordTitle: "Rekor ismi",
+  enabled: "Etkin",
+  durationMinutes: "Maç süresi (dakika)",
+  maxPlayers: "Maksimum oyuncu",
+  startingMass: "Başlangıç kütlesi",
+  winnerRewardGold: "Birincilik Gold ödülü",
+  safeZoneCount: "Safe Zone sayısı",
+};
+
+function auditTargetLabel(value: string | null) {
+  if (!value) return "";
+  return auditTargetLabels[value] ?? "Diğer hedef";
+}
+
+function auditSourceLabel(value: string | null) {
+  if (!value) return "";
+  return auditSourceLabels[value] ?? value.replace(/[._-]+/g, " ");
+}
+
+function auditTargetIdLabel(value: string | null) {
+  if (!value) return "";
+  return auditValueLabels[value] ?? value;
+}
+
+function localizeAuditData(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(localizeAuditData);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([key, entry]) => [
+        auditFieldLabels[key] ?? key.replace(/([A-Z])/g, " $1"),
+        localizeAuditData(entry),
+      ]),
+    );
+  }
+  if (typeof value === "string") return auditValueLabels[value] ?? value;
+  return value;
+}
+
+function auditJson(value: unknown) {
+  return JSON.stringify(localizeAuditData(value), null, 2);
 }
 
 export default function AdminControlCenter({ section }: { section: Section }) {
@@ -1844,14 +1959,24 @@ function AuditSection(props: {
                 <strong>{actionLabel(entry.action)}</strong>
                 <span>
                   {entry.actorName ?? entry.actorEmail ?? "Silinmiş hesap"}
-                  {entry.targetType ? " → " + entry.targetType : ""}
-                  {entry.targetId ? " · " + entry.targetId : ""}
+                  {entry.targetType
+                    ? " → " + auditTargetLabel(entry.targetType)
+                    : ""}
+                  {entry.targetId
+                    ? " · " + auditTargetIdLabel(entry.targetId)
+                    : ""}
                 </span>
                 <small>
                   {entry.outcome === "success" ? "Başarılı" : "Başarısız"}
-                  {entry.source ? " · " + entry.source : ""}
+                  {entry.source ? " · " + auditSourceLabel(entry.source) : ""}
                   {entry.subjectUserId
-                    ? " · Hesap: " + entry.subjectUserId
+                    ? " · Hesap: " +
+                      (entry.subjectName
+                        ? entry.subjectName +
+                          (entry.subjectMembershipNumber
+                            ? " (#" + number(entry.subjectMembershipNumber) + ")"
+                            : "")
+                        : entry.subjectEmail ?? entry.subjectUserId)
                     : ""}
                 </small>
                 {(entry.beforeState ||
@@ -1862,17 +1987,17 @@ function AuditSection(props: {
                     <div className="ac-audit-json">
                       {entry.beforeState && (
                         <pre>
-                          Önce: {JSON.stringify(entry.beforeState, null, 2)}
+                          Önce: {auditJson(entry.beforeState)}
                         </pre>
                       )}
                       {entry.afterState && (
                         <pre>
-                          Sonra: {JSON.stringify(entry.afterState, null, 2)}
+                          Sonra: {auditJson(entry.afterState)}
                         </pre>
                       )}
                       {Object.keys(entry.metadata ?? {}).length > 0 && (
                         <pre>
-                          Ek bilgi: {JSON.stringify(entry.metadata, null, 2)}
+                          Ek bilgi: {auditJson(entry.metadata)}
                         </pre>
                       )}
                     </div>
