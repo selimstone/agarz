@@ -18,8 +18,6 @@ const defaultRooms = [
   "ffa-4",
   "ffa-5",
   "ffa-6",
-  "safe-zone-1",
-  "safe-zone-2",
 ];
 
 function turkishAssetPath(value: string | null, siteHost: string) {
@@ -57,7 +55,7 @@ export async function GET(request: Request) {
     const configuredRooms =
       rawRooms && typeof rawRooms === "object"
         ? Object.keys(rawRooms).filter((roomId) =>
-            /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
+            /^ffa-[1-9]\d{0,2}$/.test(roomId),
           )
         : [];
     const rooms = configuredRooms.length ? configuredRooms : defaultRooms;
