@@ -343,6 +343,8 @@ export default function HomeProfileClient({
     }
   }
 
+  const ffaWins = profile?.wins.filter((win) => /^ffa-[1-6]$/.test(win.roomId)) ?? [];
+
   return (
     <main className="agarz-white-page agarz-shared-redesign agarz-home-redesign">
       <header className="agarz-redesign-header">
