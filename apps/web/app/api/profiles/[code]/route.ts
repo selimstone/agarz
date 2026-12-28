@@ -27,7 +27,13 @@ export async function GET(
     !Number.isSafeInteger(membershipNumber) ||
     membershipNumber < 1
   )
-    return NextResponse.json({ error: "Profil bulunamadı." }, { status: 404 });
+    return NextResponse.json(
+      { error: "Böyle bir oyuncu bulunamadı.", status: "not_found" },
+      {
+        status: 404,
+        headers: { "Cache-Control": "no-store, max-age=0" },
+      },
+    );
   try {
     const [profile] = await db
       .select({
@@ -55,16 +61,26 @@ export async function GET(
       .limit(1);
     if (!profile)
       return NextResponse.json(
-        { error: "Kullanıcı bulunamadı." },
-        { status: 404 },
+        { error: "Böyle bir oyuncu bulunamadı.", status: "not_found" },
+        {
+          status: 404,
+          headers: { "Cache-Control": "no-store, max-age=0" },
+        },
       );
 
     const viewer = await getRequestUser(request);
     const isOwner = viewer?.id === profile.userId;
+    // Resolve hidden profiles before loading or serializing any private
+    // profile details, records, clan membership, or signed media URLs.
+    // The authenticated owner is the only viewer allowed to continue.
     if (!profile.isPublic && !isOwner)
       return NextResponse.json(
-        { private: true, message: "Bu kullanıcı profilini gizlemiş." },
-        { headers: { "Cache-Control": "no-store" } },
+        {
+          private: true,
+          status: "private",
+          message: "Bu oyuncunun profili gizlenmiştir.",
+        },
+        { headers: { "Cache-Control": "no-store, max-age=0" } },
       );
 
     const [systemRow] = await db
