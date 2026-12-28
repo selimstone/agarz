@@ -224,7 +224,9 @@ export default function AdminUpdatesClient() {
                   </span>
                 </div>
                 <time>{new Date(row.publishedAt).toLocaleString("tr-TR")}</time>
-                {row.version && <small className="ac-update-version">{row.version}</small>}
+                {row.version && (
+                  <small className="ac-update-version">{row.version}</small>
+                )}
                 <p>{row.content}</p>
               </div>
               <div className="ac-update-actions">
