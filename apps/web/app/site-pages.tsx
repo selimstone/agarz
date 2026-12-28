@@ -236,33 +236,15 @@ export default function SitePage({ kind }: { kind: PageKind }) {
   return (
     <main
       className={
-        "site-page agarz-shared-redesign" +
-        (kind === "hall" ? " agarz-hall-page" : "")
+        "site-page agarz-shared-redesign agarz-ref-page" +
+        (kind === "hall"
+          ? " agarz-hall-page"
+          : kind === "updates"
+            ? " agarz-updates-page"
+            : " agarz-names-page")
       }
     >
-      {kind !== "hall" && (
-        <header className="site-header">
-          <Link href="/" className="site-brand">
-            AGARZ
-          </Link>
-          <nav>
-            {navigation.slice(1, 6).map(([href, label]) => (
-              <Link href={href} key={href}>
-                {label}
-              </Link>
-            ))}
-          </nav>
-          <Link className="site-account-link" href="/?auth=login">
-            Hesap
-          </Link>
-        </header>
-      )}
-      <div className="site-page-inner">
-        <div className="site-breadcrumb">
-          <Link href="/">Ana Sayfa</Link>
-          <span>/</span>
-          {page.title}
-        </div>
+      <div className="site-page-inner agarz-ref-container">
         {kind === "hall" ? (
           <section className="agarz-hall-title">
             <h1>Onur Tablosu</h1>
@@ -329,10 +311,10 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                   value={term}
                   onChange={(e) => setTerm(e.target.value)}
                   maxLength={24}
-                  placeholder="Kontrol etmek istediğin ismi yaz"
+                  placeholder="Oyuncu ismi..."
                 />
                 <button type="submit" disabled={nameBusy}>
-                  {nameBusy ? "Sorgulanıyor..." : "İsim Ara"}
+                  {nameBusy ? "Aranıyor..." : "Ara"}
                 </button>
               </div>
             </form>
@@ -374,10 +356,6 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                 )}
               </div>
             )}
-            <p className="site-muted">
-              Bu sayfa yalnızca isim sahipliğini sorgular. İsim satın alma
-              işlemi yalnızca kendi profil sayfandan yapılabilir.
-            </p>
           </section>
         ) : kind === "updates" ? (
           <section className="site-content-card">
@@ -419,7 +397,6 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                   : "—"}
               </strong>
               <div className="agarz-global-record-owner">
-                <span>Rekor sahibi:</span>
                 {globalRecord ? (
                   globalRecord.membershipNumber ? (
                     <Link
@@ -437,6 +414,15 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                   <span>Henüz rekor kaydedilmedi</span>
                 )}
               </div>
+              {globalRecord?.skinUrl && (
+                <img
+                  className="agarz-global-record-image"
+                  src={globalRecord.skinUrl}
+                  alt="Rekor sahibinin görseli"
+                  width={190}
+                  height={190}
+                />
+              )}
             </section>
 
             <section
@@ -550,19 +536,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
             </div>
           </section>
         )}
-        <div className="site-page-links">
-          {navigation.map(([href, label]) => (
-            <Link href={href} key={href}>
-              {label} ↗
-            </Link>
-          ))}
-        </div>
       </div>
-      <footer className="site-footer">
-        <span>© 2026 AGARZ</span>
-        <span>Oyun ve topluluk platformu</span>
-        <Link href="/?auth=login">Giriş / Kayıt</Link>
-      </footer>
     </main>
   );
 }
