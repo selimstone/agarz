@@ -2181,7 +2181,7 @@ function UserActionModal(props: {
     props.modal.kind === "ban"
       ? "Oyuncuyu yasakla"
       : props.modal.kind === "profile"
-        ? "Profil ve hesap numarasını düzenle"
+        ? "Hesap numarasını ve profil adresini düzenle"
         : props.modal.kind === "gold"
           ? "Gold bakiyesini düzenle"
           : props.modal.kind === "wallet"
@@ -2313,7 +2313,7 @@ function UserActionModal(props: {
         {props.modal.kind === "profile" && (
           <form className="ac-modal-form" onSubmit={props.onProfile}>
             <label>
-              Yeni üyelik numarası
+              Yeni hesap numarası
               <input
                 type="number"
                 min={1}
