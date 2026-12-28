@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "@/lib/localized-link";
 import { useRouter } from "next/navigation";
+import ClansManagementClient from "./clans/clans-management-client";
 
 type Win = {
   id: string;
@@ -366,10 +367,16 @@ export default function HomeProfileClient({
               ) : (
                 <div className="agarz-clan-empty">
                   <p>Henüz bir klana katılmadın.</p>
-                  {isOwner && <Link className="agarz-redesign-button" href={"/home/" + profile.membershipNumber + "/clans"}>Klan Oluştur</Link>}
+                  {isOwner && <Link className="agarz-redesign-button" href="#clan-create-panel">Klan Oluştur</Link>}
                 </div>
               )}
             </section>
+
+            {!profile.clan && isOwner && (
+              <section id="clan-create-panel" className="agarz-redesign-card agarz-clan-create-section">
+                <ClansManagementClient membershipNumber={String(profile.membershipNumber)} embedded />
+              </section>
+            )}
 
             <section className="agarz-redesign-card agarz-record-ownership-section">
               <div className="agarz-redesign-section-heading">
