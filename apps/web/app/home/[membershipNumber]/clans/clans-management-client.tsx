@@ -371,25 +371,29 @@ export default function ClansManagementClient({
   return (
     <Root className={embedded ? "agarz-clan-embedded" : "agarz-white-page"}>
       {!embedded && (
-      <header className="agarz-white-header">
-        {embedded && onBack ? (
-          <button type="button" onClick={onBack}>
-            Klan profiline dön
-          </button>
-        ) : null}
-        <Link href="/" className="agarz-white-brand">
-          AGARZ
-        </Link>
-        <nav>
-          <Link href={"/home/" + membershipNumber}>Sayfam</Link>
-          <Link href={"/home/" + membershipNumber + "/skins"}>
-            Özel Skinler
+        <header className="agarz-white-header">
+          {embedded && onBack ? (
+            <button type="button" onClick={onBack}>
+              Klan profiline dön
+            </button>
+          ) : null}
+          <Link href="/" className="agarz-white-brand">
+            AGARZ
           </Link>
-          <Link href="/bestplayers">En İyi Oyuncular</Link>
-        </nav>
-      </header>
+          <nav>
+            <Link href={"/home/" + membershipNumber}>Sayfam</Link>
+            <Link href={"/home/" + membershipNumber + "/skins"}>
+              Özel Skinler
+            </Link>
+            <Link href="/bestplayers">En İyi Oyuncular</Link>
+          </nav>
+        </header>
       )}
-      <div className={embedded ? "agarz-clan-embedded-content" : "agarz-white-content"}>
+      <div
+        className={
+          embedded ? "agarz-clan-embedded-content" : "agarz-white-content"
+        }
+      >
         <div className="agarz-white-heading">
           <p>OYUNCU TOPLULUĞU</p>
           <h1>Klan Yönetimi</h1>
@@ -548,11 +552,11 @@ export default function ClansManagementClient({
                 Klan lideri: {clan.ownerName} · {clan.memberCount}/50 üye
               </p>
               {!embedded && (
-              <p>
-                <Link href={"/tr/clans/" + clan.clanNumber}>
-                  Klan profilini görüntüle
-                </Link>
-              </p>
+                <p>
+                  <Link href={"/tr/clans/" + clan.clanNumber}>
+                    Klan profilini görüntüle
+                  </Link>
+                </p>
               )}
               {canManage && (
                 <form
@@ -735,10 +739,12 @@ export default function ClansManagementClient({
           </div>
         )}
       </div>
-      {!embedded && <footer className="agarz-white-footer">
-        <span>© 2026 AGARZ</span>
-        <span>Klan üyeliği ve yetki yönetimi</span>
-      </footer>}
+      {!embedded && (
+        <footer className="agarz-white-footer">
+          <span>© 2026 AGARZ</span>
+          <span>Klan üyeliği ve yetki yönetimi</span>
+        </footer>
+      )}
     </Root>
   );
 }

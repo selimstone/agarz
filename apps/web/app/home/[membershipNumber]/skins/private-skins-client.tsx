@@ -115,7 +115,9 @@ export default function PrivateSkinsClient({
   return (
     <main className="agarz-white-page agarz-shared-redesign agarz-skin-redesign">
       <header className="agarz-redesign-header">
-        <Link href="/" className="agarz-white-brand">AGARZ</Link>
+        <Link href="/" className="agarz-white-brand">
+          AGARZ
+        </Link>
         <nav aria-label="Skin sayfası gezinme">
           <Link href={"/home/" + membershipNumber}>Profilim</Link>
           <Link href={"/home/" + membershipNumber + "/clans"}>Klanlarım</Link>
@@ -127,16 +129,28 @@ export default function PrivateSkinsClient({
         <div className="agarz-page-intro">
           <span className="agarz-redesign-eyebrow">KİŞİSEL KOLEKSİYON</span>
           <h1>Skin Yükle</h1>
-          <p>Kendi görselini yükle, inceleme sürecini takip et ve özel skin koleksiyonunu yönet.</p>
+          <p>
+            Kendi görselini yükle, inceleme sürecini takip et ve özel skin
+            koleksiyonunu yönet.
+          </p>
         </div>
 
         {!accessGranted ? (
-          <div className="agarz-redesign-card agarz-redesign-state" role="status">
-            {loading ? "Hesap sahipliği doğrulanıyor..." : notice || "Bu özel koleksiyona erişim iznin bulunmuyor."}
+          <div
+            className="agarz-redesign-card agarz-redesign-state"
+            role="status"
+          >
+            {loading
+              ? "Hesap sahipliği doğrulanıyor..."
+              : notice || "Bu özel koleksiyona erişim iznin bulunmuyor."}
           </div>
         ) : (
           <>
-            {notice && <p className="agarz-redesign-notice" role="status">{notice}</p>}
+            {notice && (
+              <p className="agarz-redesign-notice" role="status">
+                {notice}
+              </p>
+            )}
 
             <section className="agarz-redesign-card agarz-skin-upload-card">
               <div className="agarz-redesign-section-heading">
@@ -163,13 +177,22 @@ export default function PrivateSkinsClient({
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
-                    onChange={(event) => setSkinFile(event.target.files?.[0] ?? null)}
+                    onChange={(event) =>
+                      setSkinFile(event.target.files?.[0] ?? null)
+                    }
                     required
                   />
                   <small>JPG, PNG veya WebP · En fazla 5 MB</small>
                 </label>
-                <p className="agarz-redesign-muted">Yükleme ücreti 1.000 Gold. Skin, genel galeride görünmeden önce yönetici incelemesinden geçer.</p>
-                <button className="agarz-redesign-button" type="submit" disabled={uploading || !skinFile}>
+                <p className="agarz-redesign-muted">
+                  Yükleme ücreti 1.000 Gold. Skin, genel galeride görünmeden
+                  önce yönetici incelemesinden geçer.
+                </p>
+                <button
+                  className="agarz-redesign-button"
+                  type="submit"
+                  disabled={uploading || !skinFile}
+                >
                   {uploading ? "Yükleniyor..." : "Skin Yükle · 1.000 Gold"}
                 </button>
               </form>
@@ -181,9 +204,13 @@ export default function PrivateSkinsClient({
                   <span className="agarz-redesign-eyebrow">KOLEKSİYON</span>
                   <h2>Yüklediğim Skinler</h2>
                 </div>
-                <span className="agarz-redesign-count">{skins.length} skin</span>
+                <span className="agarz-redesign-count">
+                  {skins.length} skin
+                </span>
               </div>
-              {loading && <p className="agarz-redesign-muted">Skinlerin yükleniyor...</p>}
+              {loading && (
+                <p className="agarz-redesign-muted">Skinlerin yükleniyor...</p>
+              )}
               <div className="agarz-redesign-skin-grid">
                 {skins.map((skin) => (
                   <article className="agarz-redesign-skin-card" key={skin.id}>
@@ -192,8 +219,25 @@ export default function PrivateSkinsClient({
                     </div>
                     <div className="agarz-redesign-skin-info">
                       <strong>{skin.name}</strong>
-                      <span className={"agarz-skin-status " + (!skin.isActive ? "is-muted" : skin.moderationStatus === "approved" ? "is-approved" : skin.moderationStatus === "pending" ? "is-pending" : "is-rejected")}>
-                        {!skin.isActive ? "Geçici olarak kaldırıldı" : skin.moderationStatus === "approved" ? "Onaylandı" : skin.moderationStatus === "pending" ? "İncelemede" : "Reddedildi"}
+                      <span
+                        className={
+                          "agarz-skin-status " +
+                          (!skin.isActive
+                            ? "is-muted"
+                            : skin.moderationStatus === "approved"
+                              ? "is-approved"
+                              : skin.moderationStatus === "pending"
+                                ? "is-pending"
+                                : "is-rejected")
+                        }
+                      >
+                        {!skin.isActive
+                          ? "Geçici olarak kaldırıldı"
+                          : skin.moderationStatus === "approved"
+                            ? "Onaylandı"
+                            : skin.moderationStatus === "pending"
+                              ? "İncelemede"
+                              : "Reddedildi"}
                       </span>
                     </div>
                     {skin.visibility === "private" && (
@@ -210,7 +254,9 @@ export default function PrivateSkinsClient({
                 ))}
               </div>
               {!loading && !skins.length && (
-                <p className="agarz-redesign-muted">Henüz yüklediğin bir skin bulunmuyor.</p>
+                <p className="agarz-redesign-muted">
+                  Henüz yüklediğin bir skin bulunmuyor.
+                </p>
               )}
             </section>
           </>
