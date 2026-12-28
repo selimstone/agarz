@@ -526,10 +526,10 @@ export default function HomeProfileClient({
               )}
               <div className="agarz-account-profile-main">
                 <div className="agarz-account-avatar-wrap">
-                  {profile.skinUrl || profile.avatarUrl ? (
+                  {profile.avatarUrl || profile.skinUrl ? (
                     <img
                       className="agarz-account-avatar"
-                      src={profile.skinUrl ?? profile.avatarUrl ?? ""}
+                      src={profile.avatarUrl ?? profile.skinUrl ?? ""}
                       alt={profile.publicName + " profil resmi"}
                     />
                   ) : (
