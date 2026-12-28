@@ -1,4 +1,3 @@
-
 /* =========================================
    AGARZ - HALL OF FAME
    Final unified design
@@ -26,7 +25,7 @@
   background:
     radial-gradient(
       ellipse at 50% -18%,
-      rgba(88, 115, 179, .18),
+      rgba(88, 115, 179, 0.18),
       transparent 42%
     ),
     var(--bg);
@@ -145,7 +144,7 @@
   font-size: 24px;
   font-weight: 800;
   line-height: 1.15;
-  letter-spacing: -.4px;
+  letter-spacing: -0.4px;
 
   text-transform: none;
   text-shadow: none;
@@ -217,7 +216,7 @@
   border: none;
   border-radius: 50%;
 
-  box-shadow: 0 10px 25px rgba(0, 0, 0, .25);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
 }
 
 /* =========================================
@@ -237,9 +236,9 @@
   border: 1px solid var(--line);
   border-radius: 14px;
 
-  background: rgba(17, 25, 37, .90);
+  background: rgba(17, 25, 37, 0.9);
 
-  box-shadow: 0 18px 55px rgba(0, 0, 0, .18);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.18);
 }
 
 /* =========================================
@@ -263,13 +262,13 @@
 
   color: #9ba9bd;
 
-  background: rgba(255, 255, 255, .025);
+  background: rgba(255, 255, 255, 0.025);
 
   border-bottom: 1px solid var(--line);
 
   font-size: 10px;
   font-weight: 800;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 
   white-space: nowrap;
@@ -277,7 +276,7 @@
 
 .agarz-hall-page .ffa-table thead tr:first-child th {
   color: #cbd5e3;
-  background: rgba(255, 255, 255, .035);
+  background: rgba(255, 255, 255, 0.035);
 }
 
 .agarz-hall-page .ffa-table thead tr:nth-child(2) th {
@@ -294,7 +293,7 @@
 
   color: #dbe3ed;
 
-  border-bottom: 1px solid rgba(38, 52, 70, .72);
+  border-bottom: 1px solid rgba(38, 52, 70, 0.72);
 
   font-size: 13px;
   font-weight: 500;
@@ -303,11 +302,11 @@
 }
 
 .agarz-hall-page .ffa-table tbody tr {
-  transition: background .18s ease;
+  transition: background 0.18s ease;
 }
 
 .agarz-hall-page .ffa-table tbody tr:hover {
-  background: rgba(139, 167, 255, .045);
+  background: rgba(139, 167, 255, 0.045);
 }
 
 .agarz-hall-page .ffa-table tbody tr:last-child td {
@@ -402,7 +401,7 @@
 
   font-size: 16px;
   font-weight: 800;
-  letter-spacing: -.3px;
+  letter-spacing: -0.3px;
 }
 
 .agarz-hall-page .live-label {
@@ -414,7 +413,7 @@
 
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -429,7 +428,7 @@
 
   background: var(--green);
 
-  box-shadow: 0 0 12px rgba(117, 214, 161, .5);
+  box-shadow: 0 0 12px rgba(117, 214, 161, 0.5);
 }
 
 /* =========================================
@@ -530,7 +529,7 @@
     border: 1px solid var(--line);
     border-radius: 10px;
 
-    background: rgba(255, 255, 255, .018);
+    background: rgba(255, 255, 255, 0.018);
   }
 
   .agarz-hall-page .ffa-table td {
@@ -552,7 +551,7 @@
 
     font-size: 9px;
     font-weight: 800;
-    letter-spacing: .08em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
 
     content: attr(data-label);
@@ -575,7 +574,6 @@
   }
 }
 
-
 /* =========================================
    FINAL FIX - HONOR PAGE THEME OVERRIDE
    theme.css kurallarını geçersiz kılar.
@@ -587,7 +585,7 @@ html[data-theme] body:has(.site-page.agarz-hall-page) {
   background:
     radial-gradient(
       ellipse at 50% -18%,
-      rgba(88, 115, 179, .18),
+      rgba(88, 115, 179, 0.18),
       transparent 42%
     ),
     #0b1018 !important;
@@ -601,7 +599,7 @@ html[data-theme] .site-page.agarz-hall-page {
   background:
     radial-gradient(
       ellipse at 50% -18%,
-      rgba(88, 115, 179, .18),
+      rgba(88, 115, 179, 0.18),
       transparent 42%
     ),
     #0b1018 !important;

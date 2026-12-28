@@ -234,14 +234,13 @@ export async function GET(
           id: record.id,
           roomId: record.roomId,
           score: record.score,
-          recordTitle:
-            record.isPublic
-              ? record.recordTitle &&
-                record.recordTitle !== "Oyuncu" &&
-                record.recordTitle !== "Rekor"
-                ? record.recordTitle
-                : record.playerName
-              : "Gizli oyuncu",
+          recordTitle: record.isPublic
+            ? record.recordTitle &&
+              record.recordTitle !== "Oyuncu" &&
+              record.recordTitle !== "Rekor"
+              ? record.recordTitle
+              : record.playerName
+            : "Gizli oyuncu",
           createdAt: record.createdAt,
           membershipNumber: record.isPublic ? record.membershipNumber : null,
           profileName: record.isPublic ? record.publicName : "Gizli oyuncu",

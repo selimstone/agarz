@@ -8246,8 +8246,7 @@ button.ac-nav-link:focus-visible {
   text-align: center !important;
 }
 
-.agarz-account-page .agarz-account-saved-names
-  .agarz-account-section-heading {
+.agarz-account-page .agarz-account-saved-names .agarz-account-section-heading {
   display: flex !important;
   width: 100% !important;
   justify-content: center !important;
@@ -8696,9 +8695,7 @@ button.ac-nav-link:focus-visible {
   overflow: hidden;
   border: 1px solid #263446;
   border-radius: 8px;
-  background:
-    radial-gradient(circle, #1b2a40, transparent 70%),
-    #080e18;
+  background: radial-gradient(circle, #1b2a40, transparent 70%), #080e18;
 }
 
 .agarz-skin-management-page .agarz-redesign-skin-preview img {
@@ -8908,10 +8905,7 @@ button.ac-nav-link:focus-visible {
   box-sizing: border-box;
 }
 
-.agarz-skin-management-page
-  .agarz-redesign-form
-  > label
-  input[type="file"] {
+.agarz-skin-management-page .agarz-redesign-form > label input[type="file"] {
   padding: 7px 9px;
   font-size: 11px;
 }

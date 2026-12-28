@@ -1415,20 +1415,20 @@ export default function GameClient({
           context.stroke();
         }
       }
-        context.strokeStyle = theme === "light" ? "#9aa6b5" : "#40536e";
-        context.lineWidth = 8 / scale;
-        context.strokeRect(
-          0,
-          0,
-          worldSizeRef.current.width,
-          worldSizeRef.current.height,
-        );
-        context.beginPath();
-        context.moveTo(worldSizeRef.current.width, 0);
-        context.lineTo(worldSizeRef.current.width, worldSizeRef.current.height);
-        context.strokeStyle = "#ff0016";
-        context.lineWidth = 18 / scale;
-        context.stroke();
+      context.strokeStyle = theme === "light" ? "#9aa6b5" : "#40536e";
+      context.lineWidth = 8 / scale;
+      context.strokeRect(
+        0,
+        0,
+        worldSizeRef.current.width,
+        worldSizeRef.current.height,
+      );
+      context.beginPath();
+      context.moveTo(worldSizeRef.current.width, 0);
+      context.lineTo(worldSizeRef.current.width, worldSizeRef.current.height);
+      context.strokeStyle = "#ff0016";
+      context.lineWidth = 18 / scale;
+      context.stroke();
 
       for (const zone of state.safeZones ?? []) {
         context.beginPath();
@@ -1535,9 +1535,9 @@ export default function GameClient({
             context.fillStyle = relationshipColor;
             context.fill();
           }
-            context.lineWidth = 6;
-            context.strokeStyle = relationshipColor;
-            context.stroke();
+          context.lineWidth = 6;
+          context.strokeStyle = relationshipColor;
+          context.stroke();
           context.fillStyle = theme === "light" ? "#17202b" : "#fff";
           context.textAlign = "center";
           context.font = `${Math.max(12, radius * 0.28)}px sans-serif`;
