@@ -2005,7 +2005,13 @@ function AuditSection(props: {
                     ? " → " + auditTargetLabel(entry.targetType)
                     : ""}
                   {entry.targetId
-                    ? " · " + auditTargetIdLabel(entry.targetId)
+                    ? " · " +
+                      (entry.subjectUserId === entry.targetId && entry.subjectName
+                        ? entry.subjectName +
+                          (entry.subjectMembershipNumber
+                            ? " (#" + number(entry.subjectMembershipNumber) + ")"
+                            : "")
+                        : auditTargetIdLabel(entry.targetId))
                     : ""}
                 </span>
                 <small>
