@@ -92,6 +92,9 @@ export const playerProfiles = pgTable("player_profiles", {
   recordDisplayName: varchar("record_display_name", { length: 24 })
     .notNull()
     .default("Oyuncu"),
+  recordDisplayNameCustomized: boolean("record_display_name_customized")
+    .notNull()
+    .default(false),
   membershipNumber: bigint("membership_number", { mode: "number" })
     .notNull()
     .default(sql.raw("nextval('player_membership_number_seq')")),

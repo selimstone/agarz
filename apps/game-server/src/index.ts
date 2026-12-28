@@ -1081,8 +1081,8 @@ async function persistMatchAndRotate(
           ? await tx
               .select({
                 userId: playerProfiles.userId,
-                publicName: playerProfiles.publicName,
                 recordDisplayName: playerProfiles.recordDisplayName,
+                recordDisplayNameCustomized: playerProfiles.recordDisplayNameCustomized,
               })
               .from(playerProfiles)
               .where(inArray(playerProfiles.userId, accountIds))
@@ -1101,11 +1101,8 @@ async function persistMatchAndRotate(
             recordTitle: entry.userId
               ? (() => {
                   const profile = recordNameByUser.get(entry.userId);
-                  const customName = profile?.recordDisplayName;
-                  return profile &&
-                    customName &&
-                    customName !== profile.publicName
-                    ? customName
+                  return profile?.recordDisplayNameCustomized
+                    ? profile.recordDisplayName
                     : entry.playerName;
                 })()
               : entry.playerName,

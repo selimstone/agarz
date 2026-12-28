@@ -36,6 +36,7 @@ export async function GET(
         profileCode: playerProfiles.profileCode,
         publicName: playerProfiles.publicName,
         recordDisplayName: playerProfiles.recordDisplayName,
+        recordDisplayNameCustomized: playerProfiles.recordDisplayNameCustomized,
         bio: playerProfiles.bio,
         avatarPath: playerProfiles.avatarUrl,
         skinImageUrl: skins.imageUrl,

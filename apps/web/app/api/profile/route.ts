@@ -58,6 +58,7 @@ export async function GET(request: NextRequest) {
         userId: playerProfiles.userId,
         publicName: playerProfiles.publicName,
         recordDisplayName: playerProfiles.recordDisplayName,
+        recordDisplayNameCustomized: playerProfiles.recordDisplayNameCustomized,
         membershipNumber: playerProfiles.membershipNumber,
         profileCode: playerProfiles.profileCode,
         isPublic: playerProfiles.isPublic,
@@ -144,6 +145,7 @@ export async function PATCH(request: NextRequest) {
       .select({
         publicName: playerProfiles.publicName,
         recordDisplayName: playerProfiles.recordDisplayName,
+        recordDisplayNameCustomized: playerProfiles.recordDisplayNameCustomized,
         bio: playerProfiles.bio,
         isPublic: playerProfiles.isPublic,
       })
@@ -180,7 +182,7 @@ export async function PATCH(request: NextRequest) {
           ? { publicName: parsed.data.publicName }
           : {}),
         ...(parsed.data.recordDisplayName !== undefined
-          ? { recordDisplayName: parsed.data.recordDisplayName }
+          ? { recordDisplayName: parsed.data.recordDisplayName, recordDisplayNameCustomized: true }
           : {}),
         ...(parsed.data.bio !== undefined
           ? { bio: parsed.data.bio || null }
@@ -194,6 +196,7 @@ export async function PATCH(request: NextRequest) {
       .returning({
         publicName: playerProfiles.publicName,
         recordDisplayName: playerProfiles.recordDisplayName,
+        recordDisplayNameCustomized: playerProfiles.recordDisplayNameCustomized,
         bio: playerProfiles.bio,
         avatarUrl: playerProfiles.avatarUrl,
         isPublic: playerProfiles.isPublic,
