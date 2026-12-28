@@ -348,17 +348,6 @@ export default function HomeProfileClient({
 
   return (
     <main className="agarz-white-page agarz-shared-redesign agarz-home-redesign">
-      <header className="agarz-redesign-header">
-        <Link href="/" className="agarz-white-brand">
-          AGARZ
-        </Link>
-        <nav aria-label="Profil gezinme">
-          <Link href="/bestplayers">En İyi Oyuncular</Link>
-          <Link href="/lastrecords">Son Rekorlar</Link>
-          <Link href="/skins">Skin Galerisi</Link>
-        </nav>
-      </header>
-
       <section className="agarz-redesign-content">
         {loading && !profile && (
           <div className="agarz-redesign-state">Profil yükleniyor...</div>
