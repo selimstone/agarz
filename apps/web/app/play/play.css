@@ -1162,7 +1162,6 @@
   }
 }
 
-
 /* ESC menu is a child of the live game root so the canvas remains visible beneath it. */
 .game-screen > .agarz-live-menu-backdrop {
   position: absolute;
