@@ -750,7 +750,8 @@ export default function GameClient({
           if (data.world?.width && data.world?.height)
             setMiniMapWorldSize(data.world);
           const myTeam = me?.teamId ?? null;
-          const myClan = me?.clanTag?.normalize("NFKC").trim().toLowerCase() ?? null;
+          const myClan =
+            me?.clanTag?.normalize("NFKC").trim().toLowerCase() ?? null;
           setMiniMapPoints(
             (data.players ?? []).flatMap((current: Player) => {
               const kind =
@@ -759,8 +760,10 @@ export default function GameClient({
                   : myTeam && current.teamId === myTeam
                     ? "team"
                     : myClan &&
-                        current.clanTag?.normalize("NFKC").trim().toLowerCase() ===
-                          myClan
+                        current.clanTag
+                          ?.normalize("NFKC")
+                          .trim()
+                          .toLowerCase() === myClan
                       ? "clan"
                       : null;
               if (!kind || !current.cells.length) return [];
@@ -768,12 +771,14 @@ export default function GameClient({
                 (sum, cell) => ({ x: sum.x + cell.x, y: sum.y + cell.y }),
                 { x: 0, y: 0 },
               );
-              return [{
-                id: current.id,
-                x: position.x / current.cells.length,
-                y: position.y / current.cells.length,
-                kind,
-              }];
+              return [
+                {
+                  id: current.id,
+                  x: position.x / current.cells.length,
+                  y: position.y / current.cells.length,
+                  kind,
+                },
+              ];
             }),
           );
           const currentScore = me
@@ -2273,7 +2278,9 @@ export default function GameClient({
           </span>
         )}
         <strong>Gold: {goldBalance.toLocaleString("tr-TR")}</strong>
-        <small>Galibiyet ödülü: {winnerRewardGold.toLocaleString("tr-TR")}</small>
+        <small>
+          Galibiyet ödülü: {winnerRewardGold.toLocaleString("tr-TR")}
+        </small>
         {showInfo && myClanTag && <small>Clan: {myClanTag}</small>}
       </aside>
       <aside className="agarz-player-hud" aria-label="Oyuncu skor bilgileri">

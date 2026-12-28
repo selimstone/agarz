@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { walletBalances, walletLedger } from "@agarz/database/schema";
-import {
-  getRequestUser,
-  isSameOriginRequest,
-} from "@/lib/auth-session";
+import { getRequestUser, isSameOriginRequest } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -61,7 +58,6 @@ export async function GET(request: NextRequest) {
     );
   }
 }
-
 
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request))
