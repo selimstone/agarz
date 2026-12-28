@@ -408,10 +408,15 @@ export default function SitePage({ kind }: { kind: PageKind }) {
           </section>
         ) : kind === "hall" ? (
           <>
-            <section className="agarz-global-record" aria-label="Genel FFA rekoru">
+            <section
+              className="agarz-global-record"
+              aria-label="Genel FFA rekoru"
+            >
               <h2>En iyi skor</h2>
               <strong className="agarz-global-score">
-                {globalRecord ? globalRecord.score.toLocaleString("tr-TR") : "—"}
+                {globalRecord
+                  ? globalRecord.score.toLocaleString("tr-TR")
+                  : "—"}
               </strong>
               <div className="agarz-global-record-owner">
                 <span>Rekor sahibi:</span>
@@ -419,7 +424,9 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                   globalRecord.membershipNumber ? (
                     <Link
                       href={"/home/" + globalRecord.membershipNumber}
-                      aria-label={globalRecord.playerName + " oyuncu profiline git"}
+                      aria-label={
+                        globalRecord.playerName + " oyuncu profiline git"
+                      }
                     >
                       {globalRecord.playerName}
                     </Link>
@@ -432,7 +439,10 @@ export default function SitePage({ kind }: { kind: PageKind }) {
               </div>
             </section>
 
-            <section className="agarz-hall-board" aria-label="FFA sunucu kayıtları">
+            <section
+              className="agarz-hall-board"
+              aria-label="FFA sunucu kayıtları"
+            >
               {hallError && (
                 <p className="agarz-hall-error" role="alert">
                   {hallError}
@@ -457,7 +467,9 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                             : Math.max(
                                 0,
                                 row.remainingSeconds -
-                                  Math.floor((countdownNow - hallSyncedAt) / 1_000),
+                                  Math.floor(
+                                    (countdownNow - hallSyncedAt) / 1_000,
+                                  ),
                               );
                         const roomName = row.roomId.startsWith("safe-zone-")
                           ? "SAFE ZONE " + row.roomId.slice("safe-zone-".length)
@@ -465,25 +477,37 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                         const remainingLabel =
                           remaining === null
                             ? "—"
-                            : String(Math.floor(remaining / 60)).padStart(2, "0") +
+                            : String(Math.floor(remaining / 60)).padStart(
+                                2,
+                                "0",
+                              ) +
                               ":" +
                               String(remaining % 60).padStart(2, "0");
 
                         return (
                           <tr key={row.roomId}>
                             <td>{roomName}</td>
-                            <td className="agarz-hall-time">{remainingLabel}</td>
+                            <td className="agarz-hall-time">
+                              {remainingLabel}
+                            </td>
                             <td>
                               {row.recordHolder ? (
                                 row.recordHolder.membershipNumber ? (
-                                  <Link href={"/home/" + row.recordHolder.membershipNumber}>
+                                  <Link
+                                    href={
+                                      "/home/" +
+                                      row.recordHolder.membershipNumber
+                                    }
+                                  >
                                     {row.recordHolder.playerName}
                                   </Link>
                                 ) : (
                                   <span>{row.recordHolder.playerName}</span>
                                 )
                               ) : (
-                                <span className="agarz-hall-no-record">Henüz rekor yok</span>
+                                <span className="agarz-hall-no-record">
+                                  Henüz rekor yok
+                                </span>
                               )}
                             </td>
                           </tr>
