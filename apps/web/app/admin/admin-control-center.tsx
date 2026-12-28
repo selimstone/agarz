@@ -45,6 +45,9 @@ type Overview = {
     reason: string | null;
     actorName: string | null;
     actorEmail: string | null;
+    targetName: string | null;
+    targetEmail: string | null;
+    targetMembershipNumber: number | null;
     createdAt: string;
   }>;
 };
@@ -2121,7 +2124,13 @@ function AuditSection(props: {
                   <span>
                     {entry.actorName ?? entry.actorEmail ?? "Silinmiş hesap"}
                     {" → " + auditTargetLabel(entry.targetType)}
-                    {" · " + auditTargetIdLabel(entry.targetId)}
+                    {" · " +
+                      (entry.targetName
+                        ? entry.targetName +
+                          (entry.targetMembershipNumber
+                            ? " (#" + number(entry.targetMembershipNumber) + ")"
+                            : "")
+                        : entry.targetEmail ?? auditTargetIdLabel(entry.targetId))}
                   </span>
                   <small>{entry.reason ?? "Gerekçe belirtilmedi"}</small>
                 </div>
