@@ -85,18 +85,18 @@ async function main(): Promise<void> {
   const apply = process.argv.includes("--apply");
   process.stdout.write(
     (apply ? "Deleting" : "Dry run — no files will be deleted") +
-      " " + staleObjects.length + " obsolete Storage objects.\\n",
+      " " + staleObjects.length + " obsolete Storage objects.\n",
   );
   process.stdout.write(
-    "Preserving " + preservedSkin.bucket + "/" + preservedSkin.path + ".\\n",
+    "Preserving " + preservedSkin.bucket + "/" + preservedSkin.path + ".\n",
   );
 
   if (!apply) {
     for (const object of staleObjects) {
-      process.stdout.write("  " + object.bucket + "/" + object.path + "\\n");
+      process.stdout.write("  " + object.bucket + "/" + object.path + "\n");
     }
     process.stdout.write(
-      "\\nRe-run with --apply only after reviewing this exact file list.\\n",
+      "\nRe-run with --apply only after reviewing this exact file list.\n",
     );
     return;
   }
@@ -134,17 +134,17 @@ async function main(): Promise<void> {
       );
     }
 
-    process.stdout.write("  Removed " + object.bucket + "/" + object.path + "\\n");
+    process.stdout.write("  Removed " + object.bucket + "/" + object.path + "\n");
   }
 
   process.stdout.write(
-    "Storage cleanup completed. The preserved skin object was not touched.\\n",
+    "Storage cleanup completed. The preserved skin object was not touched.\n",
   );
 }
 
 main().catch((error: unknown) => {
   process.stderr.write(
-    (error instanceof Error ? error.message : "Unknown Storage cleanup error") + "\\n",
+    (error instanceof Error ? error.message : "Unknown Storage cleanup error") + "\n",
   );
   process.exitCode = 1;
 });
