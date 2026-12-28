@@ -1957,7 +1957,9 @@ const server = createServer(async (request, response) => {
       (total, room) => total + room.world.players.size,
       0,
     );
-    const healthReady = !redisClient || (redisReady && ownedRooms.size > 0);
+    const healthReady =
+      !redisClient ||
+      (redisReady && (ownedRooms.size > 0 || configuredRooms.size === 0));
     writeJson(response, healthReady ? 200 : 503, {
       status: healthReady ? "ok" : "degraded",
       uptimeSeconds: Math.floor(process.uptime()),
