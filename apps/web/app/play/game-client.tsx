@@ -1813,16 +1813,16 @@ export default function GameClient({
       )
         return;
       if (menuOpen) return;
-      if (event.key === "Enter" && showChat) {
-        event.preventDefault();
-        setChatOpen(true);
-        window.requestAnimationFrame(() => chatInputRef.current?.focus());
-        return;
-      }
       if (spectator) {
         if (event.key === "1") followRank(0);
         if (event.key === "2") followRank(1);
         if (event.key.toLowerCase() === "q") followLast();
+        return;
+      }
+      if (event.key === "Enter" && showChat) {
+        event.preventDefault();
+        setChatOpen(true);
+        window.requestAnimationFrame(() => chatInputRef.current?.focus());
         return;
       }
       if (event.code === "Space" && !event.repeat) {
