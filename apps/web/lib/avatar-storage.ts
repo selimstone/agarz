@@ -57,7 +57,7 @@ export async function signAvatarUrl(value: string | null | undefined) {
 
   const config = storageConfig();
   if (!config) return null;
-  const objectPath = value.replace(/^\\/+/, "");
+  const objectPath = value.replace(/^\/+/, "");
   if (!objectPath || objectPath.includes("..")) return null;
   const bucket = objectPath.startsWith(PRIVATE_SKIN_BUCKET + "/")
     ? PRIVATE_SKIN_BUCKET
@@ -135,7 +135,7 @@ export async function deleteAvatarObject(value: string | null | undefined) {
   if (!value || /^https:\/\//i.test(value)) return;
   const config = storageConfig();
   if (!config) return;
-  const objectPath = value.replace(/^\\/+/, "");
+  const objectPath = value.replace(/^\/+/, "");
   if (
     !objectPath ||
     objectPath.includes("..") ||
@@ -160,7 +160,7 @@ export async function signClanImageUrl(value: string | null | undefined) {
   if (/^https:\/\//i.test(value)) return value;
   const config = storageConfig();
   if (!config) return null;
-  const normalized = value.replace(/^\\/+/, "");
+  const normalized = value.replace(/^\/+/, "");
   const prefix = normalized.startsWith(PRIVATE_SKIN_BUCKET + "/")
     ? PRIVATE_SKIN_BUCKET + "/"
     : CLAN_MEDIA_BUCKET + "/";
