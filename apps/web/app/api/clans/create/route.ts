@@ -107,6 +107,11 @@ export async function POST(request: NextRequest) {
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
+    if (message.includes("clans_tag_numeric_length_check") || message.includes("23514"))
+      return NextResponse.json(
+        { error: "TAG yalnızca 1–12 harf veya rakam içerebilir." },
+        { status: 400 },
+      );
     if (
       message.includes("clans_tag_unique") ||
       message.includes("duplicate key")

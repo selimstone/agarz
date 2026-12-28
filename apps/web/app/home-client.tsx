@@ -876,7 +876,7 @@ export default function HomePage() {
                       updatePreference("macro", e.target.checked)
                     }
                   />{" "}
-                  Makro (R)
+                  X Gold Makrosu
                 </label>
                 <label>
                   <input

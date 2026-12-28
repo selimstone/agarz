@@ -44,7 +44,7 @@ export default function RecordsClient() {
   }, []);
 
   return (
-    <main className="agarz-white-page">
+    <main className="agarz-white-page agarz-shared-redesign agarz-last-records-redesign">
       <header className="agarz-white-header">
         <Link href="/" className="agarz-white-brand">
           AGARZ
@@ -63,6 +63,7 @@ export default function RecordsClient() {
             Her oyun modunun güncel rekoru ve onu elinde tutan oyuncu.
           </span>
         </div>
+        {loading && <p className="agarz-white-state">Rekor kayıtları yükleniyor...</p>}
         {error && <p className="agarz-white-state error">{error}</p>}
         <div className="agarz-record-list">
           {records.map((record) =>
@@ -82,7 +83,7 @@ export default function RecordsClient() {
                   {record.roomId.toUpperCase()}
                 </strong>
                 <span className="agarz-record-player">
-                  ({record.recordTitle})
+                  {record.recordTitle}
                 </span>
                 <span>[home/{record.membershipNumber}]</span>
                 <strong className="agarz-record-score">

@@ -51,7 +51,7 @@ export default function LeaderboardClient() {
     };
   }, []);
   return (
-    <main className="agarz-white-page">
+    <main className="agarz-white-page agarz-shared-redesign agarz-best-players-redesign">
       <header className="agarz-white-header">
         <Link href="/" className="agarz-white-brand">
           AGARZ

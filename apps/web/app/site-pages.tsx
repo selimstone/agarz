@@ -230,7 +230,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
   }
 
   return (
-    <main className={"site-page" + (kind === "hall" ? " agarz-hall-page" : "")}>
+    <main className={"site-page agarz-shared-redesign" + (kind === "hall" ? " agarz-hall-page" : "")}>
       <header className="site-header">
         <Link href="/" className="site-brand">
           AGARZ

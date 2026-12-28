@@ -3285,3 +3285,34 @@
   color: var(--ac-dim);
   font-size: 8px;
 }
+
+
+/* Light theme: keep every sidebar surface and navigation state on the light palette. */
+.agarz-admin-root[data-admin-theme="light"] .ac-sidebar,
+.agarz-admin-root[data-admin-theme="light"] .ac-sidebar-profile,
+.agarz-admin-root[data-admin-theme="light"] .ac-navigation,
+.agarz-admin-root[data-admin-theme="light"] .ac-nav-group,
+.agarz-admin-root[data-admin-theme="light"] .ac-nav-group > div,
+.agarz-admin-root[data-admin-theme="light"] .ac-sidebar-footer {
+  background-color: var(--ac-sidebar);
+  color: var(--ac-text);
+  border-color: var(--ac-border);
+}
+.agarz-admin-root[data-admin-theme="light"] .ac-sidebar a,
+.agarz-admin-root[data-admin-theme="light"] .ac-sidebar button,
+.agarz-admin-root[data-admin-theme="light"] .ac-sidebar span,
+.agarz-admin-root[data-admin-theme="light"] .ac-sidebar strong,
+.agarz-admin-root[data-admin-theme="light"] .ac-sidebar small {
+  color: inherit;
+}
+.agarz-admin-root[data-admin-theme="light"] .ac-sidebar a:hover,
+.agarz-admin-root[data-admin-theme="light"] .ac-sidebar button:hover {
+  background: var(--ac-panel-hover);
+  color: var(--ac-primary);
+}
+.agarz-admin-root[data-admin-theme="light"] .ac-sidebar a[aria-current="page"],
+.agarz-admin-root[data-admin-theme="light"] .ac-sidebar .is-active {
+  background: var(--ac-primary-soft);
+  color: var(--ac-primary-strong);
+  border-color: color-mix(in srgb, var(--ac-primary) 25%, var(--ac-border));
+}

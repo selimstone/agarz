@@ -61,7 +61,7 @@ export const GAME_RULES = {
   startMass: 30,
   maxCells: 25,
   minSplitMass: 30,
-  ejectMass: 15,
+  ejectMass: 20,
   minEjectMass: 20,
   playerSpeedFactor: 4.2,
   splitImpulseSpeed: 520,
@@ -69,7 +69,7 @@ export const GAME_RULES = {
   virusImpulseSpeed: 420,
   virusSplitImpulseSpeed: 2_500,
   virusFeedsToSplit: 7,
-  foodMass: 1,
+  foodMass: 2,
   foodTargetCount: 1_450,
   virusMass: 100,
   virusTargetCount: 42,
@@ -172,7 +172,7 @@ export function splitPlayer(player: Player): void {
       player.target.x - cell.position.x,
     );
     const childMass = cell.mass / 2;
-    const mergeAt = Date.now() + GAME_RULES.mergeDelayMs;
+    const mergeDelay = Math.min(60_000, 8_000 + childMass);\n    const mergeAt = Date.now() + mergeDelay;
     cell.mass = childMass;
     cell.mergeAt = mergeAt;
     additions.push({

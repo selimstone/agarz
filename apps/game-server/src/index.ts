@@ -1081,13 +1081,14 @@ async function persistMatchAndRotate(
           ? await tx
               .select({
                 userId: playerProfiles.userId,
+                publicName: playerProfiles.publicName,
                 recordDisplayName: playerProfiles.recordDisplayName,
               })
               .from(playerProfiles)
               .where(inArray(playerProfiles.userId, accountIds))
           : [];
         const recordNameByUser = new Map(
-          recordNameRows.map((row) => [row.userId, row.recordDisplayName]),
+          recordNameRows.map((row) => [row.userId, row]),
         );
         await tx.insert(playerRecords).values(
           ranked.map((entry, index) => ({
@@ -1099,9 +1100,10 @@ async function persistMatchAndRotate(
             rank: index + 1,
             recordTitle: entry.userId
               ? (() => {
-                  const profileName = recordNameByUser.get(entry.userId);
-                  return profileName && profileName !== "Oyuncu"
-                    ? profileName
+                  const profile = recordNameByUser.get(entry.userId);
+                  const customName = profile?.recordDisplayName;
+                  return customName && customName !== profile.publicName
+                    ? customName
                     : entry.playerName;
                 })()
               : entry.playerName,

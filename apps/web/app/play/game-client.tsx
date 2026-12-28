@@ -845,13 +845,12 @@ export default function GameClient({
         } else if (data.type === "match:ended") {
           const winnerName =
             typeof data.winner === "string" ? data.winner : null;
-          const winningScore = Number(data.score ?? 0);
           const rewardNote = data.rewardUnavailable
             ? " · Bonus Gold ödülü için veritabanı güncellemesi gerekli"
             : "";
           setMatchNotice(
             winnerName
-              ? `MAÇ TAMAMLANDI · Kazanan: ${winnerName} · ${winningScore.toLocaleString("tr-TR")} skor${rewardNote}`
+              ? `MAÇ TAMAMLANDI · Kazanan: ${winnerName}${rewardNote}`
               : "MAÇ TAMAMLANDI · Bu maçta kazanan belirlenemedi.",
           );
           if (matchNoticeTimerRef.current !== null)
