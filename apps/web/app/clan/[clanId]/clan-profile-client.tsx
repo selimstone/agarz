@@ -41,29 +41,34 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/clans/public/" + encodeURIComponent(clanId), {
-      cache: "no-store",
-    })
-      .then(async (response) => {
+    const loadClan = async () => {
+      setLoading(true);
+      try {
+        const response = await fetch("/api/clans/public/" + encodeURIComponent(clanId), {
+          cache: "no-store",
+        });
         const result = await response.json().catch(() => null);
         if (!response.ok) throw new Error(result?.error ?? "Klan bulunamadı.");
+        if (!active) return;
+        setData(result);
+        setError("");
+        const canonicalPath = "/tr/clans/" + result.clan.clanNumber;
+        if (pathname !== canonicalPath) router.replace(canonicalPath);
+      } catch (reason) {
         if (active) {
-          setData(result);
-          const canonicalPath = "/tr/clans/" + result.clan.clanNumber;
-          if (pathname !== canonicalPath) router.replace(canonicalPath);
+          setData(null);
+          setError(reason instanceof Error ? reason.message : "Klan yüklenemedi.");
         }
-      })
-      .catch((reason) => {
-        if (active)
-          setError(
-            reason instanceof Error ? reason.message : "Klan yüklenemedi.",
-          );
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    };
+    const handleClanUpdate = () => void loadClan();
+    void loadClan();
+    window.addEventListener("agarz:clans-updated", handleClanUpdate);
     return () => {
       active = false;
+      window.removeEventListener("agarz:clans-updated", handleClanUpdate);
     };
   }, [clanId, pathname, router]);
 
