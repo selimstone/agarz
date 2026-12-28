@@ -57,17 +57,11 @@ const defaultPreferences: GamePreferences = {
   theme: "light",
   showNames: true,
   showSkins: true,
-  showLeaderboard: true,
   showChat: true,
   transparent: false,
   simple: false,
-  green: false,
   macro: true,
-  showAround: false,
   showInfo: true,
-  showBorder: true,
-  showClan: true,
-  fastChat: true,
   showAccountNumber: false,
 };
 
@@ -248,9 +242,39 @@ export default function HomePage() {
       if (saved) {
         const parsed = JSON.parse(saved) as Partial<GamePreferences>;
         setPreferences({
-          ...defaultPreferences,
-          ...parsed,
           theme: parsed.theme === "dark" ? "dark" : "light",
+          showNames:
+            typeof parsed.showNames === "boolean"
+              ? parsed.showNames
+              : defaultPreferences.showNames,
+          showSkins:
+            typeof parsed.showSkins === "boolean"
+              ? parsed.showSkins
+              : defaultPreferences.showSkins,
+          showChat:
+            typeof parsed.showChat === "boolean"
+              ? parsed.showChat
+              : defaultPreferences.showChat,
+          transparent:
+            typeof parsed.transparent === "boolean"
+              ? parsed.transparent
+              : defaultPreferences.transparent,
+          simple:
+            typeof parsed.simple === "boolean"
+              ? parsed.simple
+              : defaultPreferences.simple,
+          macro:
+            typeof parsed.macro === "boolean"
+              ? parsed.macro
+              : defaultPreferences.macro,
+          showInfo:
+            typeof parsed.showInfo === "boolean"
+              ? parsed.showInfo
+              : defaultPreferences.showInfo,
+          showAccountNumber:
+            typeof parsed.showAccountNumber === "boolean"
+              ? parsed.showAccountNumber
+              : defaultPreferences.showAccountNumber,
         });
       }
     } catch {
@@ -754,167 +778,128 @@ export default function HomePage() {
 
             <section className="agarz-reference-settings">
               <div className="agarz-reference-settings-title">
-                <div>
-                  <span>OYUN SEÇENEKLERİ</span>
-                  <h2>Ayarlar</h2>
-                </div>
+                <h2>Ayarlar</h2>
                 <button type="button" onClick={() => void toggleFullscreen()}>
                   Tam Ekran ⛶
                 </button>
               </div>
               <div className="agarz-reference-options">
-                <label>
+                <label className="agarz-setting-item">
+                  <span className="agarz-setting-copy">
+                    <span className="agarz-setting-label">Skin Göster</span>
+                    <span className="agarz-setting-description">Oyuncu hücrelerinde skin görsellerini gösterir.</span>
+                  </span>
                   <input
+                    className="agarz-setting-toggle"
                     type="checkbox"
                     checked={preferences.showSkins}
-                    onChange={(e) =>
-                      updatePreference("showSkins", e.target.checked)
-                    }
-                  />{" "}
-                  Skin Göster
+                    onChange={(e) => updatePreference("showSkins", e.target.checked)}
+                  />
+                  <span className="agarz-setting-switch" aria-hidden="true" />
                 </label>
-                <label>
+                <label className="agarz-setting-item">
+                  <span className="agarz-setting-copy">
+                    <span className="agarz-setting-label">İsim Göster</span>
+                    <span className="agarz-setting-description">Oyuncu adlarını hücrelerin üzerinde gösterir.</span>
+                  </span>
                   <input
+                    className="agarz-setting-toggle"
                     type="checkbox"
                     checked={preferences.showNames}
-                    onChange={(e) =>
-                      updatePreference("showNames", e.target.checked)
-                    }
-                  />{" "}
-                  İsim Göster
+                    onChange={(e) => updatePreference("showNames", e.target.checked)}
+                  />
+                  <span className="agarz-setting-switch" aria-hidden="true" />
                 </label>
-                <label>
+                <label className="agarz-setting-item">
+                  <span className="agarz-setting-copy">
+                    <span className="agarz-setting-label">Oyun İçi Karanlık Tema</span>
+                    <span className="agarz-setting-description">Oyun alanının açık veya koyu görünümünü değiştirir.</span>
+                  </span>
                   <input
+                    className="agarz-setting-toggle"
                     type="checkbox"
                     checked={preferences.theme === "dark"}
-                    onChange={(e) =>
-                      updatePreference(
-                        "theme",
-                        e.target.checked ? "dark" : "light",
-                      )
-                    }
-                  />{" "}
-                  Oyun İçi Karanlık Tema
+                    onChange={(e) => updatePreference("theme", e.target.checked ? "dark" : "light)}
+                  />
+                  <span className="agarz-setting-switch" aria-hidden="true" />
                 </label>
-                <label>
+                <label className="agarz-setting-item">
+                  <span className="agarz-setting-copy">
+                    <span className="agarz-setting-label">Yarı Saydam Zemin</span>
+                    <span className="agarz-setting-description">Sohbet panelinin arka planını saydamlaştırır.</span>
+                  </span>
                   <input
+                    className="agarz-setting-toggle"
                     type="checkbox"
                     checked={preferences.transparent}
-                    onChange={(e) =>
-                      updatePreference("transparent", e.target.checked)
-                    }
-                  />{" "}
-                  Yarı Saydam Zemin
+                    onChange={(e) => updatePreference("transparent", e.target.checked)}
+                  />
+                  <span className="agarz-setting-switch" aria-hidden="true" />
                 </label>
-                <label>
+                <label className="agarz-setting-item">
+                  <span className="agarz-setting-copy">
+                    <span className="agarz-setting-label">Izgarayı Gizle</span>
+                    <span className="agarz-setting-description">Oyun alanındaki koordinat çizgilerini gizler.</span>
+                  </span>
                   <input
-                    type="checkbox"
-                    checked={preferences.showLeaderboard}
-                    onChange={(e) =>
-                      updatePreference("showLeaderboard", e.target.checked)
-                    }
-                  />{" "}
-                  Oyuncu Sıralamasını Göster
-                </label>
-                <label>
-                  <input
+                    className="agarz-setting-toggle"
                     type="checkbox"
                     checked={preferences.simple}
-                    onChange={(e) =>
-                      updatePreference("simple", e.target.checked)
-                    }
-                  />{" "}
-                  Izgarayı Gizle
+                    onChange={(e) => updatePreference("simple", e.target.checked)}
+                  />
+                  <span className="agarz-setting-switch" aria-hidden="true" />
                 </label>
-                <label>
+                <label className="agarz-setting-item">
+                  <span className="agarz-setting-copy">
+                    <span className="agarz-setting-label">X Gold Makrosu</span>
+                    <span className="agarz-setting-description">X tuşuyla Gold makrosunu kullanmanı sağlar.</span>
+                  </span>
                   <input
-                    type="checkbox"
-                    checked={preferences.green}
-                    onChange={(e) =>
-                      updatePreference("green", e.target.checked)
-                    }
-                  />{" "}
-                  Rakipleri Yeşil Göster
-                </label>
-                <label>
-                  <input
+                    className="agarz-setting-toggle"
                     type="checkbox"
                     checked={preferences.macro}
-                    onChange={(e) =>
-                      updatePreference("macro", e.target.checked)
-                    }
-                  />{" "}
-                  X Gold Makrosu
+                    onChange={(e) => updatePreference("macro", e.target.checked)}
+                  />
+                  <span className="agarz-setting-switch" aria-hidden="true" />
                 </label>
-                <label>
+                <label className="agarz-setting-item">
+                  <span className="agarz-setting-copy">
+                    <span className="agarz-setting-label">Bilgileri Göster</span>
+                    <span className="agarz-setting-description">Oyun durumu, takım ve klan bilgilerini gösterir.</span>
+                  </span>
                   <input
-                    type="checkbox"
-                    checked={preferences.showAround}
-                    onChange={(e) =>
-                      updatePreference("showAround", e.target.checked)
-                    }
-                  />{" "}
-                  Mini Haritada Rakipleri Göster
-                </label>
-                <label>
-                  <input
+                    className="agarz-setting-toggle"
                     type="checkbox"
                     checked={preferences.showInfo}
-                    onChange={(e) =>
-                      updatePreference("showInfo", e.target.checked)
-                    }
-                  />{" "}
-                  Bilgileri Göster
+                    onChange={(e) => updatePreference("showInfo", e.target.checked)}
+                  />
+                  <span className="agarz-setting-switch" aria-hidden="true" />
                 </label>
-                <label>
+                <label className="agarz-setting-item">
+                  <span className="agarz-setting-copy">
+                    <span className="agarz-setting-label">Sohbet Gizle</span>
+                    <span className="agarz-setting-description">Oyun içi sohbet panelini kapatır.</span>
+                  </span>
                   <input
+                    className="agarz-setting-toggle"
                     type="checkbox"
                     checked={!preferences.showChat}
-                    onChange={(e) =>
-                      updatePreference("showChat", !e.target.checked)
-                    }
-                  />{" "}
-                  Sohbet Gizle
+                    onChange={(e) => updatePreference("showChat", !e.target.checked)}
+                  />
+                  <span className="agarz-setting-switch" aria-hidden="true" />
                 </label>
-                <label>
+                <label className="agarz-setting-item">
+                  <span className="agarz-setting-copy">
+                    <span className="agarz-setting-label">Sohbette Hesap No Göster</span>
+                    <span className="agarz-setting-description">Mesajlarda oyuncuların hesap numarasını gösterir.</span>
+                  </span>
                   <input
-                    type="checkbox"
-                    checked={preferences.showBorder}
-                    onChange={(e) =>
-                      updatePreference("showBorder", e.target.checked)
-                    }
-                  />{" "}
-                  Kenarlıkları Göster
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={preferences.showClan}
-                    onChange={(e) =>
-                      updatePreference("showClan", e.target.checked)
-                    }
-                  />{" "}
-                  Klan Bilgilerini Göster
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={preferences.fastChat}
-                    onChange={(e) =>
-                      updatePreference("fastChat", e.target.checked)
-                    }
-                  />{" "}
-                  Enter ile Sohbeti Aç
-                </label>
-                <label>
-                  <input
+                    className="agarz-setting-toggle"
                     type="checkbox"
                     checked={preferences.showAccountNumber}
-                    onChange={(e) =>
-                      updatePreference("showAccountNumber", e.target.checked)
-                    }
-                  />{" "}
-                  Sohbette Hesap No Göster
+                    onChange={(e) => updatePreference("showAccountNumber", e.target.checked)}
+                  />
+                  <span className="agarz-setting-switch" aria-hidden="true" />
                 </label>
               </div>
             </section>

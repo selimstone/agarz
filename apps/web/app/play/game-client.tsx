@@ -289,17 +289,11 @@ export type GamePreferences = {
   theme: GameTheme;
   showNames: boolean;
   showSkins: boolean;
-  showLeaderboard: boolean;
   showChat: boolean;
   transparent: boolean;
   simple: boolean;
-  green: boolean;
   macro: boolean;
-  showAround: boolean;
   showInfo: boolean;
-  showBorder: boolean;
-  showClan: boolean;
-  fastChat: boolean;
   showAccountNumber: boolean;
 };
 type GameClientProps = {
@@ -447,24 +441,14 @@ export default function GameClient({
   const [theme, setTheme] = useState<GameTheme>(preferences?.theme ?? "light");
   const [showNames, setShowNames] = useState(preferences?.showNames ?? true);
   const [showSkins, setShowSkins] = useState(preferences?.showSkins ?? true);
-  const [showLeaderboard, setShowLeaderboard] = useState(
-    preferences?.showLeaderboard ?? true,
-  );
   const [showChat, setShowChat] = useState(preferences?.showChat ?? true);
   const [menuOpen, setMenuOpen] = useState(mainMenuVisible);
   const [transparent, setTransparent] = useState(
     preferences?.transparent ?? false,
   );
   const [simple, setSimple] = useState(preferences?.simple ?? false);
-  const [green, setGreen] = useState(preferences?.green ?? false);
   const [macro, setMacro] = useState(preferences?.macro ?? true);
-  const [showAround, setShowAround] = useState(
-    preferences?.showAround ?? false,
-  );
   const [showInfo, setShowInfo] = useState(preferences?.showInfo ?? true);
-  const [showBorder, setShowBorder] = useState(preferences?.showBorder ?? true);
-  const [showClan, setShowClan] = useState(preferences?.showClan ?? true);
-  const [fastChat, setFastChat] = useState(preferences?.fastChat ?? true);
   const [showAccountNumber, setShowAccountNumber] = useState(
     preferences?.showAccountNumber ?? false,
   );
@@ -985,18 +969,12 @@ export default function GameClient({
     setTheme(preferences.theme);
     setShowNames(preferences.showNames);
     setShowSkins(preferences.showSkins);
-    setShowLeaderboard(preferences.showLeaderboard);
     setShowChat(preferences.showChat);
     setChatOpen(preferences.showChat);
     setTransparent(preferences.transparent);
     setSimple(preferences.simple);
-    setGreen(preferences.green);
     setMacro(preferences.macro);
-    setShowAround(preferences.showAround);
     setShowInfo(preferences.showInfo);
-    setShowBorder(preferences.showBorder);
-    setShowClan(preferences.showClan);
-    setFastChat(preferences.fastChat);
     setShowAccountNumber(preferences.showAccountNumber);
   }, [preferences]);
 
@@ -1437,7 +1415,6 @@ export default function GameClient({
           context.stroke();
         }
       }
-      if (showBorder) {
         context.strokeStyle = theme === "light" ? "#9aa6b5" : "#40536e";
         context.lineWidth = 8 / scale;
         context.strokeRect(
@@ -1452,7 +1429,6 @@ export default function GameClient({
         context.strokeStyle = "#ff0016";
         context.lineWidth = 18 / scale;
         context.stroke();
-      }
 
       for (const zone of state.safeZones ?? []) {
         context.beginPath();
@@ -1528,7 +1504,7 @@ export default function GameClient({
             (spectator ? followedPlayer?.teamId : myTeamId) === player.teamId,
           );
           const isClanmate = Boolean(
-            showClan &&
+            showInfo &&
             player.clanTag &&
             (spectator ? followedPlayer?.clanTag : myClanTag) ===
               player.clanTag,
@@ -1539,9 +1515,7 @@ export default function GameClient({
               ? "#f4c542"
               : isClanmate
                 ? "#153e75"
-                : green
-                  ? "#37b978"
-                  : "#dc7474";
+                : "#dc7474";
           const skinImage =
             showSkins && player.skinUrl
               ? getPlayerSkinImage(player.skinUrl)
@@ -1561,17 +1535,15 @@ export default function GameClient({
             context.fillStyle = relationshipColor;
             context.fill();
           }
-          if (showBorder) {
             context.lineWidth = 6;
             context.strokeStyle = relationshipColor;
             context.stroke();
-          }
           context.fillStyle = theme === "light" ? "#17202b" : "#fff";
           context.textAlign = "center";
           context.font = `${Math.max(12, radius * 0.28)}px sans-serif`;
           if (showNames) {
             const clanLabel =
-              showClan && player.clanTag ? `[${player.clanTag}] ` : "";
+              showInfo && player.clanTag ? `[${player.clanTag}] ` : "";
             const teamLabel = player.teamCode
               ? `[${player.teamCode}] `
               : clanLabel;
@@ -1642,13 +1614,13 @@ export default function GameClient({
           player.teamId && mapFocus.teamId && player.teamId === mapFocus.teamId,
         );
         const isClanmate = Boolean(
-          showClan &&
+          showInfo &&
           player.clanTag &&
           mapFocus.clanTag &&
           player.clanTag === mapFocus.clanTag,
         );
         const isEnemy = !isSelf && !isTeammate && !isClanmate;
-        if (isEnemy && !showAround) continue;
+        if (isEnemy) continue;
         const labelCell = [...player.cells].sort((a, b) => b.mass - a.mass)[0]!;
         for (const cell of player.cells) {
           const position = interpolatedPosition(player.id, cell);
@@ -1721,16 +1693,12 @@ export default function GameClient({
     theme,
     myTeamId,
     myClanTag,
-    showClan,
-    showAround,
+    showInfo,
     showNames,
     showSkins,
-    showBorder,
-    showInfo,
     showAccountNumber,
     simple,
     transparent,
-    green,
   ]);
 
   useEffect(() => {
@@ -1845,15 +1813,17 @@ export default function GameClient({
       )
         return;
       if (menuOpen) return;
+      if (event.key === "Enter" && showChat) {
+        event.preventDefault();
+        setChatOpen(true);
+        window.requestAnimationFrame(() => chatInputRef.current?.focus());
+        return;
+      }
       if (spectator) {
         if (event.key === "1") followRank(0);
         if (event.key === "2") followRank(1);
         if (event.key.toLowerCase() === "q") followLast();
         return;
-      }
-      if (event.key === "Enter" && fastChat && showChat) {
-        event.preventDefault();
-        chatInputRef.current?.focus();
       }
       if (event.code === "Space" && !event.repeat) {
         event.preventDefault();
@@ -1977,7 +1947,6 @@ export default function GameClient({
     joined,
     spectator,
     macro,
-    fastChat,
     showChat,
     name,
     room,
@@ -2331,7 +2300,10 @@ export default function GameClient({
             {miniMapPoints.map((point) => (
               <span
                 key={point.id}
-                className={"agarz-minimap-dot is-" + point.kind}
+                className={
+                  "agarz-minimap-dot is-" +
+                  (point.kind === "clan" && !showInfo ? "team" : point.kind)
+                }
                 style={{
                   left: (point.x / miniMapWorldSize.width) * 100 + "%",
                   top: (point.y / miniMapWorldSize.height) * 100 + "%",
@@ -2374,7 +2346,6 @@ export default function GameClient({
 
       <aside
         className="game-leaderboard agarz-leaderboard"
-        style={{ display: showLeaderboard ? undefined : "none" }}
         aria-label="Canlı FFA oyuncu sıralaması"
       >
         {lastWinner?.playerName && (
