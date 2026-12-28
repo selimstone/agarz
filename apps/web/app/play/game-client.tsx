@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type ReactNode,
 } from "react";
 import Link from "@/lib/localized-link";
 
@@ -315,6 +316,7 @@ type GameClientProps = {
   }) => void;
   preferences?: GamePreferences;
   mainMenuVisible?: boolean;
+  menuContent?: ReactNode | null;
   onMainMenuToggle?: (
     open: boolean,
     state: { name: string; room: string; skinId: string | null },
@@ -353,6 +355,7 @@ export default function GameClient({
   autoStart = false,
   preferences,
   mainMenuVisible = false,
+  menuContent = null,
   onMainMenuToggle,
   onExit,
 }: GameClientProps = {}) {
@@ -2546,6 +2549,17 @@ export default function GameClient({
               </div>
             </form>
           </section>
+        </div>
+      )}
+
+      {menuOpen && menuContent && (
+        <div
+          className="agarz-live-menu-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Oyun menüsü"
+        >
+          <div className="agarz-live-menu-content">{menuContent}</div>
         </div>
       )}
     </main>
