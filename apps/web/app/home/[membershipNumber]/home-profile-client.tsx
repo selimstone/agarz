@@ -15,8 +15,6 @@ type Profile = {
   membershipNumber: number;
   profileCode: string;
   publicName: string;
-  recordDisplayName: string;
-  recordDisplayNameCustomized: boolean;
   clan: { id: string; clanNumber: number; name: string; tag: string } | null;
   recordOwnerships: Array<{
     id: string;
@@ -55,8 +53,6 @@ export default function HomeProfileClient({
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [name, setName] = useState("");
-  const [recordDisplayName, setRecordDisplayName] = useState("");
-  const [recordDisplayNameDirty, setRecordDisplayNameDirty] = useState(false);
   const [bio, setBio] = useState("");
   const [buyName, setBuyName] = useState("");
   const [namePurchasePrice, setNamePurchasePrice] = useState(1000);
@@ -91,12 +87,6 @@ export default function HomeProfileClient({
       );
       setIsOwner(Boolean(data.isOwner));
       setName(data.profile.publicName);
-      setRecordDisplayName(
-        data.profile.recordDisplayNameCustomized
-          ? data.profile.recordDisplayName
-          : data.profile.publicName,
-      );
-      setRecordDisplayNameDirty(false);
       setBio(data.profile.bio ?? "");
       setBuyName("");
       setNotice("");
@@ -139,7 +129,6 @@ export default function HomeProfileClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           publicName: name,
-          ...(recordDisplayNameDirty ? { recordDisplayName } : {}),
           bio,
         }),
       });
@@ -477,6 +466,7 @@ export default function HomeProfileClient({
                 <div>
                   <span className="agarz-redesign-eyebrow">FFA REKORLARI</span>
                   <h2>Rekor Sahipliği</h2>
+                  <p>Her rekor, skorun elde edildiği maçta kullanılan oyun içi isimle kaydedilir.</p>
                 </div>
                 <span className="agarz-redesign-count">
                   {profile.recordOwnerships.length} kayıt
@@ -601,22 +591,6 @@ export default function HomeProfileClient({
                       maxLength={24}
                       required
                     />
-                  </label>
-                  <label>
-                    Varsayılan rekor ismi
-                    <input
-                      value={recordDisplayName}
-                      onChange={(event) => {
-                        setRecordDisplayName(event.target.value);
-                        setRecordDisplayNameDirty(true);
-                      }}
-                      minLength={3}
-                      maxLength={24}
-                      required
-                    />
-                    <small>
-                      Yeni oyun kayıtlarında kullanılacak varsayılan isim.
-                    </small>
                   </label>
                   <label>
                     Biyografi
