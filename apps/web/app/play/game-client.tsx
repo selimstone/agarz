@@ -450,7 +450,7 @@ export default function GameClient({
 
   function applyLiveName() {
     const nextName = menuNameDraft.normalize("NFKC").trim().slice(0, 24);
-    if (!/^[\\p{L}\\p{N}_ .-]{1,24}$/u.test(nextName)) {
+    if (!/^[\p{L}\p{N}_ .-]{1,24}$/u.test(nextName)) {
       setStatus("Oyuncu adı 1–24 karakter olmalı.");
       return;
     }
@@ -638,7 +638,8 @@ export default function GameClient({
         intentionalCloseRef.current ||
         connectionGeneration !== connectionGenerationRef.current
       ) {
-        connectingRef.current = false;
+        if (connectionGeneration === connectionGenerationRef.current)
+          connectingRef.current = false;
         return;
       }
       if (!ticketData.ticket)
