@@ -6,6 +6,7 @@ import "./reference-lobby.css";
 import "./play/play.css";
 import "./theme.css";
 import "./halloffame.css";
+import "./reference-pages.css";
 import InternalLinksNewTab from "./internal-links-new-tab";
 
 export const metadata: Metadata = {
