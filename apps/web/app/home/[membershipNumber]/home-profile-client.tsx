@@ -665,7 +665,6 @@ export default function HomeProfileClient({
                   </div>
                 </form>
               )}
-
             </section>
 
             {isOwner && (
