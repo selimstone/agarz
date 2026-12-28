@@ -459,16 +459,10 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                 <table className="agarz-hall-table">
                   <thead>
                     <tr>
-                      <th rowSpan={2}>FFA</th>
+                      <th>FFA</th>
                       <th colSpan={2}>Son Kazanan</th>
                       <th colSpan={2}>En Yüksek Skor</th>
-                      <th rowSpan={2}>Kalan Süre</th>
-                    </tr>
-                    <tr>
-                      <th>Oyuncu</th>
-                      <th>Skor</th>
-                      <th>Oyuncu</th>
-                      <th>Skor</th>
+                      <th>Kalan Süre</th>
                     </tr>
                   </thead>
                   <tbody>
