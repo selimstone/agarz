@@ -326,7 +326,9 @@ const WS_URL = process.env.NEXT_PUBLIC_GAME_WS_URL ?? "ws://localhost:4000";
 function formatGameTime(seconds: number | null): string {
   if (seconds === null || !Number.isFinite(seconds)) return "--:--";
   const totalSeconds = Math.max(0, Math.floor(seconds));
-  const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, "0");
+  const minutes = Math.floor(totalSeconds / 60)
+    .toString()
+    .padStart(2, "0");
   const remainder = (totalSeconds % 60).toString().padStart(2, "0");
   return minutes + ":" + remainder;
 }
@@ -2299,7 +2301,9 @@ export default function GameClient({
         </aside>
       )}
       <section className="agarz-ffa-center-hud" aria-live="polite">
-        <strong>{room.toUpperCase()} [{formatGameTime(remainingSeconds)}]</strong>
+        <strong>
+          {room.toUpperCase()} [{formatGameTime(remainingSeconds)}]
+        </strong>
         {(roomRecord?.recordTitle || roomRecord?.playerName) && (
           <span>{roomRecord.recordTitle || roomRecord.playerName}</span>
         )}

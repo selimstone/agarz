@@ -167,8 +167,8 @@ export async function GET(request: Request) {
       .where(inArray(playerRecords.roomId, rooms))
       .orderBy(
         desc(playerRecords.score),
-            asc(playerRecords.createdAt),
-            asc(playerRecords.id),
+        asc(playerRecords.createdAt),
+        asc(playerRecords.id),
       )
       .limit(1);
 
