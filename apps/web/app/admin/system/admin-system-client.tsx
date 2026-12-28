@@ -286,25 +286,42 @@ export default function AdminSystemClient() {
     );
   }
 
-  function removeRoom(roomId: RoomId, playerCount: number) {
-    if (!rooms || !canEdit) return;
+  async function removeRoom(roomId: RoomId, playerCount: number) {
+    if (!rooms || !globalSettings || !canEdit || saving) return;
     if (playerCount > 0) {
       setMessage("Canlı oyuncusu veya izleyicisi olan oda kaldırılamaz.");
       return;
     }
     if (
       !window.confirm(
-        roomId.toUpperCase() + " odasını kaldırmak istediğine emin misin?",
+        roomId.toUpperCase() + " odasını kalıcı olarak silmek istediğine emin misin?",
       )
     )
       return;
+
     const next = { ...rooms };
     delete next[roomId];
-    setRooms(next);
-    setMessage(
-      roomId.toUpperCase() +
-        " kaldırıldı. Kalıcı olması için bütün ayarları kaydet.",
-    );
+    setSaving(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/system", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rooms: next, globalSettings }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(data?.error ?? "Oyun modu silinemedi.");
+      setRooms(data.rooms ?? next);
+      await refresh();
+      setMessage(roomId.toUpperCase() + " kalıcı olarak silindi.");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Oyun modu silinemedi.",
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function addRoom() {
@@ -745,7 +762,7 @@ export default function AdminSystemClient() {
                         <button
                           type="button"
                           className="ac-button ac-button-quiet"
-                          onClick={() => removeRoom(roomId, currentCount)}
+                          onClick={() => void removeRoom(roomId, currentCount)}
                           disabled={
                             !canEdit ||
                             saving ||
