@@ -1605,3 +1605,26 @@ html[data-theme] .agarz-reference-play-actions a:hover {
   --agarz-page-ink: #17212f;
   --agarz-page-muted: #6b7788;
 }
+
+
+.agarz-leaderboard {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.game-screen.theme-light .agarz-game-chat {
+  border-color: #dce3ec;
+  background: rgba(255, 255, 255, 0.94);
+  color: #17212f;
+  box-shadow: 0 14px 36px rgba(24, 39, 58, 0.12);
+}
+.game-screen.theme-light .agarz-game-chat .game-chat-messages > p {
+  border-color: #e8edf3;
+  color: #263448;
+}
+.game-screen.theme-light .agarz-game-chat input,
+.game-screen.theme-light .agarz-game-chat textarea {
+  border-color: #dce3ec;
+  background: #f7f9fc;
+  color: #17212f;
+}
