@@ -101,142 +101,140 @@ export default function HomeProfileClient({
   const [buyingName, setBuyingName] = useState(false);
   const [notice, setNotice] = useState("");
   const refreshSequence = useRef(0);
- const refresh = useCallback(async () => {
-  const requestId = ++refreshSequence.current;
+  const refresh = useCallback(async () => {
+    const requestId = ++refreshSequence.current;
 
-  setLoading(true);
-  setNotice("");
+    setLoading(true);
+    setNotice("");
 
-  try {
-    const response = await fetchProfileOnce(membershipNumber);
+    try {
+      const response = await fetchProfileOnce(membershipNumber);
 
-    // Daha yeni bir istek başladıysa eski yanıtı kullanma.
-    if (requestId !== refreshSequence.current) return;
-
-    const data = response.data as {
-      error?: string;
-      private?: boolean;
-      profile?: Profile;
-      isOwner?: boolean;
-    } | null;
-
-    if (response.status === 404) {
-      setProfile(null);
-      setIsOwner(false);
-      setGold(0);
-      setBonusGold(0);
-      setProfileStatus("not-found");
-      setNotice("");
-      return;
-    }
-
-    if (!response.ok) {
-      throw new Error(data?.error ?? "Profil yüklenemedi.");
-    }
-
-    if (!data) {
-      throw new Error("Profil sunucusundan geçerli yanıt alınamadı.");
-    }
-
-    if (data.private) {
-      setProfile(null);
-      setIsOwner(false);
-      setGold(0);
-      setBonusGold(0);
-      setProfileStatus("private");
-      setNotice("");
-      return;
-    }
-
-    if (!data.profile) {
-      throw new Error("Profil bilgileri eksik geldi.");
-    }
-
-    const nextProfile = data.profile;
-    const owner = Boolean(data.isOwner);
-
-    setProfile(nextProfile);
-    setProfileStatus("profile");
-
-    setRecordTitleDrafts(
-      Object.fromEntries(
-        nextProfile.recordOwnerships.map((record) => [
-          record.id,
-          record.recordTitle,
-        ]),
-      ),
-    );
-
-    setIsOwner(owner);
-    setName(nextProfile.publicName);
-    setBio(nextProfile.bio ?? "");
-    setBuyName("");
-
-    if (owner) {
-      const [walletResponse, priceResponse] = await Promise.all([
-        fetch("/api/wallet", { cache: "no-store" }),
-        fetch("/api/profile/names/purchase", { cache: "no-store" }),
-      ]);
-
-      const [walletData, priceData] = await Promise.all([
-        walletResponse.json().catch(() => null),
-        priceResponse.json().catch(() => null),
-      ]);
-
-      // Bu sırada başka bir profil yenilenmiş olabilir.
+      // Daha yeni bir istek başladıysa eski yanıtı kullanma.
       if (requestId !== refreshSequence.current) return;
 
-      setGold(Number(walletData?.balance?.gold ?? 0));
-      setBonusGold(Number(walletData?.balance?.bonusGold ?? 0));
-      setNamePurchasePrice(Number(priceData?.priceGold ?? 1000));
-    } else {
-      setGold(0);
-      setBonusGold(0);
+      const data = response.data as {
+        error?: string;
+        private?: boolean;
+        profile?: Profile;
+        isOwner?: boolean;
+      } | null;
+
+      if (response.status === 404) {
+        setProfile(null);
+        setIsOwner(false);
+        setGold(0);
+        setBonusGold(0);
+        setProfileStatus("not-found");
+        setNotice("");
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(data?.error ?? "Profil yüklenemedi.");
+      }
+
+      if (!data) {
+        throw new Error("Profil sunucusundan geçerli yanıt alınamadı.");
+      }
+
+      if (data.private) {
+        setProfile(null);
+        setIsOwner(false);
+        setGold(0);
+        setBonusGold(0);
+        setProfileStatus("private");
+        setNotice("");
+        return;
+      }
+
+      if (!data.profile) {
+        throw new Error("Profil bilgileri eksik geldi.");
+      }
+
+      const nextProfile = data.profile;
+      const owner = Boolean(data.isOwner);
+
+      setProfile(nextProfile);
+      setProfileStatus("profile");
+
+      setRecordTitleDrafts(
+        Object.fromEntries(
+          nextProfile.recordOwnerships.map((record) => [
+            record.id,
+            record.recordTitle,
+          ]),
+        ),
+      );
+
+      setIsOwner(owner);
+      setName(nextProfile.publicName);
+      setBio(nextProfile.bio ?? "");
+      setBuyName("");
+
+      if (owner) {
+        const [walletResponse, priceResponse] = await Promise.all([
+          fetch("/api/wallet", { cache: "no-store" }),
+          fetch("/api/profile/names/purchase", { cache: "no-store" }),
+        ]);
+
+        const [walletData, priceData] = await Promise.all([
+          walletResponse.json().catch(() => null),
+          priceResponse.json().catch(() => null),
+        ]);
+
+        // Bu sırada başka bir profil yenilenmiş olabilir.
+        if (requestId !== refreshSequence.current) return;
+
+        setGold(Number(walletData?.balance?.gold ?? 0));
+        setBonusGold(Number(walletData?.balance?.bonusGold ?? 0));
+        setNamePurchasePrice(Number(priceData?.priceGold ?? 1000));
+      } else {
+        setGold(0);
+        setBonusGold(0);
+      }
+    } catch (error) {
+      if (requestId !== refreshSequence.current) return;
+
+      setNotice(error instanceof Error ? error.message : "Profil yüklenemedi.");
+
+      setProfileStatus("error");
+
+      // Mevcut profil yenilenirken hata olursa eski veriyi silme.
+      // Yeni üyelik numarasına geçerken eski profil zaten temizlenecek.
+    } finally {
+      if (requestId === refreshSequence.current) {
+        setLoading(false);
+      }
     }
-  } catch (error) {
-    if (requestId !== refreshSequence.current) return;
+  }, [membershipNumber]);
 
-    setNotice(
-      error instanceof Error ? error.message : "Profil yüklenemedi.",
-    );
+  useEffect(() => {
+    // Yeni oyuncu profiline geçerken önceki oyuncunun verilerini temizle.
+    setProfile(null);
+    setIsOwner(false);
+    setGold(0);
+    setBonusGold(0);
+    setLoading(true);
+    setEditing(false);
+    setProfileStatus("loading");
+    setNotice("");
 
-    setProfileStatus("error");
+    const handleClanUpdate = () => {
+      void refresh();
+    };
 
-    // Mevcut profil yenilenirken hata olursa eski veriyi silme.
-    // Yeni üyelik numarasına geçerken eski profil zaten temizlenecek.
-  } finally {
-    if (requestId === refreshSequence.current) {
-      setLoading(false);
-    }
-  }
-}, [membershipNumber]);
-
-useEffect(() => {
-  // Yeni oyuncu profiline geçerken önceki oyuncunun verilerini temizle.
-  setProfile(null);
-  setIsOwner(false);
-  setGold(0);
-  setBonusGold(0);
-  setLoading(true);
-  setEditing(false);
-  setProfileStatus("loading");
-  setNotice("");
-
-  const handleClanUpdate = () => {
     void refresh();
-  };
 
-  void refresh();
+    window.addEventListener("agarz:clans-updated", handleClanUpdate);
 
-  window.addEventListener("agarz:clans-updated", handleClanUpdate);
+    return () => {
+      // Önceki profilin tamamlanmamış isteklerini geçersiz kıl.
+      refreshSequence.current += 1;
 
-  return () => {
-    // Önceki profilin tamamlanmamış isteklerini geçersiz kıl.
-    refreshSequence.current += 1;
-
-    window.removeEventListener("agarz:clans-updated", handleClanUpdate);
-  };
-}, [refresh]);
+      window.removeEventListener("agarz:clans-updated", handleClanUpdate);
+    };
+  }, [refresh]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -296,7 +294,9 @@ useEffect(() => {
           : "Profil bilgilerin zaten güncel.",
       );
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Profil kaydedilemedi.");
+      setNotice(
+        error instanceof Error ? error.message : "Profil kaydedilemedi.",
+      );
     } finally {
       setSaving(false);
     }
@@ -415,7 +415,9 @@ useEffect(() => {
           : "Fotoğraf yüklendi ancak görüntü bağlantısı oluşturulamadı. Supabase Storage yapılandırmasını kontrol et.",
       );
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Fotoğraf yüklenemedi.");
+      setNotice(
+        error instanceof Error ? error.message : "Fotoğraf yüklenemedi.",
+      );
     } finally {
       setUploading(false);
     }
@@ -441,7 +443,9 @@ useEffect(() => {
       );
       setNotice("Profil fotoğrafı kaldırıldı.");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Fotoğraf kaldırılamadı.");
+      setNotice(
+        error instanceof Error ? error.message : "Fotoğraf kaldırılamadı.",
+      );
     } finally {
       setUploading(false);
     }
@@ -564,7 +568,9 @@ useEffect(() => {
           : "Bu isim zaten en üst sırada.",
       );
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "İsim sırası güncellenemedi.");
+      setNotice(
+        error instanceof Error ? error.message : "İsim sırası güncellenemedi.",
+      );
     } finally {
       setMovingName("");
     }
@@ -716,7 +722,6 @@ useEffect(() => {
                 <div className="agarz-account-profile-info">
                   <div className="agarz-account-profile-name-row">
                     <h2>{profile.publicName}</h2>
-
                   </div>
                   <p className="agarz-account-profile-bio">
                     {profile.bio || "Henüz biyografi eklenmedi."}
@@ -747,7 +752,7 @@ useEffect(() => {
                 </div>
               </div>
             </section>
- 
+
             {isOwner && editing && (
               <section className="agarz-account-panel agarz-account-edit-panel">
                 <div className="agarz-account-section-heading">
@@ -845,7 +850,6 @@ useEffect(() => {
             <section className="agarz-account-panel agarz-account-saved-names">
               <div className="agarz-account-section-heading">
                 <h2>Kayıtlı İsimler</h2>
-                <span>{profile.registeredNames.length} isim</span>
               </div>
               {profile.registeredNames.length ? (
                 <div className="agarz-account-name-list">
@@ -858,17 +862,25 @@ useEffect(() => {
                             type="button"
                             className="agarz-account-button is-danger"
                             disabled={deletingName === registeredName}
-                            onClick={() => void deleteRegisteredName(registeredName)}
+                            onClick={() =>
+                              void deleteRegisteredName(registeredName)
+                            }
                           >
-                            {deletingName === registeredName ? "Siliniyor..." : "Sil"}
+                            {deletingName === registeredName
+                              ? "Siliniyor..."
+                              : "Sil"}
                           </button>
                           <button
                             type="button"
                             className="agarz-account-button agarz-account-name-move"
                             disabled={index === 0 || Boolean(movingName)}
-                            aria-label={registeredName + " ismini bir sıra yukarı taşı"}
+                            aria-label={
+                              registeredName + " ismini bir sıra yukarı taşı"
+                            }
                             title="Bir sıra yukarı taşı"
-                            onClick={() => void moveRegisteredNameUp(registeredName)}
+                            onClick={() =>
+                              void moveRegisteredNameUp(registeredName)
+                            }
                           >
                             {movingName === registeredName ? "…" : "↑"}
                           </button>
@@ -876,7 +888,6 @@ useEffect(() => {
                       )}
                     </article>
                   ))}
-
                 </div>
               ) : (
                 <p className="agarz-account-muted">
@@ -916,13 +927,9 @@ useEffect(() => {
               )}
             </section>
 
-
             <section className="agarz-account-panel agarz-account-wins-panel">
               <div className="agarz-account-section-heading">
                 <h2>Galibiyetler</h2>
-                <span>
-  {profile.stats.wins.toLocaleString("tr-TR")} galibiyet
-</span>
               </div>
               {ffaWins.length ? (
                 <div className="agarz-account-win-list">
@@ -960,7 +967,6 @@ useEffect(() => {
           </p>
         )}
       </div>
- 
     </main>
   );
 }
