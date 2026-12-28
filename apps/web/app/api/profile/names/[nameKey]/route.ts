@@ -85,7 +85,11 @@ export async function DELETE(
               ne(nameOwnerships.nameKey, nameKey),
             ),
           )
-          .orderBy(desc(nameOwnerships.createdAt))
+          .orderBy(
+            asc(nameOwnerships.sortOrder),
+            desc(nameOwnerships.createdAt),
+            asc(nameOwnerships.id),
+          )
           .limit(1);
 
         nextPublicName =
