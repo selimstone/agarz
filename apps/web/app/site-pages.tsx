@@ -240,21 +240,23 @@ export default function SitePage({ kind }: { kind: PageKind }) {
         (kind === "hall" ? " agarz-hall-page" : "")
       }
     >
-      <header className="site-header">
-        <Link href="/" className="site-brand">
-          AGARZ
-        </Link>
-        <nav>
-          {navigation.slice(1, 6).map(([href, label]) => (
-            <Link href={href} key={href}>
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <Link className="site-account-link" href="/?auth=login">
-          Hesap
-        </Link>
-      </header>
+      {kind !== "hall" && (
+        <header className="site-header">
+          <Link href="/" className="site-brand">
+            AGARZ
+          </Link>
+          <nav>
+            {navigation.slice(1, 6).map(([href, label]) => (
+              <Link href={href} key={href}>
+                {label}
+              </Link>
+            ))}
+          </nav>
+          <Link className="site-account-link" href="/?auth=login">
+            Hesap
+          </Link>
+        </header>
+      )}
       <div className="site-page-inner">
         <div className="site-breadcrumb">
           <Link href="/">Ana Sayfa</Link>
