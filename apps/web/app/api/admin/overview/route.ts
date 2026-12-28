@@ -8,6 +8,7 @@ import {
   reports,
   userSessions,
   users,
+  playerProfiles,
 } from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
 
@@ -109,9 +110,16 @@ export async function GET(request: NextRequest) {
               targetType: adminAuditLog.targetType,
               targetId: adminAuditLog.targetId,
               reason: adminAuditLog.reason,
+              actorName: playerProfiles.publicName,
+              actorEmail: users.email,
               createdAt: adminAuditLog.createdAt,
             })
             .from(adminAuditLog)
+            .leftJoin(users, eq(users.id, adminAuditLog.actorUserId))
+            .leftJoin(
+              playerProfiles,
+              eq(playerProfiles.userId, adminAuditLog.actorUserId),
+            )
             .orderBy(desc(adminAuditLog.createdAt))
             .limit(100)
         : Promise.resolve([]),
