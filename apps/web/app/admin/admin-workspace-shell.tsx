@@ -261,8 +261,6 @@ export default function AdminWorkspaceShell({
         <Link
           href={roles.includes("support") ? "/admin/reports" : "/admin"}
           className="ac-brand"
-          target="_blank"
-          rel="noopener noreferrer"
         >
           <span className="ac-brand-mark">A</span>
           <span className="ac-brand-word">
@@ -321,8 +319,6 @@ export default function AdminWorkspaceShell({
           <Link
             href="/"
             className="ac-top-site"
-            target="_blank"
-            rel="noopener noreferrer"
           >
             Siteyi aç <ChevronRight size={14} />
           </Link>
