@@ -382,6 +382,8 @@ const auditTargetLabels: Record<string, string> = {
   report: "Rapor",
   clan: "Klan",
   session: "Oturum",
+  settings: "Ayarlar",
+  admin_audit_log: "Yönetici işlem kaydı",
 };
 
 const auditSourceLabels: Record<string, string> = {
@@ -403,6 +405,7 @@ const auditValueLabels: Record<string, string> = {
   admin_audit_log: "Yönetici işlem kayıtları",
   game_system: "Oyun sistemi",
   session: "Oturum",
+  game: "Oyun ayarları",
   success: "Başarılı",
   failed: "Başarısız",
   credit: "Gold ekleme",
@@ -2053,7 +2056,9 @@ function AuditSection(props: {
                 <div className="ac-audit-copy">
                   <strong>{actionLabel(entry.action)}</strong>
                   <span>
-                    {entry.targetType} · {entry.targetId ?? "—"}
+                    {entry.actorName ?? entry.actorEmail ?? "Silinmiş hesap"}
+                    {" → " + auditTargetLabel(entry.targetType)}
+                    {" · " + auditTargetIdLabel(entry.targetId)}
                   </span>
                   <small>{entry.reason ?? "Gerekçe belirtilmedi"}</small>
                 </div>
