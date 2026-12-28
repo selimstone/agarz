@@ -495,7 +495,9 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                             {row.lastWinner ? (
                               row.lastWinner.membershipNumber ? (
                                 <Link
-                                  href={"/home/" + row.lastWinner.membershipNumber}
+                                  href={
+                                    "/home/" + row.lastWinner.membershipNumber
+                                  }
                                   className="agarz-player-link"
                                 >
                                   {row.lastWinner.playerName}
@@ -509,7 +511,10 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                               </span>
                             )}
                           </td>
-                          <td className="agarz-score-cell" data-label="Kazanırkenki skor">
+                          <td
+                            className="agarz-score-cell"
+                            data-label="Kazanırkenki skor"
+                          >
                             {row.lastWinner
                               ? row.lastWinner.score.toLocaleString("tr-TR")
                               : "—"}
@@ -518,7 +523,9 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                             {row.recordHolder ? (
                               row.recordHolder.membershipNumber ? (
                                 <Link
-                                  href={"/home/" + row.recordHolder.membershipNumber}
+                                  href={
+                                    "/home/" + row.recordHolder.membershipNumber
+                                  }
                                   className="agarz-player-link"
                                 >
                                   {row.recordHolder.playerName}
@@ -532,15 +539,24 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                               </span>
                             )}
                           </td>
-                          <td className="agarz-score-cell" data-label="Rekor skoru">
+                          <td
+                            className="agarz-score-cell"
+                            data-label="Rekor skoru"
+                          >
                             {row.recordHolder
                               ? row.recordHolder.score.toLocaleString("tr-TR")
                               : "—"}
                           </td>
-                          <td className="agarz-time-cell" data-label="Kalan süre">
+                          <td
+                            className="agarz-time-cell"
+                            data-label="Kalan süre"
+                          >
                             {remaining === null
                               ? "—"
-                              : String(Math.floor(remaining / 60)).padStart(2, "0") +
+                              : String(Math.floor(remaining / 60)).padStart(
+                                  2,
+                                  "0",
+                                ) +
                                 ":" +
                                 String(remaining % 60).padStart(2, "0")}
                           </td>

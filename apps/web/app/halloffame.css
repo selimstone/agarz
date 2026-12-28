@@ -707,7 +707,6 @@
   }
 }
 
-
 /* Onur Tablosu — supplied standalone HTML design, scoped to this page only. */
 .agarz-hall-page .site-page-inner {
   width: min(1080px, calc(100% - 40px));
@@ -724,7 +723,13 @@
   padding: 0;
   border: 0;
   color: #fff;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family:
+    Inter,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
   font-size: clamp(30px, 5vw, 43px);
   font-weight: 900;
   letter-spacing: -1.8px;
@@ -808,7 +813,13 @@
   border-collapse: collapse;
   border-spacing: 0;
   color: #f1f5fa;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family:
+    Inter,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
   text-align: left;
 }
 .agarz-hall-page .agarz-hall-table th {
