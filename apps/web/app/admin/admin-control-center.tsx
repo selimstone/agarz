@@ -404,7 +404,6 @@ export default function AdminControlCenter({ section }: { section: Section }) {
   );
   const [banHours, setBanHours] = useState("24");
   const [banUntil, setBanUntil] = useState("");
-  const [profileCode, setProfileCode] = useState("");
   const [membershipNumber, setMembershipNumber] = useState("");
   const [profileReason, setProfileReason] = useState("");
   const [goldOperation, setGoldOperation] = useState<"credit" | "debit">(
@@ -635,19 +634,16 @@ export default function AdminControlCenter({ section }: { section: Section }) {
     if (!modal || modal.kind !== "profile") return;
     const user = modal.user;
     await runAction("profile:" + user.id, async () => {
-      const data = await api<{ profileCode: string; membershipNumber: number }>(
+      const data = await api<{ membershipNumber: number }>(
         "/api/admin/users/" + user.id + "/profile-code",
         json("PATCH", {
-          profileCode,
           membershipNumber: Number(membershipNumber),
           reason: profileReason,
         }),
       );
       setModal(null);
       setResult(
-        "Profil kodu /home/" +
-          data.profileCode +
-          " ve üyelik numarası #" +
+        "Hesap numarası ve profil adresi /home/" +
           number(data.membershipNumber) +
           " olarak güncellendi.",
       );
@@ -866,7 +862,6 @@ export default function AdminControlCenter({ section }: { section: Section }) {
               onRoleChange={changeRole}
               onOpenModal={(nextModal) => {
                 if (nextModal?.kind === "profile") {
-                  setProfileCode(nextModal.user.profileCode);
                   setMembershipNumber(String(nextModal.user.membershipNumber));
                   setProfileReason("");
                 }
@@ -932,8 +927,6 @@ export default function AdminControlCenter({ section }: { section: Section }) {
           setBanHours={setBanHours}
           banUntil={banUntil}
           setBanUntil={setBanUntil}
-          profileCode={profileCode}
-          setProfileCode={setProfileCode}
           membershipNumber={membershipNumber}
           setMembershipNumber={setMembershipNumber}
           profileReason={profileReason}
@@ -1446,7 +1439,7 @@ function UsersSection(props: {
                     props.actorRoles.includes("administrator")) && (
                     <button
                       className="ac-button ac-button-icon"
-                      title="Profil kodu ve hesap numarasını düzenle"
+                      title="Hesap numarasını ve profil adresini düzenle"
                       type="button"
                       onClick={() => {
                         props.onOpenModal({ kind: "profile", user });
@@ -1960,8 +1953,6 @@ function UserActionModal(props: {
   setBanHours: (value: string) => void;
   banUntil: string;
   setBanUntil: (value: string) => void;
-  profileCode: string;
-  setProfileCode: (value: string) => void;
   membershipNumber: string;
   setMembershipNumber: (value: string) => void;
   profileReason: string;
@@ -2121,18 +2112,6 @@ function UserActionModal(props: {
         {props.modal.kind === "profile" && (
           <form className="ac-modal-form" onSubmit={props.onProfile}>
             <label>
-              Yeni profil kodu
-              <input
-                value={props.profileCode}
-                onChange={(event) => props.setProfileCode(event.target.value)}
-                minLength={1}
-                maxLength={32}
-                pattern="[A-Za-z0-9-]+"
-                placeholder={user?.profileCode}
-                required
-              />
-            </label>
-            <label>
               Yeni üyelik numarası
               <input
                 type="number"
@@ -2158,8 +2137,7 @@ function UserActionModal(props: {
               />
             </label>
             <p className="ac-modal-hint">
-              Profil kodu profil bağlantısını, üyelik numarası ise /home/
-              adresindeki hesap numarasını değiştirir.
+              Bu işlem yalnızca hesap numarasını ve buna bağlı /home/ profil adresini değiştirir.
             </p>
             <div className="ac-modal-actions">
               <button
