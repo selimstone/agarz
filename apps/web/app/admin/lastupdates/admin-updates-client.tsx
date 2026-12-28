@@ -223,10 +223,10 @@ export default function AdminUpdatesClient() {
                     {row.isPublished ? "Yayında" : "Taslak"}
                   </span>
                 </div>
-                <time>{new Date(row.publishedAt).toLocaleString("tr-TR")}</time>
-                {row.version && (
-                  <small className="ac-update-version">{row.version}</small>
-                )}
+                <time>
+                  {row.version ? row.version + " · " : ""}
+                  {new Date(row.publishedAt).toLocaleString("tr-TR")}
+                </time>
                 <p>{row.content}</p>
               </div>
               <div className="ac-update-actions">

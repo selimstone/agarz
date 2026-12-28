@@ -103,7 +103,9 @@ export async function PATCH(request: NextRequest) {
       .update(siteUpdates)
       .set({
         title: parsed.data.title,
-        version: parsed.data.version?.trim() || null,
+        ...(parsed.data.version !== undefined
+          ? { version: parsed.data.version?.trim() || null }
+          : {}),
         content: parsed.data.content,
         ...(parsed.data.publishedAt
           ? { publishedAt: new Date(parsed.data.publishedAt) }

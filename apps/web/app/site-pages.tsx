@@ -5,6 +5,16 @@ import Link from "@/lib/localized-link";
 
 type PageKind = "hall" | "players" | "records" | "how" | "updates" | "names";
 
+const navigation = [
+  ["/", "Ana Sayfa"],
+  ["/halloffame", "Onur Tablosu"],
+  ["/bestplayers", "En İyi Oyuncular"],
+  ["/lastrecords", "Son Rekorlar"],
+  ["/howtoplay", "Nasıl Oynanır"],
+  ["/lastupdates", "Son Güncellemeler"],
+  ["/isimara", "İsim Ara"],
+] as const;
+
 const copy: Record<
   PageKind,
   { title: string; subtitle: string; label: string }
@@ -235,7 +245,31 @@ export default function SitePage({ kind }: { kind: PageKind }) {
             : " agarz-names-page")
       }
     >
+      {kind !== "hall" && (
+        <header className="site-header">
+          <Link href="/" className="site-brand">
+            AGARZ
+          </Link>
+          <nav>
+            {navigation.slice(1, 6).map(([href, label]) => (
+              <Link href={href} key={href}>
+                {label}
+              </Link>
+            ))}
+          </nav>
+          <Link className="site-account-link" href="/?auth=login">
+            Hesap
+          </Link>
+        </header>
+      )}
       <div className="site-page-inner agarz-ref-container">
+        {kind !== "hall" && (
+          <div className="site-breadcrumb">
+            <Link href="/">Ana Sayfa</Link>
+            <span>/</span>
+            {page.title}
+          </div>
+        )}
         {kind === "hall" ? (
           <section className="agarz-hall-title">
             <h1>Onur Tablosu</h1>
