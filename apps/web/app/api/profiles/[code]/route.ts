@@ -35,6 +35,41 @@ export async function GET(
       },
     );
   try {
+    // First read only the minimum access-control fields. Do not load names,
+    // biography, avatar/skin paths, records, or clan data for hidden visitors.
+    const [accessProfile] = await db
+      .select({
+        userId: playerProfiles.userId,
+        isPublic: playerProfiles.isPublic,
+      })
+      .from(playerProfiles)
+      .where(eq(playerProfiles.membershipNumber, membershipNumber))
+      .limit(1);
+
+    if (!accessProfile)
+      return NextResponse.json(
+        { error: "Böyle bir oyuncu bulunamadı.", status: "not_found" },
+        {
+          status: 404,
+          headers: { "Cache-Control": "no-store, max-age=0" },
+        },
+      );
+
+    const viewer = await getRequestUser(request);
+    const isOwner = viewer?.id === accessProfile.userId;
+
+    // Hidden visitors receive only this status response. The owner's own
+    // authenticated session is allowed to load the full profile and reveal it.
+    if (!accessProfile.isPublic && !isOwner)
+      return NextResponse.json(
+        {
+          private: true,
+          status: "private",
+          message: "Bu oyuncunun profili gizlenmiştir.",
+        },
+        { headers: { "Cache-Control": "no-store, max-age=0" } },
+      );
+
     const [profile] = await db
       .select({
         userId: playerProfiles.userId,
@@ -59,6 +94,7 @@ export async function GET(
       )
       .where(eq(playerProfiles.membershipNumber, membershipNumber))
       .limit(1);
+
     if (!profile)
       return NextResponse.json(
         { error: "Böyle bir oyuncu bulunamadı.", status: "not_found" },
@@ -66,21 +102,6 @@ export async function GET(
           status: 404,
           headers: { "Cache-Control": "no-store, max-age=0" },
         },
-      );
-
-    const viewer = await getRequestUser(request);
-    const isOwner = viewer?.id === profile.userId;
-    // Resolve hidden profiles before loading or serializing any private
-    // profile details, records, clan membership, or signed media URLs.
-    // The authenticated owner is the only viewer allowed to continue.
-    if (!profile.isPublic && !isOwner)
-      return NextResponse.json(
-        {
-          private: true,
-          status: "private",
-          message: "Bu oyuncunun profili gizlenmiştir.",
-        },
-        { headers: { "Cache-Control": "no-store, max-age=0" } },
       );
 
     const [systemRow] = await db
