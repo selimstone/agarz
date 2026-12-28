@@ -94,6 +94,14 @@ export async function POST(request: NextRequest) {
         profileNumberHeader === String(profile.membershipNumber);
       if (!profilePageRequest) return { error: "profile-page" as const };
 
+      const [profileOwner] = await tx
+        .select({ userId: playerProfiles.userId })
+        .from(playerProfiles)
+        .where(sql`lower(${playerProfiles.publicName}) = ${nameKey}`)
+        .limit(1);
+      if (profileOwner && profileOwner.userId !== user.id)
+        return { error: "taken" as const };
+
       const [existing] = await tx
         .select({
           ownerUserId: nameOwnerships.ownerUserId,

@@ -51,13 +51,11 @@ const roomMapSchema = z
   .record(z.string(), roomSchema)
   .refine(
     (rooms) =>
-      Object.keys(rooms).length >= baseRoomIds.length &&
       Object.keys(rooms).length <= 100 &&
-      baseRoomIds.every((roomId) => roomId in rooms) &&
       Object.keys(rooms).every((roomId) =>
         /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
       ),
-    "En az sekiz varsayılan oda ve en fazla 100 geçerli dinamik oda tanımlanmalı.",
+    "En fazla 100 geçerli oyun odası tanımlanabilir.",
   );
 
 const globalSettingsSchema = z
@@ -122,14 +120,16 @@ function normalizeSettings(value: Record<string, unknown> | undefined) {
   const raw = value?.rooms;
   const source =
     raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  const roomIds = [
-    ...new Set([
-      ...baseRoomIds,
-      ...Object.keys(source).filter((roomId) =>
-        /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
-      ),
-    ]),
-  ].slice(0, 100);
+  const hasStoredRoomMap = Boolean(
+    raw && typeof raw === "object" && !Array.isArray(raw),
+  );
+  const roomIds = (
+    hasStoredRoomMap
+      ? Object.keys(source).filter((roomId) =>
+          /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
+        )
+      : [...baseRoomIds]
+  ).slice(0, 100);
   return Object.fromEntries(
     roomIds.map((roomId) => {
       const candidate = source[roomId];
@@ -243,23 +243,29 @@ export async function PATCH(request: NextRequest) {
       currentRoomRow?.value && typeof currentRoomRow.value === "object"
         ? (currentRoomRow.value as Record<string, unknown>)
         : {};
+    const hasCurrentRoomMap = Boolean(
+      currentRoomValue.rooms &&
+      typeof currentRoomValue.rooms === "object" &&
+      !Array.isArray(currentRoomValue.rooms),
+    );
     const currentRooms =
-      currentRoomValue.rooms && typeof currentRoomValue.rooms === "object"
+      hasCurrentRoomMap && currentRoomValue.rooms
         ? (currentRoomValue.rooms as Record<string, unknown>)
         : {};
-    const removedDynamicRooms = Object.keys(currentRooms).filter(
+    const previousRoomIds = hasCurrentRoomMap
+      ? Object.keys(currentRooms)
+      : [...baseRoomIds];
+    const removedRooms = previousRoomIds.filter(
       (roomId) =>
         /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId) &&
-        !baseRoomIds.includes(roomId as (typeof baseRoomIds)[number]) &&
         !(roomId in parsed.data.rooms),
     );
-    if (removedDynamicRooms.length) {
+    if (removedRooms.length) {
       const serverUrls = getGameServerAdminUrls();
       if (!hasGameServerAdminToken() || serverUrls.length === 0)
         return NextResponse.json(
           {
-            error:
-              "Dinamik oda silinmeden önce canlı sunucu durumu doğrulanmalı.",
+            error: "Oda silinmeden önce canlı sunucu durumu doğrulanmalı.",
           },
           { status: 409 },
         );
@@ -276,7 +282,7 @@ export async function PATCH(request: NextRequest) {
           },
           { status: 503 },
         );
-      for (const roomId of removedDynamicRooms) {
+      for (const roomId of removedRooms) {
         const liveRoom = liveStates
           .flatMap((state) =>
             Array.isArray(state.data?.rooms)
@@ -287,12 +293,14 @@ export async function PATCH(request: NextRequest) {
         const players = Array.isArray(liveRoom?.players)
           ? liveRoom.players
           : [];
-        if (players.length > 0 || Boolean(liveRoom?.matchId)) {
+        const observers =
+          typeof liveRoom?.observers === "number" ? liveRoom.observers : 0;
+        if (players.length > 0 || observers > 0) {
           return NextResponse.json(
             {
               error:
                 roomId.toUpperCase() +
-                " odasında oyuncu veya açık maç var; oda silinemez.",
+                " odasında oyuncu veya izleyici var; oda silinemez.",
             },
             { status: 409 },
           );

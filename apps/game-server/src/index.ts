@@ -623,7 +623,10 @@ async function refreshRuntimeSettings(): Promise<void> {
     const databaseRoomIds = Object.keys(configured)
       .filter((roomId) => /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId))
       .slice(0, 100);
-    const activeRoomIds = databaseRoomIds.length
+    const hasStoredRoomMap = Boolean(
+      rawRooms && typeof rawRooms === "object" && !Array.isArray(rawRooms),
+    );
+    const activeRoomIds = hasStoredRoomMap
       ? databaseRoomIds
       : [...defaultConfiguredRoomIds];
     const databaseRoomSet = new Set(activeRoomIds);
@@ -637,15 +640,11 @@ async function refreshRuntimeSettings(): Promise<void> {
         continue;
       }
       const room = rooms.get(roomId);
-      if (
-        room &&
-        (room.world.players.size > 0 ||
-          room.observers.size > 0 ||
-          room.matchId !== null)
-      ) {
+      if (room && (room.world.players.size > 0 || room.observers.size > 0)) {
         room.settings.enabled = false;
         continue;
       }
+      if (room) await abandonRoom(room, "Oda yönetici tarafından kaldırıldı.");
       await releaseSpecificRoomLease(roomId);
       rooms.delete(roomId);
       configuredRooms.delete(roomId);
@@ -1099,8 +1098,13 @@ async function persistMatchAndRotate(
             score: entry.score,
             rank: index + 1,
             recordTitle: entry.userId
-              ? (recordNameByUser.get(entry.userId) ?? "Rekor")
-              : "Rekor",
+              ? (() => {
+                  const profileName = recordNameByUser.get(entry.userId);
+                  return profileName && profileName !== "Oyuncu"
+                    ? profileName
+                    : entry.playerName;
+                })()
+              : entry.playerName,
             skinImageUrl: entry.skinImageUrl,
             skinIsPublic: entry.skinIsPublic,
           })),
@@ -1463,7 +1467,14 @@ async function loadRoomHighlights(room: RoomState): Promise<void> {
         desc(playerRecords.id),
       )
       .limit(1);
-    if (recordHolder) room.roomRecord = recordHolder;
+    if (recordHolder)
+      room.roomRecord = {
+        ...recordHolder,
+        recordTitle:
+          recordHolder.recordTitle && recordHolder.recordTitle !== "Oyuncu"
+            ? recordHolder.recordTitle
+            : recordHolder.playerName,
+      };
     room.lastRecordRefreshAt = Date.now();
     await loadLastFfaWinner();
   } catch (error) {
@@ -1620,6 +1631,7 @@ async function handleInternalAdminRequest(
           ),
         ),
         matchId: room.matchId,
+        observers: room.observers.size,
         players: [...room.world.players.values()].map((player) => ({
           playerId: player.id,
           accountId: player.accountId ?? null,
@@ -1945,7 +1957,9 @@ const server = createServer(async (request, response) => {
       (total, room) => total + room.world.players.size,
       0,
     );
-    const healthReady = !redisClient || (redisReady && ownedRooms.size > 0);
+    const healthReady =
+      !redisClient ||
+      (redisReady && (ownedRooms.size > 0 || configuredRooms.size === 0));
     writeJson(response, healthReady ? 200 : 503, {
       status: healthReady ? "ok" : "degraded",
       uptimeSeconds: Math.floor(process.uptime()),

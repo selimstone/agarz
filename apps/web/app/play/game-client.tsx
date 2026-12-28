@@ -308,6 +308,11 @@ type GameClientProps = {
     skinId: string | null;
   }) => void;
   preferences?: GamePreferences;
+  mainMenuVisible?: boolean;
+  onMainMenuToggle?: (
+    open: boolean,
+    state: { name: string; room: string; skinId: string | null },
+  ) => void;
 };
 
 const WS_URL = process.env.NEXT_PUBLIC_GAME_WS_URL ?? "ws://localhost:4000";
@@ -331,6 +336,8 @@ export default function GameClient({
   initialSkinId = null,
   autoStart = false,
   preferences,
+  mainMenuVisible = false,
+  onMainMenuToggle,
   onExit,
 }: GameClientProps = {}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -339,6 +346,8 @@ export default function GameClient({
   const reconnectTimerRef = useRef<number | null>(null);
   const reconnectAttemptRef = useRef(0);
   const intentionalCloseRef = useRef(false);
+  const connectionGenerationRef = useRef(0);
+  const roomSwitchTargetRef = useRef<string | null>(null);
   const serverErrorRef = useRef<string | null>(null);
   const sessionIdRef = useRef<string | null>(null);
   const sessionStorageKeyRef = useRef<string | null>(null);
@@ -414,6 +423,7 @@ export default function GameClient({
     preferences?.showLeaderboard ?? true,
   );
   const [showChat, setShowChat] = useState(preferences?.showChat ?? true);
+  const [menuOpen, setMenuOpen] = useState(mainMenuVisible);
   const [transparent] = useState(preferences?.transparent ?? false);
   const [simple] = useState(preferences?.simple ?? false);
   const [green] = useState(preferences?.green ?? false);
@@ -443,8 +453,88 @@ export default function GameClient({
   const [reportSending, setReportSending] = useState(false);
   const [reportNotice, setReportNotice] = useState("");
 
+  const switchLiveRoom = useCallback(
+    (nextRoom: string) => {
+      if (
+        !/^(?:ffa-[1-6]|safe-zone-[1-2])$/.test(nextRoom) ||
+        nextRoom === room
+      ) {
+        if (nextRoom === room) setMenuOpen(false);
+        return;
+      }
+      roomSwitchTargetRef.current = nextRoom;
+      connectionGenerationRef.current += 1;
+      intentionalCloseRef.current = true;
+      if (reconnectTimerRef.current !== null) {
+        window.clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+      }
+      const previousSocket = socketRef.current;
+      socketRef.current = null;
+      connectingRef.current = false;
+      if (previousSocket && previousSocket.readyState < WebSocket.CLOSING) {
+        try {
+          previousSocket.close(1000, "room-switch");
+        } catch {
+          // The next room obtains a fresh ticket below.
+        }
+      }
+      setConnected(false);
+      setJoined(false);
+      setMenuOpen(false);
+      onMainMenuToggle?.(false, {
+        name,
+        room: nextRoom,
+        skinId: skinId || null,
+      });
+      setScore(0);
+      setMaxScore(0);
+      snapshotRef.current = {
+        type: "snapshot",
+        tick: 0,
+        players: [],
+        food: [],
+        viruses: [],
+      };
+      setRoom(nextRoom);
+    },
+    [name, onMainMenuToggle, room, skinId],
+  );
+
+  useEffect(() => {
+    setMenuOpen(mainMenuVisible);
+  }, [mainMenuVisible]);
+
+  useEffect(() => {
+    if (!joined || initialRoom === room) return;
+    if (!/^(?:ffa-[1-6]|safe-zone-[1-2])$/.test(initialRoom)) return;
+    switchLiveRoom(initialRoom);
+  }, [initialRoom, joined, room, switchLiveRoom]);
+
+  useEffect(() => {
+    const nextName = initialName.normalize("NFKC").trim().slice(0, 24);
+    if (!joined || !nextName || nextName === name) return;
+    if (!/^[\p{L}\p{N}_ .-]{1,24}$/u.test(nextName)) return;
+    const socket = socketRef.current;
+    if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    socket.send(JSON.stringify({ type: "rename", name: nextName }));
+    setName(nextName);
+    setStatus("Oyuncu adı değiştirildi.");
+  }, [initialName, joined, name]);
+
+  useEffect(() => {
+    const nextSkinId = initialSkinId ?? "";
+    if (!joined || nextSkinId === skinId) return;
+    const socket = socketRef.current;
+    if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    socket.send(JSON.stringify({ type: "skin", skinId: nextSkinId || null }));
+    setSkinId(nextSkinId);
+    setStatus("Skin değişikliği uygulandı.");
+  }, [initialSkinId, joined, skinId]);
+
   const exitToLobby = useCallback(() => {
     if (intentionalCloseRef.current) return;
+    connectionGenerationRef.current += 1;
     intentionalCloseRef.current = true;
 
     if (reconnectTimerRef.current !== null) {
@@ -501,6 +591,7 @@ export default function GameClient({
 
   const connect = useCallback(async () => {
     if (intentionalCloseRef.current || connectingRef.current) return;
+    const connectionGeneration = connectionGenerationRef.current;
     if (socketRef.current && socketRef.current.readyState <= WebSocket.OPEN)
       return;
     connectingRef.current = true;
@@ -563,8 +654,12 @@ export default function GameClient({
         roomId?: string;
         sessionId?: string;
       };
-      if (intentionalCloseRef.current) {
-        connectingRef.current = false;
+      if (
+        intentionalCloseRef.current ||
+        connectionGeneration !== connectionGenerationRef.current
+      ) {
+        if (connectionGeneration === connectionGenerationRef.current)
+          connectingRef.current = false;
         return;
       }
       if (!ticketData.ticket)
@@ -792,6 +887,7 @@ export default function GameClient({
         setStatus("Sunucuya ulaşılamıyor. Game server çalışıyor mu?"),
       );
     } catch (error) {
+      if (connectionGeneration !== connectionGenerationRef.current) return;
       connectingRef.current = false;
       setConnected(false);
       setStatus(
@@ -808,6 +904,15 @@ export default function GameClient({
       void connect();
     };
   }, [connect]);
+
+  useEffect(() => {
+    if (roomSwitchTargetRef.current !== room) return;
+    roomSwitchTargetRef.current = null;
+    intentionalCloseRef.current = false;
+    reconnectAttemptRef.current = 0;
+    setStatus(room.toUpperCase() + " odasına geçiliyor...");
+    window.setTimeout(() => connectFunctionRef.current(), 0);
+  }, [room]);
 
   useEffect(() => {
     if (!preferences) return;
@@ -1563,7 +1668,13 @@ export default function GameClient({
     const sendInput = () => {
       const canvas = canvasRef.current;
       const socket = socketRef.current;
-      if (!canvas || !socket || socket.readyState !== WebSocket.OPEN) return;
+      if (
+        menuOpen ||
+        !canvas ||
+        !socket ||
+        socket.readyState !== WebSocket.OPEN
+      )
+        return;
       const me = snapshotRef.current.players.find(
         (player) => player.id === playerIdRef.current,
       );
@@ -1633,7 +1744,7 @@ export default function GameClient({
       if (event.key === "Escape" || event.code === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        if (event.repeat || intentionalCloseRef.current) return;
+        if (event.repeat) return;
         if (ejectTimer) {
           window.clearInterval(ejectTimer);
           ejectTimer = 0;
@@ -1642,8 +1753,13 @@ export default function GameClient({
           window.clearInterval(rapidEjectTimer);
           rapidEjectTimer = 0;
         }
-
-        exitToLobby();
+        const nextMenuOpen = !menuOpen;
+        setMenuOpen(nextMenuOpen);
+        onMainMenuToggle?.(nextMenuOpen, {
+          name,
+          room,
+          skinId: skinId || null,
+        });
         return;
       }
       if (
@@ -1651,6 +1767,7 @@ export default function GameClient({
         ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)
       )
         return;
+      if (menuOpen) return;
       if (spectator) {
         if (event.key === "1") followRank(0);
         if (event.key === "2") followRank(1);
@@ -1770,7 +1887,8 @@ export default function GameClient({
     name,
     room,
     skinId,
-    exitToLobby,
+    menuOpen,
+    onMainMenuToggle,
   ]);
 
   if (!joined && !autoStart) {

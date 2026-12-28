@@ -45,18 +45,8 @@ export default function BestClansClient() {
   }, []);
 
   return (
-    <main className="agarz-white-page">
-      <header className="agarz-white-header">
-        <Link href="/" className="agarz-white-brand">
-          AGARZ
-        </Link>
-        <nav>
-          <Link href="/">Ana Sayfa</Link>
-          <Link href="/bestplayers">En İyi Oyuncular</Link>
-          <Link href="/lastrecords">Son Rekorlar</Link>
-        </nav>
-      </header>
-      <section className="agarz-white-content">
+    <main className="agarz-white-page agarz-shared-redesign agarz-best-clans-redesign">
+      <section className="agarz-white-content agarz-redesign-content">
         <div className="agarz-white-heading">
           <p>TOPLULUK SIRALAMASI</p>
           <h1>En İyi Klanlar</h1>

@@ -14,12 +14,6 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const schema = z
   .object({
-    profileCode: z
-      .string()
-      .trim()
-      .min(1)
-      .max(32)
-      .regex(/^[a-zA-Z0-9-]+$/),
     membershipNumber: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
     reason: z.string().trim().min(5).max(240),
   })
@@ -42,7 +36,7 @@ export async function PATCH(
   const parsed = schema.safeParse(await readJsonBody(request));
   if (!parsed.success)
     return NextResponse.json(
-      { error: "1–32 karakterlik profil kodu ve işlem gerekçesi gerekli." },
+      { error: "Geçerli hesap numarası ve işlem gerekçesi gerekli." },
       { status: 400 },
     );
   try {
@@ -55,7 +49,6 @@ export async function PATCH(
       if (ownerRole) return { error: "owner-protected" as const };
       const [before] = await tx
         .select({
-          profileCode: playerProfiles.profileCode,
           membershipNumber: playerProfiles.membershipNumber,
           publicName: playerProfiles.publicName,
         })
@@ -67,34 +60,29 @@ export async function PATCH(
       const [updated] = await tx
         .update(playerProfiles)
         .set({
-          profileCode: parsed.data.profileCode,
           membershipNumber: parsed.data.membershipNumber,
           updatedAt: new Date(),
         })
         .where(eq(playerProfiles.userId, userId))
         .returning({
-          profileCode: playerProfiles.profileCode,
           membershipNumber: playerProfiles.membershipNumber,
         });
       if (!updated) return { error: "not-found" as const };
       await tx.insert(adminAuditLog).values({
         actorUserId: access.user.id,
-        action: "member.profile_and_membership_updated",
+        action: "member.membership_number_updated",
         targetType: "user",
         targetId: userId,
         reason: parsed.data.reason,
         beforeState: {
-          profileCode: before.profileCode,
           membershipNumber: before.membershipNumber,
         },
         afterState: {
-          profileCode: updated.profileCode,
           membershipNumber: updated.membershipNumber,
         },
       });
       return {
         error: null as null,
-        profileCode: updated.profileCode,
         publicName: before.publicName,
         membershipNumber: updated.membershipNumber,
       };
@@ -121,17 +109,13 @@ export async function PATCH(
       return NextResponse.json(
         {
           error:
-            (databaseError.cause?.constraint ??
-              databaseError.cause?.constraint_name) ===
-            "player_profiles_profile_code_uidx"
-              ? "Bu profil kodu başka bir kullanıcı tarafından kullanılıyor. Farklı bir kod seç."
-              : "Bu üyelik numarası başka bir kullanıcı tarafından kullanılıyor. Farklı bir numara seç.",
+            "Bu hesap numarası başka bir kullanıcı tarafından kullanılıyor. Farklı bir numara seç.",
         },
         { status: 409 },
       );
     console.error("Admin profile code update failed", error);
     return NextResponse.json(
-      { error: "Profil kodu güncellenemedi." },
+      { error: "Hesap numarası güncellenemedi." },
       { status: 503 },
     );
   }

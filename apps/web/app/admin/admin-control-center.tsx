@@ -43,6 +43,11 @@ type Overview = {
     targetType: string;
     targetId: string | null;
     reason: string | null;
+    actorName: string | null;
+    actorEmail: string | null;
+    targetName: string | null;
+    targetEmail: string | null;
+    targetMembershipNumber: number | null;
     createdAt: string;
   }>;
 };
@@ -104,6 +109,9 @@ type ActivityEntry = {
   actorEmail: string | null;
   actorName: string | null;
   subjectUserId: string | null;
+  subjectName: string | null;
+  subjectEmail: string | null;
+  subjectMembershipNumber: number | null;
   action: string;
   targetType: string | null;
   targetId: string | null;
@@ -295,6 +303,8 @@ function actionLabel(action: string) {
       "Profil kodu ve üyelik numarası değiştirildi",
     "admin.member.profile_and_membership_updated":
       "Profil kodu ve üyelik numarası değiştirildi",
+    "member.membership_number_updated": "Hesap numarası değiştirildi",
+    "admin.member.membership_number_updated": "Hesap numarası değiştirildi",
     "auth.login": "Hesaba giriş yapıldı",
     "auth.logout": "Hesaptan çıkış yapıldı",
     "account.create": "Hesap oluşturuldu",
@@ -331,6 +341,9 @@ function actionLabel(action: string) {
     "record.title.update": "Rekor başlığı güncellendi",
     "name.purchase": "Oyuncu adı satın alındı",
     "name.activate": "Oyuncu adı etkinleştirildi",
+    "name.delete": "Kayıtlı oyuncu adı silindi",
+    muted: "Sohbet susturuldu",
+    unmuted: "Sohbet susturması kaldırıldı",
     "report.create": "Rapor oluşturuldu",
     "team.create": "Takım oluşturuldu",
     "team.join": "Takıma katılındı",
@@ -359,6 +372,208 @@ function actionLabel(action: string) {
     ? action.slice("admin.".length)
     : action;
   return labels[action] ?? labels[normalizedAction] ?? "Diğer işlem kaydedildi";
+}
+
+const auditTargetLabels: Record<string, string> = {
+  user: "Kullanıcı hesabı",
+  player: "Oyuncu",
+  match: "Maç",
+  game_system: "Oyun sistemi",
+  player_profile: "Oyuncu profili",
+  player_record: "Oyuncu rekoru",
+  skin: "Skin",
+  report: "Rapor",
+  clan: "Klan",
+  session: "Oturum",
+  settings: "Ayarlar",
+  account: "Hesap",
+  wallet: "Cüzdan",
+  team: "Takım",
+  tournament: "Turnuva",
+  announcement: "Duyuru",
+  name: "Oyuncu adı",
+  profile: "Profil",
+  admin_audit_log: "Yönetici işlem kaydı",
+};
+
+const auditSourceLabels: Record<string, string> = {
+  admin_audit_log: "Yönetici işlem kayıtları",
+  admin_system: "Oyun yönetimi",
+  admin_users: "Kullanıcı yönetimi",
+  admin_settings: "Yönetim ayarları",
+  game_system: "Oyun sistemi",
+  session: "Oturum",
+  home_profile: "Oyuncu profili",
+  profile: "Oyuncu profili",
+  wallet: "Gold cüzdanı",
+  game_server: "Oyun sunucusu",
+  website: "Web sitesi",
+  web_login: "Giriş ekranı",
+  web_logout: "Çıkış işlemi",
+  web_register: "Kayıt ekranı",
+  clan_management: "Klan yönetimi",
+  admin_catalog: "Yönetici skin kataloğu",
+  report_api: "Rapor sistemi",
+  private_skins: "Özel skin yönetimi",
+  user_upload: "Kullanıcı yüklemesi",
+  team_api: "Takım sistemi",
+  official_catalog: "Resmî skin mağazası",
+  official_skin_catalog: "Resmî skin kataloğu",
+};
+
+const auditValueLabels: Record<string, string> = {
+  "all-ffa-rooms": "Tüm FFA ve Safe Zone odaları",
+  admin_audit_log: "Yönetici işlem kayıtları",
+  game_system: "Oyun sistemi",
+  session: "Oturum",
+  game: "Oyun ayarları",
+  success: "Başarılı",
+  failed: "Başarısız",
+  credit: "Gold ekleme",
+  debit: "Gold düşme",
+  adjustment: "Düzenleme",
+  bonus_gold: "Bonus Gold",
+  gold: "Gold",
+  enabled: "Etkin",
+  disabled: "Devre dışı",
+  active: "Etkin",
+  inactive: "Etkin değil",
+  open: "Açık",
+  closed: "Kapalı",
+  reviewing: "İnceleniyor",
+  resolved: "Çözüldü",
+  dismissed: "Reddedildi",
+  accepted: "Kabul edildi",
+  rejected: "Reddedildi",
+  cancelled: "İptal edildi",
+  leader: "Lider",
+  officer: "Yetkili",
+  member: "Üye",
+  public: "Herkese açık",
+  private: "Gizli",
+  approved: "Onaylandı",
+  pending: "Beklemede",
+  owner: "Ana yönetici",
+  administrator: "Yönetici",
+  moderator: "Moderatör",
+  support: "Destek",
+};
+
+const auditFieldLabels: Record<string, string> = {
+  roomId: "Oyun modu",
+  gold: "Gold bakiyesi",
+  bonusGold: "Bonus Gold bakiyesi",
+  goldDelta: "Gold değişimi",
+  score: "Skor",
+  scoreDelta: "Skor değişimi",
+  amount: "Miktar",
+  operation: "İşlem türü",
+  source: "İşlem kaynağı",
+  role: "Yetki",
+  status: "Durum",
+  reason: "Gerekçe",
+  profileCode: "Profil kodu",
+  membershipNumber: "Hesap numarası",
+  publicName: "Oyuncu adı",
+  recordTitle: "Rekor ismi",
+  enabled: "Etkin",
+  durationMinutes: "Maç süresi (dakika)",
+  maxPlayers: "Maksimum oyuncu",
+  startingMass: "Başlangıç kütlesi",
+  winnerRewardGold: "Birincilik Gold ödülü",
+  safeZoneCount: "Safe Zone sayısı",
+  userId: "Kullanıcı kimliği",
+  actorUserId: "İşlemi yapan hesap kimliği",
+  targetType: "Hedef türü",
+  targetId: "Hedef kimliği",
+  matchId: "Maç kimliği",
+  skinId: "Skin kimliği",
+  skinName: "Skin adı",
+  clanId: "Klan kimliği",
+  clanName: "Klan adı",
+  tag: "Klan etiketi",
+  email: "E-posta",
+  createdAt: "Oluşturulma tarihi",
+  updatedAt: "Güncellenme tarihi",
+  expiresAt: "Bitiş tarihi",
+  currency: "Para birimi",
+  entryType: "Kayıt türü",
+  action: "İşlem",
+  maintenanceMode: "Bakım modu",
+  chatEnabled: "Sohbet etkin",
+  ffaEnabled: "FFA etkin",
+  maxPlayersPerRoom: "Oda oyuncu limiti",
+  matchDurationMinutes: "Maç süresi (dakika)",
+  foodTargetCount: "Hedef yem sayısı",
+  virusTargetCount: "Hedef virüs sayısı",
+  goldBoostSmallCost: "Küçük Gold takviyesi maliyeti",
+  goldBoostSmallMass: "Küçük Gold takviyesi kütlesi",
+  goldBoostLargeCost: "Büyük Gold takviyesi maliyeti",
+  goldBoostLargeMass: "Büyük Gold takviyesi kütlesi",
+  safeZoneEnabled: "Safe Zone etkin",
+  safeZoneStartDelaySeconds: "Safe Zone başlangıç gecikmesi (saniye)",
+  safeZoneShrinkIntervalSeconds: "Safe Zone daralma aralığı (saniye)",
+  safeZoneShrinkFactor: "Safe Zone daralma oranı",
+  safeZoneMinimumRadius: "Safe Zone en küçük yarıçapı",
+  safeZoneDamagePerSecond: "Saniyelik Safe Zone hasarı",
+  isPublic: "Profil herkese açık",
+  isTemporary: "Geçici hesap",
+  temporaryExpiresAt: "Geçici hesap bitişi",
+  title: "Başlık",
+  message: "Mesaj",
+  subText: "Alt metin",
+  description: "Açıklama",
+  visibility: "Görünürlük",
+  moderationStatus: "Onay durumu",
+  priceGold: "Gold fiyatı",
+  imageUrl: "Görsel adresi",
+  recordDisplayName: "Rekor görünen adı",
+  bio: "Hakkında",
+  clanNumber: "Klan numarası",
+  clanTag: "Klan etiketi",
+  targetUserId: "İşlem hedefi hesap kimliği",
+  subjectUserId: "İşlem yapılan hesap kimliği",
+  beforeState: "Önceki bilgiler",
+  afterState: "Güncel bilgiler",
+  metadata: "Ek bilgiler",
+};
+
+function auditTargetLabel(value: string | null) {
+  if (!value) return "";
+  return auditTargetLabels[value] ?? "Diğer hedef";
+}
+
+function auditSourceLabel(value: string | null) {
+  if (!value) return "";
+  return auditSourceLabels[value] ?? "Diğer sistem kaynağı";
+}
+
+function auditTargetIdLabel(value: string | null) {
+  if (!value) return "";
+  return auditValueLabels[value] ?? value;
+}
+
+function localizeAuditData(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(localizeAuditData);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([key, entry]) => [
+        auditFieldLabels[key] ?? key.replace(/([A-Z])/g, " $1"),
+        localizeAuditData(entry),
+      ]),
+    );
+  }
+  if (typeof value === "string") {
+    if (/^ffa-[1-9]\\d{0,2}$/.test(value)) return value.toUpperCase();
+    const safeZone = value.match(/^safe-zone-([1-9]\\d{0,2})$/);
+    if (safeZone) return "Safe Zone " + safeZone[1];
+    return auditValueLabels[value] ?? value;
+  }
+  return value;
+}
+
+function auditJson(value: unknown) {
+  return JSON.stringify(localizeAuditData(value), null, 2);
 }
 
 export default function AdminControlCenter({ section }: { section: Section }) {
@@ -404,7 +619,6 @@ export default function AdminControlCenter({ section }: { section: Section }) {
   );
   const [banHours, setBanHours] = useState("24");
   const [banUntil, setBanUntil] = useState("");
-  const [profileCode, setProfileCode] = useState("");
   const [membershipNumber, setMembershipNumber] = useState("");
   const [profileReason, setProfileReason] = useState("");
   const [goldOperation, setGoldOperation] = useState<"credit" | "debit">(
@@ -635,19 +849,16 @@ export default function AdminControlCenter({ section }: { section: Section }) {
     if (!modal || modal.kind !== "profile") return;
     const user = modal.user;
     await runAction("profile:" + user.id, async () => {
-      const data = await api<{ profileCode: string; membershipNumber: number }>(
+      const data = await api<{ membershipNumber: number }>(
         "/api/admin/users/" + user.id + "/profile-code",
         json("PATCH", {
-          profileCode,
           membershipNumber: Number(membershipNumber),
           reason: profileReason,
         }),
       );
       setModal(null);
       setResult(
-        "Profil kodu /home/" +
-          data.profileCode +
-          " ve üyelik numarası #" +
+        "Hesap numarası ve profil adresi /home/" +
           number(data.membershipNumber) +
           " olarak güncellendi.",
       );
@@ -866,7 +1077,6 @@ export default function AdminControlCenter({ section }: { section: Section }) {
               onRoleChange={changeRole}
               onOpenModal={(nextModal) => {
                 if (nextModal?.kind === "profile") {
-                  setProfileCode(nextModal.user.profileCode);
                   setMembershipNumber(String(nextModal.user.membershipNumber));
                   setProfileReason("");
                 }
@@ -932,8 +1142,6 @@ export default function AdminControlCenter({ section }: { section: Section }) {
           setBanHours={setBanHours}
           banUntil={banUntil}
           setBanUntil={setBanUntil}
-          profileCode={profileCode}
-          setProfileCode={setProfileCode}
           membershipNumber={membershipNumber}
           setMembershipNumber={setMembershipNumber}
           profileReason={profileReason}
@@ -1423,7 +1631,8 @@ function UsersSection(props: {
                     <Coins size={14} /> Gold
                   </button>
                 )}
-                {props.owner && (
+                {(props.owner ||
+                  props.actorRoles.includes("administrator")) && (
                   <button
                     className="ac-button ac-button-icon"
                     title="Gold işlem geçmişi"
@@ -1446,7 +1655,7 @@ function UsersSection(props: {
                     props.actorRoles.includes("administrator")) && (
                     <button
                       className="ac-button ac-button-icon"
-                      title="Profil kodu ve hesap numarasını düzenle"
+                      title="Hesap numarasını ve profil adresini düzenle"
                       type="button"
                       onClick={() => {
                         props.onOpenModal({ kind: "profile", user });
@@ -1851,14 +2060,35 @@ function AuditSection(props: {
                 <strong>{actionLabel(entry.action)}</strong>
                 <span>
                   {entry.actorName ?? entry.actorEmail ?? "Silinmiş hesap"}
-                  {entry.targetType ? " → " + entry.targetType : ""}
-                  {entry.targetId ? " · " + entry.targetId : ""}
+                  {entry.targetType
+                    ? " → " + auditTargetLabel(entry.targetType)
+                    : ""}
+                  {entry.targetId
+                    ? " · " +
+                      (entry.subjectUserId === entry.targetId &&
+                      entry.subjectName
+                        ? entry.subjectName +
+                          (entry.subjectMembershipNumber
+                            ? " (#" +
+                              number(entry.subjectMembershipNumber) +
+                              ")"
+                            : "")
+                        : auditTargetIdLabel(entry.targetId))
+                    : ""}
                 </span>
                 <small>
                   {entry.outcome === "success" ? "Başarılı" : "Başarısız"}
-                  {entry.source ? " · " + entry.source : ""}
+                  {entry.source ? " · " + auditSourceLabel(entry.source) : ""}
                   {entry.subjectUserId
-                    ? " · Hesap: " + entry.subjectUserId
+                    ? " · Hesap: " +
+                      (entry.subjectName
+                        ? entry.subjectName +
+                          (entry.subjectMembershipNumber
+                            ? " (#" +
+                              number(entry.subjectMembershipNumber) +
+                              ")"
+                            : "")
+                        : (entry.subjectEmail ?? entry.subjectUserId))
                     : ""}
                 </small>
                 {(entry.beforeState ||
@@ -1868,19 +2098,13 @@ function AuditSection(props: {
                     <summary>İşlem ayrıntıları</summary>
                     <div className="ac-audit-json">
                       {entry.beforeState && (
-                        <pre>
-                          Önce: {JSON.stringify(entry.beforeState, null, 2)}
-                        </pre>
+                        <pre>Önce: {auditJson(entry.beforeState)}</pre>
                       )}
                       {entry.afterState && (
-                        <pre>
-                          Sonra: {JSON.stringify(entry.afterState, null, 2)}
-                        </pre>
+                        <pre>Sonra: {auditJson(entry.afterState)}</pre>
                       )}
                       {Object.keys(entry.metadata ?? {}).length > 0 && (
-                        <pre>
-                          Ek bilgi: {JSON.stringify(entry.metadata, null, 2)}
-                        </pre>
+                        <pre>Ek bilgi: {auditJson(entry.metadata)}</pre>
                       )}
                     </div>
                   </details>
@@ -1935,7 +2159,16 @@ function AuditSection(props: {
                 <div className="ac-audit-copy">
                   <strong>{actionLabel(entry.action)}</strong>
                   <span>
-                    {entry.targetType} · {entry.targetId ?? "—"}
+                    {entry.actorName ?? entry.actorEmail ?? "Silinmiş hesap"}
+                    {" → " + auditTargetLabel(entry.targetType)}
+                    {" · " +
+                      (entry.targetName
+                        ? entry.targetName +
+                          (entry.targetMembershipNumber
+                            ? " (#" + number(entry.targetMembershipNumber) + ")"
+                            : "")
+                        : (entry.targetEmail ??
+                          auditTargetIdLabel(entry.targetId)))}
                   </span>
                   <small>{entry.reason ?? "Gerekçe belirtilmedi"}</small>
                 </div>
@@ -1960,8 +2193,6 @@ function UserActionModal(props: {
   setBanHours: (value: string) => void;
   banUntil: string;
   setBanUntil: (value: string) => void;
-  profileCode: string;
-  setProfileCode: (value: string) => void;
   membershipNumber: string;
   setMembershipNumber: (value: string) => void;
   profileReason: string;
@@ -1989,7 +2220,7 @@ function UserActionModal(props: {
     props.modal.kind === "ban"
       ? "Oyuncuyu yasakla"
       : props.modal.kind === "profile"
-        ? "Profil ve hesap numarasını düzenle"
+        ? "Hesap numarasını ve profil adresini düzenle"
         : props.modal.kind === "gold"
           ? "Gold bakiyesini düzenle"
           : props.modal.kind === "wallet"
@@ -2121,19 +2352,7 @@ function UserActionModal(props: {
         {props.modal.kind === "profile" && (
           <form className="ac-modal-form" onSubmit={props.onProfile}>
             <label>
-              Yeni profil kodu
-              <input
-                value={props.profileCode}
-                onChange={(event) => props.setProfileCode(event.target.value)}
-                minLength={1}
-                maxLength={32}
-                pattern="[A-Za-z0-9-]+"
-                placeholder={user?.profileCode}
-                required
-              />
-            </label>
-            <label>
-              Yeni üyelik numarası
+              Yeni hesap numarası
               <input
                 type="number"
                 min={1}
@@ -2158,8 +2377,8 @@ function UserActionModal(props: {
               />
             </label>
             <p className="ac-modal-hint">
-              Profil kodu profil bağlantısını, üyelik numarası ise /home/
-              adresindeki hesap numarasını değiştirir.
+              Bu işlem yalnızca hesap numarasını ve buna bağlı /home/ profil
+              adresini değiştirir.
             </p>
             <div className="ac-modal-actions">
               <button

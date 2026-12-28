@@ -137,18 +137,26 @@ export async function GET(
                 userId: playerRecords.userId,
                 score: playerRecords.score,
                 recordTitle: playerRecords.recordTitle,
+                playerName: playerRecords.playerName,
                 createdAt: playerRecords.createdAt,
               })
               .from(playerRecords)
               .where(eq(playerRecords.roomId, roomId))
-              .orderBy(desc(playerRecords.score), desc(playerRecords.createdAt))
+              .orderBy(
+                desc(playerRecords.score),
+                desc(playerRecords.createdAt),
+                desc(playerRecords.id),
+              )
               .limit(1);
             return holder?.userId === profile.userId
               ? {
                   id: holder.id,
                   roomId,
                   score: holder.score,
-                  recordTitle: holder.recordTitle,
+                  recordTitle:
+                    holder.recordTitle && holder.recordTitle !== "Oyuncu"
+                      ? holder.recordTitle
+                      : holder.playerName,
                   createdAt: holder.createdAt,
                 }
               : null;

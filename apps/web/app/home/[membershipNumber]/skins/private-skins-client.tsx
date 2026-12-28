@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 type Skin = {
   id: string;
@@ -125,17 +124,6 @@ export default function PrivateSkinsClient({
 
   return (
     <main className="agarz-white-page agarz-shared-redesign agarz-skin-redesign">
-      <header className="agarz-redesign-header">
-        <Link href="/" className="agarz-white-brand">
-          AGARZ
-        </Link>
-        <nav aria-label="Skin sayfası gezinme">
-          <Link href={"/home/" + membershipNumber}>Profilim</Link>
-          <Link href={"/home/" + membershipNumber + "/clans"}>Klanlarım</Link>
-          <Link href="/skins">Skin Galerisi</Link>
-        </nav>
-      </header>
-
       <section className="agarz-redesign-content">
         <div className="agarz-page-intro">
           <span className="agarz-redesign-eyebrow">KİŞİSEL KOLEKSİYON</span>

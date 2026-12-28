@@ -49,6 +49,7 @@ type LiveRoom = {
   remainingSeconds: number;
   matchId: string | null;
   players: LivePlayer[];
+  observers?: number;
 };
 type Server = {
   url: string;
@@ -285,29 +286,42 @@ export default function AdminSystemClient() {
     );
   }
 
-  function removeRoom(
-    roomId: RoomId,
-    playerCount: number,
-    hasOpenMatch: boolean,
-  ) {
-    if (!rooms || !canEdit || defaultRoomIds.includes(roomId)) return;
-    if (playerCount > 0 || hasOpenMatch) {
-      setMessage("Canlı oyuncusu veya açık maçı olan oda kaldırılamaz.");
+  async function removeRoom(roomId: RoomId, playerCount: number) {
+    if (!rooms || !globalSettings || !canEdit || saving) return;
+    if (playerCount > 0) {
+      setMessage("Canlı oyuncusu veya izleyicisi olan oda kaldırılamaz.");
       return;
     }
     if (
       !window.confirm(
-        roomId.toUpperCase() + " odasını kaldırmak istediğine emin misin?",
+        roomId.toUpperCase() +
+          " odasını kalıcı olarak silmek istediğine emin misin?",
       )
     )
       return;
+
     const next = { ...rooms };
     delete next[roomId];
-    setRooms(next);
-    setMessage(
-      roomId.toUpperCase() +
-        " kaldırıldı. Kalıcı olması için bütün ayarları kaydet.",
-    );
+    setSaving(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/system", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rooms: next, globalSettings }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Oyun modu silinemedi.");
+      setRooms(data.rooms ?? next);
+      await refresh();
+      setMessage(roomId.toUpperCase() + " kalıcı olarak silindi.");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Oyun modu silinemedi.",
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function addRoom() {
@@ -328,9 +342,28 @@ export default function AdminSystemClient() {
       return;
     }
     const roomId = prefix + "-" + nextNumber;
-    const template =
-      rooms[prefix === "ffa" ? "ffa-2" : "safe-zone-1"] ?? rooms["ffa-1"];
-    if (!template) return;
+    const template = rooms[prefix === "ffa" ? "ffa-2" : "safe-zone-1"] ??
+      rooms["ffa-1"] ??
+      Object.values(rooms)[0] ?? {
+        enabled: true,
+        durationMinutes: 10,
+        maxPlayers: 100,
+        startingMass: 30,
+        foodTargetCount: 1_450,
+        virusTargetCount: 42,
+        goldBoostSmallCost: 10,
+        goldBoostSmallMass: 50,
+        goldBoostLargeCost: 100,
+        goldBoostLargeMass: 250,
+        winnerRewardGold: 50_000,
+        safeZoneEnabled: prefix === "safe-zone",
+        safeZoneCount: 1,
+        safeZoneStartDelaySeconds: 60,
+        safeZoneShrinkIntervalSeconds: 90,
+        safeZoneShrinkFactor: 0.82,
+        safeZoneMinimumRadius: 600,
+        safeZoneDamagePerSecond: 0,
+      };
 
     const nextRooms = {
       ...rooms,
@@ -499,8 +532,8 @@ export default function AdminSystemClient() {
           <span className="ac-eyebrow">CANLI OYUN OPERASYONU</span>
           <h1>FFA kontrol merkezi</h1>
           <p>
-            Altı mücadeleci FFA ve iki bağımsız Safe Zone odasının ayarlarını,
-            canlı oyuncularını ve maç komutlarını buradan yönet.
+            Tüm FFA ve Safe Zone odalarının ayarlarını, canlı oyuncularını ve
+            maç komutlarını buradan yönet.
           </p>
         </div>
         <button
@@ -725,7 +758,8 @@ export default function AdminSystemClient() {
                       Math.floor((Date.now() - serverStateReceivedAt) / 1000),
                   )
                 : null;
-              const currentCount = liveRoom?.players.length ?? 0;
+              const currentCount =
+                (liveRoom?.players.length ?? 0) + (liveRoom?.observers ?? 0);
               const isRoomBusy = busyCommand.startsWith(roomId + ":");
               return (
                 <article className="ac-ffa-room-card" key={roomId}>
@@ -741,28 +775,21 @@ export default function AdminSystemClient() {
                           ? "SAFE ZONE " + roomId.slice("safe-zone-".length)
                           : roomId.toUpperCase()}
                       </h3>
-                      {!defaultRoomIds.includes(roomId) && (
+                      {
                         <button
                           type="button"
                           className="ac-button ac-button-quiet"
-                          onClick={() =>
-                            removeRoom(
-                              roomId,
-                              currentCount,
-                              Boolean(liveRoom?.matchId),
-                            )
-                          }
+                          onClick={() => void removeRoom(roomId, currentCount)}
                           disabled={
                             !canEdit ||
                             saving ||
                             !serverAdminConfigured ||
-                            currentCount > 0 ||
-                            Boolean(liveRoom?.matchId)
+                            currentCount > 0
                           }
                         >
                           Odayı kaldır
                         </button>
-                      )}
+                      }
                     </div>
                     <span
                       className={

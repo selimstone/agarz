@@ -3,6 +3,13 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "@/lib/localized-link";
 import { usePathname } from "next/navigation";
+import AdminControlCenter from "./admin-control-center";
+import AdminSettingsWorkspace from "./settings/admin-settings-workspace";
+import AdminAnnouncementsClient from "./announcements/admin-announcements-client";
+import AdminUpdatesClient from "./lastupdates/admin-updates-client";
+import AdminSeo from "./admin-seo";
+import AdminServers from "./admin-servers";
+import SkinLibraryClient from "./skins/library/skin-library-client";
 import {
   Activity,
   Bell,
@@ -175,6 +182,7 @@ export default function AdminWorkspaceShell({
     : rawPathname === "/tr"
       ? "/"
       : rawPathname;
+  const [selectedPath, setSelectedPath] = useState(pathname);
   const { theme, toggleTheme } = useAdminTheme();
   const [overview, setOverview] = useState<Overview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -218,6 +226,7 @@ export default function AdminWorkspaceShell({
 
   useEffect(() => {
     setNavigationOpen(false);
+    setSelectedPath(pathname);
   }, [pathname]);
 
   async function logout() {
@@ -243,7 +252,7 @@ export default function AdminWorkspaceShell({
       item.roles.some((role) => roles.includes(role)),
     ),
   })).filter((group) => group.items.length > 0);
-  const activeName = PAGE_NAMES[pathname] ?? "Yönetim Merkezi";
+  const activeName = PAGE_NAMES[selectedPath] ?? "Yönetim Merkezi";
   const serverStatus = overview?.stats.serverStatus;
   const statusText = !overview
     ? loading
@@ -261,8 +270,11 @@ export default function AdminWorkspaceShell({
         <Link
           href={roles.includes("support") ? "/admin/reports" : "/admin"}
           className="ac-brand"
-          target="_blank"
-          rel="noopener noreferrer"
+          onClick={() =>
+            setSelectedPath(
+              roles.includes("support") ? "/admin/reports" : "/admin",
+            )
+          }
         >
           <span className="ac-brand-mark">A</span>
           <span className="ac-brand-word">
@@ -318,12 +330,7 @@ export default function AdminWorkspaceShell({
           >
             <RefreshCw size={16} className={refreshing ? "ac-spin" : ""} />
           </button>
-          <Link
-            href="/"
-            className="ac-top-site"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <Link href="/" className="ac-top-site">
             Siteyi aç <ChevronRight size={14} />
           </Link>
           <button
@@ -368,23 +375,22 @@ export default function AdminWorkspaceShell({
                 <span className="ac-nav-group-label">{group.label}</span>
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const active =
-                    item.href === "/admin"
-                      ? pathname === "/admin"
-                      : pathname === item.href ||
-                        pathname.startsWith(item.href + "/");
+                  const active = selectedPath === item.href;
                   return (
-                    <Link
+                    <button
                       key={item.href}
-                      href={item.href}
+                      type="button"
                       className={"ac-nav-link" + (active ? " is-active" : "")}
                       aria-current={active ? "page" : undefined}
-                      onClick={() => setNavigationOpen(false)}
+                      onClick={() => {
+                        setSelectedPath(item.href);
+                        setNavigationOpen(false);
+                      }}
                     >
                       <Icon size={17} />
                       <span>{item.label}</span>
                       {active && <i />}
-                    </Link>
+                    </button>
                   );
                 })}
               </div>
@@ -416,7 +422,35 @@ export default function AdminWorkspaceShell({
               </button>
             </div>
           )}
-          <div className="ac-route-content">{children}</div>
+          <div className="ac-route-content">
+            {selectedPath === "/admin" ? (
+              <AdminControlCenter section="overview" />
+            ) : selectedPath === "/admin/users" ? (
+              <AdminControlCenter section="users" />
+            ) : selectedPath === "/admin/reports" ? (
+              <AdminControlCenter section="reports" />
+            ) : selectedPath === "/admin/skins" ? (
+              <AdminControlCenter section="skins" />
+            ) : selectedPath === "/admin/audit" ? (
+              <AdminControlCenter section="audit" />
+            ) : selectedPath === "/admin/settings" ? (
+              <AdminSettingsWorkspace
+                canAccessGeneral={roles.includes("owner")}
+              />
+            ) : selectedPath === "/admin/servers" ? (
+              <AdminServers />
+            ) : selectedPath === "/admin/announcements" ? (
+              <AdminAnnouncementsClient />
+            ) : selectedPath === "/admin/lastupdates" ? (
+              <AdminUpdatesClient />
+            ) : selectedPath === "/admin/seo" ? (
+              <AdminSeo canEdit={roles.includes("owner")} />
+            ) : selectedPath === "/admin/skins/library" ? (
+              <SkinLibraryClient />
+            ) : (
+              children
+            )}
+          </div>
           <footer className="ac-footer">
             <span>AGARZ CONTROL ROOM</span>
             <span>© {new Date().getFullYear()} · Yetkili erişim</span>

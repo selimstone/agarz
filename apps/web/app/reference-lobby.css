@@ -1447,3 +1447,15 @@ html[data-theme] .agarz-reference-play-actions a:hover {
   font-weight: 800;
   overflow-wrap: anywhere;
 }
+/* Show the existing homepage above the mounted live match when ESC is pressed. */
+.agarz-live-lobby-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow-y: auto;
+  background: #0b0e13;
+  overscroll-behavior: contain;
+}
+.agarz-live-lobby-overlay > .agarz-reference-lobby {
+  min-height: 100vh;
+}
