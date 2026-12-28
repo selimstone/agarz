@@ -345,8 +345,26 @@ export default function AdminSystemClient() {
     const template =
       rooms[prefix === "ffa" ? "ffa-2" : "safe-zone-1"] ??
       rooms["ffa-1"] ??
-      Object.values(rooms)[0];
-    if (!template) return;
+      Object.values(rooms)[0] ?? {
+        enabled: true,
+        durationMinutes: 10,
+        maxPlayers: 100,
+        startingMass: 30,
+        foodTargetCount: 1_450,
+        virusTargetCount: 42,
+        goldBoostSmallCost: 10,
+        goldBoostSmallMass: 50,
+        goldBoostLargeCost: 100,
+        goldBoostLargeMass: 250,
+        winnerRewardGold: 50_000,
+        safeZoneEnabled: prefix === "safe-zone",
+        safeZoneCount: 1,
+        safeZoneStartDelaySeconds: 60,
+        safeZoneShrinkIntervalSeconds: 90,
+        safeZoneShrinkFactor: 0.82,
+        safeZoneMinimumRadius: 600,
+        safeZoneDamagePerSecond: 0,
+      };
 
     const nextRooms = {
       ...rooms,
@@ -515,8 +533,8 @@ export default function AdminSystemClient() {
           <span className="ac-eyebrow">CANLI OYUN OPERASYONU</span>
           <h1>FFA kontrol merkezi</h1>
           <p>
-            Altı mücadeleci FFA ve iki bağımsız Safe Zone odasının ayarlarını,
-            canlı oyuncularını ve maç komutlarını buradan yönet.
+            Tüm FFA ve Safe Zone odalarının ayarlarını, canlı oyuncularını ve
+            maç komutlarını buradan yönet.
           </p>
         </div>
         <button
