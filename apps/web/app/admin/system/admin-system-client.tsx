@@ -342,8 +342,7 @@ export default function AdminSystemClient() {
       return;
     }
     const roomId = prefix + "-" + nextNumber;
-    const template =
-      rooms[prefix === "ffa" ? "ffa-2" : "safe-zone-1"] ??
+    const template = rooms[prefix === "ffa" ? "ffa-2" : "safe-zone-1"] ??
       rooms["ffa-1"] ??
       Object.values(rooms)[0] ?? {
         enabled: true,
