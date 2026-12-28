@@ -694,7 +694,6 @@
   }
 }
 
-
 /* Account screens based on the approved AGARZ registration and recovery layouts. */
 .agarz-auth-page {
   min-height: 100vh;
@@ -705,7 +704,11 @@
   color: #f1f5fa;
   color-scheme: dark;
   background:
-    radial-gradient(ellipse at 50% -18%, rgba(88, 115, 179, 0.18), transparent 42%),
+    radial-gradient(
+      ellipse at 50% -18%,
+      rgba(88, 115, 179, 0.18),
+      transparent 42%
+    ),
     #0b1018;
   font-family:
     "Inter",
@@ -769,7 +772,9 @@
   color: #f1f5fa;
   font: inherit;
   font-size: 13px;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 .agarz-auth-input::placeholder {
   color: #718096;
@@ -826,7 +831,9 @@
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
-  transition: background 0.16s ease, transform 0.16s ease;
+  transition:
+    background 0.16s ease,
+    transform 0.16s ease;
 }
 .agarz-auth-submit:hover {
   background: #a3b8ff;
@@ -902,7 +909,11 @@
   color: #f1f5fa;
   color-scheme: dark;
   background:
-    radial-gradient(ellipse at 50% -18%, rgba(88, 115, 179, 0.18), transparent 42%),
+    radial-gradient(
+      ellipse at 50% -18%,
+      rgba(88, 115, 179, 0.18),
+      transparent 42%
+    ),
     #0b1018;
   font-family:
     "Inter",
@@ -964,7 +975,9 @@
   color: #f1f5fa;
   font: inherit;
   font-size: 12px;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 .agarz-skin-search-input::placeholder {
   color: #718096;
@@ -1017,7 +1030,10 @@
   border: 1px solid #263446;
   border-radius: 10px;
   background: rgba(17, 25, 37, 0.94);
-  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
 }
 .agarz-skin-card:hover {
   transform: translateY(-2px);

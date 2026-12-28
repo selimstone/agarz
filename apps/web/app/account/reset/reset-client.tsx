@@ -13,7 +13,9 @@ export default function ResetPasswordClient() {
   const [confirm, setConfirm] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmVisible, setConfirmVisible] = useState(false);
-  const [status, setStatus] = useState("Sıfırlama bağlantısı kontrol ediliyor...");
+  const [status, setStatus] = useState(
+    "Sıfırlama bağlantısı kontrol ediliyor...",
+  );
   const [statusKind, setStatusKind] = useState<MessageKind>("");
   const [loading, setLoading] = useState(false);
 
@@ -103,7 +105,9 @@ export default function ResetPasswordClient() {
                   className="agarz-auth-password-toggle"
                   type="button"
                   onClick={() => setPasswordVisible((visible) => !visible)}
-                  aria-label={passwordVisible ? "Şifreyi gizle" : "Şifreyi göster"}
+                  aria-label={
+                    passwordVisible ? "Şifreyi gizle" : "Şifreyi göster"
+                  }
                   aria-pressed={passwordVisible}
                 >
                   {passwordVisible ? "Gizle" : "Göster"}
@@ -139,7 +143,9 @@ export default function ResetPasswordClient() {
                   className="agarz-auth-password-toggle"
                   type="button"
                   onClick={() => setConfirmVisible((visible) => !visible)}
-                  aria-label={confirmVisible ? "Şifreyi gizle" : "Şifreyi göster"}
+                  aria-label={
+                    confirmVisible ? "Şifreyi gizle" : "Şifreyi göster"
+                  }
                   aria-pressed={confirmVisible}
                 >
                   {confirmVisible ? "Gizle" : "Göster"}

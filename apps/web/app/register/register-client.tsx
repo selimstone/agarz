@@ -103,7 +103,9 @@ export default function RegisterClient() {
                   className="agarz-auth-password-toggle"
                   type="button"
                   onClick={() => setPasswordVisible((visible) => !visible)}
-                  aria-label={passwordVisible ? "Şifreyi gizle" : "Şifreyi göster"}
+                  aria-label={
+                    passwordVisible ? "Şifreyi gizle" : "Şifreyi göster"
+                  }
                   aria-pressed={passwordVisible}
                 >
                   {passwordVisible ? "Gizle" : "Göster"}
@@ -146,11 +148,7 @@ export default function RegisterClient() {
               </div>
             </div>
 
-            <button
-              className="agarz-auth-submit"
-              type="submit"
-              disabled={busy}
-            >
+            <button className="agarz-auth-submit" type="submit" disabled={busy}>
               {busy ? "Hesap oluşturuluyor..." : "Hesap oluştur"}
             </button>
 

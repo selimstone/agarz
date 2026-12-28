@@ -71,7 +71,10 @@ export default function SkinsClient() {
         </header>
 
         <div className="agarz-skin-gallery-toolbar">
-          <label className="agarz-skin-search-wrap" htmlFor="skin-gallery-search">
+          <label
+            className="agarz-skin-search-wrap"
+            htmlFor="skin-gallery-search"
+          >
             <span className="agarz-skin-search-icon" aria-hidden="true" />
             <input
               id="skin-gallery-search"

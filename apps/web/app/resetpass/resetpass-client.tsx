@@ -76,11 +76,7 @@ export default function ResetPassClient() {
               </p>
             </label>
 
-            <button
-              className="agarz-auth-submit"
-              type="submit"
-              disabled={busy}
-            >
+            <button className="agarz-auth-submit" type="submit" disabled={busy}>
               {busy ? "Gönderiliyor..." : "Sıfırlama bağlantısı gönder"}
             </button>
 
