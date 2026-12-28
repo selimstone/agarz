@@ -137,6 +137,7 @@ export async function GET(
                 userId: playerRecords.userId,
                 score: playerRecords.score,
                 recordTitle: playerRecords.recordTitle,
+                playerName: playerRecords.playerName,
                 createdAt: playerRecords.createdAt,
               })
               .from(playerRecords)
@@ -148,7 +149,10 @@ export async function GET(
                   id: holder.id,
                   roomId,
                   score: holder.score,
-                  recordTitle: holder.recordTitle,
+                  recordTitle:
+                    holder.recordTitle && holder.recordTitle !== "Oyuncu"
+                      ? holder.recordTitle
+                      : holder.playerName,
                   createdAt: holder.createdAt,
                 }
               : null;
