@@ -555,6 +555,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
               )}
             </section>
           </>
+        ) : (
           <section className="site-content-card">
             <div className="site-table-head">
               {(kind === "players"
