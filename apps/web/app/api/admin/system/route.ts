@@ -51,12 +51,11 @@ const roomMapSchema = z
   .record(z.string(), roomSchema)
   .refine(
     (rooms) =>
-      Object.keys(rooms).length >= 1 &&
       Object.keys(rooms).length <= 100 &&
       Object.keys(rooms).every((roomId) =>
         /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
       ),
-    "En az bir ve en fazla 100 geçerli oyun odası tanımlanmalı.",
+    "En fazla 100 geçerli oyun odası tanımlanabilir.",
   );
 
 const globalSettingsSchema = z
