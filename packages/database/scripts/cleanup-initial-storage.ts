@@ -79,13 +79,17 @@ async function main(): Promise<void> {
         item.path === preservedSkin.path,
     )
   ) {
-    throw new Error("Safety check failed: the preserved skin is in the delete list.");
+    throw new Error(
+      "Safety check failed: the preserved skin is in the delete list.",
+    );
   }
 
   const apply = process.argv.includes("--apply");
   process.stdout.write(
     (apply ? "Deleting" : "Dry run — no files will be deleted") +
-      " " + staleObjects.length + " obsolete Storage objects.\n",
+      " " +
+      staleObjects.length +
+      " obsolete Storage objects.\n",
   );
   process.stdout.write(
     "Preserving " + preservedSkin.bucket + "/" + preservedSkin.path + ".\n",
@@ -134,7 +138,9 @@ async function main(): Promise<void> {
       );
     }
 
-    process.stdout.write("  Removed " + object.bucket + "/" + object.path + "\n");
+    process.stdout.write(
+      "  Removed " + object.bucket + "/" + object.path + "\n",
+    );
   }
 
   process.stdout.write(
@@ -144,7 +150,8 @@ async function main(): Promise<void> {
 
 main().catch((error: unknown) => {
   process.stderr.write(
-    (error instanceof Error ? error.message : "Unknown Storage cleanup error") + "\n",
+    (error instanceof Error ? error.message : "Unknown Storage cleanup error") +
+      "\n",
   );
   process.exitCode = 1;
 });
