@@ -382,6 +382,11 @@ export default function HomeProfileClient({
                 </span>
                 <h1>{profile.publicName}</h1>
                 <p>Profilin, rekorların ve oyun geçmişin tek yerde.</p>
+                {isOwner && (
+                  <Link className="agarz-redesign-button is-secondary agarz-profile-skin-link" href={"/home/" + profile.membershipNumber + "/skins"}>
+                    Skin Yükle
+                  </Link>
+                )}
               </div>
               <div className="agarz-profile-stat-strip">
                 <article>
