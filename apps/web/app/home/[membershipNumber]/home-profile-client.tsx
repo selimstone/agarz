@@ -376,9 +376,7 @@ export default function HomeProfileClient({
             <Link className="is-active" href={"/home/" + membershipNumber}>
               Genel Bakış
             </Link>
-            <Link href={"/home/" + membershipNumber + "/skins"}>
-              Skinlerim
-            </Link>
+            <Link href={"/home/" + membershipNumber + "/skins"}>Skinlerim</Link>
             <Link href="#clan">Klan</Link>
           </nav>
         </header>
@@ -406,7 +404,10 @@ export default function HomeProfileClient({
             {profile.recordOwnerships.length > 0 && (
               <section className="agarz-account-record-card">
                 <div className="agarz-account-record-heading">
-                  <span className="agarz-account-record-icon" aria-hidden="true">
+                  <span
+                    className="agarz-account-record-icon"
+                    aria-hidden="true"
+                  >
                     ♛
                   </span>
                   <div>
@@ -431,8 +432,7 @@ export default function HomeProfileClient({
                         <div className="agarz-account-record-edit">
                           <input
                             value={
-                              recordTitleDrafts[record.id] ??
-                              record.recordTitle
+                              recordTitleDrafts[record.id] ?? record.recordTitle
                             }
                             onChange={(event) =>
                               setRecordTitleDrafts((current) => ({
@@ -546,7 +546,9 @@ export default function HomeProfileClient({
               <section className="agarz-account-panel agarz-account-edit-panel">
                 <div className="agarz-account-section-heading">
                   <div>
-                    <span className="agarz-account-eyebrow">HESAP AYARLARI</span>
+                    <span className="agarz-account-eyebrow">
+                      HESAP AYARLARI
+                    </span>
                     <h2>Profili Düzenle</h2>
                   </div>
                 </div>
@@ -694,13 +696,17 @@ export default function HomeProfileClient({
                     </button>
                   </div>
                   <span>
-                    {namePurchasePrice.toLocaleString("tr-TR")} Gold karşılığında
+                    {namePurchasePrice.toLocaleString("tr-TR")} Gold
+                    karşılığında
                   </span>
                 </form>
               )}
             </section>
 
-            <section id="clan" className="agarz-account-panel agarz-account-clan-panel">
+            <section
+              id="clan"
+              className="agarz-account-panel agarz-account-clan-panel"
+            >
               <div className="agarz-account-section-heading">
                 <h2>Klan</h2>
               </div>
