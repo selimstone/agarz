@@ -605,9 +605,7 @@ export default function HomeProfileClient({
                       onChange={(event) =>
                         setRecordDisplayName(event.target.value)
                       }
-                      minLength={3}
                       maxLength={24}
-                      required
                     />
                   </label>
                   <label className="agarz-account-full-field">
