@@ -1102,7 +1102,7 @@ async function persistMatchAndRotate(
               ? (() => {
                   const profile = recordNameByUser.get(entry.userId);
                   const customName = profile?.recordDisplayName;
-                  return customName && customName !== profile.publicName
+                  return profile && customName && customName !== profile.publicName
                     ? customName
                     : entry.playerName;
                 })()
