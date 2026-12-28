@@ -47,8 +47,16 @@ export default function RecordsClient() {
       <div className="agarz-ref-container">
         <h1 className="agarz-ref-title">Son Rekorlar</h1>
 
-        {loading && <p className="agarz-ref-state" role="status">Rekor kayıtları yükleniyor...</p>}
-        {error && <p className="agarz-ref-state is-error" role="alert">{error}</p>}
+        {loading && (
+          <p className="agarz-ref-state" role="status">
+            Rekor kayıtları yükleniyor...
+          </p>
+        )}
+        {error && (
+          <p className="agarz-ref-state is-error" role="alert">
+            {error}
+          </p>
+        )}
 
         <div className="agarz-ref-records-wrap">
           <table className="agarz-ref-records">
@@ -62,9 +70,15 @@ export default function RecordsClient() {
             <tbody>
               {records.map((record) => (
                 <tr key={record.roomId}>
-                  <td className="agarz-ref-room">{record.roomId.toUpperCase()}</td>
-                  <td className="agarz-ref-record-name">{record.recordTitle || record.playerName}</td>
-                  <td className="agarz-ref-record-score">{record.score.toLocaleString("tr-TR")}</td>
+                  <td className="agarz-ref-room">
+                    {record.roomId.toUpperCase()}
+                  </td>
+                  <td className="agarz-ref-record-name">
+                    {record.recordTitle || record.playerName}
+                  </td>
+                  <td className="agarz-ref-record-score">
+                    {record.score.toLocaleString("tr-TR")}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -72,7 +86,9 @@ export default function RecordsClient() {
         </div>
 
         {!loading && !error && records.length === 0 && (
-          <p className="agarz-ref-state">Henüz herkese açık bir rekor kaydı bulunmuyor.</p>
+          <p className="agarz-ref-state">
+            Henüz herkese açık bir rekor kaydı bulunmuyor.
+          </p>
         )}
       </div>
     </main>

@@ -54,18 +54,36 @@ export default function BestClansClient() {
       <div className="agarz-ref-container">
         <h1 className="agarz-ref-title">En İyi Klanlar</h1>
 
-        {loading && <p className="agarz-ref-state" role="status">Klan kayıtları yükleniyor...</p>}
-        {error && <p className="agarz-ref-state is-error" role="alert">{error}</p>}
+        {loading && (
+          <p className="agarz-ref-state" role="status">
+            Klan kayıtları yükleniyor...
+          </p>
+        )}
+        {error && (
+          <p className="agarz-ref-state is-error" role="alert">
+            {error}
+          </p>
+        )}
         {!loading && !error && rows.length === 0 && (
-          <p className="agarz-ref-state">Henüz sıralanabilecek bir klan bulunmuyor.</p>
+          <p className="agarz-ref-state">
+            Henüz sıralanabilecek bir klan bulunmuyor.
+          </p>
         )}
 
         {featured && (
           <>
-            <section className="agarz-ref-featured" aria-label="Birinci sıradaki klan">
+            <section
+              className="agarz-ref-featured"
+              aria-label="Birinci sıradaki klan"
+            >
               <p className="agarz-ref-wins-label">Galibiyet sayısı</p>
-              <p className="agarz-ref-wins-value">{featured.wins.toLocaleString("tr-TR")}</p>
-              <Link className="agarz-ref-featured-link" href={"/tr/clans/" + featured.clanNumber}>
+              <p className="agarz-ref-wins-value">
+                {featured.wins.toLocaleString("tr-TR")}
+              </p>
+              <Link
+                className="agarz-ref-featured-link"
+                href={"/tr/clans/" + featured.clanNumber}
+              >
                 <h2 className="agarz-ref-featured-name">{featured.name}</h2>
               </Link>
               {featured.imageUrl ? (
@@ -75,14 +93,21 @@ export default function BestClansClient() {
                   alt={featured.name + " klan görseli"}
                 />
               ) : (
-                <div className="agarz-ref-featured-image" role="img" aria-label={featured.name + " klan görseli"}>
+                <div
+                  className="agarz-ref-featured-image"
+                  role="img"
+                  aria-label={featured.name + " klan görseli"}
+                >
                   {featured.tag}
                 </div>
               )}
             </section>
 
             {rows.length > 1 && (
-              <section className="agarz-ref-ranking" aria-labelledby="agarz-clan-ranking-title">
+              <section
+                className="agarz-ref-ranking"
+                aria-labelledby="agarz-clan-ranking-title"
+              >
                 <div className="agarz-ref-ranking-heading">
                   <h2 id="agarz-clan-ranking-title">Klan sıralaması</h2>
                 </div>
@@ -90,7 +115,9 @@ export default function BestClansClient() {
                   <article className="agarz-ref-clan-row" key={clan.id}>
                     <div className="agarz-ref-rank">{clan.rank}.</div>
                     <h3 className="agarz-ref-clan-name">
-                      <Link href={"/tr/clans/" + clan.clanNumber}>{clan.name}</Link>
+                      <Link href={"/tr/clans/" + clan.clanNumber}>
+                        {clan.name}
+                      </Link>
                     </h3>
                     <div className="agarz-ref-clan-wins">
                       <span>Galibiyet</span>

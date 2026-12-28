@@ -6,16 +6,28 @@
   padding: 30px 20px 50px;
   color: #f1f5fa;
   background:
-    radial-gradient(ellipse at 50% -18%, rgba(88, 115, 179, .18), transparent 42%),
+    radial-gradient(
+      ellipse at 50% -18%,
+      rgba(88, 115, 179, 0.18),
+      transparent 42%
+    ),
     #0b1018;
-  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family:
+    "Inter",
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
   font-size: 14px;
   line-height: 1.5;
   color-scheme: dark;
 }
 .agarz-ref-page *,
 .agarz-ref-page *::before,
-.agarz-ref-page *::after { box-sizing: border-box; }
+.agarz-ref-page *::after {
+  box-sizing: border-box;
+}
 .agarz-ref-container {
   width: min(1080px, 100%);
   margin: 0 auto;
@@ -27,7 +39,7 @@
   font-size: 30px;
   font-weight: 800;
   line-height: 1.2;
-  letter-spacing: -.8px;
+  letter-spacing: -0.8px;
 }
 .agarz-ref-state {
   margin: 18px 0;
@@ -35,10 +47,14 @@
   text-align: center;
   line-height: 1.7;
 }
-.agarz-ref-state.is-error { color: #ffadad; }
+.agarz-ref-state.is-error {
+  color: #ffadad;
+}
 
 /* Onur Tablosu */
-.agarz-ref-page.agarz-hall-page { padding-top: 22px; }
+.agarz-ref-page.agarz-hall-page {
+  padding-top: 22px;
+}
 .agarz-hall-page .site-page-inner {
   width: min(1080px, 100%);
   margin: 0 auto;
@@ -47,8 +63,13 @@
 .agarz-hall-page .site-breadcrumb,
 .agarz-hall-page .site-page-links,
 .agarz-hall-page .site-footer,
-.agarz-hall-page .site-header { display: none !important; }
-.agarz-hall-page .agarz-hall-title { margin: 0 0 20px; text-align: center; }
+.agarz-hall-page .site-header {
+  display: none !important;
+}
+.agarz-hall-page .agarz-hall-title {
+  margin: 0 0 20px;
+  text-align: center;
+}
 .agarz-hall-page .agarz-hall-title h1 {
   margin: 0;
   color: #fff;
@@ -78,10 +99,12 @@
   font-size: 24px;
   font-weight: 800;
   line-height: 1.15;
-  letter-spacing: -.4px;
+  letter-spacing: -0.4px;
   text-shadow: none;
 }
-.agarz-hall-page .agarz-global-score { font-variant-numeric: tabular-nums; }
+.agarz-hall-page .agarz-global-score {
+  font-variant-numeric: tabular-nums;
+}
 .agarz-hall-page .agarz-global-record-owner {
   display: block;
   margin: 1px 0 0;
@@ -96,7 +119,9 @@
   font-weight: 800;
   text-decoration: none;
 }
-.agarz-hall-page .agarz-global-record-owner a:hover { color: #8ba7ff; }
+.agarz-hall-page .agarz-global-record-owner a:hover {
+  color: #8ba7ff;
+}
 .agarz-hall-page .agarz-global-record-image {
   display: block;
   width: 190px;
@@ -107,15 +132,18 @@
   object-fit: cover;
   border: 0;
   border-radius: 50%;
-  box-shadow: 0 10px 25px rgba(0,0,0,.25);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
 }
-.agarz-hall-page .agarz-hall-board { width: 100%; margin-top: 30px; }
+.agarz-hall-page .agarz-hall-board {
+  width: 100%;
+  margin-top: 30px;
+}
 .agarz-hall-page .agarz-hall-table-scroll {
   width: 100%;
   overflow-x: auto;
   border: 1px solid #263446;
   border-radius: 14px;
-  background: rgba(17,25,37,.9);
+  background: rgba(17, 25, 37, 0.9);
 }
 .agarz-hall-page .agarz-hall-table {
   width: 100%;
@@ -140,8 +168,12 @@
   font-size: 14px;
   font-weight: 500;
 }
-.agarz-hall-page .agarz-hall-table tbody tr { transition: background .15s ease; }
-.agarz-hall-page .agarz-hall-table tbody tr:hover { background: #172333; }
+.agarz-hall-page .agarz-hall-table tbody tr {
+  transition: background 0.15s ease;
+}
+.agarz-hall-page .agarz-hall-table tbody tr:hover {
+  background: #172333;
+}
 .agarz-hall-page .agarz-hall-table td:first-child {
   width: 22%;
   color: #8ba7ff;
@@ -157,8 +189,12 @@
   font-weight: 600;
   text-decoration: none;
 }
-.agarz-hall-page .agarz-hall-table a:hover { color: #8ba7ff; }
-.agarz-hall-page .agarz-hall-no-record { color: #718096; }
+.agarz-hall-page .agarz-hall-table a:hover {
+  color: #8ba7ff;
+}
+.agarz-hall-page .agarz-hall-no-record {
+  color: #718096;
+}
 .agarz-hall-page .agarz-hall-error,
 .agarz-hall-page .agarz-hall-state {
   margin: 0 0 14px;
@@ -170,24 +206,38 @@
   font-size: 13px;
   text-align: center;
 }
-.agarz-hall-page .agarz-hall-error { border-color: #704343; color: #ffb8b8; }
+.agarz-hall-page .agarz-hall-error {
+  border-color: #704343;
+  color: #ffb8b8;
+}
 
 /* Name search and release notes pages rendered by SitePage. */
-.agarz-ref-page .site-page-inner { width: min(1050px, 100%); margin: 0 auto; padding: 0; }
+.agarz-ref-page .site-page-inner {
+  width: min(1050px, 100%);
+  margin: 0 auto;
+  padding: 0;
+}
 .agarz-ref-page .site-header,
 .agarz-ref-page .site-breadcrumb,
 .agarz-ref-page .site-page-links,
-.agarz-ref-page .site-footer { display: none !important; }
-.agarz-ref-page .site-page-heading { margin: 0 0 35px; text-align: center; }
+.agarz-ref-page .site-footer {
+  display: none !important;
+}
+.agarz-ref-page .site-page-heading {
+  margin: 0 0 35px;
+  text-align: center;
+}
 .agarz-ref-page .site-page-heading > span,
-.agarz-ref-page .site-page-heading > p { display: none; }
+.agarz-ref-page .site-page-heading > p {
+  display: none;
+}
 .agarz-ref-page .site-page-heading h1 {
   margin: 0;
   color: #f1f5fa;
   font-size: 30px;
   font-weight: 800;
   line-height: 1.2;
-  letter-spacing: -.8px;
+  letter-spacing: -0.8px;
 }
 .agarz-ref-page .site-content-card {
   width: 100%;
@@ -204,7 +254,9 @@
   max-width: 550px;
   margin: 0 auto;
 }
-.agarz-ref-page .site-search-form > label { display: none; }
+.agarz-ref-page .site-search-form > label {
+  display: none;
+}
 .agarz-ref-page .site-search-form > div {
   display: flex;
   align-items: center;
@@ -225,8 +277,12 @@
   font-size: 14px;
   box-shadow: none;
 }
-.agarz-ref-page .site-search-form input:focus { border-color: #8ba7ff; }
-.agarz-ref-page .site-search-form input::placeholder { color: #718096; }
+.agarz-ref-page .site-search-form input:focus {
+  border-color: #8ba7ff;
+}
+.agarz-ref-page .site-search-form input::placeholder {
+  color: #718096;
+}
 .agarz-ref-page .site-search-form button {
   height: 46px;
   padding: 0 22px;
@@ -239,8 +295,13 @@
   font-weight: 700;
   cursor: pointer;
 }
-.agarz-ref-page .site-search-form button:hover { background: #a3b8ff; }
-.agarz-ref-page .site-search-form button:disabled { opacity: .65; cursor: wait; }
+.agarz-ref-page .site-search-form button:hover {
+  background: #a3b8ff;
+}
+.agarz-ref-page .site-search-form button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
 .agarz-ref-page .site-info-note {
   max-width: 550px;
   margin: 18px auto 0;
@@ -251,12 +312,22 @@
   color: #c5d0df;
   line-height: 1.65;
 }
-.agarz-ref-page .site-info-note p { margin: 6px 0 0; }
-.agarz-ref-page .site-info-note a { color: #8ba7ff; }
+.agarz-ref-page .site-info-note p {
+  margin: 6px 0 0;
+}
+.agarz-ref-page .site-info-note a {
+  color: #8ba7ff;
+}
 
 /* Last updates: database-backed entries, with the approved static page layout. */
-.agarz-updates-page .site-content-card { width: 100%; }
-.agarz-updates-page .pq6-update-list { display: flex; flex-direction: column; gap: 0; }
+.agarz-updates-page .site-content-card {
+  width: 100%;
+}
+.agarz-updates-page .pq6-update-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
 .agarz-updates-page .site-update {
   padding: 20px 0;
   border: 0;
@@ -265,7 +336,9 @@
   background: transparent;
   box-shadow: none;
 }
-.agarz-updates-page .site-update:first-child { padding-top: 0; }
+.agarz-updates-page .site-update:first-child {
+  padding-top: 0;
+}
 .agarz-updates-page .site-update time {
   display: block;
   margin: 0 0 8px;
@@ -306,7 +379,7 @@
   font-size: 24px;
   font-weight: 800;
   line-height: 1.15;
-  letter-spacing: -.4px;
+  letter-spacing: -0.4px;
   font-variant-numeric: tabular-nums;
 }
 .agarz-ref-page--players .agarz-ref-featured-link {
@@ -315,7 +388,9 @@
   text-decoration: none;
 }
 .agarz-ref-page--players .agarz-ref-featured-link:hover,
-.agarz-ref-page--clans .agarz-ref-featured-link:hover { color: #8ba7ff; }
+.agarz-ref-page--clans .agarz-ref-featured-link:hover {
+  color: #8ba7ff;
+}
 .agarz-ref-page--players .agarz-ref-featured-name,
 .agarz-ref-page--clans .agarz-ref-featured-name {
   margin: 2px 0 0;
@@ -337,7 +412,7 @@
   object-position: center;
   border: 0;
   border-radius: 50%;
-  box-shadow: 0 10px 25px rgba(0,0,0,.25);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
 }
 .agarz-ref-page--players .agarz-ref-ranking,
 .agarz-ref-page--clans .agarz-ref-ranking {
@@ -345,8 +420,8 @@
   overflow: hidden;
   border: 1px solid #263446;
   border-radius: 14px;
-  background: rgba(17,25,37,.9);
-  box-shadow: 0 18px 55px rgba(0,0,0,.18);
+  background: rgba(17, 25, 37, 0.9);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.18);
 }
 .agarz-ref-page--players .agarz-ref-ranking-heading,
 .agarz-ref-page--clans .agarz-ref-ranking-heading {
@@ -359,12 +434,12 @@
   color: #f1f5fa;
   font-size: 16px;
   font-weight: 800;
-  letter-spacing: -.3px;
+  letter-spacing: -0.3px;
 }
 .agarz-ref-page--players .agarz-ref-player-row,
 .agarz-ref-page--clans .agarz-ref-clan-row {
   display: grid;
-  grid-template-columns: 46px minmax(0,1fr) auto;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px;
   min-height: 82px;
@@ -372,7 +447,9 @@
   border-bottom: 1px solid #263446;
 }
 .agarz-ref-page--players .agarz-ref-player-row:last-child,
-.agarz-ref-page--clans .agarz-ref-clan-row:last-child { border-bottom: 0; }
+.agarz-ref-page--clans .agarz-ref-clan-row:last-child {
+  border-bottom: 0;
+}
 .agarz-ref-page--players .agarz-ref-rank,
 .agarz-ref-page--clans .agarz-ref-rank {
   color: #8ba7ff;
@@ -380,7 +457,9 @@
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-.agarz-ref-page--players .agarz-ref-player-info { min-width: 0; }
+.agarz-ref-page--players .agarz-ref-player-info {
+  min-width: 0;
+}
 .agarz-ref-page--players .agarz-ref-player-info h3,
 .agarz-ref-page--clans .agarz-ref-clan-name {
   margin: 0;
@@ -390,9 +469,14 @@
   overflow-wrap: anywhere;
 }
 .agarz-ref-page--players .agarz-ref-player-info a,
-.agarz-ref-page--clans .agarz-ref-clan-name a { color: inherit; text-decoration: none; }
+.agarz-ref-page--clans .agarz-ref-clan-name a {
+  color: inherit;
+  text-decoration: none;
+}
 .agarz-ref-page--players .agarz-ref-player-info a:hover,
-.agarz-ref-page--clans .agarz-ref-clan-name a:hover { color: #8ba7ff; }
+.agarz-ref-page--clans .agarz-ref-clan-name a:hover {
+  color: #8ba7ff;
+}
 .agarz-ref-page--players .agarz-ref-player-wins {
   display: flex;
   gap: 8px;
@@ -400,7 +484,9 @@
   color: #91a0b3;
   font-size: 12px;
 }
-.agarz-ref-page--players .agarz-ref-player-wins strong { color: #f1f5fa; }
+.agarz-ref-page--players .agarz-ref-player-wins strong {
+  color: #f1f5fa;
+}
 .agarz-ref-page--players .agarz-ref-row-avatar,
 .agarz-ref-page--players .agarz-ref-default-skin {
   display: grid;
@@ -415,7 +501,11 @@
   font-size: 14px;
   font-weight: 700;
 }
-.agarz-ref-page--players .agarz-ref-row-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.agarz-ref-page--players .agarz-ref-row-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .agarz-ref-page--clans .agarz-ref-clan-wins {
   display: flex;
   gap: 7px;
@@ -423,7 +513,10 @@
   font-size: 13px;
   white-space: nowrap;
 }
-.agarz-ref-page--clans .agarz-ref-clan-wins strong { color: #f1f5fa; font-variant-numeric: tabular-nums; }
+.agarz-ref-page--clans .agarz-ref-clan-wins strong {
+  color: #f1f5fa;
+  font-variant-numeric: tabular-nums;
+}
 
 /* Records table. */
 .agarz-ref-page--records .agarz-ref-records-wrap {
@@ -453,14 +546,21 @@
   font-size: 14px;
   font-weight: 500;
 }
-.agarz-ref-page--records .agarz-ref-records tbody tr { transition: background .15s ease; }
-.agarz-ref-page--records .agarz-ref-records tbody tr:hover { background: #172333; }
+.agarz-ref-page--records .agarz-ref-records tbody tr {
+  transition: background 0.15s ease;
+}
+.agarz-ref-page--records .agarz-ref-records tbody tr:hover {
+  background: #172333;
+}
 .agarz-ref-page--records .agarz-ref-room {
   color: #8ba7ff !important;
   font-weight: 800 !important;
   white-space: nowrap;
 }
-.agarz-ref-page--records .agarz-ref-record-name { color: #f1f5fa; font-weight: 600; }
+.agarz-ref-page--records .agarz-ref-record-name {
+  color: #f1f5fa;
+  font-weight: 600;
+}
 .agarz-ref-page--records .agarz-ref-record-score {
   color: #8ba7ff !important;
   font-weight: 800 !important;
@@ -469,7 +569,9 @@
 }
 
 /* How to play. */
-.agarz-ref-page--how .agarz-ref-title { margin-bottom: 35px; }
+.agarz-ref-page--how .agarz-ref-title {
+  margin-bottom: 35px;
+}
 .agarz-ref-page--how .agarz-ref-guide {
   color: #c5d0df;
   font-size: 15px;
@@ -482,37 +584,90 @@
   font-size: 19px;
   font-weight: 800;
 }
-.agarz-ref-page--how .agarz-ref-guide h2:first-child { margin-top: 0; }
-.agarz-ref-page--how .agarz-ref-guide p { margin: 0 0 14px; }
-.agarz-ref-page--how .agarz-ref-guide strong { color: #f1f5fa; font-weight: 700; }
+.agarz-ref-page--how .agarz-ref-guide h2:first-child {
+  margin-top: 0;
+}
+.agarz-ref-page--how .agarz-ref-guide p {
+  margin: 0 0 14px;
+}
+.agarz-ref-page--how .agarz-ref-guide strong {
+  color: #f1f5fa;
+  font-weight: 700;
+}
 
 @media (max-width: 600px) {
-  .agarz-ref-page { padding: 24px 15px 35px; }
+  .agarz-ref-page {
+    padding: 24px 15px 35px;
+  }
   .agarz-ref-title,
-  .agarz-ref-page .site-page-heading h1 { font-size: 25px; }
-  .agarz-ref-page .site-page-heading { margin-bottom: 28px; }
-  .agarz-ref-page .site-search-form > div { gap: 8px; }
+  .agarz-ref-page .site-page-heading h1 {
+    font-size: 25px;
+  }
+  .agarz-ref-page .site-page-heading {
+    margin-bottom: 28px;
+  }
+  .agarz-ref-page .site-search-form > div {
+    gap: 8px;
+  }
   .agarz-ref-page .site-search-form input,
-  .agarz-ref-page .site-search-form button { height: 44px; font-size: 13px; }
-  .agarz-ref-page .site-search-form button { padding: 0 17px; }
-  .agarz-ref-page.agarz-hall-page { padding: 26px 12px 40px; }
-  .agarz-hall-page .agarz-hall-table { min-width: 480px; font-size: 13px; }
+  .agarz-ref-page .site-search-form button {
+    height: 44px;
+    font-size: 13px;
+  }
+  .agarz-ref-page .site-search-form button {
+    padding: 0 17px;
+  }
+  .agarz-ref-page.agarz-hall-page {
+    padding: 26px 12px 40px;
+  }
+  .agarz-hall-page .agarz-hall-table {
+    min-width: 480px;
+    font-size: 13px;
+  }
   .agarz-hall-page .agarz-hall-table th,
-  .agarz-hall-page .agarz-hall-table td { padding: 12px 10px; }
-  .agarz-ref-page--records { padding: 24px 12px 35px; }
-  .agarz-ref-page--records .agarz-ref-title { margin-bottom: 24px; }
+  .agarz-hall-page .agarz-hall-table td {
+    padding: 12px 10px;
+  }
+  .agarz-ref-page--records {
+    padding: 24px 12px 35px;
+  }
+  .agarz-ref-page--records .agarz-ref-title {
+    margin-bottom: 24px;
+  }
   .agarz-ref-page--records .agarz-ref-records th,
-  .agarz-ref-page--records .agarz-ref-records td { padding: 14px 11px; font-size: 12px; }
-  .agarz-ref-page--records .agarz-ref-records th { font-size: 11px; }
-  .agarz-ref-page--how .agarz-ref-guide { font-size: 14px; line-height: 1.8; }
-  .agarz-ref-page--how .agarz-ref-guide h2 { font-size: 17px; }
+  .agarz-ref-page--records .agarz-ref-records td {
+    padding: 14px 11px;
+    font-size: 12px;
+  }
+  .agarz-ref-page--records .agarz-ref-records th {
+    font-size: 11px;
+  }
+  .agarz-ref-page--how .agarz-ref-guide {
+    font-size: 14px;
+    line-height: 1.8;
+  }
+  .agarz-ref-page--how .agarz-ref-guide h2 {
+    font-size: 17px;
+  }
   .agarz-ref-page--players .agarz-ref-player-row,
-  .agarz-ref-page--clans .agarz-ref-clan-row { grid-template-columns: 34px minmax(0,1fr) auto; gap: 9px; padding: 13px 12px; }
+  .agarz-ref-page--clans .agarz-ref-clan-row {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 9px;
+    padding: 13px 12px;
+  }
   .agarz-ref-page--players .agarz-ref-row-avatar,
-  .agarz-ref-page--players .agarz-ref-default-skin { width: 42px; height: 42px; }
+  .agarz-ref-page--players .agarz-ref-default-skin {
+    width: 42px;
+    height: 42px;
+  }
 }
 @media (max-width: 380px) {
   .agarz-ref-page--players .agarz-ref-player-row,
-  .agarz-ref-page--clans .agarz-ref-clan-row { grid-template-columns: 28px minmax(0,1fr) auto; gap: 7px; }
-  .agarz-ref-page--clans .agarz-ref-clan-wins { font-size: 11px; }
+  .agarz-ref-page--clans .agarz-ref-clan-row {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    gap: 7px;
+  }
+  .agarz-ref-page--clans .agarz-ref-clan-wins {
+    font-size: 11px;
+  }
 }

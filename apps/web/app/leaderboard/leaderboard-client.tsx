@@ -12,14 +12,24 @@ type Entry = {
   wins: number;
 };
 
-function PlayerImage({ entry, featured = false }: { entry: Entry; featured?: boolean }) {
+function PlayerImage({
+  entry,
+  featured = false,
+}: {
+  entry: Entry;
+  featured?: boolean;
+}) {
   const className = featured
     ? "agarz-ref-featured-image"
     : "agarz-ref-row-avatar";
 
   if (!entry.avatarUrl) {
     return (
-      <span className={featured ? className : "agarz-ref-default-skin"} role="img" aria-label="Varsayılan oyuncu görseli">
+      <span
+        className={featured ? className : "agarz-ref-default-skin"}
+        role="img"
+        aria-label="Varsayılan oyuncu görseli"
+      >
         {entry.playerName.slice(0, 1).toLocaleUpperCase("tr-TR")}
       </span>
     );
@@ -75,34 +85,62 @@ export default function LeaderboardClient() {
       <div className="agarz-ref-container">
         <h1 className="agarz-ref-title">En İyi Oyuncular</h1>
 
-        {loading && <p className="agarz-ref-state" role="status">Oyuncu kayıtları yükleniyor...</p>}
-        {error && <p className="agarz-ref-state is-error" role="alert">{error}</p>}
+        {loading && (
+          <p className="agarz-ref-state" role="status">
+            Oyuncu kayıtları yükleniyor...
+          </p>
+        )}
+        {error && (
+          <p className="agarz-ref-state is-error" role="alert">
+            {error}
+          </p>
+        )}
         {!loading && !error && rows.length === 0 && (
           <p className="agarz-ref-state">Henüz galibiyet kaydı bulunmuyor.</p>
         )}
 
         {featured && (
           <>
-            <section className="agarz-ref-featured" aria-label="Birinci sıradaki oyuncu">
+            <section
+              className="agarz-ref-featured"
+              aria-label="Birinci sıradaki oyuncu"
+            >
               <p className="agarz-ref-wins-label">Galibiyet sayısı</p>
-              <p className="agarz-ref-wins-value">{featured.wins.toLocaleString("tr-TR")}</p>
-              <Link className="agarz-ref-featured-link" href={"/home/" + featured.membershipNumber}>
-                <h2 className="agarz-ref-featured-name">{featured.playerName}</h2>
+              <p className="agarz-ref-wins-value">
+                {featured.wins.toLocaleString("tr-TR")}
+              </p>
+              <Link
+                className="agarz-ref-featured-link"
+                href={"/home/" + featured.membershipNumber}
+              >
+                <h2 className="agarz-ref-featured-name">
+                  {featured.playerName}
+                </h2>
               </Link>
               <PlayerImage entry={featured} featured />
             </section>
 
             {rows.length > 1 && (
-              <section className="agarz-ref-ranking" aria-labelledby="agarz-player-ranking-title">
+              <section
+                className="agarz-ref-ranking"
+                aria-labelledby="agarz-player-ranking-title"
+              >
                 <div className="agarz-ref-ranking-heading">
                   <h2 id="agarz-player-ranking-title">Oyuncu sıralaması</h2>
                 </div>
                 {rows.slice(1).map((entry) => (
                   <article className="agarz-ref-player-row" key={entry.userId}>
-                    <div className="agarz-ref-rank" aria-label={entry.rank + ". sıra"}>{entry.rank}.</div>
+                    <div
+                      className="agarz-ref-rank"
+                      aria-label={entry.rank + ". sıra"}
+                    >
+                      {entry.rank}.
+                    </div>
                     <div className="agarz-ref-player-info">
                       <h3>
-                        <Link href={"/home/" + entry.membershipNumber}>{entry.playerName}</Link>
+                        <Link href={"/home/" + entry.membershipNumber}>
+                          {entry.playerName}
+                        </Link>
                       </h3>
                       <div className="agarz-ref-player-wins">
                         <span>Galibiyet sayısı</span>
