@@ -28,11 +28,11 @@ test("split divides mass without creating or losing mass", () => {
   );
 });
 
-test("successive split inputs create second, third and up to sixteen cells without losing mass", () => {
+test("successive split inputs create up to twenty-five cells without losing mass", () => {
   const player = createPlayer("splitter", "Splitter", { x: 5_000, y: 5_000 });
   player.cells[0]!.mass = 1_280;
 
-  for (const expectedCells of [2, 4, 8, 16]) {
+  for (const expectedCells of [2, 4, 8, 16, 25]) {
     splitPlayer(player);
     assert.equal(player.cells.length, expectedCells);
     assert.equal(
@@ -46,6 +46,33 @@ test("successive split inputs create second, third and up to sixteen cells witho
   assert.equal(
     player.cells.reduce((sum, cell) => sum + cell.mass, 0),
     1_280,
+  );
+});
+
+test("starter cells can split and eject from the default spawn mass", () => {
+  const splitCandidate = createPlayer("starter-split", "Starter", {
+    x: 5_000,
+    y: 5_000,
+  });
+  assert.equal(splitCandidate.cells[0]!.mass, GAME_RULES.startMass);
+  splitPlayer(splitCandidate);
+  assert.equal(splitCandidate.cells.length, 2);
+  assert.equal(
+    splitCandidate.cells.reduce((sum, cell) => sum + cell.mass, 0),
+    GAME_RULES.startMass,
+  );
+
+  const ejectCandidate = createPlayer("starter-eject", "Starter", {
+    x: 5_000,
+    y: 5_000,
+  });
+  ejectCandidate.target = { x: 9_000, y: 5_000 };
+  const ejected: Parameters<Parameters<typeof ejectMass>[1]>[0][] = [];
+  ejectMass(ejectCandidate, (food) => ejected.push(food));
+  assert.equal(ejected.length, 1);
+  assert.equal(
+    ejectCandidate.cells[0]!.mass + ejected[0]!.mass,
+    GAME_RULES.startMass,
   );
 });
 

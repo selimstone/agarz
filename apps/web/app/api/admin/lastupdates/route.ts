@@ -19,11 +19,7 @@ const updateSchema = z
   .strict();
 
 export async function GET(request: NextRequest) {
-  const access = await requireAdmin(request, [
-    "owner",
-    "administrator",
-    "moderator",
-  ]);
+  const access = await requireAdmin(request, ["owner", "administrator"]);
   if (!access.ok) return access.response;
   try {
     const updates = await db
@@ -32,7 +28,14 @@ export async function GET(request: NextRequest) {
       .orderBy(desc(siteUpdates.publishedAt))
       .limit(200);
     return NextResponse.json(
-      { updates },
+      {
+        updates,
+        permissions: {
+          canDelete: access.roles.some((role) =>
+            ["owner", "administrator"].includes(role),
+          ),
+        },
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
@@ -47,11 +50,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request))
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
-  const access = await requireAdmin(request, [
-    "owner",
-    "administrator",
-    "moderator",
-  ]);
+  const access = await requireAdmin(request, ["owner", "administrator"]);
   if (!access.ok) return access.response;
   const parsed = updateSchema.safeParse(await readJsonBody(request, 12_000));
   if (!parsed.success)
@@ -85,11 +84,7 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   if (!isSameOriginRequest(request))
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
-  const access = await requireAdmin(request, [
-    "owner",
-    "administrator",
-    "moderator",
-  ]);
+  const access = await requireAdmin(request, ["owner", "administrator"]);
   if (!access.ok) return access.response;
   const body = await readJsonBody(request, 12_000);
   const parsed = z

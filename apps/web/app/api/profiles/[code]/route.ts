@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, count, desc, eq, max, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import {
+  appSettings,
   clans,
   clanMembers,
   nameOwnerships,
@@ -66,6 +67,31 @@ export async function GET(
         { headers: { "Cache-Control": "no-store" } },
       );
 
+    const [systemRow] = await db
+      .select({ value: appSettings.value })
+      .from(appSettings)
+      .where(eq(appSettings.key, "game_system"))
+      .limit(1);
+    const rawRooms = systemRow?.value?.rooms;
+    const configuredRooms =
+      rawRooms && typeof rawRooms === "object"
+        ? Object.keys(rawRooms).filter((roomId) =>
+            /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
+          )
+        : [];
+    const profileRoomIds = configuredRooms.length
+      ? configuredRooms
+      : [
+          "ffa-1",
+          "ffa-2",
+          "ffa-3",
+          "ffa-4",
+          "ffa-5",
+          "ffa-6",
+          "safe-zone-1",
+          "safe-zone-2",
+        ];
+
     const [[stats], wins, [clan], recordOwnerships, ownedNames] =
       await Promise.all([
         db
@@ -104,7 +130,7 @@ export async function GET(
           .where(eq(clanMembers.userId, profile.userId))
           .limit(1),
         Promise.all(
-          ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"].map(async (roomId) => {
+          profileRoomIds.map(async (roomId) => {
             const [holder] = await db
               .select({
                 id: playerRecords.id,

@@ -22,32 +22,30 @@ export default function AdminLoginClient() {
         cache: "no-store",
       });
       const loginData = await login.json().catch(() => null);
-      if (!login.ok)
-        throw new Error(loginData?.error ?? "Admin girişi başarısız.");
+      if (!login.ok) {
+        throw new Error(loginData?.error ?? "Giriş bilgileri hatalı.");
+      }
       const check = await fetch("/api/admin/overview", { cache: "no-store" });
       const checkData = await check.json().catch(() => null);
       if (!check.ok) {
         await fetch("/api/auth/logout", { method: "POST" });
         throw new Error(
-          checkData?.error ?? "Bu hesapta admin yetkisi bulunmuyor.",
+          checkData?.error ?? "Bu hesapta yönetici yetkisi bulunmuyor.",
         );
       }
       router.replace("/admin");
       router.refresh();
     } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "Admin girişi başarısız.",
-      );
+      setMessage(error instanceof Error ? error.message : "Giriş yapılamadı.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <main className="pq6-account-page">
-      <section className="pq6-account-card">
-        <h1>Admin Girişi</h1>
-        <p>Yönetim paneline yalnızca yetkili hesaplar erişebilir.</p>
+    <main className="ac-login-page">
+      <section className="ac-login-card">
+        <h1>Yönetici Girişi</h1>
         <form onSubmit={submit}>
           <label>
             E-posta
@@ -70,10 +68,14 @@ export default function AdminLoginClient() {
             />
           </label>
           <button type="submit" disabled={busy}>
-            {busy ? "Kontrol ediliyor..." : "Admin olarak giriş yap"}
+            {busy ? "Giriş yapılıyor..." : "Giriş yap"}
           </button>
         </form>
-        {message && <p role="alert">{message}</p>}
+        {message && (
+          <p className="ac-login-alert" role="alert">
+            {message}
+          </p>
+        )}
       </section>
     </main>
   );

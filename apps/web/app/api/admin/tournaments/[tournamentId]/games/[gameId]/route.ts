@@ -27,11 +27,7 @@ export async function PATCH(
 ) {
   if (!isSameOriginRequest(request))
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
-  const access = await requireAdmin(request, [
-    "owner",
-    "administrator",
-    "moderator",
-  ]);
+  const access = await requireAdmin(request, ["owner", "administrator"]);
   if (!access.ok) return access.response;
   const { tournamentId, gameId } = await context.params;
   if (

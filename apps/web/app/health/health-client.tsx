@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/lib/localized-link";
 
 type Health = {
   status: string;
@@ -42,7 +42,10 @@ export default function HealthClient() {
     if (value === "configured-not-integrated")
       return "Tanımlı · Uygulama entegrasyonu yok";
     if (value === "not-configured") return "Tanımlanmamış";
+    if (value === "not-checked") return "Kontrol edilmedi";
     if (value === "unavailable") return "Bağlantı yok";
+    if (value === "unreachable")
+      return "Server aktif değil. FFA'lar çalışmıyor.";
     return "Erişilemiyor";
   }
 

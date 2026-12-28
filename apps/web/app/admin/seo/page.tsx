@@ -1,7 +1,7 @@
-import AdminClient from "../admin-client";
+import AdminSeo from "../admin-seo";
 import { requireAdminPageAccess } from "@/lib/admin-page-access";
 
 export default async function AdminSeoPage() {
-  await requireAdminPageAccess();
-  return <AdminClient initialSection="seo" />;
+  await requireAdminPageAccess(["owner"]);
+  return <AdminSeo canEdit />;
 }

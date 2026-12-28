@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 const roleSchema = z
   .object({
-    role: z.enum(["administrator", "moderator", "support", "auditor"]),
+    role: z.enum(["administrator", "moderator", "support"]),
   })
   .strict();
 

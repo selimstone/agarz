@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "@/lib/localized-link";
+
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Member = {
@@ -105,7 +107,9 @@ export default function ClansClient() {
       {message && (
         <p className="clan-message" role="status">
           {message}
-          {message.includes("giriş") && <a href="/?auth=login">Giriş yap →</a>}
+          {message.includes("giriş") && (
+            <Link href="/?auth=login">Giriş yap →</Link>
+          )}
         </p>
       )}
 

@@ -26,18 +26,39 @@ const roomSchema = z
     goldBoostSmallMass: z.number().int().min(1).max(100_000),
     goldBoostLargeCost: z.number().int().min(1).max(1_000_000),
     goldBoostLargeMass: z.number().int().min(1).max(1_000_000),
+    winnerRewardGold: z.number().int().min(0).max(1_000_000),
+    safeZoneEnabled: z.boolean(),
+    safeZoneCount: z.number().int().min(1).max(4),
+    safeZoneStartDelaySeconds: z.number().int().min(0).max(3_600),
+    safeZoneShrinkIntervalSeconds: z.number().int().min(10).max(3_600),
+    safeZoneShrinkFactor: z.number().min(0.5).max(0.99),
+    safeZoneMinimumRadius: z.number().int().min(100).max(5_000),
+    safeZoneDamagePerSecond: z.number().min(0).max(1_000),
   })
   .strict();
 
+const baseRoomIds = [
+  "ffa-1",
+  "ffa-2",
+  "ffa-3",
+  "ffa-4",
+  "ffa-5",
+  "ffa-6",
+  "safe-zone-1",
+  "safe-zone-2",
+] as const;
 const roomMapSchema = z
-  .object({
-    "ffa-1": roomSchema,
-    "ffa-2": roomSchema,
-    "ffa-3": roomSchema,
-    "ffa-4": roomSchema,
-    "ffa-5": roomSchema,
-  })
-  .strict();
+  .record(z.string(), roomSchema)
+  .refine(
+    (rooms) =>
+      Object.keys(rooms).length >= baseRoomIds.length &&
+      Object.keys(rooms).length <= 100 &&
+      baseRoomIds.every((roomId) => roomId in rooms) &&
+      Object.keys(rooms).every((roomId) =>
+        /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
+      ),
+    "En az sekiz varsayılan oda ve en fazla 100 geçerli dinamik oda tanımlanmalı.",
+  );
 
 const globalSettingsSchema = z
   .object({
@@ -79,6 +100,14 @@ function defaults(roomId: string): RoomSettings {
     goldBoostSmallMass: 50,
     goldBoostLargeCost: 100,
     goldBoostLargeMass: 250,
+    winnerRewardGold: 50_000,
+    safeZoneEnabled: roomId.startsWith("safe-zone-"),
+    safeZoneCount: 1,
+    safeZoneStartDelaySeconds: 60,
+    safeZoneShrinkIntervalSeconds: 90,
+    safeZoneShrinkFactor: 0.82,
+    safeZoneMinimumRadius: 600,
+    safeZoneDamagePerSecond: 0,
   };
 }
 
@@ -93,21 +122,35 @@ function normalizeSettings(value: Record<string, unknown> | undefined) {
   const raw = value?.rooms;
   const source =
     raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const roomIds = [
+    ...new Set([
+      ...baseRoomIds,
+      ...Object.keys(source).filter((roomId) =>
+        /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
+      ),
+    ]),
+  ].slice(0, 100);
   return Object.fromEntries(
-    (["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"] as const).map((roomId) => {
+    roomIds.map((roomId) => {
       const candidate = source[roomId];
-      const parsed = roomSchema.safeParse(candidate);
-      return [roomId, parsed.success ? parsed.data : defaults(roomId)];
+      const mergedCandidate =
+        candidate && typeof candidate === "object"
+          ? { ...defaults(roomId), ...(candidate as Record<string, unknown>) }
+          : defaults(roomId);
+      const parsed = roomSchema.safeParse(mergedCandidate);
+      return [
+        roomId,
+        {
+          ...(parsed.success ? parsed.data : defaults(roomId)),
+          safeZoneEnabled: roomId.startsWith("safe-zone-"),
+        },
+      ];
     }),
   ) as z.infer<typeof roomMapSchema>;
 }
 
 export async function GET(request: NextRequest) {
-  const access = await requireAdmin(request, [
-    "owner",
-    "administrator",
-    "auditor",
-  ]);
+  const access = await requireAdmin(request, ["owner", "administrator"]);
   if (!access.ok) return access.response;
 
   try {
@@ -191,6 +234,71 @@ export async function PATCH(request: NextRequest) {
     );
 
   try {
+    const [currentRoomRow] = await db
+      .select({ value: appSettings.value })
+      .from(appSettings)
+      .where(eq(appSettings.key, "game_system"))
+      .limit(1);
+    const currentRoomValue =
+      currentRoomRow?.value && typeof currentRoomRow.value === "object"
+        ? (currentRoomRow.value as Record<string, unknown>)
+        : {};
+    const currentRooms =
+      currentRoomValue.rooms && typeof currentRoomValue.rooms === "object"
+        ? (currentRoomValue.rooms as Record<string, unknown>)
+        : {};
+    const removedDynamicRooms = Object.keys(currentRooms).filter(
+      (roomId) =>
+        /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId) &&
+        !baseRoomIds.includes(roomId as (typeof baseRoomIds)[number]) &&
+        !(roomId in parsed.data.rooms),
+    );
+    if (removedDynamicRooms.length) {
+      const serverUrls = getGameServerAdminUrls();
+      if (!hasGameServerAdminToken() || serverUrls.length === 0)
+        return NextResponse.json(
+          {
+            error:
+              "Dinamik oda silinmeden önce canlı sunucu durumu doğrulanmalı.",
+          },
+          { status: 409 },
+        );
+      const liveStates = await Promise.all(
+        serverUrls.map((url) =>
+          callGameServerAdmin<Record<string, unknown>>(url, "/admin/state"),
+        ),
+      );
+      if (liveStates.some((state) => !state.ok))
+        return NextResponse.json(
+          {
+            error:
+              "Oda silinemedi: tüm oyun sunucularının durumu doğrulanamadı.",
+          },
+          { status: 503 },
+        );
+      for (const roomId of removedDynamicRooms) {
+        const liveRoom = liveStates
+          .flatMap((state) =>
+            Array.isArray(state.data?.rooms)
+              ? (state.data.rooms as Array<Record<string, unknown>>)
+              : [],
+          )
+          .find((room) => room.roomId === roomId);
+        const players = Array.isArray(liveRoom?.players)
+          ? liveRoom.players
+          : [];
+        if (players.length > 0 || Boolean(liveRoom?.matchId)) {
+          return NextResponse.json(
+            {
+              error:
+                roomId.toUpperCase() +
+                " odasında oyuncu veya açık maç var; oda silinemez.",
+            },
+            { status: 409 },
+          );
+        }
+      }
+    }
     const saved = await db.transaction(async (tx) => {
       const [beforeRooms, beforeGlobal] = await Promise.all([
         tx
@@ -208,7 +316,26 @@ export async function PATCH(request: NextRequest) {
           .limit(1)
           .then((rows) => rows[0]),
       ]);
-      const roomValue = { rooms: parsed.data.rooms };
+      const previousValue =
+        beforeRooms?.value && typeof beforeRooms.value === "object"
+          ? (beforeRooms.value as Record<string, unknown>)
+          : {};
+      const previousRooms =
+        previousValue.rooms && typeof previousValue.rooms === "object"
+          ? (previousValue.rooms as Record<string, unknown>)
+          : {};
+      const mergedRooms: Record<string, unknown> = {};
+      for (const [roomId, roomSettings] of Object.entries(parsed.data.rooms)) {
+        const previousRoom = previousRooms[roomId];
+        mergedRooms[roomId] = {
+          ...(previousRoom && typeof previousRoom === "object"
+            ? (previousRoom as Record<string, unknown>)
+            : {}),
+          ...roomSettings,
+          safeZoneEnabled: roomId.startsWith("safe-zone-"),
+        };
+      }
+      const roomValue = { ...previousValue, rooms: mergedRooms };
       const [afterRooms] = await tx
         .insert(appSettings)
         .values({

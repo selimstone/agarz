@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
+import Link from "@/lib/localized-link";
 import { useRouter } from "next/navigation";
 
 type Member = {
@@ -46,8 +46,14 @@ type ClanData = {
 
 export default function ClansManagementClient({
   membershipNumber,
+  embedded = false,
+  redirectToPublic = false,
+  onBack,
 }: {
   membershipNumber: string;
+  embedded?: boolean;
+  redirectToPublic?: boolean;
+  onBack?: () => void;
 }) {
   const router = useRouter();
   const [data, setData] = useState<ClanData | null>(null);
@@ -88,6 +94,10 @@ export default function ClansManagementClient({
         response.json().catch(() => null),
         invitationResponse.json().catch(() => null),
       ]);
+      if (redirectToPublic && response.ok && result?.clans?.[0]?.clanNumber) {
+        router.replace("/tr/clans/" + result.clans[0].clanNumber);
+        return;
+      }
       if (!response.ok)
         throw new Error(result?.error ?? "Klan verileri alınamadı.");
       if (!invitationResponse.ok)
@@ -106,7 +116,7 @@ export default function ClansManagementClient({
     } finally {
       setLoading(false);
     }
-  }, [membershipNumber, router]);
+  }, [membershipNumber, router, redirectToPublic]);
 
   useEffect(() => {
     void refresh();
@@ -126,6 +136,7 @@ export default function ClansManagementClient({
       if (!response.ok)
         throw new Error(result?.error ?? "Klan adı güncellenemedi.");
       await refresh();
+      if (embedded) window.dispatchEvent(new Event("agarz:clans-updated"));
       setNotice("Klan adı ve TAG bilgisi güncellendi.");
     } catch (error) {
       setNotice(
@@ -151,6 +162,7 @@ export default function ClansManagementClient({
       if (!response.ok)
         throw new Error(result?.error ?? "Klan görseli yüklenemedi.");
       await refresh();
+      if (embedded) window.dispatchEvent(new Event("agarz:clans-updated"));
       setNotice("Klan kapak görseli güncellendi.");
     } catch (error) {
       setNotice(
@@ -192,6 +204,7 @@ export default function ClansManagementClient({
             : "Katılma talebin iletildi."),
       );
       await refresh();
+      if (embedded) window.dispatchEvent(new Event("agarz:clans-updated"));
     } catch (error) {
       setNotice(
         error instanceof Error ? error.message : "Klan işlemi tamamlanamadı.",
@@ -227,6 +240,7 @@ export default function ClansManagementClient({
             : "Talep iptal edildi.",
       );
       await refresh();
+      if (embedded) window.dispatchEvent(new Event("agarz:clans-updated"));
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Talep işlenemedi.");
     } finally {
@@ -255,6 +269,7 @@ export default function ClansManagementClient({
       setInviteMembershipNumber("");
       setNotice(result.message ?? "Klan daveti gönderildi.");
       await refresh();
+      if (embedded) window.dispatchEvent(new Event("agarz:clans-updated"));
     } catch (error) {
       setNotice(
         error instanceof Error ? error.message : "Klan daveti gönderilemedi.",
@@ -281,6 +296,7 @@ export default function ClansManagementClient({
         throw new Error(result?.error ?? "Klan daveti yanıtlanamadı.");
       setNotice(result.message ?? "Klan daveti yanıtlandı.");
       await refresh();
+      if (embedded) window.dispatchEvent(new Event("agarz:clans-updated"));
     } catch (error) {
       setNotice(
         error instanceof Error ? error.message : "Klan daveti yanıtlanamadı.",
@@ -310,6 +326,7 @@ export default function ClansManagementClient({
       if (!response.ok)
         throw new Error(result?.error ?? "Üye işlemi tamamlanamadı.");
       await refresh();
+      if (embedded) window.dispatchEvent(new Event("agarz:clans-updated"));
       setNotice(
         action === "remove"
           ? "Üye klandan çıkarıldı."
@@ -341,6 +358,7 @@ export default function ClansManagementClient({
       if (!response.ok)
         throw new Error(result?.error ?? "Klan işlemi başarısız.");
       await refresh();
+      if (embedded) window.dispatchEvent(new Event("agarz:clans-updated"));
       setNotice(action === "leave" ? "Klandan ayrıldın." : "Klan dağıtıldı.");
     } catch (error) {
       setNotice(
@@ -356,21 +374,34 @@ export default function ClansManagementClient({
   const canManage = role === "leader" || role === "officer";
   const isLeader = role === "leader";
 
+  const Root = embedded ? "section" : "main";
+
   return (
-    <main className="agarz-white-page">
-      <header className="agarz-white-header">
-        <Link href="/" className="agarz-white-brand">
-          AGARZ
-        </Link>
-        <nav>
-          <Link href={"/home/" + membershipNumber}>Sayfam</Link>
-          <Link href={"/home/" + membershipNumber + "/skins"}>
-            Özel Skinler
+    <Root className={embedded ? "agarz-clan-embedded" : "agarz-white-page"}>
+      {!embedded && (
+        <header className="agarz-white-header">
+          {embedded && onBack ? (
+            <button type="button" onClick={onBack}>
+              Klan profiline dön
+            </button>
+          ) : null}
+          <Link href="/" className="agarz-white-brand">
+            AGARZ
           </Link>
-          <Link href="/bestplayers">En İyi Oyuncular</Link>
-        </nav>
-      </header>
-      <section className="agarz-white-content">
+          <nav>
+            <Link href={"/home/" + membershipNumber}>Sayfam</Link>
+            <Link href={"/home/" + membershipNumber + "/skins"}>
+              Özel Skinler
+            </Link>
+            <Link href="/bestplayers">En İyi Oyuncular</Link>
+          </nav>
+        </header>
+      )}
+      <div
+        className={
+          embedded ? "agarz-clan-embedded-content" : "agarz-white-content"
+        }
+      >
         <div className="agarz-white-heading">
           <p>OYUNCU TOPLULUĞU</p>
           <h1>Klan Yönetimi</h1>
@@ -528,11 +559,13 @@ export default function ClansManagementClient({
               <p>
                 Klan lideri: {clan.ownerName} · {clan.memberCount}/50 üye
               </p>
-              <p>
-                <Link href={"/tr/clans/" + clan.clanNumber}>
-                  Klan profilini görüntüle
-                </Link>
-              </p>
+              {!embedded && (
+                <p>
+                  <Link href={"/tr/clans/" + clan.clanNumber}>
+                    Klan profilini görüntüle
+                  </Link>
+                </p>
+              )}
               {canManage && (
                 <form
                   className="agarz-clan-invite-form"
@@ -713,11 +746,13 @@ export default function ClansManagementClient({
             </section>
           </div>
         )}
-      </section>
-      <footer className="agarz-white-footer">
-        <span>© 2026 AGARZ</span>
-        <span>Klan üyeliği ve yetki yönetimi</span>
-      </footer>
-    </main>
+      </div>
+      {!embedded && (
+        <footer className="agarz-white-footer">
+          <span>© 2026 AGARZ</span>
+          <span>Klan üyeliği ve yetki yönetimi</span>
+        </footer>
+      )}
+    </Root>
   );
 }

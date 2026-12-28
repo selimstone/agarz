@@ -3,7 +3,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
 import { adminAuditLog, adminRoles, bans, users } from "@agarz/database/schema";
-import { requireAdmin } from "@/lib/admin-access";
+import { canManageAdminTarget, requireAdmin } from "@/lib/admin-access";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
@@ -48,7 +48,12 @@ export async function POST(
       .select({ role: adminRoles.role })
       .from(adminRoles)
       .where(eq(adminRoles.userId, userId));
-    if (targetRoles.length > 0 && !access.roles.includes("owner"))
+    if (
+      !canManageAdminTarget(
+        access.roles,
+        targetRoles.map((item) => item.role),
+      )
+    )
       return { error: "protected" as const };
 
     const now = new Date();
@@ -77,7 +82,10 @@ export async function POST(
     );
   if (result.error === "protected")
     return NextResponse.json(
-      { error: "Yönetici hesaplarını yalnızca ana yönetici yönetebilir." },
+      {
+        error:
+          "Yetki seviyenden daha üstte veya seninle aynı seviyede olan hesapların yasağını kaldıramazsın.",
+      },
       { status: 403 },
     );
   return NextResponse.json({ success: true, revokedCount: result.count });

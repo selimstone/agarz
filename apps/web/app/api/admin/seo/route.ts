@@ -122,11 +122,7 @@ const updateSchema = z
   .strict();
 
 export async function GET(request: NextRequest) {
-  const access = await requireAdmin(request, [
-    "owner",
-    "administrator",
-    "auditor",
-  ]);
+  const access = await requireAdmin(request, ["owner"]);
   if (!access.ok) return access.response;
   try {
     const [row] = await db
@@ -185,7 +181,7 @@ export async function GET(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   if (!isSameOriginRequest(request))
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
-  const access = await requireAdmin(request, ["owner", "administrator"]);
+  const access = await requireAdmin(request, ["owner"]);
   if (!access.ok) return access.response;
   const parsed = updateSchema.safeParse(await readJsonBody(request));
   if (!parsed.success)

@@ -1,22 +1,73 @@
 import { NextResponse } from "next/server";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@agarz/database";
-import { playerProfiles, playerRecords } from "@agarz/database/schema";
-import { signAvatarUrl } from "@/lib/avatar-storage";
+import {
+  appSettings,
+  playerProfiles,
+  playerRecords,
+} from "@agarz/database/schema";
+import { signPrivateSkinUrl } from "@/lib/avatar-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const rooms = ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"];
+const defaultRooms = [
+  "ffa-1",
+  "ffa-2",
+  "ffa-3",
+  "ffa-4",
+  "ffa-5",
+  "ffa-6",
+  "safe-zone-1",
+  "safe-zone-2",
+];
 
-export async function GET() {
+function turkishAssetPath(value: string | null, siteHost: string) {
+  if (!value) return value;
+  const localizePath = (pathname: string) => {
+    if (pathname === "/tr") return "/tr/";
+    if (pathname === "/tr/" || pathname.startsWith("/tr/")) return pathname;
+    return pathname === "/" ? "/tr/" : "/tr" + pathname;
+  };
+
+  if (value.startsWith("/")) return localizePath(value);
+  if (!value.startsWith("http://") && !value.startsWith("https://")) {
+    return value;
+  }
+
   try {
+    const url = new URL(value);
+    if (url.host !== siteHost) return value;
+    url.pathname = localizePath(url.pathname);
+    return url.toString();
+  } catch {
+    return value;
+  }
+}
+
+export async function GET(request: Request) {
+  const siteHost = new URL(request.url).host;
+  try {
+    const [systemRow] = await db
+      .select({ value: appSettings.value })
+      .from(appSettings)
+      .where(eq(appSettings.key, "game_system"))
+      .limit(1);
+    const rawRooms = systemRow?.value?.rooms;
+    const configuredRooms =
+      rawRooms && typeof rawRooms === "object"
+        ? Object.keys(rawRooms).filter((roomId) =>
+            /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
+          )
+        : [];
+    const rooms = configuredRooms.length ? configuredRooms : defaultRooms;
     const servers = await Promise.all(
       rooms.map(async (roomId) => {
         const [winner] = await db
           .select({
             userId: playerRecords.userId,
             playerName: playerRecords.playerName,
+            score: playerRecords.score,
             membershipNumber: playerProfiles.membershipNumber,
             isPublic: playerProfiles.isPublic,
           })
@@ -28,17 +79,20 @@ export async function GET() {
           .where(
             and(eq(playerRecords.roomId, roomId), eq(playerRecords.rank, 1)),
           )
-          .orderBy(desc(playerRecords.createdAt))
+          .orderBy(desc(playerRecords.createdAt), desc(playerRecords.id))
           .limit(1);
 
         const [record] = await db
           .select({
             userId: playerRecords.userId,
-            score: playerRecords.score,
+            playerName: playerRecords.playerName,
             recordTitle: playerRecords.recordTitle,
+            recordDisplayName: playerProfiles.recordDisplayName,
+            score: playerRecords.score,
             membershipNumber: playerProfiles.membershipNumber,
-            avatarPath: playerProfiles.avatarUrl,
             isPublic: playerProfiles.isPublic,
+            skinImageUrl: playerRecords.skinImageUrl,
+            skinIsPublic: playerRecords.skinIsPublic,
           })
           .from(playerRecords)
           .leftJoin(
@@ -46,41 +100,108 @@ export async function GET() {
             eq(playerProfiles.userId, playerRecords.userId),
           )
           .where(eq(playerRecords.roomId, roomId))
-          .orderBy(desc(playerRecords.score), desc(playerRecords.createdAt))
+          .orderBy(
+            desc(playerRecords.score),
+            desc(playerRecords.createdAt),
+            desc(playerRecords.id),
+          )
           .limit(1);
 
         return {
           roomId,
           lastWinner: winner
             ? {
-                playerName: winner.isPublic
-                  ? winner.playerName
-                  : "Gizli oyuncu",
-                membershipNumber: winner.isPublic
-                  ? winner.membershipNumber
-                  : null,
+                playerName:
+                  winner.userId && winner.isPublic === false
+                    ? "Gizli oyuncu"
+                    : winner.playerName,
+                membershipNumber:
+                  winner.userId && winner.isPublic === false
+                    ? null
+                    : winner.membershipNumber,
+                score: winner.score,
               }
             : null,
           recordHolder: record
             ? {
-                name: record.isPublic
-                  ? (record.recordTitle ?? "Rekor")
-                  : "Gizli oyuncu",
-                membershipNumber: record.isPublic
-                  ? record.membershipNumber
-                  : null,
+                playerName:
+                  record.userId && record.isPublic === false
+                    ? "Gizli oyuncu"
+                    : (record.recordDisplayName &&
+                      record.recordDisplayName !== "Oyuncu"
+                        ? record.recordDisplayName
+                        : null) ||
+                      record.recordTitle ||
+                      record.playerName,
+                membershipNumber:
+                  record.userId && record.isPublic === false
+                    ? null
+                    : record.membershipNumber,
                 score: record.score,
-                avatarUrl:
-                  record.isPublic && record.avatarPath
-                    ? await signAvatarUrl(record.avatarPath)
+                skinUrl:
+                  record.skinIsPublic &&
+                  !(record.userId && record.isPublic === false)
+                    ? turkishAssetPath(
+                        await signPrivateSkinUrl(record.skinImageUrl),
+                        siteHost,
+                      )
                     : null,
               }
             : null,
         };
       }),
     );
+    const [globalRow] = await db
+      .select({
+        userId: playerRecords.userId,
+        playerName: playerRecords.playerName,
+        recordTitle: playerRecords.recordTitle,
+        recordDisplayName: playerProfiles.recordDisplayName,
+        score: playerRecords.score,
+        membershipNumber: playerProfiles.membershipNumber,
+        isPublic: playerProfiles.isPublic,
+        skinImageUrl: playerRecords.skinImageUrl,
+        skinIsPublic: playerRecords.skinIsPublic,
+      })
+      .from(playerRecords)
+      .leftJoin(playerProfiles, eq(playerProfiles.userId, playerRecords.userId))
+      .where(inArray(playerRecords.roomId, rooms))
+      .orderBy(
+        desc(playerRecords.score),
+        desc(playerRecords.createdAt),
+        desc(playerRecords.id),
+      )
+      .limit(1);
+
+    const globalRecord = globalRow
+      ? {
+          playerName:
+            globalRow.userId && globalRow.isPublic === false
+              ? "Gizli oyuncu"
+              : (globalRow.recordDisplayName &&
+                globalRow.recordDisplayName !== "Oyuncu"
+                  ? globalRow.recordDisplayName
+                  : null) ||
+                globalRow.recordTitle ||
+                globalRow.playerName,
+          membershipNumber:
+            globalRow.userId && globalRow.isPublic === false
+              ? null
+              : globalRow.membershipNumber,
+          score: globalRow.score,
+          skinUrl:
+            globalRow.skinIsPublic &&
+            !(globalRow.userId && globalRow.isPublic === false)
+              ? turkishAssetPath(
+                  await signPrivateSkinUrl(globalRow.skinImageUrl),
+                  siteHost,
+                )
+              : null,
+        }
+      : null;
+
     return NextResponse.json(
-      { servers },
+      { servers, globalRecord },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {

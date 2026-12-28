@@ -40,6 +40,10 @@ export type Player = {
   teamId?: string;
   teamCode?: string;
   skinUrl?: string;
+  /** Original skin asset reference captured for historical match records. */
+  skinSourceUrl?: string;
+  /** Whether the captured skin was public when the player used it. */
+  skinIsPublic?: boolean;
 };
 
 export type World = {
@@ -55,10 +59,10 @@ export const GAME_RULES = {
   worldWidth: 10_000,
   worldHeight: 10_000,
   startMass: 30,
-  maxCells: 16,
-  minSplitMass: 70,
+  maxCells: 25,
+  minSplitMass: 30,
   ejectMass: 15,
-  minEjectMass: 35,
+  minEjectMass: 20,
   playerSpeedFactor: 4.2,
   splitImpulseSpeed: 520,
   ejectImpulseSpeed: 650,
@@ -127,6 +131,8 @@ export function createPlayer(
   skinUrl?: string,
   teamId?: string,
   teamCode?: string,
+  skinSourceUrl?: string,
+  skinIsPublic = false,
 ): Player {
   return {
     id,
@@ -138,6 +144,8 @@ export function createPlayer(
     teamId,
     teamCode,
     skinUrl,
+    skinSourceUrl,
+    skinIsPublic,
     cells: [
       {
         id: `${id}:0`,
@@ -549,3 +557,11 @@ export function resolveVirusCollisions(world: World): void {
     }
   }
 }
+
+export {
+  applySafeZoneDamage,
+  createSafeZoneSnapshot,
+  isInsideSafeZone,
+  type SafeZoneConfig,
+  type SafeZoneSnapshot,
+} from "./safe-zone.js";

@@ -34,6 +34,7 @@ export async function GET() {
           inArray(skins.ownerUserId, ownerIds),
           eq(skins.visibility, "public"),
           eq(skins.moderationStatus, "approved"),
+          eq(skins.isActive, true),
           gt(skins.priceGold, 0),
         ),
       )

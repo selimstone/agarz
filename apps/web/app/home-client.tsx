@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
-import GameClient, { type GamePreferences } from "./play/game-client";
+import Link from "@/lib/localized-link";
+import GameClient, {
+  ReferencePlayCardFields,
+  type GamePreferences,
+} from "./play/game-client";
 
 type Account = {
   id: string;
@@ -34,7 +37,22 @@ type Launch = {
   tournamentGameId?: string | null;
   skinId?: string | null;
 };
+type AvailableSkin = {
+  id: string;
+  name: string;
+  moderationStatus: string;
+};
 
+const defaultRoomOptions = [
+  "ffa-1",
+  "ffa-2",
+  "ffa-3",
+  "ffa-4",
+  "ffa-5",
+  "ffa-6",
+  "safe-zone-1",
+  "safe-zone-2",
+];
 const defaultPreferences: GamePreferences = {
   theme: "light",
   showNames: true,
@@ -56,11 +74,18 @@ const defaultPreferences: GamePreferences = {
 export default function HomePage() {
   const [name, setName] = useState("");
   const [room, setRoom] = useState("ffa-1");
+  const [skinName, setSkinName] = useState("");
+  const [teamCode, setTeamCode] = useState("");
+  const [favoriteSkinIds, setFavoriteSkinIds] = useState<string[]>([]);
+  const [availableSkins, setAvailableSkins] = useState<AvailableSkin[]>([]);
+  const [skinLoading, setSkinLoading] = useState(false);
+  const [equippedSkinId, setEquippedSkinId] = useState<string | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
   const [gameStatus, setGameStatus] = useState<GameStatus | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
   const [notice, setNotice] = useState("");
   const [launch, setLaunch] = useState<Launch | null>(null);
+  const [tournamentGameId, setTournamentGameId] = useState<string | null>(null);
   const [preferences, setPreferences] =
     useState<GamePreferences>(defaultPreferences);
   const [localThemeAllowed, setLocalThemeAllowed] = useState(false);
@@ -73,6 +98,83 @@ export default function HomePage() {
   const [publicName, setPublicName] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [authNotice, setAuthNotice] = useState("");
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(
+        `agarz-skin-favorites:${account?.id ?? "guest"}`,
+      );
+      const parsed: unknown = saved ? JSON.parse(saved) : [];
+      setFavoriteSkinIds(
+        Array.isArray(parsed)
+          ? parsed.filter((id): id is string => typeof id === "string")
+          : [],
+      );
+    } catch {
+      setFavoriteSkinIds([]);
+    }
+  }, [account?.id]);
+
+  useEffect(() => {
+    let active = true;
+    setSkinLoading(true);
+    void (async () => {
+      try {
+        const [galleryResponse, accountResponse] = await Promise.all([
+          fetch("/api/skins/gallery", { cache: "no-store" }).catch(() => null),
+          fetch("/api/skins", { cache: "no-store" }).catch(() => null),
+        ]);
+        const galleryData = galleryResponse?.ok
+          ? await galleryResponse.json().catch(() => null)
+          : null;
+        const accountData = accountResponse?.ok
+          ? await accountResponse.json().catch(() => null)
+          : null;
+        const publicSkins: AvailableSkin[] = (galleryData?.skins ?? []).map(
+          (skin: { id: string; name: string }) => ({
+            id: skin.id,
+            name: skin.name,
+            moderationStatus: "approved",
+          }),
+        );
+        const ownedSkins: AvailableSkin[] = (accountData?.skins ?? [])
+          .filter(
+            (skin: AvailableSkin & { isActive?: boolean }) =>
+              skin.moderationStatus === "approved" && skin.isActive !== false,
+          )
+          .map((skin: AvailableSkin) => ({
+            id: skin.id,
+            name: skin.name,
+            moderationStatus: skin.moderationStatus,
+          }));
+        const unique = new Map<string, AvailableSkin>();
+        for (const skin of [...publicSkins, ...ownedSkins])
+          unique.set(skin.id, skin);
+        const nextSkins = [...unique.values()];
+        const guestSkinId = window.sessionStorage.getItem("agarz-guest-skin");
+        const selectedId = accountResponse?.ok
+          ? (accountData?.equippedSkinId ?? null)
+          : guestSkinId && /^[0-9a-f-]{36}$/i.test(guestSkinId)
+            ? guestSkinId
+            : null;
+
+        if (!active) return;
+        setAvailableSkins(nextSkins);
+        setEquippedSkinId(selectedId);
+        const selectedSkin = nextSkins.find((skin) => skin.id === selectedId);
+        if (selectedSkin) {
+          setSkinName((current) => current.trim() || selectedSkin.name);
+        }
+      } catch {
+        if (active) setAvailableSkins([]);
+      } finally {
+        if (active) setSkinLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [account?.id]);
 
   const refreshStatus = useCallback(async () => {
     try {
@@ -116,52 +218,25 @@ export default function HomePage() {
       setAuthMode("login");
       window.history.replaceState({}, "", "/");
     } else if (requestedAuth === "register") {
-      window.location.replace("/register");
+      window.location.replace("/tr/register");
     } else if (requestedAuth === "forgot") {
-      window.location.replace("/resetpass");
+      window.location.replace("/tr/resetpass");
     }
-    const tournamentGameId = params.get("tournamentGameId");
-    if (tournamentGameId) {
+    const requestedTournamentGameId = params.get("tournamentGameId");
+    if (
+      requestedTournamentGameId &&
+      /^[0-9a-f-]{36}$/i.test(requestedTournamentGameId)
+    ) {
       const requestedRoom = params.get("room") ?? "ffa-1";
-      const requestedMode =
-        params.get("mode") === "observer" ? "observer" : "player";
-      if (/^ffa-[1-5]$/.test(requestedRoom)) setRoom(requestedRoom);
-      const tournamentLaunch: Launch = {
-        room: /^ffa-[1-5]$/.test(requestedRoom) ? requestedRoom : "ffa-1",
-        mode: requestedMode,
-        name: "",
-        tournamentGameId,
-      };
-      setLaunch(tournamentLaunch);
-      window.sessionStorage.setItem(
-        "agarz-active-game",
-        JSON.stringify(tournamentLaunch),
-      );
+      if (/^(?:ffa-[1-6]|safe-zone-[1-2])$/.test(requestedRoom))
+        setRoom(requestedRoom);
+      setTournamentGameId(requestedTournamentGameId);
+      setNotice("Turnuva maçı hazır. Katılmak için Oyna veya İzle seç.");
       window.history.replaceState({}, "", "/");
-    } else {
-      try {
-        const rawLaunch = window.sessionStorage.getItem("agarz-active-game");
-        if (rawLaunch) {
-          const savedLaunch = JSON.parse(rawLaunch) as Launch;
-          if (
-            /^ffa-[1-5]$/.test(savedLaunch.room) &&
-            (savedLaunch.mode === "player" ||
-              savedLaunch.mode === "observer") &&
-            typeof savedLaunch.name === "string" &&
-            (savedLaunch.skinId === undefined ||
-              savedLaunch.skinId === null ||
-              (typeof savedLaunch.skinId === "string" &&
-                /^[0-9a-f-]{36}$/i.test(savedLaunch.skinId)))
-          ) {
-            setLaunch(savedLaunch);
-          } else {
-            window.sessionStorage.removeItem("agarz-active-game");
-          }
-        }
-      } catch {
-        window.sessionStorage.removeItem("agarz-active-game");
-      }
     }
+
+    // Visiting the lobby must never resume a previous game automatically.
+    window.sessionStorage.removeItem("agarz-active-game");
     const verified = params.get("verified");
     if (verified === "1")
       setNotice("E-posta adresin doğrulandı. Artık giriş yapabilirsin.");
@@ -235,6 +310,27 @@ export default function HomePage() {
     });
   }
 
+  function toggleFavoriteSkin() {
+    const selectedSkin = availableSkins.find(
+      (skin) =>
+        skin.name.normalize("NFKC").trim().toLowerCase() ===
+        skinName.normalize("NFKC").trim().toLowerCase(),
+    );
+    if (!selectedSkin) {
+      setNotice("Favorilere eklemek için önce galeriden bir skin seç.");
+      return;
+    }
+    const next = favoriteSkinIds.includes(selectedSkin.id)
+      ? favoriteSkinIds.filter((id) => id !== selectedSkin.id)
+      : [...favoriteSkinIds, selectedSkin.id];
+    window.localStorage.setItem(
+      `agarz-skin-favorites:${account?.id ?? "guest"}`,
+      JSON.stringify(next),
+    );
+    setFavoriteSkinIds(next);
+    setNotice("");
+  }
+
   function canJoin() {
     if (!gameStatus || gameStatus.status !== "online") {
       setNotice(
@@ -254,23 +350,110 @@ export default function HomePage() {
     return true;
   }
 
-  function enterGame(mode: "player" | "observer") {
+  async function enterGame(mode: "player" | "observer") {
     if (!canJoin()) return;
-    const guestSkinId = account
-      ? null
-      : window.sessionStorage.getItem("agarz-guest-skin");
+    const nextName = (
+      name.trim() ||
+      account?.publicName.slice(0, 15) ||
+      "Guest"
+    ).normalize("NFKC");
+    if (nextName.length > 15 || !/^[\p{L}\p{N}_ .-]+$/u.test(nextName)) {
+      setNotice(
+        "Oyuncu adı 1–15 karakter olmalı; yalnızca harf, rakam, boşluk, nokta, tire ve alt çizgi kullanabilirsin.",
+      );
+      return;
+    }
+
+    const requestedTeamCode = teamCode.trim().toUpperCase();
+    if (mode === "player" && requestedTeamCode) {
+      if (!account) {
+        setNotice(
+          "Takım koduyla katılmak için önce hesabına giriş yapmalısın.",
+        );
+        return;
+      }
+      if (!/^[A-HJ-NP-Z2-9]{6}$/.test(requestedTeamCode)) {
+        setNotice("Takım kodu 6 karakter olmalı.");
+        return;
+      }
+    }
+
+    const requestedSkinName = skinName.trim();
+    const selectedSkin = requestedSkinName
+      ? availableSkins.find(
+          (skin) =>
+            skin.name.normalize("NFKC").trim().toLowerCase() ===
+            requestedSkinName.normalize("NFKC").toLowerCase(),
+        )
+      : undefined;
+    if (requestedSkinName && !selectedSkin) {
+      setNotice(
+        "Bu isimde kullanılabilir bir skin bulunamadı. Skin adını galeride göründüğü şekilde yaz.",
+      );
+      return;
+    }
+
+    const selectedSkinId = selectedSkin?.id ?? null;
+    try {
+      if (account && selectedSkinId !== equippedSkinId) {
+        if (selectedSkinId) {
+          const response = await fetch(
+            "/api/skins/" + selectedSkinId + "/equip",
+            { method: "PATCH" },
+          );
+          const data = await response.json().catch(() => null);
+          if (!response.ok)
+            throw new Error(data?.error ?? "Skin seçimi kaydedilemedi.");
+        } else if (equippedSkinId) {
+          const response = await fetch(
+            "/api/skins/" + equippedSkinId + "/equip",
+            { method: "DELETE" },
+          );
+          const data = await response.json().catch(() => null);
+          if (!response.ok)
+            throw new Error(data?.error ?? "Skin seçimi kaldırılamadı.");
+        }
+        setEquippedSkinId(selectedSkinId);
+      } else if (!account) {
+        if (selectedSkinId) {
+          window.sessionStorage.setItem("agarz-guest-skin", selectedSkinId);
+        } else {
+          window.sessionStorage.removeItem("agarz-guest-skin");
+        }
+        setEquippedSkinId(selectedSkinId);
+      }
+    } catch (error) {
+      setNotice(
+        error instanceof Error ? error.message : "Skin seçimi kaydedilemedi.",
+      );
+      return;
+    }
+
+    if (mode === "player" && requestedTeamCode) {
+      try {
+        const teamResponse = await fetch("/api/teams/join", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: requestedTeamCode }),
+        });
+        const teamData = await teamResponse.json().catch(() => null);
+        if (!teamResponse.ok)
+          throw new Error(teamData?.error ?? "Takıma katılınamadı.");
+      } catch (error) {
+        setNotice(
+          error instanceof Error ? error.message : "Takıma katılınamadı.",
+        );
+        return;
+      }
+    }
+
     const nextLaunch: Launch = {
       room,
       mode,
-      name: account?.publicName ?? (name.trim() || "Guest"),
-      ...(guestSkinId && /^[0-9a-f-]{36}$/i.test(guestSkinId)
-        ? { skinId: guestSkinId }
-        : {}),
+      name: nextName,
+      ...(selectedSkinId ? { skinId: selectedSkinId } : {}),
+      ...(tournamentGameId ? { tournamentGameId } : {}),
     };
-    window.sessionStorage.setItem(
-      "agarz-active-game",
-      JSON.stringify(nextLaunch),
-    );
     setLaunch(nextLaunch);
   }
 
@@ -284,8 +467,15 @@ export default function HomePage() {
           ? { membershipNumber: data.profile.membershipNumber }
           : {}),
       });
+      setName(
+        (response.ok && data?.profile?.publicName
+          ? data.profile.publicName
+          : user.publicName
+        ).slice(0, 15),
+      );
     } catch {
       setAccount(user);
+      setName(user.publicName.slice(0, 15));
     }
   }
 
@@ -399,6 +589,21 @@ export default function HomePage() {
   const gameDisabled =
     !serverOnline || !gameStatus?.ffaEnabled || !selectedRoomAvailable;
 
+  const handleGameExit = useCallback(
+    (gameState: { name: string; room: string; skinId: string | null }) => {
+      window.sessionStorage.removeItem("agarz-active-game");
+      setName(gameState.name.slice(0, 15));
+      setRoom(gameState.room);
+      const selectedSkin = availableSkins.find(
+        (skin) => skin.id === gameState.skinId,
+      );
+      setSkinName(selectedSkin?.name ?? "");
+      setEquippedSkinId(gameState.skinId);
+      setLaunch(null);
+    },
+    [availableSkins],
+  );
+
   if (launch) {
     return (
       <GameClient
@@ -409,10 +614,7 @@ export default function HomePage() {
         initialTournamentGameId={launch.tournamentGameId ?? null}
         initialSkinId={launch.skinId ?? null}
         autoStart
-        onExit={() => {
-          window.sessionStorage.removeItem("agarz-active-game");
-          setLaunch(null);
-        }}
+        onExit={handleGameExit}
         preferences={preferences}
       />
     );
@@ -531,79 +733,47 @@ export default function HomePage() {
           </div>
 
           <section className="agarz-reference-play-card">
-            <div className="agarz-reference-logo">AGARZ</div>
-            <p className="agarz-reference-tagline">ÇOK OYUNCULU FFA ARENASI</p>
-
-            <label className="agarz-reference-field">
-              <span>Oyuncu Adı</span>
-              <input
-                value={account?.publicName ?? name}
-                onChange={(event) => setName(event.target.value)}
-                maxLength={24}
-                placeholder="Oyuncu adını yaz"
-                disabled={Boolean(account)}
-              />
-            </label>
-
-            <label className="agarz-reference-field">
-              <span>FFA Sunucusu</span>
-              <select
-                value={room}
-                onChange={(event) => {
-                  setRoom(event.target.value);
-                  setNotice("");
-                }}
-              >
-                {Array.from({ length: 5 }, (_, index) => {
-                  const id = "ffa-" + (index + 1);
-                  return (
-                    <option key={id} value={id}>
-                      {id.toUpperCase()}
-                    </option>
-                  );
-                })}
-              </select>
-            </label>
-
-            <div className="agarz-reference-skin-row">
-              <span>
-                {preferences.showSkins
-                  ? "Skin kullanımı açık"
-                  : "Skin görünümü kapalı"}
-              </span>
-              <Link
-                href={
-                  account
-                    ? "/home/" + (account.membershipNumber ?? 1) + "/skins"
-                    : "/skins"
-                }
-              >
-                Skin Galerisi
-              </Link>
-            </div>
-
-            <div className="agarz-reference-play-actions">
-              <button
-                type="button"
-                className="primary"
-                onClick={() => enterGame("player")}
-                disabled={gameDisabled}
-              >
-                Oyna
-              </button>
-              <button
-                type="button"
-                onClick={() => enterGame("observer")}
-                disabled={gameDisabled}
-              >
-                İzle
-              </button>
-            </div>
-            {notice && (
-              <p className="agarz-reference-notice" role="status">
-                {notice}
-              </p>
-            )}
+            <ReferencePlayCardFields
+              name={name}
+              onNameChange={(value) => {
+                setName(value.slice(0, 15));
+                setNotice("");
+              }}
+              skinName={skinName}
+              onSkinNameChange={(value) => {
+                setSkinName(value.slice(0, 45));
+                setNotice("");
+              }}
+              room={room}
+              roomOptions={
+                gameStatus?.availableRooms?.length
+                  ? gameStatus.availableRooms
+                  : defaultRoomOptions
+              }
+              onRoomChange={(nextRoom) => {
+                setRoom(nextRoom);
+                setNotice("");
+              }}
+              teamCode={teamCode}
+              onTeamCodeChange={(value) => {
+                setTeamCode(
+                  value
+                    .toUpperCase()
+                    .replace(/[^A-HJ-NP-Z2-9]/g, "")
+                    .slice(0, 6),
+                );
+                setNotice("");
+              }}
+              skinOptions={availableSkins}
+              favoriteSkinIds={favoriteSkinIds}
+              onToggleSkinFavorite={toggleFavoriteSkin}
+              skinLoading={skinLoading}
+              notice={notice}
+              disabled={gameDisabled}
+              onPlay={() => void enterGame("player")}
+              onWatch={() => void enterGame("observer")}
+              skinListId="agarz-home-skin-options"
+            />
 
             <section className="agarz-reference-settings">
               <div className="agarz-reference-settings-title">

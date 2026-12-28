@@ -1,3 +1,4 @@
+import { getRoomWinnerHistory } from "./room-highlights.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ClientMessageSchema } from "@agarz/protocol";
@@ -33,6 +34,23 @@ test("server protocol accepts bounded movement and rejects invalid sequences", (
   );
 });
 
+test("client can request only a bounded in-session display-name change", () => {
+  assert.equal(
+    ClientMessageSchema.safeParse({ type: "rename", name: "Oyuncu 16" })
+      .success,
+    true,
+  );
+  assert.equal(
+    ClientMessageSchema.safeParse({ type: "rename", name: "A".repeat(25) })
+      .success,
+    false,
+  );
+  assert.equal(
+    ClientMessageSchema.safeParse({ type: "rename", name: "<admin>" }).success,
+    false,
+  );
+});
+
 test("client cannot rename or grant itself elevated privileges", () => {
   assert.equal(
     ClientMessageSchema.safeParse({ type: "join", name: "Spoofed" }).success,
@@ -58,4 +76,24 @@ test("server validates Gold boost tiers and rejects arbitrary client economy amo
       .success,
     false,
   );
+});
+
+test("FFA last winner and history are scoped to the current room", () => {
+  const globalWinnerHistory = [
+    { playerName: "Room 3 winner", score: 90, roomId: "ffa-3" },
+    { playerName: "Room 1 winner", score: 80, roomId: "ffa-1" },
+    { playerName: "Older room 1 winner", score: 70, roomId: "ffa-1" },
+    { playerName: "Room 2 winner", score: 60, roomId: "ffa-2" },
+  ];
+
+  const roomOne = getRoomWinnerHistory(globalWinnerHistory, "ffa-1");
+  assert.equal(roomOne.lastWinner?.playerName, "Room 1 winner");
+  assert.deepEqual(
+    roomOne.lastWinners.map((winner) => winner.playerName),
+    ["Room 1 winner", "Older room 1 winner"],
+  );
+
+  const roomFour = getRoomWinnerHistory(globalWinnerHistory, "ffa-4");
+  assert.equal(roomFour.lastWinner, null);
+  assert.deepEqual(roomFour.lastWinners, []);
 });

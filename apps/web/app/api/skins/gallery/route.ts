@@ -23,18 +23,28 @@ export async function GET() {
         and(
           eq(skins.visibility, "public"),
           eq(skins.moderationStatus, "approved"),
+          eq(skins.isActive, true),
         ),
       )
       .orderBy(desc(skins.createdAt))
       .limit(200);
     const publicSkins = await Promise.all(
-      items.map(async (skin) => ({
-        ...skin,
-        imageUrl: (await signPrivateSkinUrl(skin.imageUrl)) ?? skin.imageUrl,
-      })),
+      items.map(async (skin) => {
+        let imageUrl: string | null = null;
+        try {
+          imageUrl = await signPrivateSkinUrl(skin.imageUrl);
+        } catch (error) {
+          // One broken/missing Storage object must not hide every published skin.
+          console.error("Skin image signing failed", skin.id, error);
+        }
+        return { ...skin, imageUrl };
+      }),
     );
     return NextResponse.json(
-      { skins: publicSkins },
+      {
+        skins: publicSkins,
+        unavailableImages: publicSkins.filter((skin) => !skin.imageUrl).length,
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {

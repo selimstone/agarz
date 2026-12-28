@@ -412,3 +412,752 @@
   font-size: 11px;
   font-weight: 700;
 }
+
+/* FFA reference HUD overlays */
+.agarz-player-hud {
+  position: absolute;
+  z-index: 12;
+  top: 9px;
+  left: 8px;
+  display: grid;
+  gap: 2px;
+  color: #f5f5f5;
+  font:
+    700 12px/1.22 Arial,
+    sans-serif;
+  text-shadow: 0 1px 3px #000;
+  pointer-events: none;
+}
+.agarz-player-hud strong,
+.agarz-player-hud span {
+  color: #f2f2f2;
+  font-size: 12px;
+  font-weight: 800;
+}
+.agarz-gold-widget {
+  top: 232px;
+  left: 8px;
+  min-width: 0;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.agarz-gold-widget .agarz-admin-role-label {
+  color: #ffe54f;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+.agarz-gold-widget strong,
+.agarz-gold-widget small {
+  color: #fff12e;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.2;
+  text-shadow: 0 1px 4px #000;
+}
+.agarz-ffa-center-hud {
+  position: absolute;
+  z-index: 13;
+  top: 8px;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: min(720px, calc(100vw - 420px));
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-align: center;
+  text-shadow: 0 2px 4px #000;
+}
+.agarz-ffa-center-hud strong {
+  color: #286cff;
+  font-size: 23px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.agarz-ffa-center-hud span {
+  max-width: 100%;
+  overflow: hidden;
+  color: #fff02c;
+  font-size: 21px;
+  font-weight: 900;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agarz-announcement-banner {
+  position: absolute;
+  z-index: 13;
+  top: 82px;
+  left: 50%;
+  display: grid;
+  gap: 2px;
+  width: min(920px, calc(100vw - 430px));
+  transform: translateX(-50%);
+  color: #1eff26;
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.3;
+  text-align: center;
+  text-shadow: 0 2px 5px #000;
+  pointer-events: none;
+}
+.agarz-announcement-banner strong {
+  color: #30ff35;
+  font-size: 17px;
+}
+.agarz-announcement-banner span {
+  color: #30ff35;
+}
+.agarz-announcement-banner small {
+  color: #30ff35;
+  font-size: 0.88em;
+}
+.agarz-leaderboard {
+  top: 12px;
+  right: 14px;
+  width: 220px;
+  max-height: calc(100vh - 150px);
+  overflow: hidden auto;
+  padding: 12px;
+  border: 1px solid #424242;
+  border-radius: 10px;
+  background: rgba(10, 10, 10, 0.92);
+  color: #f4f4f4;
+  pointer-events: auto;
+}
+.agarz-leaderboard .agarz-side-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 7px;
+  border: 0;
+  padding: 0 0 7px;
+}
+.agarz-leaderboard .agarz-side-heading strong {
+  color: #fff32c;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+}
+.agarz-leaderboard .agarz-side-heading span {
+  color: #a8a8a8;
+  font-size: 9px;
+}
+.agarz-leaderboard .agarz-last-winner-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  padding: 4px 0;
+  border-top: 1px solid #ffffff12;
+  color: #f4f4f4;
+  font-size: 12px;
+  line-height: 1.15;
+}
+.agarz-leaderboard .agarz-last-winner-row i {
+  color: #ffdf56;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+}
+.agarz-leaderboard .agarz-last-winner-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agarz-empty-winners {
+  display: block;
+  padding: 10px 0;
+  color: #aaa;
+  font-size: 10px;
+}
+.agarz-ffa-stats {
+  position: absolute;
+  z-index: 12;
+  right: 18px;
+  bottom: 14px;
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  color: #f5f5f5;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: right;
+  text-shadow: 0 1px 4px #000;
+  pointer-events: none;
+}
+.agarz-ffa-stats span {
+  color: #f5f5f5;
+}
+@media (max-width: 760px) {
+  .agarz-player-hud {
+    top: 7px;
+    left: 7px;
+    font-size: 10px;
+  }
+  .agarz-player-hud strong,
+  .agarz-player-hud span {
+    font-size: 10px;
+  }
+  .agarz-gold-widget {
+    top: 190px;
+    left: 7px;
+    min-width: 0;
+    padding: 0;
+  }
+  .agarz-gold-widget strong,
+  .agarz-gold-widget small {
+    font-size: 13px;
+  }
+  .agarz-ffa-center-hud {
+    top: 8px;
+    width: calc(100vw - 300px);
+  }
+  .agarz-ffa-center-hud strong {
+    font-size: 15px;
+  }
+  .agarz-ffa-center-hud span {
+    font-size: 13px;
+  }
+  .agarz-announcement-banner {
+    top: 55px;
+    width: calc(100vw - 300px);
+    font-size: 11px;
+  }
+  .agarz-announcement-banner strong {
+    font-size: 11px;
+  }
+  .agarz-leaderboard {
+    top: 8px;
+    right: 7px;
+    width: 142px;
+    max-height: calc(100vh - 180px);
+    padding: 7px;
+  }
+  .agarz-leaderboard .agarz-side-heading strong {
+    font-size: 10px;
+  }
+  .agarz-leaderboard .agarz-last-winner-row {
+    grid-template-columns: 18px minmax(0, 1fr);
+    gap: 4px;
+    font-size: 9px;
+  }
+  .agarz-ffa-stats {
+    right: 8px;
+    bottom: 8px;
+    font-size: 9px;
+  }
+}
+
+/* Full-height reference-style Last Winner rail */
+.agarz-leaderboard {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
+  width: min(20vw, 360px);
+  min-width: 220px;
+  max-height: none;
+  overflow: hidden auto;
+  padding: 15px 14px 150px;
+  border: 1px solid #3e3e3e;
+  border-radius: 10px;
+  background: rgba(10, 10, 10, 0.96);
+  color: #f4f4f4;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.agarz-leaderboard::before {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: -20px;
+  width: 18px;
+  background: #ff0016;
+  content: "";
+  pointer-events: none;
+}
+.agarz-leaderboard .agarz-side-heading {
+  margin: 0 0 8px;
+  padding: 2px 0 9px;
+  border-bottom: 1px solid #242424;
+}
+.agarz-leaderboard .agarz-side-heading strong {
+  color: #fff32c;
+  font-size: 14px;
+  font-weight: 900;
+}
+.agarz-ffa-stats {
+  right: 22px;
+  bottom: 20px;
+  width: min(calc(20vw - 30px), 330px);
+  justify-items: end;
+}
+.agarz-arena-badges {
+  top: 300px;
+  left: 8px;
+}
+.game-screen .agarz-game-topbar {
+  background: rgba(8, 13, 22, 0.72);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+  color: #f0f4fb;
+}
+.game-screen .agarz-game-logo,
+.game-screen .agarz-game-room strong,
+.game-screen .agarz-game-status b {
+  color: #f0f4fb;
+}
+.game-screen .agarz-game-room {
+  border-left-color: rgba(255, 255, 255, 0.14);
+}
+.game-screen .agarz-game-room span,
+.game-screen .agarz-game-status span {
+  color: #9aa7ba;
+}
+.game-screen .agarz-game-topbar nav a {
+  color: #c0cad8;
+}
+.game-screen .agarz-game-topbar > button {
+  border-color: #3b4a60;
+  background: #111b2a;
+  color: #dce6f3;
+}
+@media (max-width: 760px) {
+  .agarz-leaderboard {
+    top: 8px;
+    right: 7px;
+    bottom: 8px;
+    width: 142px;
+    min-width: 142px;
+    max-height: none;
+    padding: 7px 7px 128px;
+  }
+  .agarz-leaderboard::before {
+    left: -8px;
+    width: 7px;
+  }
+  .agarz-leaderboard .agarz-side-heading {
+    margin-bottom: 6px;
+    padding-bottom: 6px;
+  }
+  .agarz-leaderboard .agarz-side-heading strong {
+    font-size: 10px;
+  }
+  .agarz-ffa-stats {
+    right: 14px;
+    bottom: 12px;
+    width: 118px;
+    font-size: 8px;
+  }
+  .agarz-arena-badges {
+    top: 252px;
+    left: 7px;
+  }
+}
+
+/* Reference-style FFA rail. */
+.game-screen .agarz-leaderboard {
+  top: 10px;
+  right: 10px;
+  bottom: 10px;
+  width: min(21vw, 360px);
+  min-width: 210px;
+  padding: 14px 14px 150px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: rgba(8, 8, 8, 0.82);
+  backdrop-filter: blur(5px);
+}
+.game-screen .agarz-leaderboard::before {
+  display: none;
+  content: none;
+}
+.agarz-last-winner-name {
+  display: block;
+  overflow: hidden;
+  color: #ffe62c;
+  font-size: 15px;
+  font-weight: 900;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px #000;
+}
+.agarz-live-ranking-divider {
+  height: 1px;
+  margin: 9px 0 7px;
+  background: rgba(255, 255, 255, 0.24);
+}
+.game-screen .agarz-last-winner-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  padding: 4px 0;
+  border: 0;
+  font-size: 12px;
+}
+.game-screen .agarz-last-winner-row i {
+  color: #ffe62c;
+  font-style: normal;
+}
+.game-screen .agarz-ffa-stats {
+  right: 22px;
+  bottom: 20px;
+  width: min(calc(21vw - 28px), 330px);
+}
+@media (max-width: 760px) {
+  .game-screen .agarz-leaderboard {
+    min-width: 138px;
+    width: 138px;
+    padding: 8px 7px 128px;
+  }
+  .agarz-last-winner-name {
+    font-size: 10px;
+  }
+  .game-screen .agarz-last-winner-row {
+    grid-template-columns: 17px minmax(0, 1fr);
+    gap: 4px;
+    font-size: 9px;
+  }
+  .game-screen .agarz-ffa-stats {
+    right: 14px;
+    bottom: 12px;
+    width: 118px;
+    font-size: 8px;
+  }
+}
+
+/* Refined FFA right rail and match state feedback. */
+.game-screen .agarz-leaderboard {
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: clamp(224px, 20vw, 340px);
+  min-width: 0;
+  max-height: none;
+  padding: 16px 14px 150px;
+  overflow: hidden auto;
+  border: 1px solid rgba(164, 190, 230, 0.2);
+  border-radius: 18px;
+  background: linear-gradient(
+    180deg,
+    rgba(15, 27, 44, 0.96),
+    rgba(7, 13, 23, 0.94)
+  );
+  color: #edf4ff;
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.32),
+    inset 0 1px rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(18px);
+}
+.agarz-rail-winner small {
+  color: #7f96b7;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 0.16em;
+}
+.agarz-rail-winner {
+  display: grid;
+  gap: 5px;
+  margin: 0 0 8px;
+  padding: 12px;
+  border: 1px solid rgba(232, 194, 89, 0.2);
+  border-radius: 12px;
+  background: linear-gradient(
+    120deg,
+    rgba(118, 88, 27, 0.22),
+    rgba(27, 34, 47, 0.55)
+  );
+}
+.agarz-rail-winner strong {
+  overflow: hidden;
+  color: #ffe18a;
+  font-size: 14px;
+  font-weight: 850;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agarz-rail-winner span {
+  color: #c0cbe0;
+  font-size: 10px;
+  font-weight: 700;
+}
+.agarz-live-ranking-divider {
+  height: 1px;
+  margin: 8px 0;
+  background: rgba(164, 190, 230, 0.14);
+}
+.agarz-rail-list {
+  display: grid;
+}
+.game-screen .agarz-last-winner-row {
+  display: grid;
+  grid-template-columns: 27px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 5px 3px;
+  border-bottom: 1px solid rgba(164, 190, 230, 0.08);
+  color: #e6edf9;
+  font-size: 11px;
+}
+.game-screen .agarz-last-winner-row i {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 7px;
+  background: rgba(116, 145, 190, 0.12);
+  color: #a9bddb;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 900;
+}
+.game-screen .agarz-last-winner-row:nth-child(1) i {
+  background: rgba(239, 190, 76, 0.17);
+  color: #ffe18a;
+}
+.game-screen .agarz-last-winner-row span {
+  overflow: hidden;
+  color: #e6edf9;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game-screen .agarz-last-winner-row b {
+  color: #8fa9ce;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.agarz-rail-empty {
+  margin: 10px 2px;
+  color: #91a4c0;
+  font-size: 10px;
+  line-height: 1.6;
+}
+.agarz-match-notice {
+  position: absolute;
+  z-index: 20;
+  top: 58px;
+  left: 50%;
+  max-width: min(680px, calc(100vw - 460px));
+  padding: 11px 18px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(255, 218, 132, 0.35);
+  border-radius: 999px;
+  background: rgba(26, 28, 35, 0.9);
+  color: #ffe6a3;
+  font-size: 12px;
+  font-weight: 850;
+  text-align: center;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .game-screen .agarz-leaderboard {
+    top: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: 142px;
+    min-width: 0;
+    padding: 9px 7px 128px;
+    border-radius: 12px;
+  }
+  .agarz-rail-winner {
+    padding: 8px 7px;
+  }
+  .agarz-rail-winner strong {
+    font-size: 10px;
+  }
+  .game-screen .agarz-last-winner-row {
+    grid-template-columns: 18px minmax(0, 1fr);
+    gap: 4px;
+    min-height: 29px;
+    font-size: 9px;
+  }
+  .game-screen .agarz-last-winner-row i {
+    width: 17px;
+    height: 17px;
+    font-size: 7px;
+  }
+  .game-screen .agarz-last-winner-row b {
+    display: none;
+  }
+  .agarz-match-notice {
+    top: 48px;
+    max-width: calc(100vw - 170px);
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 9px;
+  }
+}
+
+/* Compact FFA HUD: role, Gold, prize and clan share one visual stack. */
+.game-screen .agarz-gold-widget {
+  gap: 4px;
+}
+.game-screen .agarz-gold-widget .agarz-admin-role-label {
+  margin-bottom: 1px;
+}
+.game-screen .agarz-player-hud {
+  gap: 3px;
+}
+.game-screen .agarz-rail-winner {
+  margin-top: 0;
+  padding: 12px 11px;
+}
+.game-screen .agarz-rail-winner strong {
+  font-size: 16px;
+  line-height: 1.2;
+}
+.game-screen .agarz-rail-winner span {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.game-screen .agarz-live-ranking-divider {
+  margin: 7px 0;
+}
+.game-screen .agarz-rail-list {
+  gap: 1px;
+}
+.game-screen .agarz-rail-empty {
+  margin: 8px 2px;
+  color: #7085a3;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .game-screen .agarz-gold-widget {
+    gap: 3px;
+  }
+  .game-screen .agarz-rail-winner {
+    gap: 4px;
+    padding: 8px 7px;
+  }
+  .game-screen .agarz-rail-winner strong {
+    font-size: 10px;
+  }
+}
+
+/* Live match rail: the last winner is a single compact result line. */
+.game-screen .agarz-rail-winner {
+  display: block;
+  margin: 0;
+  padding: 11px 10px;
+  border: 1px solid rgba(255, 218, 132, 0.38);
+  border-radius: 8px;
+  background: rgba(239, 190, 76, 0.09);
+}
+.game-screen .agarz-rail-winner strong {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #ffe18a;
+  font-size: 15px;
+  font-weight: 850;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.game-screen .agarz-rail-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 2px 9px;
+  color: #e8eef8;
+  font-size: 11px;
+  font-weight: 800;
+}
+.game-screen .agarz-rail-list-heading span {
+  color: #96abc9;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.game-screen .agarz-live-ranking-divider {
+  margin: 8px 0;
+}
+@media (max-width: 760px) {
+  .game-screen .agarz-rail-winner {
+    padding: 8px 6px;
+  }
+  .game-screen .agarz-rail-winner strong {
+    font-size: 10px;
+  }
+  .game-screen .agarz-rail-list-heading {
+    padding: 4px 1px 7px;
+    font-size: 9px;
+  }
+  .game-screen .agarz-rail-list-heading span {
+    font-size: 8px;
+  }
+}
+
+/* Larger in-game announcements: all three configured text lines stay readable. */
+.game-screen .agarz-announcement-banner {
+  gap: 5px;
+  font-size: 22px;
+  line-height: 1.35;
+}
+
+.game-screen .agarz-announcement-banner strong {
+  font-size: 25px;
+}
+
+.game-screen .agarz-announcement-banner span {
+  font-size: 21px;
+}
+
+.game-screen .agarz-announcement-banner small {
+  font-size: 17px;
+}
+
+@media (max-width: 760px) {
+  .game-screen .agarz-announcement-banner {
+    width: calc(100vw - 300px);
+    font-size: 14px;
+    line-height: 1.3;
+  }
+
+  .game-screen .agarz-announcement-banner strong {
+    font-size: 15px;
+  }
+
+  .game-screen .agarz-announcement-banner span {
+    font-size: 14px;
+  }
+
+  .game-screen .agarz-announcement-banner small {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .game-screen .agarz-announcement-banner {
+    width: calc(100vw - 168px);
+    font-size: 13px;
+  }
+
+  .game-screen .agarz-announcement-banner strong {
+    font-size: 14px;
+  }
+
+  .game-screen .agarz-announcement-banner span {
+    font-size: 13px;
+  }
+
+  .game-screen .agarz-announcement-banner small {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .game-screen .agarz-announcement-banner {
+    left: calc(50% - 75px);
+  }
+}

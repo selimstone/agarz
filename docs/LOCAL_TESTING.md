@@ -187,7 +187,7 @@ Komut tamamlandığında SQL işleminin `COMMIT` ile bittiğini görmelisin. Bu 
 
 İlk kurulumda 0001 tamamlandıktan sonra 0002–0012 migration dosyalarını artan sırayla çalıştır. Mevcut veritabanında 0001'i yeniden çalıştırma. 0002–0012 migration'ları tekrarlanabilir olacak şekilde hazırlanmıştır; mevcut yerel veritabanında bu komutlarla güvenle yeniden uygulanabilir:
 
-```powershell
+````powershell
 Get-Content -Raw .\packages\database\migrations\0002_reconcile_admin_roles_timestamp.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 Get-Content -Raw .\packages\database\migrations\0003_skin_marketplace.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 Get-Content -Raw .\packages\database\migrations\0004_app_settings.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
@@ -199,13 +199,24 @@ Get-Content -Raw .\packages\database\migrations\0009_email_verification_and_pass
 Get-Content -Raw .\packages\database\migrations\0010_gold_payments.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 Get-Content -Raw .\packages\database\migrations\0011_tournament_game_rooms.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 Get-Content -Raw .\packages\database\migrations\0012_expand_match_room_ids.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-```
+
+### Admin duyuruları ve FFA ödül tabloları
+
+Mevcut yerel veritabanında admin duyuruları veya FFA Gold ödülleri için `game_announcements` / `match_rewards` tablosu eksikse, proje kökünde şu komutu çalıştır:
+
+```powershell
+pnpm db:repair:admin-ffa
+````
+
+Komut, kök `.env` dosyasındaki `DIRECT_URL` veya `DATABASE_URL` bağlantısını kullanır ve yalnızca yerel veritabanı adreslerinde onarım yapar. Uzak bir veritabanına otomatik olarak dokunmaz. Uzak geliştirme veritabanı kullanıyorsan önce bağlantı adresini ve hedef projeyi doğrula; üretim veritabanında bu komutu çalıştırma.
+
+````
 
 Tabloları kontrol etmek için:
 
 ```powershell
 docker compose exec postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\\dt"'
-```
+````
 
 ### E-posta doğrulama, parola kurtarma ve Gold ödemeleri
 
@@ -220,9 +231,31 @@ docker compose exec postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.
 - Resend: RESEND_API_KEY, AUTH_EMAIL_FROM, NEXT_PUBLIC_APP_URL. Gönderen adresin Resend hesabında doğrulanmış olmalı.
 - iyzico: IYZICO_API_KEY, IYZICO_SECRET_KEY, IYZICO_BASE_URL, HTTPS IYZICO_CALLBACK_URL, sunucuya özel GOLD_PACKAGES_JSON. Sandbox testinde https://sandbox-api.iyzipay.com; canlı ortamda iyzico tarafından verilen production anahtar ve base URL gerekir. Kart bilgileri AGARZ'ta tutulmaz.
 - Gold paketleri için örnek JSON biçimi: [{"id":"small","name":"Small","gold":1000,"amountKurus":4990}]. Fiyatları istemci değil, yalnızca sunucu ortamı belirler.
-- Birden çok game-server instance çalıştırılacaksa her instance için farklı GAME_SERVER_INSTANCE_ID, birbirinden ayrılmış GAME_SERVER_ROOMS ve o instance'a erişilebilir GAME_SERVER_PUBLIC_URL=wss://... ayarla. Bütün instance'lar aynı Redis'i kullanmalıdır. Yerel tek instance için örnek env dosyasındaki ayarlar yeterlidir.
+- Birden çok game-server instance çalıştırılacaksa her instance için farklı GAME_SERVER_INSTANCE_ID ve o instance'a erişilebilir GAME_SERVER_PUBLIC_URL=wss://... ayarla. Bütün instance'lar aynı Redis'i kullanmalıdır. GAME_SERVER_ROOMS yalnızca yerleşik odaların isteğe bağlı dağıtımında kullanılır; Supabase üzerinden oluşturulan yeni FFA odaları Redis lease ile otomatik olarak bir instance'a atanır ve .env değişikliği gerektirmez.
 
 ## 7. Web sitesini ve oyun sunucusunu başlatma
+
+Uygulamalar kök dizindeki `.env` dosyasını kendileri yükler. Bu nedenle her uygulamayı kendi klasöründen bağımsız çalıştırabilirsin.
+
+### Yalnızca Web uygulaması
+
+```powershell
+cd C:\Projeler\agarz\apps\web
+pnpm dev
+```
+
+Bu modda Next.js, PostgreSQL'deki sıralama, klan, profil ve admin verilerini sunmaya devam eder; Game Server başlatılmaz. Admin üst çubuğu oyun sunucusunun durumunu ayrıca gösterir. **Server aktif değil. FFA'lar çalışmıyor.** mesajı oyun sunucusu kapalı olduğunda görünür. Normal web sayfalarını incelemek için Redis veya Game Server'ı çalıştırman gerekmez; oyun bileti ve maç akışları için ikisi gerekir.
+
+### Yalnızca Game Server
+
+```powershell
+cd C:\Projeler\agarz\apps\game-server
+pnpm dev
+```
+
+Bu komut database workspace paketini derler, kök `.env` dosyasını yükler ve yalnızca WebSocket oyun sunucusunu başlatır. Game Server için `DATABASE_URL` ve `REDIS_URL` değerleri doğru yapılandırılmış, PostgreSQL ve Redis erişilebilir olmalıdır. Sağlık kontrolü: http://localhost:4000/health
+
+### İki uygulamayı birlikte çalıştırma
 
 Repository kökünde:
 
@@ -502,7 +535,7 @@ Yerel `.env` dosyan Git tarafından yok sayılır ve güncelleme sırasında gö
 - **E-posta:** Resend test hesabı ve doğrulanmış sender gerekir. Yeni kayıt doğrulama olmadan oturum açamamalı; link tek kullanımlı olmalı; parola reset sonrası eski oturumlar kapatılmalı.
 - **Turnuva:** Owner/Administrator 4/8/16/... katılımcılı turnuva oluştursun. İki katılımcı özel maç odasına bağlansın; iki oyuncu gelmeden süre başlamasın. Maç tamamlanınca skor/winner otomatik kaydedilsin, bracket sonraki turu açsın; finalde turnuva tamamlanmalı.
 - **Observer/Replay:** İzleyici hareket gönderememeli; 1/Q/2 hedef geçişi çalışmalı. Replay tamamlanmış maçları listelemeli, abandoned/yarıda kesilmiş maçları göstermemeli.
-- **Çoklu sunucu:** İki game-server instance farklı GAME_SERVER_ROOMS ve benzersiz instance ID ile aynı Redis'e bağlanmalı. Room owner lease ve API ticket routing doğru instance'a gitmeli. Redis kesilince odaya yeni girişler engellenmeli ve mevcut maç abandoned olarak işaretlenmeli.
+- **Çoklu sunucu:** İki game-server instance benzersiz instance ID ile aynı Redis'e bağlanmalı. Yerleşik odalar gerekirse farklı GAME_SERVER_ROOMS listeleriyle dağıtılabilir; Supabase'de sonradan oluşturulan odalar lease mekanizmasıyla otomatik atanır. Room owner lease ve API ticket routing doğru instance'a gitmeli. Redis kesilince odaya yeni girişler engellenmeli ve mevcut maç abandoned olarak işaretlenmeli.
 
 ## 19. Dış erişim ve production doğrulaması
 

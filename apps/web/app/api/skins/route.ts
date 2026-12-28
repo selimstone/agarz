@@ -45,6 +45,7 @@ export async function GET(request: NextRequest) {
         imageUrl: skins.imageUrl,
         visibility: skins.visibility,
         moderationStatus: skins.moderationStatus,
+        isActive: skins.isActive,
         priceGold: skins.priceGold,
         createdAt: skins.createdAt,
       })
@@ -55,12 +56,12 @@ export async function GET(request: NextRequest) {
       .orderBy(desc(skins.createdAt))
       .limit(50);
     const skinsWithSignedImages = await Promise.all(
-      owned.map(async (skin) => ({
-        ...skin,
-        imageUrl: skin.imageUrl.startsWith("private-skins/")
-          ? ((await signPrivateSkinUrl(skin.imageUrl)) ?? "")
-          : skin.imageUrl,
-      })),
+      owned.map(async (skin) => {
+        const imageUrl = await signPrivateSkinUrl(skin.imageUrl);
+        if (!imageUrl)
+          throw new Error("Skin görseli için Storage URL imzalanamadı.");
+        return { ...skin, imageUrl };
+      }),
     );
     const [catalogRole] = await db
       .select({ role: adminRoles.role })

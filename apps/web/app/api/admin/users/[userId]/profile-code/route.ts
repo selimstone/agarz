@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { adminAuditLog, playerProfiles } from "@agarz/database/schema";
+import {
+  adminAuditLog,
+  adminRoles,
+  playerProfiles,
+} from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 
@@ -16,6 +20,7 @@ const schema = z
       .min(1)
       .max(32)
       .regex(/^[a-zA-Z0-9-]+$/),
+    membershipNumber: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
     reason: z.string().trim().min(5).max(240),
   })
   .strict();
@@ -42,6 +47,12 @@ export async function PATCH(
     );
   try {
     const result = await db.transaction(async (tx) => {
+      const [ownerRole] = await tx
+        .select({ userId: adminRoles.userId })
+        .from(adminRoles)
+        .where(and(eq(adminRoles.userId, userId), eq(adminRoles.role, "owner")))
+        .limit(1);
+      if (ownerRole) return { error: "owner-protected" as const };
       const [before] = await tx
         .select({
           profileCode: playerProfiles.profileCode,
@@ -55,13 +66,20 @@ export async function PATCH(
       if (!before) return { error: "not-found" as const };
       const [updated] = await tx
         .update(playerProfiles)
-        .set({ profileCode: parsed.data.profileCode, updatedAt: new Date() })
+        .set({
+          profileCode: parsed.data.profileCode,
+          membershipNumber: parsed.data.membershipNumber,
+          updatedAt: new Date(),
+        })
         .where(eq(playerProfiles.userId, userId))
-        .returning({ profileCode: playerProfiles.profileCode });
+        .returning({
+          profileCode: playerProfiles.profileCode,
+          membershipNumber: playerProfiles.membershipNumber,
+        });
       if (!updated) return { error: "not-found" as const };
       await tx.insert(adminAuditLog).values({
         actorUserId: access.user.id,
-        action: "member.profile_code_changed",
+        action: "member.profile_and_membership_updated",
         targetType: "user",
         targetId: userId,
         reason: parsed.data.reason,
@@ -71,16 +89,23 @@ export async function PATCH(
         },
         afterState: {
           profileCode: updated.profileCode,
-          membershipNumber: before.membershipNumber,
+          membershipNumber: updated.membershipNumber,
         },
       });
       return {
         error: null as null,
         profileCode: updated.profileCode,
         publicName: before.publicName,
-        membershipNumber: before.membershipNumber,
+        membershipNumber: updated.membershipNumber,
       };
     });
+    if (result.error === "owner-protected")
+      return NextResponse.json(
+        {
+          error: "Owner hesabının üyelik numarası bu ekrandan değiştirilemez.",
+        },
+        { status: 403 },
+      );
     if (result.error)
       return NextResponse.json(
         { error: "Kullanıcı bulunamadı." },
@@ -88,10 +113,19 @@ export async function PATCH(
       );
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
-    if ((error as { code?: string }).code === "23505")
+    const databaseError = error as {
+      code?: string;
+      cause?: { code?: string; constraint?: string; constraint_name?: string };
+    };
+    if (databaseError.code === "23505" || databaseError.cause?.code === "23505")
       return NextResponse.json(
         {
-          error: "Bu profil kodu başka bir kullanıcı tarafından kullanılıyor.",
+          error:
+            (databaseError.cause?.constraint ??
+              databaseError.cause?.constraint_name) ===
+            "player_profiles_profile_code_uidx"
+              ? "Bu profil kodu başka bir kullanıcı tarafından kullanılıyor. Farklı bir kod seç."
+              : "Bu üyelik numarası başka bir kullanıcı tarafından kullanılıyor. Farklı bir numara seç.",
         },
         { status: 409 },
       );

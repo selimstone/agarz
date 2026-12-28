@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/localized-link";
 const controls = [
   ["Hareket", "Farenizi hareket ettirerek hücrenizi yönlendirin.", "FARE"],
   ["Bölün", "Space tuşuna basarak hücrenizi parçalara ayırın.", "SPACE"],

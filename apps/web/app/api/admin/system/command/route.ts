@@ -14,14 +14,14 @@ const commandSchema = z.discriminatedUnion("action", [
   z
     .object({
       action: z.enum(["start-match", "end-match"]),
-      roomId: z.enum(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]),
+      roomId: z.string().regex(/^(?:ffa|safe-zone)-[1-9]\d{0,2}$/),
       reason: z.string().trim().min(5).max(240).optional(),
     })
     .strict(),
   z
     .object({
       action: z.enum(["score-add", "gold-add"]),
-      roomId: z.enum(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]),
+      roomId: z.string().regex(/^ffa-[1-9]\d{0,2}$/),
       accountId: z.string().uuid(),
       amount: z.number().int().min(1).max(1_000_000),
       reason: z.string().trim().min(5).max(240),
@@ -32,7 +32,7 @@ const commandSchema = z.discriminatedUnion("action", [
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request))
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
-  const access = await requireAdmin(request, ["owner", "administrator"]);
+  const access = await requireAdmin(request, ["owner"]);
   if (!access.ok) return access.response;
 
   const parsed = commandSchema.safeParse(await readJsonBody(request, 8_192));

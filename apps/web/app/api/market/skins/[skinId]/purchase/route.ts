@@ -45,6 +45,7 @@ export async function POST(
             eq(skins.id, skinId),
             eq(skins.visibility, "public"),
             eq(skins.moderationStatus, "approved"),
+            eq(skins.isActive, true),
             gte(skins.priceGold, 1),
           ),
         )
@@ -105,6 +106,8 @@ export async function POST(
       });
       await tx.insert(skinPurchases).values({
         skinId: skin.id,
+        skinNameSnapshot: skin.name,
+        imageUrlSnapshot: skin.imageUrl,
         buyerUserId: user.id,
         sellerUserId: null,
         priceGold: skin.priceGold,

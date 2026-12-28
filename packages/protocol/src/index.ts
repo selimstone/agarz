@@ -24,6 +24,23 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
       message: z.string().trim().min(1).max(200),
     })
     .strict(),
+  z
+    .object({
+      type: z.literal("rename"),
+      name: z
+        .string()
+        .trim()
+        .min(1)
+        .max(24)
+        .regex(/^[\p{L}\p{N}_ .-]+$/u),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("skin"),
+      skinId: z.string().uuid().nullable(),
+    })
+    .strict(),
   z.object({ type: z.literal("ping"), sentAt: z.number().finite() }).strict(),
 ]);
 

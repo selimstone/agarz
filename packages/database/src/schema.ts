@@ -60,7 +60,6 @@ export const adminRoleEnum = pgEnum("admin_role", [
   "administrator",
   "moderator",
   "support",
-  "auditor",
 ]);
 export const tournamentStatusEnum = pgEnum("tournament_status", [
   "registration",
@@ -222,6 +221,7 @@ export const skins = pgTable(
     moderationStatus: moderationStatusEnum("moderation_status")
       .notNull()
       .default("pending"),
+    isActive: boolean("is_active").notNull().default(true),
     priceGold: bigint("price_gold", { mode: "number" }).notNull().default(0),
     createdAt: createdAt(),
   },
@@ -236,6 +236,11 @@ export const skins = pgTable(
       table.moderationStatus,
       table.visibility,
     ),
+    index("skins_active_public_idx").on(
+      table.isActive,
+      table.visibility,
+      table.moderationStatus,
+    ),
   ],
 );
 
@@ -243,9 +248,11 @@ export const skinPurchases = pgTable(
   "skin_purchases",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    skinId: uuid("skin_id")
-      .notNull()
-      .references(() => skins.id, { onDelete: "restrict" }),
+    skinId: uuid("skin_id").references(() => skins.id, {
+      onDelete: "set null",
+    }),
+    skinNameSnapshot: varchar("skin_name_snapshot", { length: 48 }),
+    imageUrlSnapshot: varchar("image_url_snapshot", { length: 2_048 }),
     buyerUserId: uuid("buyer_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -435,6 +442,29 @@ export const matches = pgTable(
   ],
 );
 
+export const matchRewards = pgTable(
+  "match_rewards",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    matchId: uuid("match_id")
+      .notNull()
+      .unique()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    winnerUserId: uuid("winner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    amountGold: bigint("amount_gold", { mode: "number" }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check("match_rewards_amount_positive", sql`${table.amountGold} > 0`),
+    index("match_rewards_winner_created_idx").on(
+      table.winnerUserId,
+      table.createdAt,
+    ),
+  ],
+);
+
 export const matchFrames = pgTable(
   "match_frames",
   {
@@ -475,6 +505,8 @@ export const playerRecords = pgTable(
     recordTitle: varchar("record_title", { length: 48 })
       .notNull()
       .default("Rekor"),
+    skinImageUrl: varchar("skin_image_url", { length: 2_048 }),
+    skinIsPublic: boolean("skin_is_public").notNull().default(false),
     createdAt: createdAt(),
   },
   (table) => [
@@ -616,6 +648,34 @@ export const bans = pgTable(
       table.userId,
       table.revokedAt,
       table.expiresAt,
+    ),
+  ],
+);
+
+export const chatMutes = pgTable(
+  "chat_mutes",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    actorUserId: uuid("actor_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    reason: varchar("reason", { length: 500 }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("chat_mutes_user_active_idx").on(
+      table.userId,
+      table.revokedAt,
+      table.expiresAt,
+    ),
+    index("chat_mutes_actor_created_idx").on(
+      table.actorUserId,
+      table.createdAt,
     ),
   ],
 );
@@ -795,6 +855,43 @@ export const siteUpdates = pgTable(
     index("site_updates_published_idx").on(
       table.isPublished,
       table.publishedAt,
+    ),
+  ],
+);
+
+export const gameAnnouncements = pgTable(
+  "game_announcements",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    title: varchar("title", { length: 120 }).notNull(),
+    message: varchar("message", { length: 2_000 }).notNull(),
+    subText: varchar("sub_text", { length: 1_000 }),
+    isPublished: boolean("is_published").notNull().default(false),
+    startsAt: timestamp("starts_at", { withTimezone: true }),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    check(
+      "game_announcements_title_nonempty",
+      sql`length(trim(${table.title})) > 0`,
+    ),
+    check(
+      "game_announcements_message_nonempty",
+      sql`length(trim(${table.message})) > 0`,
+    ),
+    check(
+      "game_announcements_valid_window",
+      sql`${table.endsAt} IS NULL OR ${table.startsAt} IS NULL OR ${table.endsAt} > ${table.startsAt}`,
+    ),
+    index("game_announcements_published_window_idx").on(
+      table.isPublished,
+      table.startsAt,
+      table.endsAt,
     ),
   ],
 );

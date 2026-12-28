@@ -76,9 +76,13 @@ export async function signAvatarUrl(value: string | null | undefined) {
     if (!response.ok) return null;
     const data = (await response.json()) as { signedURL?: string };
     if (!data.signedURL) return null;
-    return data.signedURL.startsWith("http")
+    if (data.signedURL.startsWith("http")) return data.signedURL;
+    const signedPath = data.signedURL.startsWith("/storage/v1/")
       ? data.signedURL
-      : `${config.baseUrl}${data.signedURL.startsWith("/") ? "" : "/"}${data.signedURL}`;
+      : "/storage/v1" +
+        (data.signedURL.startsWith("/") ? "" : "/") +
+        data.signedURL;
+    return config.baseUrl + signedPath;
   } catch {
     return null;
   }
@@ -170,11 +174,13 @@ export async function signClanImageUrl(value: string | null | undefined) {
     if (!response.ok) return null;
     const data = (await response.json()) as { signedURL?: string };
     if (!data.signedURL) return null;
-    return data.signedURL.startsWith("http")
+    if (data.signedURL.startsWith("http")) return data.signedURL;
+    const signedPath = data.signedURL.startsWith("/storage/v1/")
       ? data.signedURL
-      : config.baseUrl +
-          (data.signedURL.startsWith("/") ? "" : "/") +
-          data.signedURL;
+      : "/storage/v1" +
+        (data.signedURL.startsWith("/") ? "" : "/") +
+        data.signedURL;
+    return config.baseUrl + signedPath;
   } catch {
     return null;
   }
@@ -242,6 +248,45 @@ export async function deleteClanImageObject(value: string | null | undefined) {
 
 const PRIVATE_SKIN_BUCKET = "private-skins";
 
+async function ensurePrivateSkinBucket(config: {
+  baseUrl: string;
+  serviceKey: string;
+}) {
+  const headers = {
+    ...authHeaders(config.serviceKey),
+    "Content-Type": "application/json",
+  };
+  const lookup = await fetch(
+    config.baseUrl + "/storage/v1/bucket/" + PRIVATE_SKIN_BUCKET,
+    { headers, cache: "no-store" },
+  );
+  if (lookup.ok) return;
+  if (lookup.status !== 404) {
+    const detail = await lookup.text().catch(() => "");
+    throw new Error(
+      detail.slice(0, 240) || "Supabase private-skins bucket doğrulanamadı.",
+    );
+  }
+  const created = await fetch(config.baseUrl + "/storage/v1/bucket", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      id: PRIVATE_SKIN_BUCKET,
+      name: PRIVATE_SKIN_BUCKET,
+      public: false,
+      file_size_limit: 5 * 1024 * 1024,
+      allowed_mime_types: ["image/jpeg", "image/png", "image/webp"],
+    }),
+    cache: "no-store",
+  });
+  if (!created.ok && created.status !== 409) {
+    const detail = await created.text().catch(() => "");
+    throw new Error(
+      detail.slice(0, 240) || "Supabase private-skins bucket oluşturulamadı.",
+    );
+  }
+}
+
 export async function signPrivateSkinUrl(value: string | null | undefined) {
   if (!value) return null;
   if (/^https:\/\//i.test(value)) return value;
@@ -271,11 +316,19 @@ export async function signPrivateSkinUrl(value: string | null | undefined) {
     if (!response.ok) return null;
     const data = (await response.json()) as { signedURL?: string };
     if (!data.signedURL) return null;
-    return data.signedURL.startsWith("http")
+    if (data.signedURL.startsWith("http")) {
+      const signedUrl = new URL(data.signedURL);
+      if (!signedUrl.pathname.startsWith("/storage/v1/")) {
+        signedUrl.pathname = "/storage/v1" + signedUrl.pathname;
+      }
+      return signedUrl.toString();
+    }
+    const signedPath = data.signedURL.startsWith("/storage/v1/")
       ? data.signedURL
-      : config.baseUrl +
-          (data.signedURL.startsWith("/") ? "" : "/") +
-          data.signedURL;
+      : "/storage/v1" +
+        (data.signedURL.startsWith("/") ? "" : "/") +
+        data.signedURL;
+    return config.baseUrl + signedPath;
   } catch {
     return null;
   }
@@ -293,6 +346,7 @@ export async function uploadPrivateSkinObject(
       "Özel skin yüklemek için SUPABASE_URL ve SUPABASE_SECRET_KEY yapılandırılmalı.",
     );
   }
+  await ensurePrivateSkinBucket(config);
   const path = userId + "/" + objectName;
   const response = await fetch(
     config.baseUrl +

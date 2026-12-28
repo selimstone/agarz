@@ -7,7 +7,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import Link from "next/link";
+import Link from "@/lib/localized-link";
 
 type Cell = { id: string; x: number; y: number; mass: number };
 type Player = {
@@ -19,19 +19,49 @@ type Player = {
   teamId?: string | null;
   teamCode?: string | null;
   skinUrl?: string | null;
+  connected?: boolean;
   cells: Cell[];
 };
 type Food = { id: string; x: number; y: number; mass: number; color: string };
 type Virus = { id: string; x: number; y: number; mass: number };
-type RoomHighlight = { playerName: string; score: number; roomId: string };
+type SafeZone = {
+  id: string;
+  x: number;
+  y: number;
+  radius: number;
+  targetX: number;
+  targetY: number;
+  targetRadius: number;
+  phase: number;
+  startsAt: number;
+  endsAt: number;
+};
+type RoomHighlight = {
+  playerName: string;
+  score: number;
+  roomId: string;
+  recordTitle?: string | null;
+};
+type PlayerAnnouncement = {
+  id: string;
+  title: string;
+  message: string;
+  subText?: string | null;
+};
 type Snapshot = {
   type: "snapshot";
   lastWinner?: RoomHighlight | null;
+  lastWinners?: RoomHighlight[];
   roomRecord?: RoomHighlight | null;
+  remainingSeconds?: number;
+  winnerRewardGold?: number;
+  observerCount?: number;
+  virusCount?: number;
   tick: number;
   players: Player[];
   food: Food[];
   viruses: Virus[];
+  safeZones?: SafeZone[];
   world?: { width: number; height: number };
 };
 type ChatMessage = {
@@ -59,6 +89,195 @@ type OwnedSkin = {
   imageUrl: string;
   moderationStatus: string;
 };
+type ReferencePlayCardFieldsProps = {
+  name: string;
+  onNameChange: (value: string) => void;
+  skinName: string;
+  onSkinNameChange: (value: string) => void;
+  room: string;
+  roomOptions: string[];
+  onRoomChange: (value: string) => void;
+  teamCode: string;
+  onTeamCodeChange: (value: string) => void;
+  skinOptions: Array<{ id: string; name: string }>;
+  favoriteSkinIds: string[];
+  onToggleSkinFavorite: () => void;
+  skinLoading?: boolean;
+  notice?: string;
+  disabled?: boolean;
+  fieldsDisabled?: boolean;
+  onPlay: () => void;
+  onWatch: () => void;
+  skinListId: string;
+};
+
+export function ReferencePlayCardFields({
+  name,
+  onNameChange,
+  skinName,
+  onSkinNameChange,
+  room,
+  roomOptions,
+  onRoomChange,
+  teamCode,
+  onTeamCodeChange,
+  skinOptions,
+  favoriteSkinIds,
+  onToggleSkinFavorite,
+  skinLoading = false,
+  notice = "",
+  disabled = false,
+  fieldsDisabled = false,
+  onPlay,
+  onWatch,
+  skinListId,
+}: ReferencePlayCardFieldsProps) {
+  const selectedSkin = skinOptions.find(
+    (skin) =>
+      skin.name.normalize("NFKC").trim().toLowerCase() ===
+      skinName.normalize("NFKC").trim().toLowerCase(),
+  );
+  const isFavorite = selectedSkin
+    ? favoriteSkinIds.includes(selectedSkin.id)
+    : false;
+  const sortedSkinOptions = [...skinOptions].sort((a, b) => {
+    const favoriteOrder =
+      Number(favoriteSkinIds.includes(b.id)) -
+      Number(favoriteSkinIds.includes(a.id));
+    return favoriteOrder || a.name.localeCompare(b.name, "tr");
+  });
+
+  return (
+    <form
+      className="agarz-reference-entry-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onPlay();
+      }}
+    >
+      <input
+        id="nick"
+        className="agarz-reference-entry-input"
+        value={name}
+        onChange={(event) => onNameChange(event.target.value)}
+        placeholder="İsim"
+        aria-label="Oyuncu adı"
+        maxLength={15}
+        autoComplete="off"
+        disabled={fieldsDisabled}
+      />
+
+      <select
+        id="gamemode"
+        className="agarz-reference-entry-input"
+        value={room}
+        onChange={(event) => onRoomChange(event.target.value)}
+        aria-label="Oyun modu"
+        required
+        disabled={fieldsDisabled}
+      >
+        {roomOptions.map((id) => (
+          <option key={id} value={id}>
+            {id.startsWith("safe-zone-")
+              ? "Safe Zone " + id.slice("safe-zone-".length)
+              : id.toUpperCase()}
+          </option>
+        ))}
+      </select>
+
+      <div className="agarz-reference-skin-input-row">
+        <input
+          id="txtSkin"
+          className="agarz-reference-entry-input"
+          list={skinListId}
+          value={skinName}
+          onChange={(event) => onSkinNameChange(event.target.value)}
+          placeholder="Skin"
+          aria-label="Skin"
+          autoComplete="off"
+          maxLength={45}
+          disabled={fieldsDisabled || skinLoading}
+        />
+        <button
+          id="skinFavori"
+          className={isFavorite ? "is-favorite" : ""}
+          type="button"
+          value="F"
+          aria-label={
+            isFavorite
+              ? "Seçili skini favorilerden çıkar"
+              : "Seçili skini favorilere ekle"
+          }
+          aria-pressed={isFavorite}
+          title={isFavorite ? "Favorilerden çıkar" : "Favorilere ekle"}
+          onClick={() => undefined}
+          disabled={!selectedSkin || fieldsDisabled || skinLoading}
+        >
+          F
+        </button>
+        <datalist id={skinListId}>
+          {sortedSkinOptions.map((skin) => (
+            <option key={skin.id} value={skin.name} />
+          ))}
+        </datalist>
+      </div>
+
+      <div className="agarz-reference-gallery-row">
+        <Link href="/skins">Skin Galerisi</Link>
+      </div>
+
+      <input
+        id="myTeam"
+        className="agarz-reference-entry-input"
+        value={teamCode}
+        onChange={(event) => onTeamCodeChange(event.target.value)}
+        placeholder="Takım"
+        aria-label="Takım kodu"
+        autoComplete="off"
+        maxLength={6}
+        disabled={fieldsDisabled}
+      />
+
+      {skinLoading && (
+        <small className="agarz-reference-skin-loading" role="status">
+          Skinler yükleniyor...
+        </small>
+      )}
+
+      <div className="agarz-reference-play-actions">
+        <button
+          id="playBtn"
+          type="submit"
+          className="primary"
+          disabled={disabled || skinLoading}
+        >
+          Oyna
+        </button>
+        <button
+          id="spectateBtn"
+          type="button"
+          onClick={onWatch}
+          disabled={disabled || skinLoading}
+        >
+          İzle
+        </button>
+        <Link
+          id="replayBtn"
+          className="agarz-reference-replay-button"
+          href="/replays"
+        >
+          Tekrar
+        </Link>
+      </div>
+
+      {notice && (
+        <p className="agarz-reference-notice" role="status">
+          {notice}
+        </p>
+      )}
+    </form>
+  );
+}
 export type GamePreferences = {
   theme: GameTheme;
   showNames: boolean;
@@ -83,7 +302,11 @@ type GameClientProps = {
   initialTournamentGameId?: string | null;
   initialSkinId?: string | null;
   autoStart?: boolean;
-  onExit?: () => void;
+  onExit?: (state: {
+    name: string;
+    room: string;
+    skinId: string | null;
+  }) => void;
   preferences?: GamePreferences;
 };
 
@@ -107,8 +330,8 @@ export default function GameClient({
   initialTournamentGameId = null,
   initialSkinId = null,
   autoStart = false,
-  onExit,
   preferences,
+  onExit,
 }: GameClientProps = {}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const socketRef = useRef<WebSocket | null>(null);
@@ -116,6 +339,7 @@ export default function GameClient({
   const reconnectTimerRef = useRef<number | null>(null);
   const reconnectAttemptRef = useRef(0);
   const intentionalCloseRef = useRef(false);
+  const serverErrorRef = useRef<string | null>(null);
   const sessionIdRef = useRef<string | null>(null);
   const sessionStorageKeyRef = useRef<string | null>(null);
   const connectFunctionRef = useRef<() => void>(() => undefined);
@@ -128,6 +352,7 @@ export default function GameClient({
   });
   const previousSnapshotRef = useRef<Snapshot | null>(null);
   const snapshotReceivedAtRef = useRef(0);
+  const matchNoticeTimerRef = useRef<number | null>(null);
   const playerIdRef = useRef("");
   const observedPlayerIdRef = useRef("");
   const pointerRef = useRef({ x: 0, y: 0 });
@@ -148,11 +373,29 @@ export default function GameClient({
   const [status, setStatus] = useState("Bağlantı bekleniyor");
   const [joined, setJoined] = useState(false);
   const [score, setScore] = useState(0);
+  const [maxScore, setMaxScore] = useState(0);
+  const [partsCount, setPartsCount] = useState(0);
+  const [largestCellSize, setLargestCellSize] = useState(0);
+  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
+  const [matchNotice, setMatchNotice] = useState("");
+  const [winnerRewardGold, setWinnerRewardGold] = useState(50_000);
+  const [visibleVirusCount, setVisibleVirusCount] = useState(0);
+  const [spectatorCount, setSpectatorCount] = useState(0);
+  const [pingMs, setPingMs] = useState<number | null>(null);
+  const [fps, setFps] = useState(0);
+  const [announcement, setAnnouncement] = useState<PlayerAnnouncement | null>(
+    null,
+  );
   const [goldBalance, setGoldBalance] = useState(0);
-  const [leaders, setLeaders] = useState<Player[]>([]);
+  const [bonusGoldBalance, setBonusGoldBalance] = useState(0);
+  const [adminRole, setAdminRole] = useState<
+    "owner" | "administrator" | "moderator" | "support" | null
+  >(null);
   const [lastWinner, setLastWinner] = useState<RoomHighlight | null>(null);
+  const [activeLeaderboard, setActiveLeaderboard] = useState<
+    Array<{ id: string; name: string; score: number }>
+  >([]);
   const [roomRecord, setRoomRecord] = useState<RoomHighlight | null>(null);
-  const [playerCount, setPlayerCount] = useState(0);
   const [isAlive, setIsAlive] = useState(true);
   const [myClanTag, setMyClanTag] = useState<string | null>(null);
   const [myTeamId, setMyTeamId] = useState<string | null>(null);
@@ -163,6 +406,7 @@ export default function GameClient({
   const [ownedSkins, setOwnedSkins] = useState<OwnedSkin[]>([]);
   const [skinId, setSkinId] = useState(initialSkinId ?? "");
   const [skinLoading, setSkinLoading] = useState(false);
+  const [skinReady, setSkinReady] = useState(false);
   const [theme, setTheme] = useState<GameTheme>(preferences?.theme ?? "light");
   const [showNames, setShowNames] = useState(preferences?.showNames ?? true);
   const [showSkins, setShowSkins] = useState(preferences?.showSkins ?? true);
@@ -199,6 +443,32 @@ export default function GameClient({
   const [reportSending, setReportSending] = useState(false);
   const [reportNotice, setReportNotice] = useState("");
 
+  const exitToLobby = useCallback(() => {
+    if (intentionalCloseRef.current) return;
+    intentionalCloseRef.current = true;
+
+    if (reconnectTimerRef.current !== null) {
+      window.clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
+
+    const socket = socketRef.current;
+    if (socket && socket.readyState < WebSocket.CLOSING) {
+      try {
+        socket.close(1000, "leave");
+      } catch {
+        // The parent still returns to the lobby if the socket is already closed.
+      }
+    }
+
+    if (onExit) {
+      onExit({ name, room, skinId: skinId || null });
+    } else {
+      window.sessionStorage.removeItem("agarz-active-game");
+      window.location.assign("/tr/");
+    }
+  }, [name, room, skinId, onExit]);
+
   useEffect(() => {
     if (!chatOpen) return;
     const container = chatMessagesRef.current;
@@ -212,10 +482,11 @@ export default function GameClient({
       reconnectTimerRef.current !== null
     )
       return;
-    const delay = Math.min(
-      15_000,
-      1_000 * 2 ** Math.min(reconnectAttemptRef.current, 4),
-    );
+    const retryDelays = [500, 1_000, 2_000, 3_000, 5_000];
+    const delay =
+      retryDelays[
+        Math.min(reconnectAttemptRef.current, retryDelays.length - 1)
+      ]!;
     reconnectAttemptRef.current += 1;
     setStatus(
       "Bağlantı kesildi. " +
@@ -233,7 +504,9 @@ export default function GameClient({
     if (socketRef.current && socketRef.current.readyState <= WebSocket.OPEN)
       return;
     connectingRef.current = true;
-    setStatus("Oyun bileti alınıyor...");
+    serverErrorRef.current = null;
+    let shouldRetry = true;
+    setStatus("");
     try {
       const storageKey =
         "agarz-player-session:" +
@@ -273,6 +546,15 @@ export default function GameClient({
       });
       if (!ticketResponse.ok) {
         const problem = await ticketResponse.json().catch(() => null);
+        if (
+          ticketResponse.status >= 400 &&
+          ticketResponse.status < 500 &&
+          ticketResponse.status !== 408 &&
+          ticketResponse.status !== 425 &&
+          ticketResponse.status !== 429
+        ) {
+          shouldRetry = false;
+        }
         throw new Error(problem?.error ?? "Oyun bileti alınamadı.");
       }
       const ticketData = (await ticketResponse.json()) as {
@@ -281,6 +563,10 @@ export default function GameClient({
         roomId?: string;
         sessionId?: string;
       };
+      if (intentionalCloseRef.current) {
+        connectingRef.current = false;
+        return;
+      }
       if (!ticketData.ticket)
         throw new Error("Sunucudan geçersiz oyun bileti alındı.");
       if (ticketData.sessionId) {
@@ -300,13 +586,13 @@ export default function GameClient({
         throw new Error("Oyun sunucusu WebSocket adresi geçersiz.");
       }
       targetUrl.searchParams.set("room", ticketData.roomId ?? room);
-      setStatus("Sunucuya bağlanılıyor...");
+      setStatus("");
       const socket = new WebSocket(targetUrl.toString());
       socketRef.current = socket;
       socket.addEventListener("open", () => {
         connectingRef.current = false;
         setConnected(true);
-        setStatus("Güvenli oyun bağlantısı kuruluyor...");
+        setStatus("Sunucuya bağlanıldı, oyun bileti doğrulanıyor...");
         socket.send(
           JSON.stringify({ type: "auth", ticket: ticketData.ticket }),
         );
@@ -356,34 +642,105 @@ export default function GameClient({
           const me = data.players.find(
             (player: Player) => player.id === playerIdRef.current,
           );
-          setScore(
-            me
-              ? Math.floor(
-                  me.cells.reduce(
-                    (sum: number, cell: Cell) => sum + cell.mass,
-                    0,
-                  ),
-                )
+          const currentScore = me
+            ? Math.floor(
+                me.cells.reduce(
+                  (sum: number, cell: Cell) => sum + cell.mass,
+                  0,
+                ),
+              )
+            : 0;
+          setScore(currentScore);
+          setMaxScore((previousMax) => Math.max(previousMax, currentScore));
+          setPartsCount(me?.cells.length ?? 0);
+          setLargestCellSize(
+            me?.cells.length
+              ? Math.max(...me.cells.map((cell: Cell) => Math.floor(cell.mass)))
               : 0,
           );
           setIsAlive(mode === "observer" || Boolean(me?.cells.length));
-          setPlayerCount(data.players.length);
-          setLastWinner(data.lastWinner ?? null);
-          setRoomRecord(data.roomRecord ?? null);
-          setLeaders(
-            data.players
-              .filter((player: Player) => player.cells.length > 0)
-              .sort(
-                (a: Player, b: Player) =>
-                  b.cells.reduce((sum, cell) => sum + cell.mass, 0) -
-                  a.cells.reduce((sum, cell) => sum + cell.mass, 0),
+          const latestWinner: RoomHighlight | null = data.lastWinner ?? null;
+          setLastWinner(latestWinner);
+          setActiveLeaderboard(
+            (data.players ?? [])
+              .filter(
+                (current: Player) =>
+                  current.connected !== false && current.cells.length > 0,
               )
-              .slice(0, 10),
+              .map((current: Player) => ({
+                id: current.id,
+                name: current.name,
+                score: Math.floor(
+                  current.cells.reduce(
+                    (sum: number, cell: Cell) => sum + cell.mass,
+                    0,
+                  ),
+                ),
+              }))
+              .sort(
+                (a: { score: number }, b: { score: number }) =>
+                  b.score - a.score,
+              ),
+          );
+          setRoomRecord(data.roomRecord ?? null);
+          setRemainingSeconds(
+            typeof data.remainingSeconds === "number"
+              ? Math.max(0, data.remainingSeconds)
+              : null,
+          );
+          setWinnerRewardGold(
+            typeof data.winnerRewardGold === "number"
+              ? Math.max(0, data.winnerRewardGold)
+              : 50_000,
+          );
+          setVisibleVirusCount(
+            typeof data.virusCount === "number"
+              ? data.virusCount
+              : (data.viruses?.length ?? 0),
+          );
+          setSpectatorCount(
+            typeof data.observerCount === "number" ? data.observerCount : 0,
+          );
+        } else if (data.type === "match:ending") {
+          setMatchNotice("Süre doldu · maç sonucu kaydediliyor...");
+        } else if (data.type === "match:ended") {
+          const winnerName =
+            typeof data.winner === "string" ? data.winner : null;
+          const winningScore = Number(data.score ?? 0);
+          const rewardNote = data.rewardUnavailable
+            ? " · Bonus Gold ödülü için veritabanı güncellemesi gerekli"
+            : "";
+          setMatchNotice(
+            winnerName
+              ? `MAÇ TAMAMLANDI · Kazanan: ${winnerName} · ${winningScore.toLocaleString("tr-TR")} skor${rewardNote}`
+              : "MAÇ TAMAMLANDI · Bu maçta kazanan belirlenemedi.",
+          );
+          if (matchNoticeTimerRef.current !== null)
+            window.clearTimeout(matchNoticeTimerRef.current);
+          matchNoticeTimerRef.current = window.setTimeout(() => {
+            setMatchNotice("");
+            matchNoticeTimerRef.current = null;
+          }, 7_000);
+        } else if (data.type === "rename:success") {
+          const nextName = String(data.name ?? "").slice(0, 24);
+          setName(nextName);
+          setStatus("Oyuncu adın güncellendi; oyun bağlantın korundu.");
+        } else if (data.type === "rename:error") {
+          setStatus(data.message ?? "Oyuncu adı değiştirilemedi.");
+        } else if (data.type === "skin:success") {
+          setSkinId(typeof data.skinId === "string" ? data.skinId : "");
+          setStatus("Skin oyun içinde güncellendi.");
+        } else if (data.type === "skin:error") {
+          setStatus(data.message ?? "Skin değiştirilemedi.");
+        } else if (data.type === "bonus-gold:balance") {
+          setBonusGoldBalance(Number(data.balance ?? 0));
+          setStatus(
+            `FFA birincilik ödülü: +${Number(data.rewardAmount ?? 0).toLocaleString("tr-TR")} Bonus Gold`,
           );
         } else if (data.type === "gold:balance") {
           setGoldBalance(Number(data.balance ?? 0));
           setStatus(
-            `+${data.massGain ?? 0} mass · ${Number(data.balance ?? 0).toLocaleString("tr-TR")} Gold remaining`,
+            `+${data.massGain ?? 0} mass · ${Number(data.balance ?? 0).toLocaleString("tr-TR")} Gold`,
           );
         } else if (data.type === "gold:error") {
           if (typeof data.balance === "number") setGoldBalance(data.balance);
@@ -395,8 +752,16 @@ export default function GameClient({
           ]);
         } else if (data.type === "chat:error") {
           setStatus(data.message ?? "Sohbet mesajı gönderilemedi.");
+        } else if (data.type === "error") {
+          const message =
+            typeof data.message === "string"
+              ? data.message.slice(0, 200)
+              : "Oyun sunucusu bağlantıyı reddetti.";
+          serverErrorRef.current = message;
+          setStatus(message);
         } else if (data.type === "pong") {
-          // Latency samples will be displayed when the network HUD is added.
+          if (typeof data.sentAt === "number")
+            setPingMs(Math.max(0, Date.now() - data.sentAt));
         }
       });
       socket.addEventListener("close", (event) => {
@@ -405,12 +770,23 @@ export default function GameClient({
         connectingRef.current = false;
         setConnected(false);
         setJoined(false);
+        const serverMessage = serverErrorRef.current;
+        serverErrorRef.current = null;
         setStatus(
           event.reason === "leave"
             ? "Lobiye dönülüyor..."
-            : "Bağlantı kesildi. Oturum korunuyor.",
+            : (serverMessage ??
+                (event.reason
+                  ? `Sunucu bağlantıyı kapattı (kod ${event.code}): ${event.reason}`
+                  : `Bağlantı kesildi (kod ${event.code}). Oturum korunuyor.`)),
         );
-        if (event.reason !== "leave") scheduleReconnect();
+        if (
+          event.reason !== "leave" &&
+          event.code !== 1008 &&
+          event.code !== 4003
+        ) {
+          scheduleReconnect();
+        }
       });
       socket.addEventListener("error", () =>
         setStatus("Sunucuya ulaşılamıyor. Game server çalışıyor mu?"),
@@ -423,7 +799,7 @@ export default function GameClient({
           ? error.message
           : "Oyuna bağlanırken bilinmeyen bir hata oluştu.",
       );
-      scheduleReconnect();
+      if (shouldRetry) scheduleReconnect();
     }
   }, [mode, name, room, skinId, tournamentGameId, scheduleReconnect]);
 
@@ -432,19 +808,6 @@ export default function GameClient({
       void connect();
     };
   }, [connect]);
-
-  const leaveGame = useCallback(() => {
-    intentionalCloseRef.current = true;
-    if (reconnectTimerRef.current !== null) {
-      window.clearTimeout(reconnectTimerRef.current);
-      reconnectTimerRef.current = null;
-    }
-    const socket = socketRef.current;
-    socketRef.current = null;
-    if (socket && socket.readyState < WebSocket.CLOSING)
-      socket.close(1000, "leave");
-    onExit?.();
-  }, [onExit]);
 
   useEffect(() => {
     if (!preferences) return;
@@ -457,36 +820,69 @@ export default function GameClient({
   }, [preferences]);
 
   useEffect(() => {
-    if (!autoStart) return;
+    if (!autoStart || !skinReady) return;
     intentionalCloseRef.current = false;
-    void connect();
+    connectFunctionRef.current();
     const handleOnline = () => {
       if (reconnectTimerRef.current !== null) {
         window.clearTimeout(reconnectTimerRef.current);
         reconnectTimerRef.current = null;
       }
-      void connect();
+      connectFunctionRef.current();
     };
     window.addEventListener("online", handleOnline);
     return () => window.removeEventListener("online", handleOnline);
-  }, [autoStart, connect]);
+  }, [autoStart, skinReady]);
 
   const refreshSkins = useCallback(async () => {
     setSkinLoading(true);
     try {
-      const response = await fetch("/api/skins", { cache: "no-store" });
-      const data = await response.json().catch(() => null);
-      if (response.ok) {
-        setOwnedSkins(data.skins ?? []);
-        setSkinId(data.equippedSkinId ?? "");
-      } else if (response.status === 401) {
-        setOwnedSkins([]);
-        setSkinId(initialSkinId ?? "");
+      const [galleryResponse, accountResponse] = await Promise.all([
+        fetch("/api/skins/gallery", { cache: "no-store" }).catch(() => null),
+        fetch("/api/skins", { cache: "no-store" }).catch(() => null),
+      ]);
+      const galleryData = galleryResponse?.ok
+        ? await galleryResponse.json().catch(() => null)
+        : null;
+      const accountData = accountResponse?.ok
+        ? await accountResponse.json().catch(() => null)
+        : null;
+
+      const publicSkins = (galleryData?.skins ?? []).map(
+        (skin: { id: string; name: string; imageUrl?: string | null }) => ({
+          id: skin.id,
+          name: skin.name,
+          imageUrl: skin.imageUrl ?? "",
+          moderationStatus: "approved",
+        }),
+      );
+      const personalSkins = accountData?.skins ?? [];
+      const uniqueSkins = new Map<string, OwnedSkin>();
+      for (const skin of [...publicSkins, ...personalSkins]) {
+        if (skin.moderationStatus === "approved")
+          uniqueSkins.set(skin.id, skin);
+      }
+      setOwnedSkins([...uniqueSkins.values()]);
+
+      if (accountResponse?.ok) {
+        const selectedSkinId = accountData?.equippedSkinId ?? "";
+        setSkinId(selectedSkinId);
+      } else {
+        const savedGuestSkin =
+          window.sessionStorage.getItem("agarz-guest-skin");
+        const selectedSkinId =
+          savedGuestSkin && /^[0-9a-f-]{36}$/i.test(savedGuestSkin)
+            ? savedGuestSkin
+            : (initialSkinId ?? "");
+        setSkinId(selectedSkinId);
       }
     } catch {
       setOwnedSkins([]);
+      const selectedSkinId = initialSkinId ?? "";
+      setSkinId(selectedSkinId);
     } finally {
       setSkinLoading(false);
+      setSkinReady(true);
     }
   }, [initialSkinId]);
 
@@ -494,9 +890,30 @@ export default function GameClient({
     try {
       const response = await fetch("/api/wallet", { cache: "no-store" });
       const data = await response.json().catch(() => null);
-      if (response.ok) setGoldBalance(Number(data.balance?.gold ?? 0));
+      if (response.ok) {
+        setGoldBalance(Number(data.balance?.gold ?? 0));
+        setBonusGoldBalance(Number(data.balance?.bonusGold ?? 0));
+      }
     } catch {
       // Guests and temporarily offline wallets display zero until the next refresh.
+    }
+  }, []);
+
+  const refreshAdminRole = useCallback(async () => {
+    try {
+      const response = await fetch("/api/auth/me", { cache: "no-store" });
+      const data = await response.json().catch(() => null);
+      const role = data?.adminRole;
+      if (
+        response.ok &&
+        ["owner", "administrator", "moderator", "support"].includes(role)
+      ) {
+        setAdminRole(role);
+      } else {
+        setAdminRole(null);
+      }
+    } catch {
+      setAdminRole(null);
     }
   }, []);
 
@@ -530,7 +947,8 @@ export default function GameClient({
     void refreshTeam();
     void refreshSkins();
     void refreshWallet();
-  }, [refreshTeam, refreshSkins, refreshWallet]);
+    void refreshAdminRole();
+  }, [refreshTeam, refreshSkins, refreshWallet, refreshAdminRole]);
 
   useEffect(() => {
     window.localStorage.setItem("agarz-game-theme", theme);
@@ -666,6 +1084,40 @@ export default function GameClient({
     setChatText("");
   }
 
+  useEffect(() => {
+    if (!connected) return;
+    const pingTimer = window.setInterval(() => {
+      const socket = socketRef.current;
+      if (socket?.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ type: "ping", sentAt: Date.now() }));
+      }
+    }, 1_000);
+    return () => window.clearInterval(pingTimer);
+  }, [connected]);
+
+  useEffect(() => {
+    let active = true;
+    const refreshAnnouncement = async () => {
+      try {
+        const response = await fetch("/api/announcements", {
+          cache: "no-store",
+        });
+        const data = await response.json().catch(() => null);
+        if (active && response.ok) {
+          setAnnouncement(data.announcements?.[0] ?? null);
+        }
+      } catch {
+        // Keep the last successful announcement visible during transient network errors.
+      }
+    };
+    void refreshAnnouncement();
+    const interval = window.setInterval(refreshAnnouncement, 20_000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, []);
+
   useEffect(
     () => () => {
       // Prevent the closing socket from scheduling a reconnect after unmount.
@@ -688,7 +1140,8 @@ export default function GameClient({
     if (!canvas) return;
     const context = canvas.getContext("2d");
     if (!context) return;
-    let frame = 0;
+    let fpsFrames = 0;
+    let fpsWindowStartedAt = performance.now();
     let animation = 0;
     let lastDrawAt = performance.now();
 
@@ -813,6 +1266,39 @@ export default function GameClient({
           worldSizeRef.current.width,
           worldSizeRef.current.height,
         );
+        context.beginPath();
+        context.moveTo(worldSizeRef.current.width, 0);
+        context.lineTo(worldSizeRef.current.width, worldSizeRef.current.height);
+        context.strokeStyle = "#ff0016";
+        context.lineWidth = 18 / scale;
+        context.stroke();
+      }
+
+      for (const zone of state.safeZones ?? []) {
+        context.beginPath();
+        context.arc(zone.x, zone.y, zone.radius, 0, Math.PI * 2);
+        context.fillStyle = "rgba(34,197,94,0.035)";
+        context.fill();
+        context.strokeStyle = "#34d399";
+        context.lineWidth = 10 / scale;
+        context.setLineDash([42 / scale, 24 / scale]);
+        context.stroke();
+        context.setLineDash([]);
+        if (zone.targetRadius < zone.radius - 1) {
+          context.beginPath();
+          context.arc(
+            zone.targetX,
+            zone.targetY,
+            zone.targetRadius,
+            0,
+            Math.PI * 2,
+          );
+          context.strokeStyle = "#f59e0b";
+          context.lineWidth = 5 / scale;
+          context.setLineDash([18 / scale, 18 / scale]);
+          context.stroke();
+          context.setLineDash([]);
+        }
       }
 
       for (const food of state.food) {
@@ -868,7 +1354,7 @@ export default function GameClient({
               player.clanTag,
           );
           const relationshipColor = isSelf
-            ? "#3b82f6"
+            ? "#8b22ef"
             : isTeammate
               ? "#f4c542"
               : isClanmate
@@ -912,27 +1398,61 @@ export default function GameClient({
             context.fillText(
               `${teamLabel}${player.name}`,
               position.x,
-              position.y + 4,
+              position.y - 3,
             );
           }
+          context.fillStyle = "#f7f9ff";
+          context.font = `bold ${Math.max(14, Math.min(28, radius * 0.42))}px sans-serif`;
+          context.fillText(
+            Math.floor(cell.mass).toLocaleString("tr-TR"),
+            position.x,
+            position.y + 14,
+          );
         }
       }
       context.restore();
 
-      const mapSize = Math.min(196, width * 0.36);
-      const mapX = width - mapSize - 18;
-      const mapY = height - mapSize - 18;
-      context.fillStyle = transparent
-        ? theme === "light"
-          ? "rgba(255,255,255,.62)"
-          : "rgba(7,16,29,.62)"
-        : theme === "light"
-          ? "rgba(255,255,255,.94)"
-          : "#07101ddd";
+      const mapSize = Math.min(96, width * 0.22);
+      const mapX = 8;
+      const mapY = 58;
+      context.fillStyle =
+        theme === "light" ? "rgba(255,255,255,.28)" : "rgba(7,16,29,.28)";
       context.fillRect(mapX, mapY, mapSize, mapSize);
-      context.strokeStyle = theme === "light" ? "#8290a2" : "#7188a8";
+      context.strokeStyle =
+        theme === "light" ? "rgba(130,144,162,.45)" : "rgba(113,136,168,.42)";
       context.lineWidth = 1;
       context.strokeRect(mapX, mapY, mapSize, mapSize);
+      for (const zone of state.safeZones ?? []) {
+        const mapScale = mapSize / worldSizeRef.current.width;
+        const mapCenterX = mapX + zone.x * mapScale;
+        const mapCenterY = mapY + zone.y * mapScale;
+        context.beginPath();
+        context.arc(
+          mapCenterX,
+          mapCenterY,
+          zone.radius * mapScale,
+          0,
+          Math.PI * 2,
+        );
+        context.strokeStyle = "#34d399";
+        context.lineWidth = 2;
+        context.setLineDash([5, 3]);
+        context.stroke();
+        if (zone.targetRadius < zone.radius - 1) {
+          context.beginPath();
+          context.arc(
+            mapX + zone.targetX * mapScale,
+            mapY + zone.targetY * mapScale,
+            zone.targetRadius * mapScale,
+            0,
+            Math.PI * 2,
+          );
+          context.strokeStyle = "#f59e0b";
+          context.setLineDash([3, 3]);
+          context.stroke();
+        }
+        context.setLineDash([]);
+      }
       const mapFocus = spectator ? followedPlayer : me;
       let allyLabels = 0;
       for (const player of state.players) {
@@ -977,13 +1497,37 @@ export default function GameClient({
         }
       }
 
+      if (mapFocus?.cells.length) {
+        const focusCell = mapFocus.cells[0]!;
+        const locationX = Math.floor(
+          (focusCell.x / worldSizeRef.current.width) * 100,
+        );
+        const locationY = Math.floor(
+          (focusCell.y / worldSizeRef.current.height) * 100,
+        );
+        context.fillStyle = theme === "light" ? "#253245" : "#f0f4ff";
+        context.font = "bold 10px sans-serif";
+        context.textAlign = "left";
+        context.fillText(
+          `${locationX}, ${locationY} konum`,
+          mapX,
+          mapY + mapSize + 14,
+        );
+      }
+
       if (showInfo) {
         context.fillStyle = theme === "light" ? "#253245" : "#dce9ff";
         context.font = "12px sans-serif";
         context.textAlign = "left";
         context.fillText(`TICK ${state.tick}`, 18, 24);
       }
-      frame += 1;
+      fpsFrames += 1;
+      const fpsElapsed = now - fpsWindowStartedAt;
+      if (fpsElapsed >= 1_000) {
+        setFps(Math.round((fpsFrames * 1_000) / fpsElapsed));
+        fpsFrames = 0;
+        fpsWindowStartedAt = now;
+      }
       animation = requestAnimationFrame(draw);
     };
     animation = requestAnimationFrame(draw);
@@ -1011,6 +1555,11 @@ export default function GameClient({
 
   useEffect(() => {
     if (!joined) return;
+    const countdownTimer = window.setInterval(() => {
+      setRemainingSeconds((current) =>
+        current === null ? null : Math.max(0, current - 1),
+      );
+    }, 1_000);
     const sendInput = () => {
       const canvas = canvasRef.current;
       const socket = socketRef.current;
@@ -1081,6 +1630,22 @@ export default function GameClient({
       if (ranked.length) followRank(ranked.length - 1);
     };
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" || event.code === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.repeat || intentionalCloseRef.current) return;
+        if (ejectTimer) {
+          window.clearInterval(ejectTimer);
+          ejectTimer = 0;
+        }
+        if (rapidEjectTimer) {
+          window.clearInterval(rapidEjectTimer);
+          rapidEjectTimer = 0;
+        }
+
+        exitToLobby();
+        return;
+      }
       if (
         event.target instanceof HTMLElement &&
         ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)
@@ -1174,22 +1739,21 @@ export default function GameClient({
     };
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
+      const wheelFactor = Math.exp(-event.deltaY * 0.0012);
       zoomTargetRef.current = Math.max(
-        0.62,
-        Math.min(
-          1.65,
-          zoomTargetRef.current * (event.deltaY > 0 ? 0.975 : 1.025),
-        ),
+        0.55,
+        Math.min(1.85, zoomTargetRef.current * wheelFactor),
       );
     };
-    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", onWindowBlur);
     canvasRef.current?.addEventListener("pointermove", onPointerMove);
     canvasRef.current?.addEventListener("wheel", onWheel, { passive: false });
     return () => {
+      window.clearInterval(countdownTimer);
       window.clearInterval(inputTimer);
-      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onWindowBlur);
       if (ejectTimer) window.clearInterval(ejectTimer);
@@ -1197,7 +1761,17 @@ export default function GameClient({
       canvasRef.current?.removeEventListener("pointermove", onPointerMove);
       canvasRef.current?.removeEventListener("wheel", onWheel);
     };
-  }, [joined, spectator, macro, fastChat, showChat]);
+  }, [
+    joined,
+    spectator,
+    macro,
+    fastChat,
+    showChat,
+    name,
+    room,
+    skinId,
+    exitToLobby,
+  ]);
 
   if (!joined && !autoStart) {
     return (
@@ -1248,23 +1822,36 @@ export default function GameClient({
                 placeholder="Enter your nickname"
               />
               <div className="agarz-room-heading">
-                <label>Choose room</label>
-                <small>1 – 5</small>
+                <label>Oda seç</label>
+                <small>6 FFA · 2 Safe Zone</small>
               </div>
               <div className="agarz-room-grid">
-                {["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"].map(
-                  (roomId, index) => (
-                    <button
-                      key={roomId}
-                      type="button"
-                      className={room === roomId ? "selected" : ""}
-                      onClick={() => setRoom(roomId)}
-                    >
-                      <strong>{index + 1}</strong>
-                      <span>{roomId.toUpperCase()}</span>
-                    </button>
-                  ),
-                )}
+                {[
+                  "ffa-1",
+                  "ffa-2",
+                  "ffa-3",
+                  "ffa-4",
+                  "ffa-5",
+                  "ffa-6",
+                  "safe-zone-1",
+                  "safe-zone-2",
+                ].map((roomId, index) => (
+                  <button
+                    key={roomId}
+                    type="button"
+                    className={room === roomId ? "selected" : ""}
+                    onClick={() => setRoom(roomId)}
+                  >
+                    <strong>
+                      {roomId.startsWith("safe-zone-") ? "SZ" : index + 1}
+                    </strong>
+                    <span>
+                      {roomId.startsWith("safe-zone-")
+                        ? "SAFE ZONE " + roomId.slice(-1)
+                        : roomId.toUpperCase()}
+                    </span>
+                  </button>
+                ))}
               </div>
               <label htmlFor="game-skin">Skin</label>
               <select
@@ -1495,94 +2082,68 @@ export default function GameClient({
         .filter(Boolean)
         .join(" ")}
     >
-      {onExit && (
-        <button
-          className="game-embedded-exit"
-          type="button"
-          onClick={leaveGame}
-        >
-          ← Lobiye dön
-        </button>
-      )}
       <canvas ref={canvasRef} className="game-canvas" />
-      {autoStart && !joined && (
-        <div
-          className="game-connection-inline"
-          role="status"
-          aria-live="polite"
-        >
-          <span className="game-connect-pulse" />
-          <span>{status}</span>
-          <button type="button" onClick={() => void connect()}>
-            Şimdi dene
-          </button>
-        </div>
-      )}
-      <aside className="agarz-gold-widget" aria-label="Gold balance">
-        <span>GOLD BALANCE</span>
-        <strong>{goldBalance.toLocaleString("tr-TR")}</strong>
+      <aside className="agarz-gold-widget" aria-label="Gold and FFA prize">
+        {adminRole && (
+          <span className="agarz-admin-role-label">
+            {
+              {
+                owner: "ANA YÖNETİCİ",
+                administrator: "YÖNETİCİ",
+                moderator: "MODERATÖR",
+                support: "DESTEK",
+              }[adminRole]
+            }
+          </span>
+        )}
+        <strong>Gold: {goldBalance.toLocaleString("tr-TR")}</strong>
+        <small>Bonus Gold: {bonusGoldBalance.toLocaleString("tr-TR")}</small>
+        <small>
+          Galibiyet ödülü: {winnerRewardGold.toLocaleString("tr-TR")} Bonus Gold
+        </small>
+        {showInfo && myClanTag && <small>Clan: {myClanTag}</small>}
       </aside>
-      {lastWinner && (
-        <aside
-          className="agarz-last-winner"
-          style={{ display: showInfo ? undefined : "none" }}
-          aria-label="Son maç galibi"
-        >
-          <span>LAST WINNER · {lastWinner.roomId.toUpperCase()}</span>
-          <strong>{lastWinner.playerName}</strong>
-          <b>{lastWinner.score.toLocaleString("tr-TR")} MASS</b>
+      <aside className="agarz-player-hud" aria-label="Oyuncu skor bilgileri">
+        <strong>Skor: {score.toLocaleString("tr-TR")}</strong>
+        <span>Maks.: {maxScore.toLocaleString("tr-TR")}</span>
+      </aside>
+      {matchNotice && (
+        <aside className="agarz-match-notice" role="status">
+          {matchNotice}
         </aside>
       )}
-      <aside
-        className="agarz-record-widget"
-        style={{ display: showInfo ? undefined : "none" }}
-        aria-label="Oda rekoru"
-      >
-        <span>ROOM RECORD</span>
-        {roomRecord ? (
-          <>
-            <strong>{roomRecord.playerName}</strong>
-            <b>{roomRecord.score.toLocaleString("tr-TR")}</b>
-          </>
-        ) : (
-          <small>No record yet</small>
+      <section className="agarz-ffa-center-hud" aria-live="polite">
+        <strong>
+          {room.toUpperCase()} [
+          {remainingSeconds === null
+            ? "--:--"
+            : `${Math.floor(remainingSeconds / 60)
+                .toString()
+                .padStart(
+                  2,
+                  "0",
+                )}:${(remainingSeconds % 60).toString().padStart(2, "0")}`}
+          ]
+        </strong>
+        {(roomRecord?.recordTitle || roomRecord?.playerName) && (
+          <span>{roomRecord.recordTitle || roomRecord.playerName}</span>
         )}
+      </section>
+      {announcement && (
+        <aside className="agarz-announcement-banner" aria-live="polite">
+          <strong>{announcement.title}</strong>
+          <span>{announcement.message}</span>
+          {announcement.subText && <small>{announcement.subText}</small>}
+        </aside>
+      )}
+      <aside className="agarz-ffa-stats" aria-label="Canlı oyun istatistikleri">
+        <span>Ping: {pingMs === null ? "—" : pingMs + " ms"}</span>
+        <span>FPS: {fps || "—"}</span>
+        <span>En büyük hücre: {largestCellSize.toLocaleString("tr-TR")}</span>
+        <span>Parça: {partsCount}/25</span>
+        <span>Diken: {visibleVirusCount}</span>
+        <span>İzleyici sayısı: {spectatorCount}</span>
       </aside>
-      <header className="agarz-game-topbar">
-        <Link href="/" className="agarz-game-logo">
-          <span>A</span> AGARZ
-        </Link>
-        <div className="agarz-game-room">
-          <strong>{room.toUpperCase()}</strong>
-          <span>{spectator ? "OBSERVER" : "LIVE ARENA"}</span>
-        </div>
-        <div
-          className="agarz-game-status"
-          style={{ display: showInfo ? undefined : "none" }}
-        >
-          <b>{playerCount}</b>
-          <span>PLAYERS</span>
-          <b>{score.toLocaleString("tr-TR")}</b>
-          <span>MASS</span>
-        </div>
-        <nav>
-          <Link href="/profile#clan-management">Clans</Link>
-          <Link href="/profile#clan-management">Teams</Link>
-          <Link href="/skins">Market</Link>
-          <Link href="/bestplayers">Ranking</Link>
-          <Link href="/replays">Replay</Link>
-        </nav>
-        <button
-          type="button"
-          onClick={() => setShowSettings((value) => !value)}
-        >
-          Settings
-        </button>
-        <button type="button" className="agarz-exit-button" onClick={leaveGame}>
-          EXIT
-        </button>
-      </header>
-
       {showSettings && (
         <section className="agarz-game-settings">
           <strong>GAME SETTINGS</strong>
@@ -1611,71 +2172,51 @@ export default function GameClient({
       <aside
         className="game-leaderboard agarz-leaderboard"
         style={{ display: showLeaderboard ? undefined : "none" }}
+        aria-label="Canlı FFA oyuncu sıralaması"
       >
-        <div className="agarz-side-heading">
-          <strong>TOP PLAYERS</strong>
-          <span>{room.toUpperCase()}</span>
+        {lastWinner?.playerName && (
+          <>
+            <section className="agarz-rail-winner">
+              <strong>
+                {lastWinner.playerName}{" "}
+                {lastWinner.score.toLocaleString("tr-TR")}
+              </strong>
+            </section>
+            <div className="agarz-live-ranking-divider" />
+          </>
+        )}
+        <div className="agarz-rail-list">
+          <div className="agarz-rail-list-heading">
+            Oyundaki aktif kişiler
+            <span>{activeLeaderboard.length}</span>
+          </div>
+          {activeLeaderboard.map((entry, index) => (
+            <div className="agarz-last-winner-row" key={entry.id}>
+              <i>{String(index + 1).padStart(2, "0")}</i>
+              <span>{entry.name}</span>
+              <b>{entry.score.toLocaleString("tr-TR")}</b>
+            </div>
+          ))}
+          {!activeLeaderboard.length && (
+            <p
+              className="agarz-rail-empty"
+              aria-label="Henüz sıralamada oyuncu yok"
+            >
+              —
+            </p>
+          )}
         </div>
-        {leaders.map((player, index) => (
-          <button
-            className="game-leaderboard-player"
-            type="button"
-            key={player.id}
-            onClick={() => {
-              if (spectator) {
-                observedPlayerIdRef.current = player.id;
-                setStatus(`Following ${player.name}.`);
-              } else {
-                setReportTarget({
-                  id: player.id,
-                  accountId: player.accountId,
-                  name: player.name,
-                });
-                setReportNotice("");
-                setReportDetails("");
-              }
-            }}
-            title={
-              spectator ? `Follow ${player.name}` : `Report ${player.name}`
-            }
-          >
-            <span>
-              <i>{index + 1}</i>
-              {player.teamCode ? (
-                <em className="team-name">[{player.teamCode}]</em>
-              ) : player.clanTag ? (
-                <em className="clan-name">[{player.clanTag}]</em>
-              ) : null}
-              {player.name}
-            </span>
-            <strong>
-              {Math.floor(
-                player.cells.reduce((sum, cell) => sum + cell.mass, 0),
-              ).toLocaleString("tr-TR")}
-            </strong>
-          </button>
-        ))}
       </aside>
 
-      <div
-        className="agarz-arena-badges"
-        style={{ display: showInfo ? undefined : "none" }}
-      >
-        {myTeamCode && <span className="team-badge">TEAM {myTeamCode}</span>}
-        {myClanTag && <span className="clan-badge">CLAN {myClanTag}</span>}
-      </div>
+      {showInfo && myTeamCode && (
+        <div className="agarz-arena-badges">
+          <span className="team-badge">TEAM {myTeamCode}</span>
+        </div>
+      )}
 
       {!spectator && !isAlive && (
         <div className="death-notice">Respawning...</div>
       )}
-      <div
-        className="game-help agarz-game-help"
-        style={{ display: showInfo ? undefined : "none" }}
-      >
-        {spectator
-          ? "İzleme · 1: Lider · 2: İkinci · Q: Son oyuncu"
-          : "Fare: hareket · SPACE: bölün · W/E/R: yem · A/S: Gold"}
-      </div>
 
       <aside
         className={`game-chat agarz-game-chat ${transparent ? "is-transparent" : ""}`}
@@ -1755,50 +2296,6 @@ export default function GameClient({
           </>
         )}
       </aside>
-
-      {!spectator && (
-        <div className="agarz-game-actions">
-          <button
-            type="button"
-            onClick={() =>
-              socketRef.current?.send(JSON.stringify({ type: "split" }))
-            }
-          >
-            SPLIT
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              socketRef.current?.send(JSON.stringify({ type: "eject" }))
-            }
-          >
-            EJECT
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              socketRef.current?.send(
-                JSON.stringify({ type: "goldBoost", tier: "small" }),
-              )
-            }
-          >
-            A · +50 / 10G
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              socketRef.current?.send(
-                JSON.stringify({ type: "goldBoost", tier: "large" }),
-              )
-            }
-          >
-            S · +250 / 100G
-          </button>
-          <button type="button" onClick={() => setShowSettings(true)}>
-            SETTINGS
-          </button>
-        </div>
-      )}
 
       {!spectator && reportTarget && (
         <div className="game-report-backdrop">

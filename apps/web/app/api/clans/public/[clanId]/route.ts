@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { getRequestUser } from "@/lib/auth-session";
 import {
@@ -73,6 +73,9 @@ export async function GET(
           publicName: playerProfiles.publicName,
           membershipNumber: playerProfiles.membershipNumber,
           isPublic: playerProfiles.isPublic,
+          latestPlayerName: sql<
+            string | null
+          >`(SELECT latest.player_name FROM player_records AS latest WHERE latest.user_id = ${playerProfiles.userId} ORDER BY latest.created_at DESC, latest.id DESC LIMIT 1)`,
         })
         .from(clanMembers)
         .innerJoin(
@@ -103,8 +106,15 @@ export async function GET(
         .limit(30),
       user
         ? db
-            .select({ role: clanMembers.role })
+            .select({
+              role: clanMembers.role,
+              membershipNumber: playerProfiles.membershipNumber,
+            })
             .from(clanMembers)
+            .innerJoin(
+              playerProfiles,
+              eq(playerProfiles.userId, clanMembers.userId),
+            )
             .where(
               and(
                 eq(clanMembers.clanId, clan.id),
@@ -138,9 +148,13 @@ export async function GET(
                 ? await signAvatarUrl(clan.leaderAvatarPath)
                 : null,
           isLeader: leaderMembership[0]?.role === "leader",
+          viewerRole: leaderMembership[0]?.role ?? null,
+          viewerMembershipNumber: leaderMembership[0]?.membershipNumber ?? null,
         },
         members: members.map((member) => ({
-          publicName: member.isPublic ? member.publicName : "Gizli oyuncu",
+          publicName: member.isPublic
+            ? member.latestPlayerName || member.publicName
+            : "Gizli oyuncu",
           membershipNumber: member.isPublic ? member.membershipNumber : null,
         })),
         wins: wins.map((win) => ({

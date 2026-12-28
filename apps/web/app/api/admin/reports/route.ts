@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { db } from "@agarz/database";
-import { playerProfiles, reports } from "@agarz/database/schema";
+import { chatMutes, playerProfiles, reports } from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
 
 export const runtime = "nodejs";
@@ -13,7 +13,6 @@ export async function GET(request: NextRequest) {
     "administrator",
     "moderator",
     "support",
-    "auditor",
   ]);
   if (!access.ok) return access.response;
 
@@ -62,6 +61,37 @@ export async function GET(request: NextRequest) {
     const names = new Map(
       profiles.map((profile) => [profile.userId, profile.publicName]),
     );
+    const targetIds = [
+      ...new Set(
+        rows
+          .map((row) => row.targetUserId)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+    const muteRows = targetIds.length
+      ? await db
+          .select({
+            userId: chatMutes.userId,
+            expiresAt: chatMutes.expiresAt,
+          })
+          .from(chatMutes)
+          .where(
+            and(
+              inArray(chatMutes.userId, targetIds),
+              isNull(chatMutes.revokedAt),
+              or(
+                isNull(chatMutes.expiresAt),
+                gt(chatMutes.expiresAt, new Date()),
+              ),
+            ),
+          )
+          .orderBy(desc(chatMutes.createdAt))
+      : [];
+    const activeMutes = new Map<string, Date | null>();
+    for (const mute of muteRows) {
+      if (!activeMutes.has(mute.userId))
+        activeMutes.set(mute.userId, mute.expiresAt);
+    }
 
     return NextResponse.json(
       {
@@ -70,6 +100,12 @@ export async function GET(request: NextRequest) {
           reporterName: names.get(row.reporterUserId) ?? "Silinmiş hesap",
           targetName: row.targetUserId
             ? (names.get(row.targetUserId) ?? "Silinmiş hesap")
+            : null,
+          chatMuted: row.targetUserId
+            ? activeMutes.has(row.targetUserId)
+            : false,
+          chatMuteExpiresAt: row.targetUserId
+            ? (activeMutes.get(row.targetUserId)?.toISOString() ?? null)
             : null,
         })),
         permissions: {

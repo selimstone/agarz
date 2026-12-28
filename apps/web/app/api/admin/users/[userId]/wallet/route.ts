@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@agarz/database";
 import {
   adminAuditLog,
+  adminRoles,
   playerProfiles,
   walletBalances,
   walletLedger,
@@ -26,7 +27,7 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ userId: string }> },
 ) {
-  const access = await requireAdmin(request, ["owner", "administrator"]);
+  const access = await requireAdmin(request, ["owner"]);
   if (!access.ok) return access.response;
   const { userId } = await context.params;
   if (!z.string().uuid().safeParse(userId).success)
@@ -76,7 +77,11 @@ export async function PATCH(
 ) {
   if (!isSameOriginRequest(request))
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
-  const access = await requireAdmin(request, ["owner", "administrator"]);
+  const access = await requireAdmin(request, [
+    "owner",
+    "administrator",
+    "moderator",
+  ]);
   if (!access.ok) return access.response;
 
   const { userId } = await context.params;
@@ -94,6 +99,15 @@ export async function PATCH(
       },
       { status: 400 },
     );
+  if (
+    parsed.data.operation === "debit" &&
+    !access.roles.some((role) => ["owner", "administrator"].includes(role))
+  ) {
+    return NextResponse.json(
+      { error: "Moderator yalnızca oyuncuya Gold ekleyebilir." },
+      { status: 403 },
+    );
+  }
 
   try {
     const result = await db.transaction(async (tx) => {
@@ -106,6 +120,13 @@ export async function PATCH(
         .where(eq(playerProfiles.userId, userId))
         .limit(1);
       if (!profile) return { error: "not-found" as const };
+
+      const targetRoles = await tx
+        .select({ role: adminRoles.role })
+        .from(adminRoles)
+        .where(eq(adminRoles.userId, userId));
+      if (targetRoles.length > 0 && !access.roles.includes("owner"))
+        return { error: "protected" as const };
 
       await tx.insert(walletBalances).values({ userId }).onConflictDoNothing();
       const [wallet] = await tx
@@ -184,6 +205,14 @@ export async function PATCH(
       return NextResponse.json(
         { error: "Kullanıcı bulunamadı." },
         { status: 404 },
+      );
+    if (result.error === "protected")
+      return NextResponse.json(
+        {
+          error:
+            "Yönetici hesaplarının Gold bakiyesini yalnızca Owner değiştirebilir.",
+        },
+        { status: 403 },
       );
     if (result.error === "insufficient")
       return NextResponse.json(

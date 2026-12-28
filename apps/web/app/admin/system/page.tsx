@@ -1,7 +1,5 @@
-import AdminSystemClient from "./admin-system-client";
-import { requireAdminPageAccess } from "@/lib/admin-page-access";
+import { redirect } from "next/navigation";
 
-export default async function AdminSystemPage() {
-  await requireAdminPageAccess();
-  return <AdminSystemClient />;
+export default function AdminSystemPage() {
+  redirect("/admin/settings");
 }

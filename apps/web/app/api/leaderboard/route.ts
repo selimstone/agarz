@@ -1,14 +1,43 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, count, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
-import { playerProfiles, playerRecords, skins } from "@agarz/database/schema";
+import {
+  appSettings,
+  playerProfiles,
+  playerRecords,
+  skins,
+} from "@agarz/database/schema";
 import { signAvatarUrl, signPrivateSkinUrl } from "@/lib/avatar-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const defaultRoomIds = [
+  "ffa-1",
+  "ffa-2",
+  "ffa-3",
+  "ffa-4",
+  "ffa-5",
+  "ffa-6",
+  "safe-zone-1",
+  "safe-zone-2",
+];
+
 export async function GET(_request: NextRequest) {
   try {
+    const [systemRow] = await db
+      .select({ value: appSettings.value })
+      .from(appSettings)
+      .where(eq(appSettings.key, "game_system"))
+      .limit(1);
+    const rawRooms = systemRow?.value?.rooms;
+    const configuredRooms =
+      rawRooms && typeof rawRooms === "object"
+        ? Object.keys(rawRooms).filter((roomId) =>
+            /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
+          )
+        : [];
+    const roomIds = configuredRooms.length ? configuredRooms : defaultRoomIds;
     const rows = await db
       .select({
         userId: playerRecords.userId,
@@ -27,6 +56,7 @@ export async function GET(_request: NextRequest) {
         skins,
         and(
           eq(skins.id, playerProfiles.equippedSkinId),
+          eq(skins.isActive, true),
           eq(skins.moderationStatus, "approved"),
           eq(skins.visibility, "public"),
         ),
@@ -34,6 +64,7 @@ export async function GET(_request: NextRequest) {
       .where(
         and(
           eq(playerRecords.rank, 1),
+          inArray(playerRecords.roomId, roomIds),
           eq(playerProfiles.isPublic, true),
           isNotNull(playerRecords.userId),
         ),

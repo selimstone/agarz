@@ -20,9 +20,46 @@ export async function GET(request: NextRequest) {
     "administrator",
     "moderator",
     "support",
-    "auditor",
   ]);
   if (!access.ok) return access.response;
+
+  if (access.roles.includes("support")) {
+    try {
+      const [[reportCount], roleRows] = await Promise.all([
+        db
+          .select({ value: count() })
+          .from(reports)
+          .where(eq(reports.status, "open")),
+        db
+          .select({ role: adminRoles.role })
+          .from(adminRoles)
+          .where(eq(adminRoles.userId, access.user.id)),
+      ]);
+      return NextResponse.json(
+        {
+          stats: {
+            users: 0,
+            activeUsers: 0,
+            activeBans: 0,
+            openReports: reportCount?.value ?? 0,
+            uptimeMinutes: null,
+            serverStatus: null,
+            activePlayers: null,
+          },
+          roles: roleRows.map((row) => row.role),
+          audit: [],
+          currentUser: access.user,
+        },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    } catch (error) {
+      console.error("Support report context failed", error);
+      return NextResponse.json(
+        { error: "Rapor merkezi verileri alınamadı." },
+        { status: 503 },
+      );
+    }
+  }
 
   try {
     const now = new Date();
@@ -64,18 +101,20 @@ export async function GET(request: NextRequest) {
         .select({ role: adminRoles.role })
         .from(adminRoles)
         .where(eq(adminRoles.userId, access.user.id)),
-      db
-        .select({
-          id: adminAuditLog.id,
-          action: adminAuditLog.action,
-          targetType: adminAuditLog.targetType,
-          targetId: adminAuditLog.targetId,
-          reason: adminAuditLog.reason,
-          createdAt: adminAuditLog.createdAt,
-        })
-        .from(adminAuditLog)
-        .orderBy(desc(adminAuditLog.createdAt))
-        .limit(100),
+      access.roles.includes("owner")
+        ? db
+            .select({
+              id: adminAuditLog.id,
+              action: adminAuditLog.action,
+              targetType: adminAuditLog.targetType,
+              targetId: adminAuditLog.targetId,
+              reason: adminAuditLog.reason,
+              createdAt: adminAuditLog.createdAt,
+            })
+            .from(adminAuditLog)
+            .orderBy(desc(adminAuditLog.createdAt))
+            .limit(100)
+        : Promise.resolve([]),
     ] as const);
 
     let serverStatus: "online" | "degraded" | "offline" = "offline";
@@ -124,12 +163,12 @@ export async function GET(request: NextRequest) {
           activeUsers: activeSessionCount?.value ?? 0,
           activeBans: banCount?.value ?? 0,
           openReports: reportCount?.value ?? 0,
-          uptimeMinutes,
+          uptimeMinutes: access.roles.includes("owner") ? uptimeMinutes : null,
           serverStatus,
-          activePlayers,
+          activePlayers: access.roles.includes("owner") ? activePlayers : null,
         },
         roles: roleRows.map((row) => row.role),
-        audit: auditRows,
+        audit: access.roles.includes("owner") ? auditRows : [],
         currentUser: access.user,
       },
       { headers: { "Cache-Control": "no-store" } },

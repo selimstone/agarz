@@ -6,9 +6,20 @@ export const SESSION_COOKIE = "agarz_session";
 export function isSameOriginRequest(request: NextRequest): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return true;
+  let requestOrigin: string;
+  try {
+    requestOrigin = new URL(origin).origin;
+    // Same-origin browser requests should work even when an optional
+    // ALLOWED_WEB_ORIGINS value is missing or stale in the deployment.
+    // Cross-origin requests still need an explicit allowlist entry.
+    if (requestOrigin === new URL(request.url).origin) return true;
+  } catch {
+    return false;
+  }
+
   const configuredOrigins = (
-    process.env.ALLOWED_WEB_ORIGINS ??
-    process.env.NEXT_PUBLIC_APP_URL ??
+    process.env.ALLOWED_WEB_ORIGINS?.trim() ||
+    process.env.NEXT_PUBLIC_APP_URL ||
     ""
   )
     .split(",")
@@ -16,14 +27,14 @@ export function isSameOriginRequest(request: NextRequest): boolean {
     .filter(Boolean);
   if (configuredOrigins.length === 0)
     return process.env.NODE_ENV !== "production";
-  try {
-    const requestOrigin = new URL(origin).origin;
-    return configuredOrigins.some(
-      (value) => new URL(value).origin === requestOrigin,
-    );
-  } catch {
-    return false;
-  }
+
+  return configuredOrigins.some((value) => {
+    try {
+      return new URL(value).origin === requestOrigin;
+    } catch {
+      return false;
+    }
+  });
 }
 
 export async function getRequestUser(request: NextRequest) {

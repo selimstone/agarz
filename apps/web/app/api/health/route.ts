@@ -12,7 +12,6 @@ export async function GET(request: NextRequest) {
     "administrator",
     "moderator",
     "support",
-    "auditor",
   ]);
   if (!access.ok) return access.response;
   const checkedAt = new Date().toISOString();
@@ -46,18 +45,19 @@ export async function GET(request: NextRequest) {
     gameServer = "unreachable";
   }
 
-  const redis = process.env.REDIS_URL
-    ? gameDetails &&
-      typeof gameDetails === "object" &&
-      "redis" in gameDetails &&
-      (gameDetails as { redis?: string }).redis === "ok"
-      ? "ok"
-      : "unavailable"
-    : "not-configured";
-  const healthy =
-    database === "ok" &&
-    gameServer === "ok" &&
-    (!process.env.REDIS_URL || redis === "ok");
+  const redis = !process.env.REDIS_URL
+    ? "not-configured"
+    : !gameDetails
+      ? "not-checked"
+      : gameDetails &&
+          typeof gameDetails === "object" &&
+          "redis" in gameDetails &&
+          (gameDetails as { redis?: string }).redis === "ok"
+        ? "ok"
+        : "unavailable";
+  // This endpoint reports Web health. Game Server availability is an independent
+  // service status and must not make an otherwise healthy Web app return HTTP 503.
+  const healthy = database === "ok";
   return NextResponse.json(
     {
       status: healthy ? "ok" : "degraded",

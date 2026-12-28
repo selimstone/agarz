@@ -1,14 +1,15 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { SignJWT } from "jose";
 import { consumeApiRateLimit, db, getSession } from "@agarz/database";
 import {
   nameOwnerships,
+  playerProfiles,
   skins,
   tournamentGames,
   tournaments,
 } from "@agarz/database/schema";
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 import { getWebRedisClient } from "@/lib/redis";
@@ -25,7 +26,7 @@ const requestSchema = z
       .max(24)
       .regex(/^[\p{L}\p{N}_ .-]+$/u)
       .default("Guest"),
-    room: z.enum(["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5"]),
+    room: z.string().regex(/^(?:ffa|safe-zone)-[1-9]\d{0,2}$/),
     mode: z.enum(["player", "observer"]).default("player"),
     skinId: z.string().uuid().optional(),
     sessionId: z.string().uuid().optional(),
@@ -39,8 +40,23 @@ export async function POST(request: NextRequest) {
   }
 
   const address = request.headers.get("x-real-ip") ?? "unknown";
+  let webRedis: Awaited<ReturnType<typeof getWebRedisClient>> | null = null;
   try {
-    const allowed = await consumeApiRateLimit("ticket:" + address, 20, 60_000);
+    let allowed: boolean;
+    if (process.env.REDIS_URL) {
+      webRedis = await getWebRedisClient();
+      const addressHash = createHash("sha256").update(address).digest("hex");
+      const requestCount = await webRedis.eval(
+        "local count = redis.call('INCR', KEYS[1]); if count == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]); end; return count",
+        {
+          keys: [`agarz:rate-limit:game-ticket:${addressHash}`],
+          arguments: ["60000"],
+        },
+      );
+      allowed = Number(requestCount) <= 20;
+    } else {
+      allowed = await consumeApiRateLimit("ticket:" + address, 20, 60_000);
+    }
     if (!allowed)
       return NextResponse.json(
         { error: "Too many game tickets requested" },
@@ -70,25 +86,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const sessionToken = request.cookies.get("agarz_session")?.value;
-  let account: Awaited<ReturnType<typeof getSession>> = null;
-  if (sessionToken) {
-    try {
-      account = await getSession(sessionToken);
-    } catch {
-      return NextResponse.json(
-        { error: "Hesap oturumu doğrulanamadı." },
-        { status: 503 },
-      );
-    }
-    if (!account) {
-      return NextResponse.json(
-        { error: "Oturumun geçersiz veya süresi dolmuş. Yeniden giriş yap." },
-        { status: 401 },
-      );
-    }
-  }
-
   const {
     name: guestName,
     room,
@@ -97,33 +94,80 @@ export async function POST(request: NextRequest) {
     sessionId,
     tournamentGameId,
   } = parsedBody.data;
-  const requestedName = (account?.publicName ?? guestName).normalize("NFKC");
+  const requestedName = guestName.normalize("NFKC").trim();
   const nameKey = requestedName.toLowerCase();
-  let name = requestedName;
-  try {
-    const [ownership] = await db
+  const name = requestedName;
+  const sessionToken = request.cookies.get("agarz_session")?.value;
+
+  let sessionLookupError: unknown = null;
+  let identityLookupError: unknown = null;
+  const accountPromise = sessionToken
+    ? getSession(sessionToken).catch((error: unknown) => {
+        sessionLookupError = error;
+        return null;
+      })
+    : Promise.resolve(null);
+  const identityPromise = Promise.all([
+    db
       .select({
         ownerUserId: nameOwnerships.ownerUserId,
         reserved: nameOwnerships.reserved,
       })
       .from(nameOwnerships)
       .where(eq(nameOwnerships.nameKey, nameKey))
-      .limit(1);
-    if (account) {
-      if (
-        !ownership ||
-        ownership.ownerUserId !== account.id ||
-        ownership.reserved
-      )
-        name = "Guest";
-    } else if (ownership) {
-      name = "Guest";
-    }
-  } catch (error) {
-    console.error("Game name ownership validation failed", error);
+      .limit(1),
+    db
+      .select({ userId: playerProfiles.userId })
+      .from(playerProfiles)
+      .where(sql`lower(${playerProfiles.publicName}) = ${nameKey}`)
+      .limit(1),
+  ]).catch((error: unknown) => {
+    identityLookupError = error;
+    return [[], []] as const;
+  });
+  const [account, [ownershipRows, profileRows]] = await Promise.all([
+    accountPromise,
+    identityPromise,
+  ]);
+  if (sessionLookupError) {
+    console.error("Game ticket session lookup failed", sessionLookupError);
+    return NextResponse.json(
+      { error: "Hesap oturumu doğrulanamadı." },
+      { status: 503 },
+    );
+  }
+  if (sessionToken && !account) {
+    return NextResponse.json(
+      { error: "Oturumun geçersiz veya süresi dolmuş. Yeniden giriş yap." },
+      { status: 401 },
+    );
+  }
+  if (identityLookupError) {
+    console.error("Game name ownership validation failed", identityLookupError);
     return NextResponse.json(
       { error: "Oyuncu adı sahipliği doğrulanamadı." },
       { status: 503 },
+    );
+  }
+  const ownership = ownershipRows[0];
+  const defaultGuestName = nameKey === "guest";
+  if (
+    ownership &&
+    !defaultGuestName &&
+    (ownership.reserved || ownership.ownerUserId !== (account?.id ?? null))
+  ) {
+    return NextResponse.json(
+      {
+        error: "Bu oyuncu adı başka bir oyuncuya ait. Lütfen başka bir ad seç.",
+      },
+      { status: 409 },
+    );
+  }
+  const profileOwner = profileRows[0];
+  if (profileOwner && profileOwner.userId !== account?.id) {
+    return NextResponse.json(
+      { error: "Bu oyuncu adı başka bir hesap tarafından kullanılıyor." },
+      { status: 409 },
     );
   }
   const playerSessionId = sessionId ?? randomUUID();
@@ -230,7 +274,7 @@ export async function POST(request: NextRequest) {
   }
   if (process.env.REDIS_URL) {
     try {
-      const redis = await getWebRedisClient();
+      const redis = webRedis ?? (await getWebRedisClient());
       const lease = await redis.get(`agarz:room-owner:${routingRoomId}`);
       if (!lease) {
         return NextResponse.json(

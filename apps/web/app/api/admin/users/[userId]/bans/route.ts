@@ -16,8 +16,6 @@ export async function GET(
     "owner",
     "administrator",
     "moderator",
-    "support",
-    "auditor",
   ]);
   if (!access.ok) return access.response;
 

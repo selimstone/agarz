@@ -187,103 +187,136 @@
   flex-direction: column;
   gap: 10px;
 }
-.agarz-reference-logo {
-  text-align: center;
-  font-size: 55px;
-  line-height: 1;
-  font-weight: 1000;
-  letter-spacing: -4px;
-  color: #090b0f;
-  text-shadow: 2px 2px 0 #b3b8bf;
-}
-.agarz-reference-tagline {
-  text-align: center;
-  font-size: 10px;
-  letter-spacing: 2px;
-  color: #78808b;
-  margin: 0 0 7px;
-}
-.agarz-reference-field {
-  display: grid;
-  grid-template-columns: 110px minmax(0, 1fr);
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  color: #495363;
-}
-.agarz-reference-field input,
-.agarz-reference-field select {
+
+.agarz-reference-entry-form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
   width: 100%;
   min-width: 0;
+}
+.agarz-reference-entry-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 12px;
   border: 1px solid #ccd4de;
-  border-radius: 5px;
-  background: #f9fafc;
-  padding: 10px 11px;
+  border-radius: 4px;
+  background: #fff;
   color: #18202a;
+  font-family: Arial, Helvetica, sans-serif;
   font-size: 14px;
+  line-height: 1.25;
+  opacity: 1;
+  visibility: visible;
 }
-.agarz-reference-skin-row {
+.agarz-reference-entry-input::placeholder {
+  color: #8290a2;
+  opacity: 1;
+}
+.agarz-reference-entry-input:focus {
+  outline: none;
+  border-color: #347fb7;
+  box-shadow: 0 0 0 3px #347fb71f;
+}
+.agarz-reference-entry-input:disabled {
+  background: #f3f5f8;
+  cursor: not-allowed;
+}
+.agarz-reference-skin-input-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid #edf0f4;
-  color: #5f6874;
-  font-size: 12px;
+  width: 100%;
+  min-width: 0;
+  gap: 0;
 }
-.agarz-reference-skin-row a {
+.agarz-reference-skin-input-row #txtSkin {
+  flex: 0 0 80%;
+  width: 80%;
+  border-radius: 4px 0 0 4px;
+}
+.agarz-reference-skin-input-row #skinFavori {
+  flex: 0 0 20%;
+  width: 20%;
+  min-height: 42px;
+  border: 1px solid #ccd4de;
+  border-left: 0;
+  border-radius: 0 4px 4px 0;
+  background: #edf1f5;
+  color: #344255;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.agarz-reference-skin-input-row #skinFavori.is-favorite {
+  background: #fff2cc;
+  color: #936b12;
+}
+.agarz-reference-skin-input-row #skinFavori:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.agarz-reference-gallery-row {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  margin-top: -3px;
+}
+.agarz-reference-gallery-row a {
+  display: block;
+  box-sizing: border-box;
+  width: 50%;
+  padding: 9px 8px;
+  border-radius: 4px;
   background: #56b5cf;
   color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
   text-decoration: none;
-  border-radius: 4px;
-  padding: 8px 12px;
-  font-size: 13px;
-  font-weight: 700;
 }
-.agarz-reference-selected-room {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  background: #f5f7fa;
-  border-radius: 5px;
+.agarz-reference-gallery-row a:hover {
+  background: #399bb7;
 }
-.agarz-reference-selected-room span {
+.agarz-reference-skin-loading {
+  color: #64748b;
   font-size: 11px;
-  color: #6d7784;
-  font-weight: 700;
-}
-.agarz-reference-selected-room strong {
-  font-size: 13px;
-  color: #2c875e;
-}
-.agarz-reference-selected-room small {
-  font-size: 11px;
-  color: #707b88;
 }
 .agarz-reference-play-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin-top: 2px;
 }
-.agarz-reference-play-actions button {
-  padding: 12px 14px;
+.agarz-reference-play-actions button,
+.agarz-reference-play-actions a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 11px 8px;
   border: 0;
+  border-radius: 5px;
   background: #f0ad4e;
   color: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
   font-weight: 700;
-  font-size: 15px;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
 }
-.agarz-reference-play-actions button:first-child {
-  grid-column: 1/-1;
-  border-radius: 5px 5px 0 0;
+.agarz-reference-play-actions #playBtn {
   background: #347fb7;
 }
-.agarz-reference-play-actions button:last-child {
-  border-radius: 0 0 0 5px;
+.agarz-reference-play-actions #replayBtn {
+  background: #606d7d;
 }
 .agarz-reference-play-actions button:disabled {
   opacity: 0.45;
@@ -296,7 +329,9 @@
   background: #fff3ed;
   color: #a34d33;
   font-size: 12px;
+  line-height: 1.4;
 }
+
 .agarz-reference-settings {
   border-top: 1px solid #e8edf2;
   margin-top: 3px;
@@ -1294,4 +1329,121 @@
   color: #64758a;
   font-weight: 800;
   min-width: 52px;
+}
+
+.agarz-skin-image-fallback {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  padding: 12px;
+  color: #84909e;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .agarz-reference-entry-form {
+    gap: 8px;
+  }
+  .agarz-reference-play-actions {
+    gap: 6px;
+  }
+  .agarz-reference-play-actions button,
+  .agarz-reference-play-actions a {
+    min-height: 44px;
+    padding: 10px 5px;
+    font-size: 13px;
+  }
+}
+
+/* Keep colored lobby actions legible after the global theme layer. */
+html[data-theme] .agarz-reference-gallery-row a,
+html[data-theme] .agarz-reference-play-actions button,
+html[data-theme] .agarz-reference-play-actions a,
+html[data-theme] .agarz-reference-gallery-row a:hover,
+html[data-theme] .agarz-reference-play-actions a:hover {
+  color: #fff;
+}
+
+.agarz-skin-gallery-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 15px;
+  padding: 9px 15px;
+  border: 1px solid #dbe3eb;
+  border-radius: 7px;
+  background: #fff;
+  color: #357fb7;
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+}
+.agarz-skin-gallery-back:hover {
+  border-color: #357fb7;
+  background: #f5f9fd;
+}
+
+/* In-game pause menu: keep the live arena visible and the socket untouched. */
+.agarz-player-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(4 8 14 / 38%);
+  backdrop-filter: blur(1px);
+}
+
+.agarz-player-menu {
+  width: min(440px, 100%);
+  padding: 28px;
+  border: 1px solid rgb(145 170 205 / 28%);
+  border-radius: 18px;
+  background: rgb(12 19 30 / 82%);
+  color: #f2f6fc;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 42%);
+}
+
+.agarz-player-menu h2 {
+  margin: 8px 0;
+  color: #fff;
+}
+
+.agarz-player-menu p {
+  color: #c1ccda;
+}
+
+.agarz-player-menu-resume,
+.agarz-player-menu-exit {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.agarz-player-menu-resume {
+  border: 0;
+  background: #8ba5ff;
+  color: #101827;
+}
+
+.agarz-player-menu-exit {
+  border: 1px solid rgb(255 255 255 / 18%);
+  background: transparent;
+  color: #e8edf5;
+}
+
+.agarz-global-record-holder {
+  display: block;
+  margin-top: 8px;
+  color: #f0c878;
+  font-size: clamp(16px, 2vw, 22px);
+  font-weight: 800;
+  overflow-wrap: anywhere;
 }
