@@ -693,3 +693,449 @@
     font-size: 11px;
   }
 }
+
+
+/* Account screens based on the approved AGARZ registration and recovery layouts. */
+.agarz-auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 42px 16px 50px;
+  color: #f1f5fa;
+  color-scheme: dark;
+  background:
+    radial-gradient(ellipse at 50% -18%, rgba(88, 115, 179, 0.18), transparent 42%),
+    #0b1018;
+  font-family:
+    "Inter",
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.agarz-auth-page *,
+.agarz-auth-page *::before,
+.agarz-auth-page *::after {
+  box-sizing: border-box;
+}
+.agarz-auth-content {
+  width: min(460px, 100%);
+}
+.agarz-auth-heading {
+  margin: 0 0 25px;
+  text-align: center;
+}
+.agarz-auth-title {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(29px, 5vw, 34px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -1px;
+}
+.agarz-auth-panel {
+  padding: 27px;
+  border: 1px solid #263446;
+  border-radius: 12px;
+  background: rgba(17, 25, 37, 0.94);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.2);
+}
+.agarz-auth-form {
+  display: grid;
+  gap: 17px;
+}
+.agarz-auth-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.agarz-auth-label {
+  color: #c5d0df;
+  font-size: 12px;
+  font-weight: 600;
+}
+.agarz-auth-input {
+  width: 100%;
+  height: 47px;
+  padding: 0 13px;
+  border: 1px solid #263446;
+  border-radius: 7px;
+  outline: none;
+  background: #0b1018;
+  color: #f1f5fa;
+  font: inherit;
+  font-size: 13px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.agarz-auth-input::placeholder {
+  color: #718096;
+}
+.agarz-auth-input:focus {
+  border-color: #8ba7ff;
+  box-shadow: 0 0 0 3px rgba(139, 167, 255, 0.12);
+}
+.agarz-auth-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.agarz-auth-password-wrap {
+  position: relative;
+}
+.agarz-auth-password-wrap .agarz-auth-input {
+  padding-right: 72px;
+}
+.agarz-auth-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 11px;
+  transform: translateY(-50%);
+  padding: 5px 3px;
+  border: 0;
+  background: transparent;
+  color: #91a0b3;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.agarz-auth-password-toggle:hover,
+.agarz-auth-password-toggle:focus-visible {
+  color: #a3b8ff;
+}
+.agarz-auth-help {
+  margin: -2px 0 0;
+  color: #718096;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.agarz-auth-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 47px;
+  margin-top: 2px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 7px;
+  background: #8ba7ff;
+  color: #0b1018;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+.agarz-auth-submit:hover {
+  background: #a3b8ff;
+}
+.agarz-auth-submit:active {
+  transform: translateY(1px);
+}
+.agarz-auth-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.agarz-auth-submit:focus-visible,
+.agarz-auth-page a:focus-visible {
+  outline: 2px solid #a3b8ff;
+  outline-offset: 3px;
+}
+.agarz-auth-status {
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px solid #263446;
+  border-radius: 7px;
+  color: #91a0b3;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.agarz-auth-status.is-error {
+  border-color: rgba(255, 173, 173, 0.35);
+  color: #ffadad;
+}
+.agarz-auth-status.is-success {
+  border-color: rgba(117, 214, 161, 0.3);
+  color: #75d6a1;
+}
+.agarz-auth-divider {
+  height: 1px;
+  margin: 21px 0 17px;
+  border: 0;
+  background: #263446;
+}
+.agarz-auth-prompt {
+  margin: 0;
+  color: #91a0b3;
+  text-align: center;
+  font-size: 12px;
+}
+.agarz-auth-prompt a {
+  color: #8ba7ff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.agarz-auth-prompt a:hover {
+  color: #a3b8ff;
+}
+.agarz-auth-home-wrap {
+  margin: 20px 0 0;
+  text-align: center;
+}
+.agarz-auth-home-link {
+  color: #91a0b3;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.agarz-auth-home-link:hover {
+  color: #a3b8ff;
+}
+
+/* Public skin gallery: every preview is supplied by that skin's own API imageUrl. */
+.agarz-skin-gallery-page {
+  min-height: 100vh;
+  padding: 30px 20px 50px;
+  color: #f1f5fa;
+  color-scheme: dark;
+  background:
+    radial-gradient(ellipse at 50% -18%, rgba(88, 115, 179, 0.18), transparent 42%),
+    #0b1018;
+  font-family:
+    "Inter",
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.agarz-skin-gallery-page *,
+.agarz-skin-gallery-page *::before,
+.agarz-skin-gallery-page *::after {
+  box-sizing: border-box;
+}
+.agarz-skin-gallery-content {
+  width: min(1080px, 100%);
+  margin: 0 auto;
+}
+.agarz-skin-gallery-heading {
+  margin: 0 0 27px;
+  text-align: center;
+}
+.agarz-skin-gallery-heading h1 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(29px, 5vw, 34px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -1px;
+}
+.agarz-skin-gallery-heading p {
+  margin: 9px 0 0;
+  color: #91a0b3;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.agarz-skin-gallery-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 0 18px;
+}
+.agarz-skin-search-wrap {
+  position: relative;
+  flex: 1;
+  max-width: 420px;
+}
+.agarz-skin-search-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px 0 40px;
+  border: 1px solid #263446;
+  border-radius: 7px;
+  outline: none;
+  background: #111925;
+  color: #f1f5fa;
+  font: inherit;
+  font-size: 12px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.agarz-skin-search-input::placeholder {
+  color: #718096;
+}
+.agarz-skin-search-input:focus {
+  border-color: #8ba7ff;
+  box-shadow: 0 0 0 3px rgba(139, 167, 255, 0.12);
+}
+.agarz-skin-search-icon {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  width: 14px;
+  height: 14px;
+  transform: translateY(-50%);
+  border: 1.7px solid #91a0b3;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.agarz-skin-search-icon::after {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  width: 6px;
+  height: 1.7px;
+  transform: rotate(45deg);
+  border-radius: 2px;
+  background: #91a0b3;
+  content: "";
+}
+.agarz-skin-count {
+  flex: 0 0 auto;
+  margin: 0;
+  color: #91a0b3;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.agarz-skin-count strong {
+  color: #dce6f5;
+  font-weight: 700;
+}
+.agarz-skin-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.agarz-skin-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #263446;
+  border-radius: 10px;
+  background: rgba(17, 25, 37, 0.94);
+  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+.agarz-skin-card:hover {
+  transform: translateY(-2px);
+  border-color: #4b5d78;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+}
+.agarz-skin-preview {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #080d16;
+}
+.agarz-skin-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.agarz-skin-image-fallback {
+  padding: 14px;
+  color: #718096;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.agarz-skin-card-body {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  padding: 13px 14px;
+  border-top: 1px solid #263446;
+}
+.agarz-skin-name {
+  color: #f1f5fa;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.agarz-skin-gallery-state,
+.agarz-skin-gallery-empty {
+  margin: 0;
+  padding: 18px;
+  border: 1px solid #263446;
+  border-radius: 8px;
+  color: #91a0b3;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.agarz-skin-gallery-state.is-error {
+  border-color: rgba(255, 173, 173, 0.35);
+  color: #ffadad;
+}
+.agarz-skin-gallery-home-wrap {
+  margin: 24px 0 0;
+  text-align: center;
+}
+.agarz-skin-gallery-home-link {
+  color: #91a0b3;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.agarz-skin-gallery-home-link:hover {
+  color: #a3b8ff;
+}
+@media (max-width: 900px) {
+  .agarz-skin-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .agarz-auth-page {
+    padding: 30px 12px 36px;
+  }
+  .agarz-auth-heading {
+    margin-bottom: 20px;
+  }
+  .agarz-auth-title,
+  .agarz-skin-gallery-heading h1 {
+    font-size: 28px;
+  }
+  .agarz-auth-panel {
+    padding: 21px 18px;
+  }
+  .agarz-skin-gallery-page {
+    padding: 30px 12px 36px;
+  }
+  .agarz-skin-gallery-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .agarz-skin-search-wrap {
+    max-width: none;
+  }
+  .agarz-skin-count {
+    text-align: right;
+  }
+  .agarz-skin-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+@media (max-width: 360px) {
+  .agarz-skin-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agarz-auth-page *,
+  .agarz-skin-gallery-page *,
+  .agarz-auth-page *::before,
+  .agarz-skin-gallery-page *::before,
+  .agarz-auth-page *::after,
+  .agarz-skin-gallery-page *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

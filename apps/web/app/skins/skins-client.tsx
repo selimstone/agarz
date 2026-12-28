@@ -1,85 +1,149 @@
 "use client";
-import { useEffect, useState } from "react";
+
+import { useEffect, useMemo, useState } from "react";
 import Link from "@/lib/localized-link";
+
 type PublicSkin = {
   id: string;
   name: string;
   imageUrl: string | null;
   ownerName: string;
 };
+
+function normalizeSearch(value: string) {
+  return value
+    .toLocaleLowerCase("tr-TR")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ı/g, "i");
+}
+
 export default function SkinsClient() {
   const [skins, setSkins] = useState<PublicSkin[]>([]);
+  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+
   useEffect(() => {
     let active = true;
-    fetch("/api/skins/gallery", { cache: "no-store" })
-      .then(async (r) => {
-        const d = await r.json().catch(() => null);
-        if (!r.ok)
-          throw new Error(d?.error ?? "Genel skin galerisi alınamadı.");
-        if (active) setSkins(d.skins ?? []);
+
+    void fetch("/api/skins/gallery", { cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(data?.error ?? "Genel skin galerisi alınamadı.");
+        }
+        if (active) {
+          setSkins(Array.isArray(data?.skins) ? data.skins : []);
+        }
       })
-      .catch((e) => {
-        if (active)
-          setMessage(e instanceof Error ? e.message : "Galeri alınamadı.");
+      .catch((error: unknown) => {
+        if (active) {
+          setMessage(
+            error instanceof Error ? error.message : "Galeri alınamadı.",
+          );
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
       });
+
     return () => {
       active = false;
     };
   }, []);
 
+  const filteredSkins = useMemo(() => {
+    const normalizedQuery = normalizeSearch(query.trim());
+    if (!normalizedQuery) return skins;
+    return skins.filter((skin) =>
+      normalizeSearch(skin.name).includes(normalizedQuery),
+    );
+  }, [query, skins]);
+
   return (
-    <main className="agarz-white-page agarz-shared-redesign agarz-skin-gallery-redesign">
-      <section className="agarz-white-content">
-        <div className="agarz-white-heading">
-          <p>HERKESE AÇIK KOLEKSİYON</p>
+    <main className="agarz-skin-gallery-page">
+      <section className="agarz-skin-gallery-content">
+        <header className="agarz-skin-gallery-heading">
           <h1>Genel Skin Galerisi</h1>
-          <span>Onaylanmış ve tüm oyuncuların kullanabildiği skinler.</span>
-          <Link href="/" className="agarz-skin-gallery-back">
+          <p>Onaylanmış ve tüm oyuncuların kullanabildiği skinler.</p>
+        </header>
+
+        <div className="agarz-skin-gallery-toolbar">
+          <label className="agarz-skin-search-wrap" htmlFor="skin-gallery-search">
+            <span className="agarz-skin-search-icon" aria-hidden="true" />
+            <input
+              id="skin-gallery-search"
+              className="agarz-skin-search-input"
+              type="search"
+              placeholder="Skin ara..."
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              autoComplete="off"
+            />
+          </label>
+          <p className="agarz-skin-count" aria-live="polite">
+            <strong>{filteredSkins.length}</strong> skin gösteriliyor
+          </p>
+        </div>
+
+        {message && (
+          <p className="agarz-skin-gallery-state is-error" role="alert">
+            {message}
+          </p>
+        )}
+        {loading && (
+          <p className="agarz-skin-gallery-state" role="status">
+            Skin galerisi yükleniyor...
+          </p>
+        )}
+
+        {!message && !loading && filteredSkins.length > 0 && (
+          <div className="agarz-skin-grid">
+            {filteredSkins.map((skin) => (
+              <article className="agarz-skin-card" key={skin.id}>
+                <div className="agarz-skin-preview">
+                  {skin.imageUrl && !failedImages[skin.id] ? (
+                    <img
+                      src={skin.imageUrl}
+                      alt={skin.name}
+                      loading="lazy"
+                      decoding="async"
+                      onError={() =>
+                        setFailedImages((current) => ({
+                          ...current,
+                          [skin.id]: true,
+                        }))
+                      }
+                    />
+                  ) : (
+                    <span className="agarz-skin-image-fallback">
+                      Görsel şu anda yüklenemiyor
+                    </span>
+                  )}
+                </div>
+                <div className="agarz-skin-card-body">
+                  <strong className="agarz-skin-name">{skin.name}</strong>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+
+        {!loading && !message && filteredSkins.length === 0 && (
+          <p className="agarz-skin-gallery-empty" role="status">
+            {skins.length
+              ? "Aradığın skin bulunamadı."
+              : "Henüz herkese açık, onaylanmış skin bulunmuyor."}
+          </p>
+        )}
+
+        <p className="agarz-skin-gallery-home-wrap">
+          <Link href="/" className="agarz-skin-gallery-home-link">
             Lobiye dön
           </Link>
-        </div>
-        {message && <p className="agarz-white-state error">{message}</p>}
-        {loading && (
-          <p className="agarz-white-state">Skin galerisi yükleniyor...</p>
-        )}
-        <div className="agarz-public-skin-grid">
-          {skins.map((s) => (
-            <article key={s.id}>
-              <div className="agarz-public-skin-image">
-                {s.imageUrl && !failedImages[s.id] ? (
-                  <img
-                    src={s.imageUrl}
-                    alt={s.name}
-                    loading="lazy"
-                    onError={() =>
-                      setFailedImages((current) => ({
-                        ...current,
-                        [s.id]: true,
-                      }))
-                    }
-                  />
-                ) : (
-                  <span className="agarz-skin-image-fallback">
-                    Görsel şu anda yüklenemiyor
-                  </span>
-                )}
-              </div>
-              <strong>{s.name}</strong>
-              <small>Paylaşan: {s.ownerName}</small>
-            </article>
-          ))}
-          {!loading && !message && !skins.length && (
-            <p className="agarz-white-state">
-              Henüz herkese açık, onaylanmış skin bulunmuyor.
-            </p>
-          )}
-        </div>
+        </p>
       </section>
     </main>
   );
