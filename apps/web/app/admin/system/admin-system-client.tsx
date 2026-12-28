@@ -49,6 +49,7 @@ type LiveRoom = {
   remainingSeconds: number;
   matchId: string | null;
   players: LivePlayer[];
+  observers?: number;
 };
 type Server = {
   url: string;
@@ -285,14 +286,10 @@ export default function AdminSystemClient() {
     );
   }
 
-  function removeRoom(
-    roomId: RoomId,
-    playerCount: number,
-    hasOpenMatch: boolean,
-  ) {
-    if (!rooms || !canEdit || defaultRoomIds.includes(roomId)) return;
-    if (playerCount > 0 || hasOpenMatch) {
-      setMessage("Canlı oyuncusu veya açık maçı olan oda kaldırılamaz.");
+  function removeRoom(roomId: RoomId, playerCount: number) {
+    if (!rooms || !canEdit) return;
+    if (playerCount > 0) {
+      setMessage("Canlı oyuncusu veya izleyicisi olan oda kaldırılamaz.");
       return;
     }
     if (
@@ -725,7 +722,8 @@ export default function AdminSystemClient() {
                       Math.floor((Date.now() - serverStateReceivedAt) / 1000),
                   )
                 : null;
-              const currentCount = liveRoom?.players.length ?? 0;
+              const currentCount =
+                (liveRoom?.players.length ?? 0) + (liveRoom?.observers ?? 0);
               const isRoomBusy = busyCommand.startsWith(roomId + ":");
               return (
                 <article className="ac-ffa-room-card" key={roomId}>
@@ -741,23 +739,18 @@ export default function AdminSystemClient() {
                           ? "SAFE ZONE " + roomId.slice("safe-zone-".length)
                           : roomId.toUpperCase()}
                       </h3>
-                      {!defaultRoomIds.includes(roomId) && (
+                      {(
                         <button
                           type="button"
                           className="ac-button ac-button-quiet"
                           onClick={() =>
-                            removeRoom(
-                              roomId,
-                              currentCount,
-                              Boolean(liveRoom?.matchId),
-                            )
+                            removeRoom(roomId, currentCount)
                           }
                           disabled={
                             !canEdit ||
                             saving ||
                             !serverAdminConfigured ||
-                            currentCount > 0 ||
-                            Boolean(liveRoom?.matchId)
+                            currentCount > 0
                           }
                         >
                           Odayı kaldır
