@@ -59,10 +59,17 @@ export async function signAvatarUrl(value: string | null | undefined) {
   if (!config) return null;
   const objectPath = value.replace(/^\/+/, "");
   if (!objectPath || objectPath.includes("..")) return null;
+  const bucket = objectPath.startsWith(PRIVATE_SKIN_BUCKET + "/")
+    ? PRIVATE_SKIN_BUCKET
+    : AVATAR_BUCKET;
+  const bucketPath =
+    bucket === PRIVATE_SKIN_BUCKET
+      ? objectPath.slice(PRIVATE_SKIN_BUCKET.length + 1)
+      : objectPath;
 
   try {
     const response = await fetch(
-      `${config.baseUrl}/storage/v1/object/sign/${AVATAR_BUCKET}/${encodeObjectPath(objectPath)}`,
+      `${config.baseUrl}/storage/v1/object/sign/${bucket}/${encodeObjectPath(bucketPath)}`,
       {
         method: "POST",
         headers: {
@@ -129,7 +136,12 @@ export async function deleteAvatarObject(value: string | null | undefined) {
   const config = storageConfig();
   if (!config) return;
   const objectPath = value.replace(/^\/+/, "");
-  if (!objectPath || objectPath.includes("..")) return;
+  if (
+    !objectPath ||
+    objectPath.includes("..") ||
+    objectPath.startsWith(PRIVATE_SKIN_BUCKET + "/")
+  )
+    return;
   await fetch(`${config.baseUrl}/storage/v1/object/${AVATAR_BUCKET}`, {
     method: "DELETE",
     headers: {
@@ -149,8 +161,14 @@ export async function signClanImageUrl(value: string | null | undefined) {
   const config = storageConfig();
   if (!config) return null;
   const normalized = value.replace(/^\/+/, "");
-  const prefix = CLAN_MEDIA_BUCKET + "/";
+  const prefix = normalized.startsWith(PRIVATE_SKIN_BUCKET + "/")
+    ? PRIVATE_SKIN_BUCKET + "/"
+    : CLAN_MEDIA_BUCKET + "/";
   if (!normalized.startsWith(prefix)) return null;
+  const bucket =
+    prefix === PRIVATE_SKIN_BUCKET + "/"
+      ? PRIVATE_SKIN_BUCKET
+      : CLAN_MEDIA_BUCKET;
   const objectPath = normalized.slice(prefix.length);
   if (!objectPath || objectPath.includes("..")) return null;
 
@@ -158,7 +176,7 @@ export async function signClanImageUrl(value: string | null | undefined) {
     const response = await fetch(
       config.baseUrl +
         "/storage/v1/object/sign/" +
-        CLAN_MEDIA_BUCKET +
+        bucket +
         "/" +
         encodeObjectPath(objectPath),
       {

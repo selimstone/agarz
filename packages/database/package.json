@@ -24,7 +24,8 @@
     "admin:reset-password": "tsx scripts/reset-owner-password.ts",
     "test": "tsx --test src/*.test.ts",
     "lint": "prettier --check .",
-    "repair:admin-ffa": "tsx scripts/repair-admin-ffa.ts"
+    "repair:admin-ffa": "tsx scripts/repair-admin-ffa.ts",
+    "storage:cleanup-initial": "dotenv -e ../../.env -- tsx scripts/cleanup-initial-storage.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.44.0",
