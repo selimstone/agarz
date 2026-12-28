@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, count, desc, eq, max, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, max, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import {
   appSettings,
@@ -140,82 +140,98 @@ export async function GET(
           "safe-zone-2",
         ];
 
-    const [[stats], wins, [clan], recordOwnerships, ownedNames] =
-      await Promise.all([
-        db
-          .select({
-            records: count(),
-            wins: count(sql`CASE WHEN ${playerRecords.rank} = 1 THEN 1 END`),
-            bestScore: max(playerRecords.score),
-          })
-          .from(playerRecords)
-          .where(eq(playerRecords.userId, profile.userId)),
-        db
-          .select({
-            id: playerRecords.id,
-            roomId: playerRecords.roomId,
-            score: playerRecords.score,
-            playerName: playerRecords.playerName,
-            createdAt: playerRecords.createdAt,
-          })
-          .from(playerRecords)
-          .where(
-            and(
-              eq(playerRecords.userId, profile.userId),
-              eq(playerRecords.rank, 1),
-            ),
-          )
-          .orderBy(desc(playerRecords.createdAt)),
-        db
-          .select({
-            id: clans.id,
-            clanNumber: clans.clanNumber,
-            name: clans.name,
-            tag: clans.tag,
-          })
-          .from(clanMembers)
-          .innerJoin(clans, eq(clans.id, clanMembers.clanId))
-          .where(eq(clanMembers.userId, profile.userId))
-          .limit(1),
-        Promise.all(
-          profileRoomIds.map(async (roomId) => {
-            const [holder] = await db
-              .select({
-                id: playerRecords.id,
-                userId: playerRecords.userId,
-                score: playerRecords.score,
-                recordTitle: playerRecords.recordTitle,
-                playerName: playerRecords.playerName,
-                createdAt: playerRecords.createdAt,
-              })
-              .from(playerRecords)
-              .where(eq(playerRecords.roomId, roomId))
-              .orderBy(
-                desc(playerRecords.score),
-                desc(playerRecords.createdAt),
-                desc(playerRecords.id),
-              )
-              .limit(1);
-            return holder?.userId === profile.userId
-              ? {
-                  id: holder.id,
-                  roomId,
-                  score: holder.score,
-                  recordTitle:
-                    holder.recordTitle && holder.recordTitle !== "Oyuncu"
-                      ? holder.recordTitle
-                      : holder.playerName,
-                  createdAt: holder.createdAt,
-                }
-              : null;
-          }),
+
+const [[stats], wins, [clan], recordHolders, ownedNames] =
+  await Promise.all([
+    // Oyuncunun toplam kayıt, FFA galibiyet ve en yüksek skor istatistikleri
+    db
+      .select({
+        records: count(),
+        wins: count(
+          sql`CASE
+            WHEN ${playerRecords.rank} = 1
+            AND ${playerRecords.roomId} ~ '^ffa-[1-6]$'
+            THEN 1
+          END`,
         ),
-        db
-          .select({ name: nameOwnerships.name })
-          .from(nameOwnerships)
-          .where(eq(nameOwnerships.ownerUserId, profile.userId))
-          .orderBy(desc(nameOwnerships.createdAt)),
-      ]);
+        bestScore: max(playerRecords.score),
+      })
+      .from(playerRecords)
+      .where(eq(playerRecords.userId, profile.userId)),
+
+    // Son 10 FFA galibiyeti
+    db
+      .select({
+        id: playerRecords.id,
+        roomId: playerRecords.roomId,
+        score: playerRecords.score,
+        playerName: playerRecords.playerName,
+        createdAt: playerRecords.createdAt,
+      })
+      .from(playerRecords)
+      .where(
+        and(
+          eq(playerRecords.userId, profile.userId),
+          eq(playerRecords.rank, 1),
+          sql`${playerRecords.roomId} ~ '^ffa-[1-6]$'`,
+        ),
+      )
+      .orderBy(desc(playerRecords.createdAt))
+      .limit(10),
+
+    // Oyuncunun klanı
+    db
+      .select({
+        id: clans.id,
+        clanNumber: clans.clanNumber,
+        name: clans.name,
+        tag: clans.tag,
+      })
+      .from(clanMembers)
+      .innerJoin(clans, eq(clans.id, clanMembers.clanId))
+      .where(eq(clanMembers.userId, profile.userId))
+      .limit(1),
+
+    // Her oyun odasının en yüksek skorunu tek sorguda getir
+    db
+      .selectDistinctOn([playerRecords.roomId], {
+        id: playerRecords.id,
+        userId: playerRecords.userId,
+        roomId: playerRecords.roomId,
+        score: playerRecords.score,
+        recordTitle: playerRecords.recordTitle,
+        playerName: playerRecords.playerName,
+        createdAt: playerRecords.createdAt,
+      })
+      .from(playerRecords)
+      .where(inArray(playerRecords.roomId, profileRoomIds))
+      .orderBy(
+        playerRecords.roomId,
+        desc(playerRecords.score),
+        desc(playerRecords.createdAt),
+        desc(playerRecords.id),
+      ),
+
+    // Oyuncunun sahip olduğu isimler
+    db
+      .select({ name: nameOwnerships.name })
+      .from(nameOwnerships)
+      .where(eq(nameOwnerships.ownerUserId, profile.userId))
+      .orderBy(desc(nameOwnerships.createdAt)),
+  ]);
+
+const recordOwnerships = recordHolders
+  .filter((holder) => holder.userId === profile.userId)
+  .map((holder) => ({
+    id: holder.id,
+    roomId: holder.roomId,
+    score: holder.score,
+    recordTitle:
+      holder.recordTitle && holder.recordTitle !== "Oyuncu"
+        ? holder.recordTitle
+        : holder.playerName,
+    createdAt: holder.createdAt,
+  }));
 
     return NextResponse.json(
       {

@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import Link from "@/lib/localized-link";
 import ClansManagementClient from "./clans/clans-management-client";
 import ProfileStatusPage from "../../profile-status-page";
@@ -93,81 +99,143 @@ export default function HomeProfileClient({
   const [namePurchasePrice, setNamePurchasePrice] = useState(1000);
   const [buyingName, setBuyingName] = useState(false);
   const [notice, setNotice] = useState("");
+  const refreshSequence = useRef(0);
+ const refresh = useCallback(async () => {
+  const requestId = ++refreshSequence.current;
 
-  async function refresh() {
-    setLoading(true);
-    if (!profile) setProfileStatus("loading");
-    try {
-      const response = await fetchProfileOnce(membershipNumber);
-      const data = response.data as {
-        error?: string;
-        private?: boolean;
-        profile: Profile;
-        isOwner?: boolean;
-      } | null;
-      if (response.status === 404) {
-        setProfile(null);
-        setIsOwner(false);
-        setNotice("");
-        setProfileStatus("not-found");
-        return;
-      }
-      if (!response.ok) throw new Error(data?.error ?? "Profil yüklenemedi.");
-      if (!data)
-        throw new Error("Profil sunucusundan geçerli yanıt alınamadı.");
-      if (data.private) {
-        setProfile(null);
-        setIsOwner(false);
-        setNotice("");
-        setProfileStatus("private");
-        return;
-      }
-      setProfile(data.profile);
-      setProfileStatus("profile");
-      setRecordTitleDrafts(
-        Object.fromEntries(
-          data.profile.recordOwnerships.map(
-            (record: Profile["recordOwnerships"][number]) => [
-              record.id,
-              record.recordTitle,
-            ],
-          ),
-        ),
-      );
-      setIsOwner(Boolean(data.isOwner));
-      setName(data.profile.publicName);
-      setBio(data.profile.bio ?? "");
-      setBuyName("");
-      setNotice("");
-      if (data.isOwner) {
-        const [walletResponse, priceResponse] = await Promise.all([
-          fetch("/api/wallet", { cache: "no-store" }),
-          fetch("/api/profile/names/purchase", { cache: "no-store" }),
-        ]);
-        const [walletData, priceData] = await Promise.all([
-          walletResponse.json().catch(() => null),
-          priceResponse.json().catch(() => null),
-        ]);
-        setGold(walletData?.balance?.gold ?? 0);
-        setBonusGold(walletData?.balance?.bonusGold ?? 0);
-        setNamePurchasePrice(priceData?.priceGold ?? 1000);
-      }
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Profil yüklenemedi.");
+  setLoading(true);
+  setNotice("");
+
+  try {
+    const response = await fetchProfileOnce(membershipNumber);
+
+    // Daha yeni bir istek başladıysa eski yanıtı kullanma.
+    if (requestId !== refreshSequence.current) return;
+
+    const data = response.data as {
+      error?: string;
+      private?: boolean;
+      profile?: Profile;
+      isOwner?: boolean;
+    } | null;
+
+    if (response.status === 404) {
       setProfile(null);
-      setProfileStatus("error");
-    } finally {
+      setIsOwner(false);
+      setGold(0);
+      setBonusGold(0);
+      setProfileStatus("not-found");
+      setNotice("");
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error(data?.error ?? "Profil yüklenemedi.");
+    }
+
+    if (!data) {
+      throw new Error("Profil sunucusundan geçerli yanıt alınamadı.");
+    }
+
+    if (data.private) {
+      setProfile(null);
+      setIsOwner(false);
+      setGold(0);
+      setBonusGold(0);
+      setProfileStatus("private");
+      setNotice("");
+      return;
+    }
+
+    if (!data.profile) {
+      throw new Error("Profil bilgileri eksik geldi.");
+    }
+
+    const nextProfile = data.profile;
+    const owner = Boolean(data.isOwner);
+
+    setProfile(nextProfile);
+    setProfileStatus("profile");
+
+    setRecordTitleDrafts(
+      Object.fromEntries(
+        nextProfile.recordOwnerships.map((record) => [
+          record.id,
+          record.recordTitle,
+        ]),
+      ),
+    );
+
+    setIsOwner(owner);
+    setName(nextProfile.publicName);
+    setBio(nextProfile.bio ?? "");
+    setBuyName("");
+
+    if (owner) {
+      const [walletResponse, priceResponse] = await Promise.all([
+        fetch("/api/wallet", { cache: "no-store" }),
+        fetch("/api/profile/names/purchase", { cache: "no-store" }),
+      ]);
+
+      const [walletData, priceData] = await Promise.all([
+        walletResponse.json().catch(() => null),
+        priceResponse.json().catch(() => null),
+      ]);
+
+      // Bu sırada başka bir profil yenilenmiş olabilir.
+      if (requestId !== refreshSequence.current) return;
+
+      setGold(Number(walletData?.balance?.gold ?? 0));
+      setBonusGold(Number(walletData?.balance?.bonusGold ?? 0));
+      setNamePurchasePrice(Number(priceData?.priceGold ?? 1000));
+    } else {
+      setGold(0);
+      setBonusGold(0);
+    }
+  } catch (error) {
+    if (requestId !== refreshSequence.current) return;
+
+    setNotice(
+      error instanceof Error ? error.message : "Profil yüklenemedi.",
+    );
+
+    setProfileStatus("error");
+
+    // Mevcut profil yenilenirken hata olursa eski veriyi silme.
+    // Yeni üyelik numarasına geçerken eski profil zaten temizlenecek.
+  } finally {
+    if (requestId === refreshSequence.current) {
       setLoading(false);
     }
   }
+}, [membershipNumber]);
 
-  useEffect(() => {
-    const handleClanUpdate = () => void refresh();
+useEffect(() => {
+  // Yeni oyuncu profiline geçerken önceki oyuncunun verilerini temizle.
+  setProfile(null);
+  setIsOwner(false);
+  setGold(0);
+  setBonusGold(0);
+  setLoading(true);
+  setEditing(false);
+  setProfileStatus("loading");
+  setNotice("");
+
+  const handleClanUpdate = () => {
     void refresh();
-    window.addEventListener("agarz:clans-updated", handleClanUpdate);
-    return () =>
-      window.removeEventListener("agarz:clans-updated", handleClanUpdate);
-  }, [membershipNumber]);
+  };
+
+  void refresh();
+
+  window.addEventListener("agarz:clans-updated", handleClanUpdate);
+
+  return () => {
+    // Önceki profilin tamamlanmamış isteklerini geçersiz kıl.
+    refreshSequence.current += 1;
+
+    window.removeEventListener("agarz:clans-updated", handleClanUpdate);
+  };
+}, [refresh]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -552,15 +620,7 @@ export default function HomeProfileClient({
                 <div className="agarz-account-profile-info">
                   <div className="agarz-account-profile-name-row">
                     <h2>{profile.publicName}</h2>
-                    <span
-                      className={
-                        profile.isPublic
-                          ? "agarz-account-profile-status"
-                          : "agarz-account-profile-status is-private"
-                      }
-                    >
-                      {profile.isPublic ? "Profil açık" : "Profil gizli"}
-                    </span>
+
                   </div>
                   <p className="agarz-account-profile-bio">
                     {profile.bio || "Henüz biyografi eklenmedi."}
@@ -591,7 +651,7 @@ export default function HomeProfileClient({
                 </div>
               </div>
             </section>
-
+ 
             {isOwner && editing && (
               <section className="agarz-account-panel agarz-account-edit-panel">
                 <div className="agarz-account-section-heading">
@@ -751,40 +811,13 @@ export default function HomeProfileClient({
               )}
             </section>
 
-            <section
-              id="clan"
-              className="agarz-account-panel agarz-account-clan-panel"
-            >
-              <div className="agarz-account-section-heading">
-                <h2>Klan</h2>
-              </div>
-              {profile.clan ? (
-                <Link
-                  className="agarz-account-clan-link"
-                  href={"/clans/" + profile.clan.clanNumber}
-                >
-                  <span className="agarz-account-clan-tag">
-                    [{profile.clan.tag}]
-                  </span>
-                  <strong>{profile.clan.name}</strong>
-                  <span aria-hidden="true">↗</span>
-                </Link>
-              ) : isOwner ? (
-                <ClansManagementClient
-                  membershipNumber={String(profile.membershipNumber)}
-                  embedded
-                />
-              ) : (
-                <p className="agarz-account-muted">
-                  Bu oyuncu henüz bir klana katılmamış.
-                </p>
-              )}
-            </section>
 
             <section className="agarz-account-panel agarz-account-wins-panel">
               <div className="agarz-account-section-heading">
                 <h2>Galibiyetler</h2>
-                <span>{ffaWins.length} galibiyet</span>
+                <span>
+  {profile.stats.wins.toLocaleString("tr-TR")} galibiyet
+</span>
               </div>
               {ffaWins.length ? (
                 <div className="agarz-account-win-list">
@@ -822,10 +855,7 @@ export default function HomeProfileClient({
           </p>
         )}
       </div>
-      <footer className="agarz-account-footer">
-        <span>AGARZ</span>
-        <span>Oyuncu profili</span>
-      </footer>
+ 
     </main>
   );
 }

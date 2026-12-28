@@ -3142,10 +3142,7 @@ footer span:last-child {
   color: #61758f;
   font-weight: 700;
 }
-.agarz-account-shell {
-  background: #eef1f5 !important;
-  color: #263449 !important;
-}
+
 .account-nav {
   width: min(100%, 1100px);
   height: 62px;
@@ -8102,5 +8099,141 @@ button.ac-nav-link:focus-visible {
   }
   .site-page.agarz-updates-page .site-update h2 {
     font-size: 16px;
+  }
+}
+/* AGARZ PROFILE — PERMANENT DARK THEME */
+.agarz-account-page {
+  color-scheme: dark !important;
+  min-height: 100vh;
+  background:
+    radial-gradient(
+      ellipse at 50% -18%,
+      rgba(88, 115, 179, 0.18),
+      transparent 42%
+    ),
+    #0b1018 !important;
+  color: #f1f5fa !important;
+}
+
+.agarz-account-page .agarz-account-shell {
+  background: transparent !important;
+  color: #f1f5fa !important;
+}
+
+.agarz-account-page .agarz-account-panel {
+  background: #111925 !important;
+  border-color: #263446 !important;
+  color: #f1f5fa !important;
+}
+
+.agarz-account-page .agarz-account-profile-card {
+  background: linear-gradient(145deg, #182333, #111925) !important;
+  border-color: #263446 !important;
+}
+
+.agarz-account-page .agarz-account-record-card {
+  background:
+    radial-gradient(
+      ellipse at 88% 50%,
+      rgba(231, 196, 119, 0.11),
+      transparent 48%
+    ),
+    #111925 !important;
+}
+
+.agarz-account-page .agarz-account-wallet-card {
+  background: #111925 !important;
+}
+
+.agarz-account-page .agarz-account-edit-form input,
+.agarz-account-page .agarz-account-edit-form textarea,
+.agarz-account-page .agarz-account-name-purchase input,
+.agarz-account-page .agarz-account-record-edit input {
+  background: #0b1018 !important;
+  color: #f1f5fa !important;
+  border-color: #263446 !important;
+}
+
+.agarz-account-page input::placeholder,
+.agarz-account-page textarea::placeholder {
+  color: #718197 !important;
+}
+
+.agarz-account-page .agarz-account-button {
+  background-color: #151f2d;
+  color: #dce5f3;
+}
+
+.agarz-account-page .agarz-account-button.is-primary {
+  background: rgba(139, 167, 255, 0.13) !important;
+  color: #8ba7ff !important;
+}
+
+/* PROFILE STATISTICS */
+.agarz-account-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.agarz-account-stat-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid #263446;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #151f2d, #111925);
+  transition:
+    border-color 180ms ease,
+    transform 180ms ease,
+    background 180ms ease;
+}
+
+.agarz-account-stat-card:hover {
+  border-color: rgba(139, 167, 255, 0.4);
+  background: #172334;
+  transform: translateY(-2px);
+}
+
+.agarz-account-stat-label {
+  margin-bottom: 10px;
+  color: #8494aa;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.agarz-account-stat-card strong {
+  color: #f1f5fa;
+  font-size: clamp(20px, 2.5vw, 25px);
+  font-weight: 900;
+  letter-spacing: -0.7px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.agarz-account-stat-card small {
+  margin-top: 6px;
+  color: #718197;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+@media (max-width: 720px) {
+  .agarz-account-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .agarz-account-stat-card {
+    padding: 14px;
+  }
+}
+
+@media (max-width: 360px) {
+  .agarz-account-stats-grid {
+    grid-template-columns: 1fr;
   }
 }
