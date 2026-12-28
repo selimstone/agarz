@@ -1131,19 +1131,19 @@ async function persistMatchAndRotate(
           const [wallet] = await tx
             .update(walletBalances)
             .set({
-              gold: sql`${walletBalances.gold} + ${rewardAmount}`,
+              bonusGold: sql`${walletBalances.bonusGold} + ${rewardAmount}`,
               updatedAt: now,
             })
             .where(eq(walletBalances.userId, winner.userId))
-            .returning({ gold: walletBalances.gold });
+            .returning({ bonusGold: walletBalances.bonusGold });
           if (!wallet) throw new Error("FFA_WINNER_WALLET_UPDATE_FAILED");
           await tx.insert(walletLedger).values({
             userId: winner.userId,
-            currency: "gold",
+            currency: "bonus_gold",
             entryType: "credit",
             amount: rewardAmount,
-            balanceAfter: wallet.gold,
-            reason: "FFA maç birincisi ödülü",
+            balanceAfter: wallet.bonusGold,
+            reason: "FFA maç birincisi Bonus Gold ödülü",
             referenceId: matchId,
             metadata: {
               source: "ffa_winner_reward",
@@ -1154,7 +1154,7 @@ async function persistMatchAndRotate(
           rewardPaid = true;
           paidReward = {
             userId: winner.userId,
-            balance: wallet.gold,
+            balance: wallet.bonusGold,
             amount: rewardAmount,
           };
         }
