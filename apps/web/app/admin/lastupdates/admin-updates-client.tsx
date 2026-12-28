@@ -155,7 +155,7 @@ export default function AdminUpdatesClient() {
             />
           </label>
           <label className="ac-field">
-            Sürüm
+            Sürüm (isteğe bağlı)
             <input
               value={version}
               onChange={(event) => setVersion(event.target.value)}

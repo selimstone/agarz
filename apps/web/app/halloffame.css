@@ -1,395 +1,187 @@
-/* AGARZ Onur Tablosu — standalone HTML design, isolated from global theme. */
-
+/* Simple, centered Hall of Fame layout. */
 .agarz-hall-page {
-  --hall-bg: #0b1018;
-  --hall-panel: #111925;
-  --hall-line: #263446;
-  --hall-text: #f1f5fa;
-  --hall-muted: #91a0b3;
-  --hall-accent: #8ba7ff;
-  --hall-green: #75d6a1;
-
-  position: relative;
-  isolation: isolate;
-  width: 100%;
-  min-height: 100vh !important;
-  margin: 0;
-  padding: 0;
-  background:
-    radial-gradient(
-      ellipse at 50% -18%,
-      rgba(88, 115, 179, 0.18),
-      transparent 42%
-    ),
-    var(--hall-bg) !important;
-  color: var(--hall-text) !important;
-  font-family:
-    Inter,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif !important;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.agarz-hall-page *,
-.agarz-hall-page *::before,
-.agarz-hall-page *::after {
-  box-sizing: border-box;
-}
-
-/* This route intentionally has no site chrome, matching the supplied HTML. */
-.agarz-hall-page > .site-header,
-.agarz-hall-page > .site-footer,
-.agarz-hall-page .site-breadcrumb,
-.agarz-hall-page .site-page-links {
-  display: none !important;
+  min-height: 100vh;
+  padding: 36px 20px 56px;
+  color: #f3f5f8;
+  background: #10141c;
+  font-family: Arial, sans-serif;
 }
 
 .agarz-hall-page .site-page-inner {
-  width: min(1080px, calc(100% - 40px)) !important;
-  margin: 0 auto !important;
-  padding: 22px 0 70px !important;
-  color: var(--hall-text) !important;
+  width: min(900px, 100%);
+  margin: 0 auto;
+  padding: 0;
 }
 
-.agarz-hall-page .site-page-heading {
-  width: 100%;
-  margin: 0 0 20px !important;
-  padding: 0 !important;
+.agarz-hall-page .site-breadcrumb,
+.agarz-hall-page .site-page-links,
+.agarz-hall-page .site-footer {
+  display: none;
+}
+
+.agarz-hall-page .agarz-hall-title {
+  margin: 0 0 30px;
   text-align: center;
 }
 
-.agarz-hall-page .site-page-heading > span,
-.agarz-hall-page .site-page-heading p {
-  display: none !important;
+.agarz-hall-page .agarz-hall-title h1 {
+  margin: 0;
+  color: #f5f7fa;
+  font-size: clamp(30px, 5vw, 42px);
+  font-weight: 700;
+  letter-spacing: -1px;
 }
 
-html[data-theme] .agarz-hall-page .site-page-heading h1 {
-  display: inline-block;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  color: #fff !important;
-  font-family:
-    Inter,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif !important;
-  font-size: clamp(30px, 5vw, 43px) !important;
-  font-weight: 900 !important;
-  line-height: 1.15 !important;
-  letter-spacing: -1.8px !important;
-  text-shadow: none !important;
-  text-transform: none !important;
-}
-
-/* Best score and record holder */
 .agarz-hall-page .agarz-global-record {
-  width: 100%;
-  margin: 0 auto 30px !important;
-  padding: 0 !important;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
+  margin: 0 auto 30px;
+  padding: 24px 16px;
+  border: 1px solid #303947;
+  border-radius: 8px;
+  background: #171d28;
   text-align: center;
 }
 
-.agarz-hall-page .agarz-global-record-copy {
-  min-width: 0;
-  display: grid;
-  justify-items: center;
-  gap: 0 !important;
-  line-height: 1.5;
+.agarz-hall-page .agarz-global-record h2 {
+  margin: 0 0 10px;
+  color: #c7d0dc;
+  font-size: 18px;
+  font-weight: 600;
 }
 
-html[data-theme] .agarz-hall-page .agarz-best-score-title,
-html[data-theme] .agarz-hall-page .agarz-best-score-value,
-html[data-theme] .agarz-hall-page .agarz-global-score {
-  margin: 0 !important;
-  padding: 0 !important;
-  color: #fff !important;
-  font-family: inherit !important;
-  font-size: 24px !important;
-  font-weight: 800 !important;
-  line-height: 1.15 !important;
-  letter-spacing: -0.4px !important;
-  text-shadow: none !important;
-  text-transform: none !important;
+.agarz-hall-page .agarz-global-score {
+  display: block;
+  color: #ffffff;
+  font-size: clamp(38px, 7vw, 56px);
+  font-weight: 700;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 
-html[data-theme] .agarz-hall-page .agarz-global-record-holder-link,
-html[data-theme] .agarz-hall-page .agarz-global-record-holder {
-  display: inline-block;
-  margin: 1px 0 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  color: #fff !important;
-  font-size: 22px !important;
-  font-weight: 800 !important;
-  line-height: 1.15 !important;
-  text-decoration: none !important;
+.agarz-hall-page .agarz-global-record-owner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  color: #aeb9c7;
+  font-size: 14px;
 }
 
-html[data-theme] .agarz-hall-page .agarz-global-record-holder-link:hover {
-  color: var(--hall-accent) !important;
+.agarz-hall-page .agarz-global-record-owner a {
+  color: #8fb4ff;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-html[data-theme] .agarz-hall-page .agarz-record-identity {
-  margin: 0;
-  color: var(--hall-muted) !important;
-  font-size: 12px;
+.agarz-hall-page .agarz-global-record-owner a:hover {
+  color: #c1d5ff;
 }
 
-.agarz-hall-page .agarz-global-skin-frame {
-  flex: 0 0 auto;
-  width: 190px;
-  height: 190px;
-  margin-top: 7px;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  border: 0 !important;
-  border-radius: 50%;
-  background: transparent !important;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25) !important;
+.agarz-hall-page .agarz-global-record-owner strong {
+  color: #f3f5f8;
 }
 
-.agarz-hall-page .agarz-global-skin-frame img {
-  display: block;
+.agarz-hall-page .agarz-hall-board {
   width: 100%;
-  height: 100%;
-  border: 0;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.agarz-hall-page .agarz-global-skin-placeholder {
-  color: var(--hall-muted) !important;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-/* FFA panel and table */
-.agarz-hall-page .agarz-hall-card {
-  width: 100%;
-  overflow: hidden;
-  border: 1px solid var(--hall-line) !important;
-  border-radius: 14px !important;
-  background: rgba(17, 25, 37, 0.9) !important;
-  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.18) !important;
-}
-
-.agarz-hall-page .agarz-hall-error {
-  margin: 16px 18px 0;
-  padding: 12px 14px;
-  border: 1px solid rgba(168, 84, 84, 0.4);
-  border-radius: 9px;
-  background: rgba(81, 39, 39, 0.3);
-  color: #ffc1bc !important;
-  font-size: 12px;
 }
 
 .agarz-hall-page .agarz-hall-table-scroll {
   width: 100%;
-  margin: 0;
-  padding: 0;
   overflow-x: auto;
 }
 
 .agarz-hall-page .agarz-hall-table {
   width: 100%;
-  min-width: 760px;
-  margin: 0;
   border-collapse: collapse;
-  border-spacing: 0;
-  color: var(--hall-text) !important;
-  font-family: inherit !important;
+  color: #e7ebf0;
+  font-size: 14px;
   text-align: left;
+}
+
+.agarz-hall-page .agarz-hall-table th,
+.agarz-hall-page .agarz-hall-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #303947;
 }
 
 .agarz-hall-page .agarz-hall-table th {
-  padding: 13px 16px;
-  border: 0;
-  border-bottom: 1px solid var(--hall-line);
-  background: rgba(255, 255, 255, 0.025) !important;
-  color: #9ba9bd !important;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-align: left;
+  background: #1b2330;
+  color: #b9c5d4;
+  font-size: 12px;
+  font-weight: 700;
   text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.agarz-hall-page .agarz-hall-table thead tr:first-child th {
-  background: rgba(255, 255, 255, 0.035) !important;
-  color: #cbd5e3 !important;
 }
 
 .agarz-hall-page .agarz-hall-table td {
-  padding: 16px;
-  border: 0;
-  border-bottom: 1px solid rgba(38, 52, 70, 0.72);
-  background: transparent !important;
-  color: #dbe3ed !important;
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
+  background: #171d28;
 }
 
-.agarz-hall-page .agarz-hall-table tbody tr {
-  transition: background 0.18s ease;
+.agarz-hall-page .agarz-hall-table tbody tr:hover td {
+  background: #202a38;
 }
 
-.agarz-hall-page .agarz-hall-table tbody tr:hover {
-  background: rgba(139, 167, 255, 0.045) !important;
-}
-
-.agarz-hall-page .agarz-hall-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-html[data-theme] .agarz-hall-page .agarz-hall-table .agarz-room-name {
-  color: var(--hall-accent) !important;
-  font-weight: 800 !important;
-}
-
-html[data-theme] .agarz-hall-page .agarz-hall-table a {
-  color: #fff !important;
-  font-weight: 700 !important;
-  text-decoration: none !important;
-}
-
-html[data-theme] .agarz-hall-page .agarz-hall-table a:hover {
-  color: var(--hall-accent) !important;
-}
-
-.agarz-hall-page .agarz-hall-table .agarz-score-cell {
-  color: #c4d2e5 !important;
+.agarz-hall-page .agarz-hall-table td:first-child {
+  width: 22%;
+  color: #f3f5f8;
   font-weight: 700;
+}
+
+.agarz-hall-page .agarz-hall-table td.agarz-hall-time {
+  width: 24%;
+  color: #dce5f0;
   font-variant-numeric: tabular-nums;
 }
 
-.agarz-hall-page .agarz-hall-table .agarz-time-cell {
-  color: var(--hall-accent) !important;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
+.agarz-hall-page .agarz-hall-table a {
+  color: #8fb4ff;
+  font-weight: 600;
+  text-decoration: none;
 }
 
-html[data-theme] .agarz-hall-page .agarz-hall-table .agarz-no-record,
-html[data-theme] .agarz-hall-page .agarz-hall-empty {
-  color: var(--hall-muted) !important;
-  font-size: 12px;
+.agarz-hall-page .agarz-hall-table a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.agarz-hall-page .agarz-hall-empty {
-  padding: 16px 20px;
+.agarz-hall-page .agarz-hall-no-record {
+  color: #7f8b9a;
+}
+
+.agarz-hall-page .agarz-hall-error,
+.agarz-hall-page .agarz-hall-state {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border: 1px solid #303947;
+  border-radius: 6px;
+  background: #171d28;
+  color: #b9c5d4;
+  font-size: 13px;
   text-align: center;
 }
 
-/* Mobile cards: labels come from the existing data-label attributes. */
-@media (max-width: 680px) {
-  .agarz-hall-page .site-page-inner {
-    width: calc(100% - 24px) !important;
-    padding: 16px 0 50px !important;
-  }
+.agarz-hall-page .agarz-hall-error {
+  border-color: #704343;
+  color: #ffb8b8;
+}
 
-  .agarz-hall-page .site-page-heading {
-    margin-bottom: 15px !important;
-  }
-
-  html[data-theme] .agarz-hall-page .site-page-heading h1 {
-    font-size: 31px !important;
+@media (max-width: 600px) {
+  .agarz-hall-page {
+    padding: 26px 12px 40px;
   }
 
   .agarz-hall-page .agarz-global-record {
-    margin-bottom: 22px !important;
+    padding: 20px 12px;
   }
 
-  .agarz-hall-page .agarz-global-skin-frame {
-    width: 220px;
-    height: 220px;
+  .agarz-hall-page .agarz-hall-table {
+    min-width: 480px;
+    font-size: 13px;
   }
 
-  .agarz-hall-page .agarz-hall-table-scroll {
-    overflow: visible;
-  }
-
-  .agarz-hall-page .agarz-hall-table,
-  .agarz-hall-page .agarz-hall-table tbody,
-  .agarz-hall-page .agarz-hall-table tbody tr,
-  .agarz-hall-page .agarz-hall-table tbody td {
-    display: block;
-    width: 100%;
-    min-width: 0;
-  }
-
-  .agarz-hall-page .agarz-hall-table thead {
-    display: none;
-  }
-
-  .agarz-hall-page .agarz-hall-table tbody {
-    display: grid;
-    gap: 10px;
-    padding: 10px;
-  }
-
-  .agarz-hall-page .agarz-hall-table tbody tr {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    padding: 13px;
-    border: 1px solid var(--hall-line);
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.018) !important;
-  }
-
-  .agarz-hall-page .agarz-hall-table tbody td {
-    width: auto;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    font-size: 12px;
-    white-space: normal;
-  }
-
-  .agarz-hall-page .agarz-hall-table tbody td::before {
-    display: block;
-    margin-bottom: 4px;
-    color: #718197 !important;
-    content: attr(data-label);
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-}
-
-@media (max-width: 360px) {
-  html[data-theme] .agarz-hall-page .site-page-heading h1 {
-    font-size: 27px !important;
-  }
-
-  .agarz-hall-page .agarz-global-skin-frame {
-    width: 190px;
-    height: 190px;
-  }
-
-  .agarz-hall-page .agarz-hall-table tbody tr {
-    gap: 10px 8px;
-    padding: 10px;
+  .agarz-hall-page .agarz-hall-table th,
+  .agarz-hall-page .agarz-hall-table td {
+    padding: 12px 10px;
   }
 }

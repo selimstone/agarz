@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type ReactNode,
 } from "react";
 import Link from "@/lib/localized-link";
 
@@ -81,6 +82,12 @@ type TeamInfo = {
   memberCount: number;
   isLeader: boolean;
   members?: { userId: string; publicName: string }[];
+};
+type MiniMapPoint = {
+  id: string;
+  x: number;
+  y: number;
+  kind: "self" | "team" | "clan";
 };
 type GameTheme = "light" | "dark";
 type OwnedSkin = {
@@ -308,7 +315,12 @@ type GameClientProps = {
     skinId: string | null;
   }) => void;
   preferences?: GamePreferences;
+  onPreferenceChange?: <K extends keyof GamePreferences>(
+    key: K,
+    value: GamePreferences[K],
+  ) => void;
   mainMenuVisible?: boolean;
+  menuContent?: ReactNode | null;
   onMainMenuToggle?: (
     open: boolean,
     state: { name: string; room: string; skinId: string | null },
@@ -316,6 +328,16 @@ type GameClientProps = {
 };
 
 const WS_URL = process.env.NEXT_PUBLIC_GAME_WS_URL ?? "ws://localhost:4000";
+
+function formatGameTime(seconds: number | null): string {
+  if (seconds === null || !Number.isFinite(seconds)) return "--:--";
+  const totalSeconds = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(totalSeconds / 60)
+    .toString()
+    .padStart(2, "0");
+  const remainder = (totalSeconds % 60).toString().padStart(2, "0");
+  return minutes + ":" + remainder;
+}
 
 const playerSkinImages = new Map<string, HTMLImageElement>();
 
@@ -336,7 +358,9 @@ export default function GameClient({
   initialSkinId = null,
   autoStart = false,
   preferences,
+  onPreferenceChange,
   mainMenuVisible = false,
+  menuContent = null,
   onMainMenuToggle,
   onExit,
 }: GameClientProps = {}) {
@@ -396,7 +420,6 @@ export default function GameClient({
     null,
   );
   const [goldBalance, setGoldBalance] = useState(0);
-  const [bonusGoldBalance, setBonusGoldBalance] = useState(0);
   const [adminRole, setAdminRole] = useState<
     "owner" | "administrator" | "moderator" | "support" | null
   >(null);
@@ -404,6 +427,11 @@ export default function GameClient({
   const [activeLeaderboard, setActiveLeaderboard] = useState<
     Array<{ id: string; name: string; score: number }>
   >([]);
+  const [miniMapPoints, setMiniMapPoints] = useState<MiniMapPoint[]>([]);
+  const [miniMapWorldSize, setMiniMapWorldSize] = useState({
+    width: 10_000,
+    height: 10_000,
+  });
   const [roomRecord, setRoomRecord] = useState<RoomHighlight | null>(null);
   const [isAlive, setIsAlive] = useState(true);
   const [myClanTag, setMyClanTag] = useState<string | null>(null);
@@ -424,16 +452,22 @@ export default function GameClient({
   );
   const [showChat, setShowChat] = useState(preferences?.showChat ?? true);
   const [menuOpen, setMenuOpen] = useState(mainMenuVisible);
-  const [transparent] = useState(preferences?.transparent ?? false);
-  const [simple] = useState(preferences?.simple ?? false);
-  const [green] = useState(preferences?.green ?? false);
+  const [transparent, setTransparent] = useState(
+    preferences?.transparent ?? false,
+  );
+  const [simple, setSimple] = useState(preferences?.simple ?? false);
+  const [green, setGreen] = useState(preferences?.green ?? false);
   const [macro, setMacro] = useState(preferences?.macro ?? true);
-  const [showAround] = useState(preferences?.showAround ?? false);
-  const [showInfo] = useState(preferences?.showInfo ?? true);
-  const [showBorder] = useState(preferences?.showBorder ?? true);
-  const [showClan] = useState(preferences?.showClan ?? true);
-  const [fastChat] = useState(preferences?.fastChat ?? true);
-  const [showAccountNumber] = useState(preferences?.showAccountNumber ?? false);
+  const [showAround, setShowAround] = useState(
+    preferences?.showAround ?? false,
+  );
+  const [showInfo, setShowInfo] = useState(preferences?.showInfo ?? true);
+  const [showBorder, setShowBorder] = useState(preferences?.showBorder ?? true);
+  const [showClan, setShowClan] = useState(preferences?.showClan ?? true);
+  const [fastChat, setFastChat] = useState(preferences?.fastChat ?? true);
+  const [showAccountNumber, setShowAccountNumber] = useState(
+    preferences?.showAccountNumber ?? false,
+  );
   const [showSettings, setShowSettings] = useState(false);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatChannel, setChatChannel] = useState<"everyone" | "team" | "clan">(
@@ -737,6 +771,40 @@ export default function GameClient({
           const me = data.players.find(
             (player: Player) => player.id === playerIdRef.current,
           );
+          if (data.world?.width && data.world?.height)
+            setMiniMapWorldSize(data.world);
+          const myTeam = me?.teamId ?? null;
+          const myClan =
+            me?.clanTag?.normalize("NFKC").trim().toLowerCase() ?? null;
+          setMiniMapPoints(
+            (data.players ?? []).flatMap((current: Player) => {
+              const kind =
+                current.id === playerIdRef.current
+                  ? "self"
+                  : myTeam && current.teamId === myTeam
+                    ? "team"
+                    : myClan &&
+                        current.clanTag
+                          ?.normalize("NFKC")
+                          .trim()
+                          .toLowerCase() === myClan
+                      ? "clan"
+                      : null;
+              if (!kind || !current.cells.length) return [];
+              const position = current.cells.reduce(
+                (sum, cell) => ({ x: sum.x + cell.x, y: sum.y + cell.y }),
+                { x: 0, y: 0 },
+              );
+              return [
+                {
+                  id: current.id,
+                  x: position.x / current.cells.length,
+                  y: position.y / current.cells.length,
+                  kind,
+                },
+              ];
+            }),
+          );
           const currentScore = me
             ? Math.floor(
                 me.cells.reduce(
@@ -801,13 +869,12 @@ export default function GameClient({
         } else if (data.type === "match:ended") {
           const winnerName =
             typeof data.winner === "string" ? data.winner : null;
-          const winningScore = Number(data.score ?? 0);
           const rewardNote = data.rewardUnavailable
             ? " · Bonus Gold ödülü için veritabanı güncellemesi gerekli"
             : "";
           setMatchNotice(
             winnerName
-              ? `MAÇ TAMAMLANDI · Kazanan: ${winnerName} · ${winningScore.toLocaleString("tr-TR")} skor${rewardNote}`
+              ? `MAÇ TAMAMLANDI · Kazanan: ${winnerName}${rewardNote}`
               : "MAÇ TAMAMLANDI · Bu maçta kazanan belirlenemedi.",
           );
           if (matchNoticeTimerRef.current !== null)
@@ -828,7 +895,6 @@ export default function GameClient({
         } else if (data.type === "skin:error") {
           setStatus(data.message ?? "Skin değiştirilemedi.");
         } else if (data.type === "bonus-gold:balance") {
-          setBonusGoldBalance(Number(data.balance ?? 0));
           setStatus(
             `FFA birincilik ödülü: +${Number(data.rewardAmount ?? 0).toLocaleString("tr-TR")} Bonus Gold`,
           );
@@ -922,6 +988,16 @@ export default function GameClient({
     setShowLeaderboard(preferences.showLeaderboard);
     setShowChat(preferences.showChat);
     setChatOpen(preferences.showChat);
+    setTransparent(preferences.transparent);
+    setSimple(preferences.simple);
+    setGreen(preferences.green);
+    setMacro(preferences.macro);
+    setShowAround(preferences.showAround);
+    setShowInfo(preferences.showInfo);
+    setShowBorder(preferences.showBorder);
+    setShowClan(preferences.showClan);
+    setFastChat(preferences.fastChat);
+    setShowAccountNumber(preferences.showAccountNumber);
   }, [preferences]);
 
   useEffect(() => {
@@ -997,7 +1073,6 @@ export default function GameClient({
       const data = await response.json().catch(() => null);
       if (response.ok) {
         setGoldBalance(Number(data.balance?.gold ?? 0));
-        setBonusGoldBalance(Number(data.balance?.bonusGold ?? 0));
       }
     } catch {
       // Guests and temporarily offline wallets display zero until the next refresh.
@@ -1408,8 +1483,8 @@ export default function GameClient({
 
       for (const food of state.food) {
         const foodRadius = Math.max(
-          4,
-          Math.min(15, Math.sqrt(food.mass) * 2.5),
+          2.25,
+          Math.min(8, Math.sqrt(food.mass) * 1.5),
         );
         context.beginPath();
         context.arc(food.x, food.y, foodRadius, 0, Math.PI * 2);
@@ -1660,11 +1735,7 @@ export default function GameClient({
 
   useEffect(() => {
     if (!joined) return;
-    const countdownTimer = window.setInterval(() => {
-      setRemainingSeconds((current) =>
-        current === null ? null : Math.max(0, current - 1),
-      );
-    }, 1_000);
+    // The room's countdown is server-authoritative; snapshots update it live.
     const sendInput = () => {
       const canvas = canvasRef.current;
       const socket = socketRef.current;
@@ -1716,6 +1787,8 @@ export default function GameClient({
     const inputTimer = spectator ? 0 : window.setInterval(sendInput, 33);
     let ejectTimer = 0;
     let rapidEjectTimer = 0;
+    let goldMacroTimer = 0;
+    let goldMacroIndex = 0;
     const sendAction = (message: Record<string, unknown>) => {
       const socket = socketRef.current;
       if (socket?.readyState === WebSocket.OPEN)
@@ -1753,6 +1826,10 @@ export default function GameClient({
           window.clearInterval(rapidEjectTimer);
           rapidEjectTimer = 0;
         }
+        if (goldMacroTimer) {
+          window.clearInterval(goldMacroTimer);
+          goldMacroTimer = 0;
+        }
         const nextMenuOpen = !menuOpen;
         setMenuOpen(nextMenuOpen);
         onMainMenuToggle?.(nextMenuOpen, {
@@ -1787,13 +1864,24 @@ export default function GameClient({
         setMacro(true);
         setStatus("Makro modu açıldı.");
       }
-      if (key === "x" && !event.repeat) {
-        setMacro(false);
-        if (rapidEjectTimer) {
-          window.clearInterval(rapidEjectTimer);
-          rapidEjectTimer = 0;
+      if (key === "x" && !event.repeat && !goldMacroTimer) {
+        if (!macro) {
+          setStatus("Gold makrosu Ayarlar bölümünden kapalı.");
+          return;
         }
-        setStatus("Makro modu kapatıldı.");
+        const pattern = "SSSSSSSAASSASASASAS";
+        goldMacroIndex = 0;
+        const sendGoldMacro = () => {
+          const command = pattern[goldMacroIndex % pattern.length];
+          goldMacroIndex += 1;
+          sendAction({
+            type: "goldBoost",
+            tier: command === "S" ? "large" : "small",
+          });
+        };
+        sendGoldMacro();
+        goldMacroTimer = window.setInterval(sendGoldMacro, 90);
+        setStatus("Gold makrosu aktif · X tuşunu bırakınca durur.");
       }
       if (key === "t" && !event.repeat) {
         autoMoveRef.current = !autoMoveRef.current;
@@ -1813,14 +1901,12 @@ export default function GameClient({
         if (rapidEjectTimer) {
           window.clearInterval(rapidEjectTimer);
           rapidEjectTimer = 0;
-        } else if (macro) {
+        } else {
           sendAction({ type: "eject" });
           rapidEjectTimer = window.setInterval(
             () => sendAction({ type: "eject" }),
             75,
           );
-        } else {
-          sendAction({ type: "eject" });
         }
       }
       if (key === "a" && !event.repeat)
@@ -1834,6 +1920,11 @@ export default function GameClient({
         window.clearInterval(ejectTimer);
         ejectTimer = 0;
       }
+      if (key === "x" && goldMacroTimer) {
+        window.clearInterval(goldMacroTimer);
+        goldMacroTimer = 0;
+        setStatus("Gold makrosu durduruldu.");
+      }
       // R is a toggle; releasing the key does not stop continuous ejection.
     };
     const onWindowBlur = () => {
@@ -1844,6 +1935,10 @@ export default function GameClient({
       if (rapidEjectTimer) {
         window.clearInterval(rapidEjectTimer);
         rapidEjectTimer = 0;
+      }
+      if (goldMacroTimer) {
+        window.clearInterval(goldMacroTimer);
+        goldMacroTimer = 0;
       }
     };
     const onPointerMove = (event: PointerEvent) => {
@@ -1868,13 +1963,13 @@ export default function GameClient({
     canvasRef.current?.addEventListener("pointermove", onPointerMove);
     canvasRef.current?.addEventListener("wheel", onWheel, { passive: false });
     return () => {
-      window.clearInterval(countdownTimer);
       window.clearInterval(inputTimer);
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onWindowBlur);
       if (ejectTimer) window.clearInterval(ejectTimer);
       if (rapidEjectTimer) window.clearInterval(rapidEjectTimer);
+      if (goldMacroTimer) window.clearInterval(goldMacroTimer);
       canvasRef.current?.removeEventListener("pointermove", onPointerMove);
       canvasRef.current?.removeEventListener("wheel", onWheel);
     };
@@ -1908,12 +2003,6 @@ export default function GameClient({
             <Link href="/?auth=login">Account</Link>
           </nav>
           <div className="agarz-header-actions">
-            <button
-              type="button"
-              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-            >
-              {theme === "light" ? "Dark mode" : "White mode"}
-            </button>
             <Link href="/?auth=login">Login</Link>
           </div>
         </header>
@@ -2137,22 +2226,6 @@ export default function GameClient({
                     {showSettings ? "CLOSE" : "OPEN"}
                   </button>
                 </div>
-                <div className="agarz-theme-switch">
-                  <button
-                    type="button"
-                    className={theme === "light" ? "active" : ""}
-                    onClick={() => setTheme("light")}
-                  >
-                    WHITE
-                  </button>
-                  <button
-                    type="button"
-                    className={theme === "dark" ? "active" : ""}
-                    onClick={() => setTheme("dark")}
-                  >
-                    BLACK
-                  </button>
-                </div>
                 {showSettings && (
                   <div className="agarz-control-list">
                     <span>
@@ -2165,13 +2238,13 @@ export default function GameClient({
                       <kbd>E</kbd> Eject continuously
                     </span>
                     <span>
-                      <kbd>R</kbd> Fast eject
+                      <kbd>R</kbd> Toggle continuous eject
                     </span>
                     <span>
                       <kbd>A / S</kbd> Gold boost
                     </span>
                     <span>
-                      <kbd>Z / X</kbd> Enable / disable macro mode
+                      <kbd>X</kbd> Hold for Gold macro
                     </span>
                     <span>
                       <kbd>T</kbd> Toggle automatic movement
@@ -2215,9 +2288,8 @@ export default function GameClient({
           </span>
         )}
         <strong>Gold: {goldBalance.toLocaleString("tr-TR")}</strong>
-        <small>Bonus Gold: {bonusGoldBalance.toLocaleString("tr-TR")}</small>
         <small>
-          Galibiyet ödülü: {winnerRewardGold.toLocaleString("tr-TR")} Bonus Gold
+          Galibiyet ödülü: {winnerRewardGold.toLocaleString("tr-TR")}
         </small>
         {showInfo && myClanTag && <small>Clan: {myClanTag}</small>}
       </aside>
@@ -2232,16 +2304,7 @@ export default function GameClient({
       )}
       <section className="agarz-ffa-center-hud" aria-live="polite">
         <strong>
-          {room.toUpperCase()} [
-          {remainingSeconds === null
-            ? "--:--"
-            : `${Math.floor(remainingSeconds / 60)
-                .toString()
-                .padStart(
-                  2,
-                  "0",
-                )}:${(remainingSeconds % 60).toString().padStart(2, "0")}`}
-          ]
+          {room.toUpperCase()} [{formatGameTime(remainingSeconds)}]
         </strong>
         {(roomRecord?.recordTitle || roomRecord?.playerName) && (
           <span>{roomRecord.recordTitle || roomRecord.playerName}</span>
@@ -2262,6 +2325,22 @@ export default function GameClient({
         <span>Diken: {visibleVirusCount}</span>
         <span>İzleyici sayısı: {spectatorCount}</span>
       </aside>
+      {miniMapPoints.length > 0 && (
+        <aside className="agarz-minimap" aria-label="Mini harita">
+          <div className="agarz-minimap-field" aria-hidden="true">
+            {miniMapPoints.map((point) => (
+              <span
+                key={point.id}
+                className={"agarz-minimap-dot is-" + point.kind}
+                style={{
+                  left: (point.x / miniMapWorldSize.width) * 100 + "%",
+                  top: (point.y / miniMapWorldSize.height) * 100 + "%",
+                }}
+              />
+            ))}
+          </div>
+        </aside>
+      )}
       {showSettings && (
         <section className="agarz-game-settings">
           <strong>GAME SETTINGS</strong>
@@ -2269,14 +2348,20 @@ export default function GameClient({
             <button
               type="button"
               className={theme === "light" ? "active" : ""}
-              onClick={() => setTheme("light")}
+              onClick={() => {
+                setTheme("light");
+                onPreferenceChange?.("theme", "light");
+              }}
             >
               WHITE
             </button>
             <button
               type="button"
               className={theme === "dark" ? "active" : ""}
-              onClick={() => setTheme("dark")}
+              onClick={() => {
+                setTheme("dark");
+                onPreferenceChange?.("theme", "dark");
+              }}
             >
               BLACK
             </button>
@@ -2295,24 +2380,16 @@ export default function GameClient({
         {lastWinner?.playerName && (
           <>
             <section className="agarz-rail-winner">
-              <strong>
-                {lastWinner.playerName}{" "}
-                {lastWinner.score.toLocaleString("tr-TR")}
-              </strong>
+              <strong>{lastWinner.playerName}</strong>
             </section>
             <div className="agarz-live-ranking-divider" />
           </>
         )}
         <div className="agarz-rail-list">
-          <div className="agarz-rail-list-heading">
-            Oyundaki aktif kişiler
-            <span>{activeLeaderboard.length}</span>
-          </div>
           {activeLeaderboard.map((entry, index) => (
             <div className="agarz-last-winner-row" key={entry.id}>
-              <i>{String(index + 1).padStart(2, "0")}</i>
-              <span>{entry.name}</span>
-              <b>{entry.score.toLocaleString("tr-TR")}</b>
+              <span className="agarz-live-rank">{index + 1}.</span>
+              <span className="agarz-live-player-name">{entry.name}</span>
             </div>
           ))}
           {!activeLeaderboard.length && (
@@ -2477,6 +2554,17 @@ export default function GameClient({
               </div>
             </form>
           </section>
+        </div>
+      )}
+
+      {menuOpen && menuContent && (
+        <div
+          className="agarz-live-menu-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Oyun menüsü"
+        >
+          <div className="agarz-live-menu-content">{menuContent}</div>
         </div>
       )}
     </main>

@@ -6,7 +6,7 @@ import "./reference-lobby.css";
 import "./play/play.css";
 import "./theme.css";
 import "./halloffame.css";
-import ThemeProvider from "./theme-provider";
+import "./reference-pages.css";
 import InternalLinksNewTab from "./internal-links-new-tab";
 
 export const metadata: Metadata = {
@@ -21,7 +21,7 @@ export default function RootLayout({
     <html lang="tr" data-theme="light">
       <body>
         <InternalLinksNewTab />
-        <ThemeProvider>{children}</ThemeProvider>
+        {children}
       </body>
     </html>
   );

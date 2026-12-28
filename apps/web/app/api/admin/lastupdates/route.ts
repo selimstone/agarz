@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
       .insert(siteUpdates)
       .values({
         title: parsed.data.title,
-        version: parsed.data.version || null,
+        version: parsed.data.version?.trim() || null,
         content: parsed.data.content,
         publishedAt: parsed.data.publishedAt
           ? new Date(parsed.data.publishedAt)
@@ -104,7 +104,7 @@ export async function PATCH(request: NextRequest) {
       .set({
         title: parsed.data.title,
         ...(parsed.data.version !== undefined
-          ? { version: parsed.data.version || null }
+          ? { version: parsed.data.version?.trim() || null }
           : {}),
         content: parsed.data.content,
         ...(parsed.data.publishedAt

@@ -632,6 +632,10 @@ export default function AdminControlCenter({ section }: { section: Section }) {
   const [chatHours, setChatHours] = useState("24");
 
   const isOwner = overview?.roles.includes("owner") ?? false;
+  const canCreateTemporary =
+    overview?.roles.some(
+      (role) => role === "owner" || role === "administrator",
+    ) ?? false;
 
   const loadOverview = useCallback(async () => {
     const data = await api<Overview>("/api/admin/overview");
@@ -1058,7 +1062,7 @@ export default function AdminControlCenter({ section }: { section: Section }) {
               query={userQuery}
               setQuery={setUserQuery}
               onSearch={searchUsers}
-              owner={isOwner}
+              owner={canCreateTemporary}
               canModerate={canModerateUsers}
               canManageWallet={canManageWallet}
               busy={busy}
@@ -1402,7 +1406,7 @@ function UsersSection(props: {
         <section className="ac-panel ac-temporary-panel">
           <div className="ac-panel-heading">
             <div>
-              <span className="ac-eyebrow">OWNER ARAÇLARI</span>
+              <span className="ac-eyebrow">YÖNETİCİ ARAÇLARI</span>
               <h2>Geçici hesap</h2>
               <p>
                 Sınırlı süreyle kullanılacak test veya destek hesabı oluştur.

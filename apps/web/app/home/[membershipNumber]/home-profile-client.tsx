@@ -47,7 +47,6 @@ type Profile = {
   membershipNumber: number;
   profileCode: string;
   publicName: string;
-  recordDisplayName: string;
   clan: { id: string; clanNumber: number; name: string; tag: string } | null;
   recordOwnerships: Array<{
     id: string;
@@ -77,6 +76,7 @@ export default function HomeProfileClient({
   >("loading");
   const [gold, setGold] = useState(0);
   const [bonusGold, setBonusGold] = useState(0);
+  const [collectingBonusGold, setCollectingBonusGold] = useState(false);
   const [recordTitleDrafts, setRecordTitleDrafts] = useState<
     Record<string, string>
   >({});
@@ -88,7 +88,6 @@ export default function HomeProfileClient({
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [name, setName] = useState("");
-  const [recordDisplayName, setRecordDisplayName] = useState("");
   const [bio, setBio] = useState("");
   const [buyName, setBuyName] = useState("");
   const [namePurchasePrice, setNamePurchasePrice] = useState(1000);
@@ -137,16 +136,6 @@ export default function HomeProfileClient({
       );
       setIsOwner(Boolean(data.isOwner));
       setName(data.profile.publicName);
-      const existingFfaRecordName =
-        data.profile.recordOwnerships.find(
-          (record: { roomId: string }) => record.roomId === "ffa-1",
-        )?.recordTitle ?? data.profile.recordOwnerships[0]?.recordTitle;
-      setRecordDisplayName(
-        data.profile.recordDisplayName &&
-          data.profile.recordDisplayName !== "Oyuncu"
-          ? data.profile.recordDisplayName
-          : (existingFfaRecordName ?? data.profile.recordDisplayName ?? ""),
-      );
       setBio(data.profile.bio ?? "");
       setBuyName("");
       setNotice("");
@@ -190,7 +179,6 @@ export default function HomeProfileClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           publicName: name,
-          recordDisplayName,
           bio,
         }),
       });
@@ -205,6 +193,33 @@ export default function HomeProfileClient({
       );
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function collectBonusGold() {
+    if (collectingBonusGold || bonusGold <= 0) return;
+    setCollectingBonusGold(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/wallet", {
+        method: "POST",
+        cache: "no-store",
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(result?.error ?? "Bonus Gold toplanamadı.");
+      setGold(Number(result.balance?.gold ?? 0));
+      setBonusGold(Number(result.balance?.bonusGold ?? 0));
+      setNotice(
+        Number(result.collected ?? 0).toLocaleString("tr-TR") +
+          " Bonus Gold normal Gold bakiyene aktarıldı.",
+      );
+    } catch (error) {
+      setNotice(
+        error instanceof Error ? error.message : "Bonus Gold toplanamadı.",
+      );
+    } finally {
+      setCollectingBonusGold(false);
     }
   }
 
@@ -598,16 +613,6 @@ export default function HomeProfileClient({
                       required
                     />
                   </label>
-                  <label>
-                    Varsayılan rekor ismi
-                    <input
-                      value={recordDisplayName}
-                      onChange={(event) =>
-                        setRecordDisplayName(event.target.value)
-                      }
-                      maxLength={24}
-                    />
-                  </label>
                   <label className="agarz-account-full-field">
                     Biyografi
                     <textarea
@@ -667,6 +672,16 @@ export default function HomeProfileClient({
                   <span className="agarz-account-eyebrow">BONUS GOLD</span>
                   <strong>{bonusGold.toLocaleString("tr-TR")}</strong>
                   <span>FFA galibiyet ödülleri</span>
+                  <button
+                    className="agarz-account-button is-primary"
+                    type="button"
+                    disabled={collectingBonusGold || bonusGold <= 0}
+                    onClick={() => void collectBonusGold()}
+                  >
+                    {collectingBonusGold
+                      ? "Toplanıyor..."
+                      : "Bonus Goldu Topla"}
+                  </button>
                 </article>
               </section>
             )}

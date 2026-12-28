@@ -1447,15 +1447,235 @@ html[data-theme] .agarz-reference-play-actions a:hover {
   font-weight: 800;
   overflow-wrap: anywhere;
 }
-/* Show the existing homepage above the mounted live match when ESC is pressed. */
-.agarz-live-lobby-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  overflow-y: auto;
-  background: #0b0e13;
-  overscroll-behavior: contain;
+
+/* AGARZ FFA: compact, non-selectable game HUD and chat surface. */
+.game-screen,
+.game-screen * {
+  -webkit-user-select: none;
+  user-select: none;
 }
-.agarz-live-lobby-overlay > .agarz-reference-lobby {
-  min-height: 100vh;
+.game-screen input,
+.game-screen textarea,
+.game-screen [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.agarz-gold-widget,
+.agarz-player-hud,
+.agarz-ffa-center-hud,
+.agarz-match-notice,
+.agarz-announcement-banner,
+.agarz-ffa-stats,
+.agarz-minimap,
+.agarz-leaderboard,
+.agarz-game-chat,
+.agarz-arena-badges,
+.agarz-rail-winner,
+.agarz-last-winner-row {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.agarz-game-chat input,
+.agarz-game-chat textarea,
+.agarz-game-chat button {
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+.agarz-rail-winner {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #c99a36;
+  text-align: left;
+}
+.agarz-rail-winner strong {
+  display: block;
+  color: #c99a36;
+  font-size: 13px;
+  font-weight: 850;
+  line-height: 1.35;
+}
+.agarz-rail-list {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 8px 12px 12px;
+  background: transparent;
+}
+.agarz-last-winner-row {
+  display: block;
+  width: 100%;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.agarz-game-chat {
+  overflow: hidden;
+  border: 1px solid rgba(130, 145, 165, 0.28);
+  border-radius: 12px;
+  background: rgba(13, 19, 29, 0.88);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(14px);
+}
+.agarz-game-chat > header {
+  min-height: 42px;
+  padding: 0 12px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(255, 255, 255, 0.035);
+}
+.agarz-game-chat > header strong {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+.agarz-game-chat .agarz-chat-channel {
+  display: flex;
+  gap: 5px;
+  padding: 8px 10px;
+}
+.agarz-game-chat .agarz-chat-channel button {
+  flex: 1;
+  min-height: 29px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.045);
+  color: #c8d2e0;
+  font-size: 10px;
+}
+.agarz-game-chat .agarz-chat-channel button.active {
+  border-color: rgba(117, 149, 245, 0.7);
+  background: rgba(117, 149, 245, 0.18);
+  color: #fff;
+}
+.agarz-game-chat .game-chat-messages {
+  padding: 8px 11px;
+}
+.agarz-game-chat .game-chat-messages > p {
+  margin: 0;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+  color: #e2e8f0;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.agarz-game-chat form,
+.agarz-game-chat .agarz-chat-compose {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+.agarz-game-chat input,
+.agarz-game-chat textarea {
+  min-width: 0;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #f8fafc;
+}
+.agarz-game-chat button[type="submit"] {
+  border: 0;
+  border-radius: 7px;
+  background: #7595f5;
+  color: #101827;
+  font-weight: 800;
+}
+.agarz-hall-page,
+.agarz-best-players-redesign,
+.agarz-last-records-redesign,
+.agarz-skin-gallery-redesign,
+.agarz-home-redesign {
+  --agarz-page-ink: #17212f;
+  --agarz-page-muted: #6b7788;
+}
+
+.agarz-leaderboard {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.game-screen.theme-light .agarz-game-chat {
+  border-color: #dce3ec;
+  background: rgba(255, 255, 255, 0.94);
+  color: #17212f;
+  box-shadow: 0 14px 36px rgba(24, 39, 58, 0.12);
+}
+.game-screen.theme-light .agarz-game-chat .game-chat-messages > p {
+  border-color: #e8edf3;
+  color: #263448;
+}
+.game-screen.theme-light .agarz-game-chat input,
+.game-screen.theme-light .agarz-game-chat textarea {
+  border-color: #dce3ec;
+  background: #f7f9fc;
+  color: #17212f;
+}
+
+/* Final FFA rail alignment and chat text-selection behavior. */
+.game-screen .agarz-leaderboard {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  text-align: center;
+}
+.game-screen .agarz-rail-winner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 8px;
+  background: transparent;
+  text-align: center;
+}
+.game-screen .agarz-rail-winner strong {
+  display: block;
+  width: 100%;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.game-screen .agarz-rail-list {
+  align-items: center;
+  padding: 8px 8px 12px;
+  text-align: center;
+}
+.game-screen .agarz-last-winner-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 2px;
+  text-align: center;
+}
+.game-screen .agarz-live-rank {
+  flex: 0 0 auto;
+  min-width: 2ch;
+  color: #9ca7b5;
+  font-weight: 800;
+  text-align: right;
+}
+.game-screen .agarz-live-player-name {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+  text-align: center;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.game-screen .agarz-game-chat,
+.game-screen .agarz-game-chat * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+.game-screen .agarz-game-chat input,
+.game-screen .agarz-game-chat textarea {
+  -webkit-user-select: text !important;
+  user-select: text !important;
 }

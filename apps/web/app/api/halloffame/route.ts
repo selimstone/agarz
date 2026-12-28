@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@agarz/database";
 import {
   appSettings,
@@ -78,7 +78,6 @@ export async function GET(request: Request) {
             userId: playerRecords.userId,
             playerName: playerRecords.playerName,
             recordTitle: playerRecords.recordTitle,
-            recordDisplayName: playerProfiles.recordDisplayName,
             score: playerRecords.score,
             membershipNumber: playerProfiles.membershipNumber,
             isPublic: playerProfiles.isPublic,
@@ -93,8 +92,8 @@ export async function GET(request: Request) {
           .where(eq(playerRecords.roomId, roomId))
           .orderBy(
             desc(playerRecords.score),
-            desc(playerRecords.createdAt),
-            desc(playerRecords.id),
+            asc(playerRecords.createdAt),
+            asc(playerRecords.id),
           )
           .limit(1);
 
@@ -146,7 +145,6 @@ export async function GET(request: Request) {
         userId: playerRecords.userId,
         playerName: playerRecords.playerName,
         recordTitle: playerRecords.recordTitle,
-        recordDisplayName: playerProfiles.recordDisplayName,
         score: playerRecords.score,
         membershipNumber: playerProfiles.membershipNumber,
         isPublic: playerProfiles.isPublic,
@@ -158,8 +156,8 @@ export async function GET(request: Request) {
       .where(inArray(playerRecords.roomId, rooms))
       .orderBy(
         desc(playerRecords.score),
-        desc(playerRecords.createdAt),
-        desc(playerRecords.id),
+        asc(playerRecords.createdAt),
+        asc(playerRecords.id),
       )
       .limit(1);
 

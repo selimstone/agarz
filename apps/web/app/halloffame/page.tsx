@@ -6,9 +6,9 @@ import { getPageSeo } from "@/lib/seo";
 export async function generateMetadata(): Promise<Metadata> {
   await connection();
   const seo = await getPageSeo("/halloffame", {
-    title: "FFA Sunucu Durumu | AGARZ",
+    title: "Onur Tablosu | AGARZ",
     description:
-      "AGARZ FFA sunucularının canlı oda ve oyun durumunu görüntüle.",
+      "AGARZ FFA sunucularının son kazananlarını, oda rekorlarını ve canlı oyun sürelerini görüntüle.",
     indexable: true,
   });
   return {

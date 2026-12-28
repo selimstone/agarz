@@ -97,6 +97,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
   const [updatesLoading, setUpdatesLoading] = useState(false);
   const [updatesError, setUpdatesError] = useState("");
   const [hallRows, setHallRows] = useState<HallEntry[]>([]);
+  const [hallLoaded, setHallLoaded] = useState(false);
   const [globalRecord, setGlobalRecord] = useState<HallRecord | null>(null);
   const [hallError, setHallError] = useState("");
   const [hallSyncedAt, setHallSyncedAt] = useState(0);
@@ -140,12 +141,15 @@ export default function SitePage({ kind }: { kind: PageKind }) {
           setHallSyncedAt(Date.now());
           setCountdownNow(Date.now());
           setHallError("");
+          setHallLoaded(true);
         }
       } catch (error) {
-        if (active)
+        if (active) {
+          setHallLoaded(true);
           setHallError(
             error instanceof Error ? error.message : "Onur tablosu alınamadı.",
           );
+        }
       }
     };
     void loadHallState();
@@ -233,38 +237,50 @@ export default function SitePage({ kind }: { kind: PageKind }) {
   return (
     <main
       className={
-        "site-page" +
-        (kind === "hall" ? " agarz-hall-page" : "") +
-        (kind === "names" ? " agarz-name-search-page" : "") +
-        (kind === "updates" ? " agarz-updates-page" : "")
+        "site-page agarz-shared-redesign agarz-ref-page" +
+        (kind === "hall"
+          ? " agarz-hall-page"
+          : kind === "updates"
+            ? " agarz-updates-page"
+            : " agarz-names-page")
       }
     >
-      <header className="site-header">
-        <Link href="/" className="site-brand">
-          AGARZ
-        </Link>
-        <nav>
-          {navigation.slice(1, 6).map(([href, label]) => (
-            <Link href={href} key={href}>
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <Link className="site-account-link" href="/?auth=login">
-          Hesap
-        </Link>
-      </header>
-      <div className="site-page-inner">
-        <div className="site-breadcrumb">
-          <Link href="/">Ana Sayfa</Link>
-          <span>/</span>
-          {page.title}
-        </div>
-        <section className="site-page-heading">
-          <span>{page.label}</span>
-          <h1>{page.title}</h1>
-          <p>{page.subtitle}</p>
-        </section>
+      {kind !== "hall" && (
+        <header className="site-header">
+          <Link href="/" className="site-brand">
+            AGARZ
+          </Link>
+          <nav>
+            {navigation.slice(1, 6).map(([href, label]) => (
+              <Link href={href} key={href}>
+                {label}
+              </Link>
+            ))}
+          </nav>
+          <Link className="site-account-link" href="/?auth=login">
+            Hesap
+          </Link>
+        </header>
+      )}
+      <div className="site-page-inner agarz-ref-container">
+        {kind !== "hall" && (
+          <div className="site-breadcrumb">
+            <Link href="/">Ana Sayfa</Link>
+            <span>/</span>
+            {page.title}
+          </div>
+        )}
+        {kind === "hall" ? (
+          <section className="agarz-hall-title">
+            <h1>Onur Tablosu</h1>
+          </section>
+        ) : (
+          <section className="site-page-heading">
+            <span>{page.label}</span>
+            <h1>{page.title}</h1>
+            <p>{page.subtitle}</p>
+          </section>
+        )}
         {kind === "how" ? (
           <section className="site-guide-grid">
             {[
@@ -365,10 +381,6 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                 )}
               </div>
             )}
-            <p className="site-muted">
-              Bu sayfa yalnızca isim sahipliğini sorgular. İsim satın alma
-              işlemi yalnızca kendi profil sayfandan yapılabilir.
-            </p>
           </section>
         ) : kind === "updates" ? (
           <section className="site-content-card">
@@ -389,179 +401,147 @@ export default function SitePage({ kind }: { kind: PageKind }) {
               {updates.map((update) => (
                 <article className="site-update" key={update.id}>
                   {update.version && (
-                    <span className="site-update-version">
-                      {update.version}
-                    </span>
+                    <div className="site-update-version">{update.version}</div>
                   )}
+                  <h2>{update.title}</h2>
+                  <p>{update.content}</p>
                   <time>
                     {new Date(update.publishedAt).toLocaleDateString("tr-TR")}
                   </time>
-                  <h2>{update.title}</h2>
-                  <p>{update.content}</p>
                 </article>
               ))}
             </div>
           </section>
         ) : kind === "hall" ? (
           <>
-            <section className="agarz-global-record" aria-label="Genel rekor">
-              <div className="agarz-global-record-copy">
-                <h2 className="agarz-best-score-title">En iyi skor</h2>
-                <strong className="agarz-global-score agarz-best-score-value">
-                  {globalRecord
-                    ? globalRecord.score.toLocaleString("tr-TR")
-                    : "—"}
-                </strong>
-                {globalRecord &&
-                  (globalRecord.membershipNumber ? (
+            <section
+              className="agarz-global-record"
+              aria-label="Genel FFA rekoru"
+            >
+              <h2>En iyi skor</h2>
+              <strong className="agarz-global-score">
+                {globalRecord
+                  ? globalRecord.score.toLocaleString("tr-TR")
+                  : "—"}
+              </strong>
+              <div className="agarz-global-record-owner">
+                {globalRecord ? (
+                  globalRecord.membershipNumber ? (
                     <Link
-                      className="agarz-global-record-holder-link"
                       href={"/home/" + globalRecord.membershipNumber}
-                      title={"Rekor sahibi: " + globalRecord.playerName}
-                      aria-label={"Rekor sahibi: " + globalRecord.playerName}
+                      aria-label={
+                        globalRecord.playerName + " oyuncu profiline git"
+                      }
                     >
-                      <strong className="agarz-global-record-holder">
-                        {globalRecord.playerName}
-                      </strong>
+                      {globalRecord.playerName}
                     </Link>
                   ) : (
-                    <strong className="agarz-global-record-holder">
-                      {globalRecord.playerName}
-                    </strong>
-                  ))}
-                {!globalRecord && (
-                  <p className="agarz-record-identity">
-                    Henüz genel oda rekoru kaydedilmedi.
-                  </p>
-                )}
-              </div>
-              <div className="agarz-global-skin-frame">
-                {globalRecord?.skinUrl ? (
-                  <img
-                    src={globalRecord.skinUrl}
-                    width={256}
-                    height={256}
-                    alt={globalRecord.playerName + " rekor skin'i"}
-                  />
+                    <strong>{globalRecord.playerName}</strong>
+                  )
                 ) : (
-                  <div className="agarz-global-skin-placeholder">SKIN</div>
+                  <span>Henüz rekor kaydedilmedi</span>
                 )}
               </div>
+              {globalRecord?.skinUrl && (
+                <img
+                  className="agarz-global-record-image"
+                  src={globalRecord.skinUrl}
+                  alt="Rekor sahibinin görseli"
+                  width={190}
+                  height={190}
+                />
+              )}
             </section>
 
-            <section className="agarz-hall-card" aria-label="FFA odaları">
+            <section
+              className="agarz-hall-board"
+              aria-label="FFA sunucu kayıtları"
+            >
               {hallError && (
                 <p className="agarz-hall-error" role="alert">
                   {hallError}
                 </p>
               )}
-              <div className="agarz-hall-table-scroll">
-                <table className="agarz-hall-table">
-                  <thead>
-                    <tr>
-                      <th>FFA</th>
-                      <th colSpan={2}>Son Kazanan</th>
-                      <th colSpan={2}>En Yüksek Skor</th>
-                      <th>Kalan Süre</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {hallRows.map((row) => {
-                      const remaining =
-                        row.remainingSeconds === null || hallSyncedAt === 0
-                          ? null
-                          : Math.max(
-                              0,
-                              row.remainingSeconds -
-                                Math.floor(
-                                  (countdownNow - hallSyncedAt) / 1_000,
-                                ),
-                            );
-                      return (
-                        <tr key={row.roomId}>
-                          <td className="agarz-room-name" data-label="FFA">
-                            {row.roomId.startsWith("safe-zone-")
-                              ? "SAFE ZONE " +
-                                row.roomId.slice("safe-zone-".length)
-                              : row.roomId.toUpperCase()}
-                          </td>
-                          <td data-label="Son kazanan">
-                            {row.lastWinner ? (
-                              row.lastWinner.membershipNumber ? (
-                                <Link
-                                  href={
-                                    "/home/" + row.lastWinner.membershipNumber
-                                  }
-                                  className="agarz-player-link"
-                                >
-                                  {row.lastWinner.playerName}
-                                </Link>
+
+              {hallRows.length > 0 && (
+                <div className="agarz-hall-table-scroll">
+                  <table className="agarz-hall-table">
+                    <thead>
+                      <tr>
+                        <th>FFA</th>
+                        <th>Kalan süre</th>
+                        <th>Rekor sahibi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {hallRows.map((row) => {
+                        const remaining =
+                          row.remainingSeconds === null || hallSyncedAt === 0
+                            ? null
+                            : Math.max(
+                                0,
+                                row.remainingSeconds -
+                                  Math.floor(
+                                    (countdownNow - hallSyncedAt) / 1_000,
+                                  ),
+                              );
+                        const roomName = row.roomId.startsWith("safe-zone-")
+                          ? "SAFE ZONE " + row.roomId.slice("safe-zone-".length)
+                          : row.roomId.toUpperCase();
+                        const remainingLabel =
+                          remaining === null
+                            ? "—"
+                            : String(Math.floor(remaining / 60)).padStart(
+                                2,
+                                "0",
+                              ) +
+                              ":" +
+                              String(remaining % 60).padStart(2, "0");
+
+                        return (
+                          <tr key={row.roomId}>
+                            <td>{roomName}</td>
+                            <td className="agarz-hall-time">
+                              {remainingLabel}
+                            </td>
+                            <td>
+                              {row.recordHolder ? (
+                                row.recordHolder.membershipNumber ? (
+                                  <Link
+                                    href={
+                                      "/home/" +
+                                      row.recordHolder.membershipNumber
+                                    }
+                                  >
+                                    {row.recordHolder.playerName}
+                                  </Link>
+                                ) : (
+                                  <span>{row.recordHolder.playerName}</span>
+                                )
                               ) : (
-                                row.lastWinner.playerName
-                              )
-                            ) : (
-                              <span className="agarz-no-record">
-                                Henüz kazanan yok
-                              </span>
-                            )}
-                          </td>
-                          <td
-                            className="agarz-score-cell"
-                            data-label="Kazanırkenki skor"
-                          >
-                            {row.lastWinner
-                              ? row.lastWinner.score.toLocaleString("tr-TR")
-                              : "—"}
-                          </td>
-                          <td data-label="Rekor sahibi">
-                            {row.recordHolder ? (
-                              row.recordHolder.membershipNumber ? (
-                                <Link
-                                  href={
-                                    "/home/" + row.recordHolder.membershipNumber
-                                  }
-                                  className="agarz-player-link"
-                                >
-                                  {row.recordHolder.playerName}
-                                </Link>
-                              ) : (
-                                row.recordHolder.playerName
-                              )
-                            ) : (
-                              <span className="agarz-no-record">
-                                Henüz rekor yok
-                              </span>
-                            )}
-                          </td>
-                          <td
-                            className="agarz-score-cell"
-                            data-label="Rekor skoru"
-                          >
-                            {row.recordHolder
-                              ? row.recordHolder.score.toLocaleString("tr-TR")
-                              : "—"}
-                          </td>
-                          <td
-                            className="agarz-time-cell"
-                            data-label="Kalan süre"
-                          >
-                            {remaining === null
-                              ? "—"
-                              : String(Math.floor(remaining / 60)).padStart(
-                                  2,
-                                  "0",
-                                ) +
-                                ":" +
-                                String(remaining % 60).padStart(2, "0")}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              {!hallRows.length && !hallError && (
-                <p className="agarz-hall-empty">Oda kayıtları yükleniyor...</p>
+                                <span className="agarz-hall-no-record">
+                                  Henüz rekor yok
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {!hallLoaded && (
+                <p className="agarz-hall-state" role="status">
+                  FFA kayıtları yükleniyor...
+                </p>
+              )}
+
+              {hallLoaded && hallRows.length === 0 && !hallError && (
+                <p className="agarz-hall-state">
+                  Gösterilecek FFA kaydı bulunmuyor.
+                </p>
               )}
             </section>
           </>
@@ -584,19 +564,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
             </div>
           </section>
         )}
-        <div className="site-page-links">
-          {navigation.map(([href, label]) => (
-            <Link href={href} key={href}>
-              {label} ↗
-            </Link>
-          ))}
-        </div>
       </div>
-      <footer className="site-footer">
-        <span>© 2026 AGARZ</span>
-        <span>Oyun ve topluluk platformu</span>
-        <Link href="/?auth=login">Giriş / Kayıt</Link>
-      </footer>
     </main>
   );
 }

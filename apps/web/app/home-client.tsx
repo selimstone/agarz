@@ -89,7 +89,6 @@ export default function HomePage() {
   const [tournamentGameId, setTournamentGameId] = useState<string | null>(null);
   const [preferences, setPreferences] =
     useState<GamePreferences>(defaultPreferences);
-  const [localThemeAllowed, setLocalThemeAllowed] = useState(false);
   const [authMode, setAuthMode] = useState<
     "login" | "register" | "forgot" | null
   >(null);
@@ -244,12 +243,6 @@ export default function HomePage() {
     if (verified === "0")
       setNotice("E-posta doğrulama bağlantısı geçersiz veya süresi dolmuş.");
 
-    const hostname = window.location.hostname;
-    const allowDark =
-      hostname === "localhost" ||
-      hostname === "127.0.0.1" ||
-      hostname === "::1";
-    setLocalThemeAllowed(allowDark);
     try {
       const saved = window.localStorage.getItem("agarz-lobby-preferences");
       if (saved) {
@@ -257,27 +250,12 @@ export default function HomePage() {
         setPreferences({
           ...defaultPreferences,
           ...parsed,
-          theme: allowDark ? (parsed.theme ?? "light") : "light",
+          theme: parsed.theme === "dark" ? "dark" : "light",
         });
-        if (!allowDark && parsed.theme === "dark") {
-          window.localStorage.setItem(
-            "agarz-lobby-preferences",
-            JSON.stringify({
-              ...defaultPreferences,
-              ...parsed,
-              theme: "light",
-            }),
-          );
-        }
       }
     } catch {
       setPreferences(defaultPreferences);
     }
-    if (!allowDark) {
-      window.localStorage.setItem("agarz-theme", "light");
-      document.documentElement.dataset.theme = "light";
-    }
-
     void refreshStatus();
     const timer = window.setInterval(() => void refreshStatus(), 10000);
     return () => {
@@ -293,20 +271,12 @@ export default function HomePage() {
     setPreferences((current) => {
       const next = {
         ...current,
-        [key]: key === "theme" && !localThemeAllowed ? "light" : value,
+        [key]: value,
       };
       window.localStorage.setItem(
         "agarz-lobby-preferences",
         JSON.stringify(next),
       );
-      if (key === "theme") {
-        const theme = localThemeAllowed
-          ? (value as GamePreferences["theme"])
-          : "light";
-        window.localStorage.setItem("agarz-theme", theme);
-        document.documentElement.dataset.theme = theme;
-        window.dispatchEvent(new Event("agarz-theme-change"));
-      }
       return next;
     });
   }
@@ -813,21 +783,19 @@ export default function HomePage() {
                   />{" "}
                   İsim Göster
                 </label>
-                {localThemeAllowed && (
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={preferences.theme === "dark"}
-                      onChange={(e) =>
-                        updatePreference(
-                          "theme",
-                          e.target.checked ? "dark" : "light",
-                        )
-                      }
-                    />{" "}
-                    Karanlık (yalnızca localhost)
-                  </label>
-                )}
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={preferences.theme === "dark"}
+                    onChange={(e) =>
+                      updatePreference(
+                        "theme",
+                        e.target.checked ? "dark" : "light",
+                      )
+                    }
+                  />{" "}
+                  Oyun İçi Karanlık Tema
+                </label>
                 <label>
                   <input
                     type="checkbox"
@@ -836,7 +804,7 @@ export default function HomePage() {
                       updatePreference("transparent", e.target.checked)
                     }
                   />{" "}
-                  Saydam
+                  Yarı Saydam Zemin
                 </label>
                 <label>
                   <input
@@ -846,7 +814,7 @@ export default function HomePage() {
                       updatePreference("showLeaderboard", e.target.checked)
                     }
                   />{" "}
-                  Skor Göster
+                  Oyuncu Sıralamasını Göster
                 </label>
                 <label>
                   <input
@@ -856,7 +824,7 @@ export default function HomePage() {
                       updatePreference("simple", e.target.checked)
                     }
                   />{" "}
-                  Basit
+                  Izgarayı Gizle
                 </label>
                 <label>
                   <input
@@ -866,7 +834,7 @@ export default function HomePage() {
                       updatePreference("green", e.target.checked)
                     }
                   />{" "}
-                  Yeşil
+                  Rakipleri Yeşil Göster
                 </label>
                 <label>
                   <input
@@ -876,7 +844,7 @@ export default function HomePage() {
                       updatePreference("macro", e.target.checked)
                     }
                   />{" "}
-                  Makro (R)
+                  X Gold Makrosu
                 </label>
                 <label>
                   <input
@@ -886,7 +854,7 @@ export default function HomePage() {
                       updatePreference("showAround", e.target.checked)
                     }
                   />{" "}
-                  Etrafı Göster
+                  Mini Haritada Rakipleri Göster
                 </label>
                 <label>
                   <input
@@ -916,7 +884,7 @@ export default function HomePage() {
                       updatePreference("showBorder", e.target.checked)
                     }
                   />{" "}
-                  Kenar
+                  Kenarlıkları Göster
                 </label>
                 <label>
                   <input
@@ -926,7 +894,7 @@ export default function HomePage() {
                       updatePreference("showClan", e.target.checked)
                     }
                   />{" "}
-                  Klan
+                  Klan Bilgilerini Göster
                 </label>
                 <label>
                   <input
@@ -936,7 +904,7 @@ export default function HomePage() {
                       updatePreference("fastChat", e.target.checked)
                     }
                   />{" "}
-                  Hızlı Sohbet
+                  Enter ile Sohbeti Aç
                 </label>
                 <label>
                   <input
@@ -1106,10 +1074,9 @@ export default function HomePage() {
           onMainMenuToggle={handleGameMenuToggle}
           onExit={handleGameExit}
           preferences={preferences}
+          onPreferenceChange={updatePreference}
+          menuContent={mainPageVisible ? lobbyPage : null}
         />
-        {mainPageVisible && (
-          <div className="agarz-live-lobby-overlay">{lobbyPage}</div>
-        )}
       </>
     );
   }

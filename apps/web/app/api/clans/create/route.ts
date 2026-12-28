@@ -107,6 +107,24 @@ export async function POST(request: NextRequest) {
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
+    const cause = (
+      error as {
+        cause?: { constraint_name?: string; code?: string; message?: string };
+      }
+    ).cause;
+    const details = [
+      message,
+      cause?.constraint_name,
+      cause?.code,
+      cause?.message,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    if (details.includes("clans_tag_numeric_length_check"))
+      return NextResponse.json(
+        { error: "TAG yalnızca 1–12 harf veya rakam içerebilir." },
+        { status: 400 },
+      );
     if (
       message.includes("clans_tag_unique") ||
       message.includes("duplicate key")

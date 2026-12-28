@@ -28,16 +28,6 @@ const updateSchema = z
       .max(24)
       .regex(/^[\p{L}\p{N}_-]+$/u)
       .optional(),
-    recordDisplayName: z
-      .string()
-      .trim()
-      .max(24)
-      .regex(/^[\p{L}\p{N}_ .-]*$/u)
-      .refine(
-        (value) =>
-          value === "" || value.normalize("NFKC").toLowerCase() !== "guest",
-      )
-      .optional(),
     bio: z.string().trim().max(500).optional(),
     isPublic: z.boolean().optional(),
   })
@@ -59,7 +49,6 @@ export async function GET(request: NextRequest) {
       .select({
         userId: playerProfiles.userId,
         publicName: playerProfiles.publicName,
-        recordDisplayName: playerProfiles.recordDisplayName,
         membershipNumber: playerProfiles.membershipNumber,
         profileCode: playerProfiles.profileCode,
         isPublic: playerProfiles.isPublic,
@@ -145,7 +134,6 @@ export async function PATCH(request: NextRequest) {
     const [previous] = await db
       .select({
         publicName: playerProfiles.publicName,
-        recordDisplayName: playerProfiles.recordDisplayName,
         bio: playerProfiles.bio,
         isPublic: playerProfiles.isPublic,
       })
@@ -186,9 +174,6 @@ export async function PATCH(request: NextRequest) {
         ...(parsed.data.publicName !== undefined
           ? { publicName: parsed.data.publicName }
           : {}),
-        ...(parsed.data.recordDisplayName !== undefined
-          ? { recordDisplayName: parsed.data.recordDisplayName }
-          : {}),
         ...(parsed.data.bio !== undefined
           ? { bio: parsed.data.bio || null }
           : {}),
@@ -200,7 +185,6 @@ export async function PATCH(request: NextRequest) {
       .where(eq(playerProfiles.userId, user.id))
       .returning({
         publicName: playerProfiles.publicName,
-        recordDisplayName: playerProfiles.recordDisplayName,
         bio: playerProfiles.bio,
         avatarUrl: playerProfiles.avatarUrl,
         isPublic: playerProfiles.isPublic,
