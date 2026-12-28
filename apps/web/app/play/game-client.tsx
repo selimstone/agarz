@@ -819,14 +819,12 @@ export default function GameClient({
         } else if (data.type === "rename:success") {
           const nextName = String(data.name ?? "").slice(0, 24);
           setName(nextName);
-          setMenuNameDraft(nextName);
-          setStatus("Oyuncu adın güncellendi; oyun bağlantın korundu.");
+                    setStatus("Oyuncu adın güncellendi; oyun bağlantın korundu.");
         } else if (data.type === "rename:error") {
           setStatus(data.message ?? "Oyuncu adı değiştirilemedi.");
         } else if (data.type === "skin:success") {
           setSkinId(typeof data.skinId === "string" ? data.skinId : "");
-          setMenuSkinDraft(typeof data.skinId === "string" ? data.skinId : "");
-          setStatus("Skin oyun içinde güncellendi.");
+                    setStatus("Skin oyun içinde güncellendi.");
         } else if (data.type === "skin:error") {
           setStatus(data.message ?? "Skin değiştirilemedi.");
         } else if (data.type === "bonus-gold:balance") {
