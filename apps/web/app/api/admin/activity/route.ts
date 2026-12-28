@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@agarz/database";
 import {
@@ -63,9 +63,41 @@ export async function GET(request: NextRequest) {
       .limit(limit + 1)
       .offset(offset);
 
+    const pageEntries = entries.slice(0, limit);
+    const subjectIds = [
+      ...new Set(
+        pageEntries
+          .map((entry) => entry.subjectUserId)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+    const subjects = subjectIds.length
+      ? await db
+          .select({
+            userId: playerProfiles.userId,
+            publicName: playerProfiles.publicName,
+            membershipNumber: playerProfiles.membershipNumber,
+            email: users.email,
+          })
+          .from(playerProfiles)
+          .leftJoin(users, eq(users.id, playerProfiles.userId))
+          .where(inArray(playerProfiles.userId, subjectIds))
+      : [];
+    const subjectById = new Map(subjects.map((subject) => [subject.userId, subject]));
+
     return NextResponse.json(
       {
-        entries: entries.slice(0, limit),
+        entries: pageEntries.map((entry) => {
+          const subject = entry.subjectUserId
+            ? subjectById.get(entry.subjectUserId)
+            : undefined;
+          return {
+            ...entry,
+            subjectName: subject?.publicName ?? null,
+            subjectEmail: subject?.email ?? null,
+            subjectMembershipNumber: subject?.membershipNumber ?? null,
+          };
+        }),
         hasMore: entries.length > limit,
         offset,
         limit,
