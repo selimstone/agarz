@@ -48,12 +48,10 @@ export default function ClansManagementClient({
   membershipNumber,
   embedded = false,
   redirectToPublic = false,
-  onBack,
 }: {
   membershipNumber: string;
   embedded?: boolean;
   redirectToPublic?: boolean;
-  onBack?: () => void;
 }) {
   const router = useRouter();
   const [data, setData] = useState<ClanData | null>(null);
@@ -377,26 +375,7 @@ export default function ClansManagementClient({
   const Root = embedded ? "section" : "main";
 
   return (
-    <Root className={embedded ? "agarz-clan-embedded" : "agarz-white-page"}>
-      {!embedded && (
-        <header className="agarz-white-header">
-          {embedded && onBack ? (
-            <button type="button" onClick={onBack}>
-              Klan profiline dön
-            </button>
-          ) : null}
-          <Link href="/" className="agarz-white-brand">
-            AGARZ
-          </Link>
-          <nav>
-            <Link href={"/home/" + membershipNumber}>Sayfam</Link>
-            <Link href={"/home/" + membershipNumber + "/skins"}>
-              Özel Skinler
-            </Link>
-            <Link href="/bestplayers">En İyi Oyuncular</Link>
-          </nav>
-        </header>
-      )}
+    <Root className={embedded ? "agarz-clan-embedded" : "agarz-white-page agarz-shared-redesign agarz-clans-redesign"}>
       <div
         className={
           embedded ? "agarz-clan-embedded-content" : "agarz-white-content"
