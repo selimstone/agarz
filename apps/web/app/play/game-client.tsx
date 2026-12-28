@@ -82,6 +82,12 @@ type TeamInfo = {
   isLeader: boolean;
   members?: { userId: string; publicName: string }[];
 };
+type MiniMapPoint = {
+  id: string;
+  x: number;
+  y: number;
+  kind: "self" | "team" | "clan";
+};
 type GameTheme = "light" | "dark";
 type OwnedSkin = {
   id: string;
@@ -396,7 +402,6 @@ export default function GameClient({
     null,
   );
   const [goldBalance, setGoldBalance] = useState(0);
-  const [bonusGoldBalance, setBonusGoldBalance] = useState(0);
   const [adminRole, setAdminRole] = useState<
     "owner" | "administrator" | "moderator" | "support" | null
   >(null);
@@ -404,6 +409,11 @@ export default function GameClient({
   const [activeLeaderboard, setActiveLeaderboard] = useState<
     Array<{ id: string; name: string; score: number }>
   >([]);
+  const [miniMapPoints, setMiniMapPoints] = useState<MiniMapPoint[]>([]);
+  const [miniMapWorldSize, setMiniMapWorldSize] = useState({
+    width: 10_000,
+    height: 10_000,
+  });
   const [roomRecord, setRoomRecord] = useState<RoomHighlight | null>(null);
   const [isAlive, setIsAlive] = useState(true);
   const [myClanTag, setMyClanTag] = useState<string | null>(null);
@@ -737,6 +747,35 @@ export default function GameClient({
           const me = data.players.find(
             (player: Player) => player.id === playerIdRef.current,
           );
+          if (data.world?.width && data.world?.height)
+            setMiniMapWorldSize(data.world);
+          const myTeam = me?.teamId ?? null;
+          const myClan = me?.clanTag?.normalize("NFKC").trim().toLowerCase() ?? null;
+          setMiniMapPoints(
+            (data.players ?? []).flatMap((current: Player) => {
+              const kind =
+                current.id === playerIdRef.current
+                  ? "self"
+                  : myTeam && current.teamId === myTeam
+                    ? "team"
+                    : myClan &&
+                        current.clanTag?.normalize("NFKC").trim().toLowerCase() ===
+                          myClan
+                      ? "clan"
+                      : null;
+              if (!kind || !current.cells.length) return [];
+              const position = current.cells.reduce(
+                (sum, cell) => ({ x: sum.x + cell.x, y: sum.y + cell.y }),
+                { x: 0, y: 0 },
+              );
+              return [{
+                id: current.id,
+                x: position.x / current.cells.length,
+                y: position.y / current.cells.length,
+                kind,
+              }];
+            }),
+          );
           const currentScore = me
             ? Math.floor(
                 me.cells.reduce(
@@ -828,7 +867,6 @@ export default function GameClient({
         } else if (data.type === "skin:error") {
           setStatus(data.message ?? "Skin değiştirilemedi.");
         } else if (data.type === "bonus-gold:balance") {
-          setBonusGoldBalance(Number(data.balance ?? 0));
           setStatus(
             `FFA birincilik ödülü: +${Number(data.rewardAmount ?? 0).toLocaleString("tr-TR")} Bonus Gold`,
           );
@@ -1660,11 +1698,7 @@ export default function GameClient({
 
   useEffect(() => {
     if (!joined) return;
-    const countdownTimer = window.setInterval(() => {
-      setRemainingSeconds((current) =>
-        current === null ? null : Math.max(0, current - 1),
-      );
-    }, 1_000);
+    // The room's countdown is server-authoritative; snapshots update it live.
     const sendInput = () => {
       const canvas = canvasRef.current;
       const socket = socketRef.current;
@@ -1716,6 +1750,8 @@ export default function GameClient({
     const inputTimer = spectator ? 0 : window.setInterval(sendInput, 33);
     let ejectTimer = 0;
     let rapidEjectTimer = 0;
+    let goldMacroTimer = 0;
+    let goldMacroIndex = 0;
     const sendAction = (message: Record<string, unknown>) => {
       const socket = socketRef.current;
       if (socket?.readyState === WebSocket.OPEN)
@@ -1753,6 +1789,10 @@ export default function GameClient({
           window.clearInterval(rapidEjectTimer);
           rapidEjectTimer = 0;
         }
+        if (goldMacroTimer) {
+          window.clearInterval(goldMacroTimer);
+          goldMacroTimer = 0;
+        }
         const nextMenuOpen = !menuOpen;
         setMenuOpen(nextMenuOpen);
         onMainMenuToggle?.(nextMenuOpen, {
@@ -1787,13 +1827,24 @@ export default function GameClient({
         setMacro(true);
         setStatus("Makro modu açıldı.");
       }
-      if (key === "x" && !event.repeat) {
-        setMacro(false);
-        if (rapidEjectTimer) {
-          window.clearInterval(rapidEjectTimer);
-          rapidEjectTimer = 0;
+      if (key === "x" && !event.repeat && !goldMacroTimer) {
+        if (!macro) {
+          setStatus("Gold makrosu Ayarlar bölümünden kapalı.");
+          return;
         }
-        setStatus("Makro modu kapatıldı.");
+        const pattern = "SSSSSSSAASSASASASAS";
+        goldMacroIndex = 0;
+        const sendGoldMacro = () => {
+          const command = pattern[goldMacroIndex % pattern.length];
+          goldMacroIndex += 1;
+          sendAction({
+            type: "goldBoost",
+            tier: command === "S" ? "large" : "small",
+          });
+        };
+        sendGoldMacro();
+        goldMacroTimer = window.setInterval(sendGoldMacro, 90);
+        setStatus("Gold makrosu aktif · X tuşunu bırakınca durur.");
       }
       if (key === "t" && !event.repeat) {
         autoMoveRef.current = !autoMoveRef.current;
@@ -1813,14 +1864,12 @@ export default function GameClient({
         if (rapidEjectTimer) {
           window.clearInterval(rapidEjectTimer);
           rapidEjectTimer = 0;
-        } else if (macro) {
+        } else {
           sendAction({ type: "eject" });
           rapidEjectTimer = window.setInterval(
             () => sendAction({ type: "eject" }),
             75,
           );
-        } else {
-          sendAction({ type: "eject" });
         }
       }
       if (key === "a" && !event.repeat)
@@ -1834,6 +1883,11 @@ export default function GameClient({
         window.clearInterval(ejectTimer);
         ejectTimer = 0;
       }
+      if (key === "x" && goldMacroTimer) {
+        window.clearInterval(goldMacroTimer);
+        goldMacroTimer = 0;
+        setStatus("Gold makrosu durduruldu.");
+      }
       // R is a toggle; releasing the key does not stop continuous ejection.
     };
     const onWindowBlur = () => {
@@ -1844,6 +1898,10 @@ export default function GameClient({
       if (rapidEjectTimer) {
         window.clearInterval(rapidEjectTimer);
         rapidEjectTimer = 0;
+      }
+      if (goldMacroTimer) {
+        window.clearInterval(goldMacroTimer);
+        goldMacroTimer = 0;
       }
     };
     const onPointerMove = (event: PointerEvent) => {
@@ -1868,13 +1926,13 @@ export default function GameClient({
     canvasRef.current?.addEventListener("pointermove", onPointerMove);
     canvasRef.current?.addEventListener("wheel", onWheel, { passive: false });
     return () => {
-      window.clearInterval(countdownTimer);
       window.clearInterval(inputTimer);
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onWindowBlur);
       if (ejectTimer) window.clearInterval(ejectTimer);
       if (rapidEjectTimer) window.clearInterval(rapidEjectTimer);
+      if (goldMacroTimer) window.clearInterval(goldMacroTimer);
       canvasRef.current?.removeEventListener("pointermove", onPointerMove);
       canvasRef.current?.removeEventListener("wheel", onWheel);
     };
@@ -2165,13 +2223,13 @@ export default function GameClient({
                       <kbd>E</kbd> Eject continuously
                     </span>
                     <span>
-                      <kbd>R</kbd> Fast eject
+                      <kbd>R</kbd> Toggle continuous eject
                     </span>
                     <span>
                       <kbd>A / S</kbd> Gold boost
                     </span>
                     <span>
-                      <kbd>Z / X</kbd> Enable / disable macro mode
+                      <kbd>X</kbd> Hold for Gold macro
                     </span>
                     <span>
                       <kbd>T</kbd> Toggle automatic movement
@@ -2215,10 +2273,7 @@ export default function GameClient({
           </span>
         )}
         <strong>Gold: {goldBalance.toLocaleString("tr-TR")}</strong>
-        <small>Bonus Gold: {bonusGoldBalance.toLocaleString("tr-TR")}</small>
-        <small>
-          Galibiyet ödülü: {winnerRewardGold.toLocaleString("tr-TR")} Bonus Gold
-        </small>
+        <small>Galibiyet ödülü: {winnerRewardGold.toLocaleString("tr-TR")}</small>
         {showInfo && myClanTag && <small>Clan: {myClanTag}</small>}
       </aside>
       <aside className="agarz-player-hud" aria-label="Oyuncu skor bilgileri">
@@ -2262,6 +2317,22 @@ export default function GameClient({
         <span>Diken: {visibleVirusCount}</span>
         <span>İzleyici sayısı: {spectatorCount}</span>
       </aside>
+      {miniMapPoints.length > 0 && (
+        <aside className="agarz-minimap" aria-label="Mini harita">
+          <div className="agarz-minimap-field" aria-hidden="true">
+            {miniMapPoints.map((point) => (
+              <span
+                key={point.id}
+                className={"agarz-minimap-dot is-" + point.kind}
+                style={{
+                  left: (point.x / miniMapWorldSize.width) * 100 + "%",
+                  top: (point.y / miniMapWorldSize.height) * 100 + "%",
+                }}
+              />
+            ))}
+          </div>
+        </aside>
+      )}
       {showSettings && (
         <section className="agarz-game-settings">
           <strong>GAME SETTINGS</strong>
@@ -2295,24 +2366,15 @@ export default function GameClient({
         {lastWinner?.playerName && (
           <>
             <section className="agarz-rail-winner">
-              <strong>
-                {lastWinner.playerName}{" "}
-                {lastWinner.score.toLocaleString("tr-TR")}
-              </strong>
+              <strong>{lastWinner.playerName}</strong>
             </section>
             <div className="agarz-live-ranking-divider" />
           </>
         )}
         <div className="agarz-rail-list">
-          <div className="agarz-rail-list-heading">
-            Oyundaki aktif kişiler
-            <span>{activeLeaderboard.length}</span>
-          </div>
-          {activeLeaderboard.map((entry, index) => (
+          {activeLeaderboard.map((entry) => (
             <div className="agarz-last-winner-row" key={entry.id}>
-              <i>{String(index + 1).padStart(2, "0")}</i>
               <span>{entry.name}</span>
-              <b>{entry.score.toLocaleString("tr-TR")}</b>
             </div>
           ))}
           {!activeLeaderboard.length && (
