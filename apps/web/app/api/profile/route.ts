@@ -187,7 +187,7 @@ export async function PATCH(request: NextRequest) {
           ? { publicName: parsed.data.publicName }
           : {}),
         ...(parsed.data.recordDisplayName !== undefined
-          ? { recordDisplayName: parsed.data.recordDisplayName || null }
+          ? { recordDisplayName: parsed.data.recordDisplayName }
           : {}),
         ...(parsed.data.bio !== undefined
           ? { bio: parsed.data.bio || null }
