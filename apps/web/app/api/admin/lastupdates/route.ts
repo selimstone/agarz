@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 const updateSchema = z
   .object({
     title: z.string().trim().min(3).max(160),
-    version: z.string().trim().max(32).optional(),
+    version: z.string().trim().max(32).nullable().optional(),
     content: z.string().trim().min(3).max(8000),
     publishedAt: z.string().datetime().optional(),
     isPublished: z.boolean().optional(),
