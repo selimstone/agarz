@@ -1631,7 +1631,8 @@ function UsersSection(props: {
                     <Coins size={14} /> Gold
                   </button>
                 )}
-                {props.owner && (
+                {(props.owner ||
+                  props.actorRoles.includes("administrator")) && (
                   <button
                     className="ac-button ac-button-icon"
                     title="Gold işlem geçmişi"
