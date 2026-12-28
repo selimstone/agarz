@@ -110,17 +110,6 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
 
   return (
     <main className="agarz-white-page agarz-shared-redesign agarz-clan-redesign">
-      <header className="agarz-redesign-header">
-        <Link href="/" className="agarz-white-brand">
-          AGARZ
-        </Link>
-        <nav aria-label="Klan gezinme">
-          <Link href="/tr/bestclans">En İyi Klanlar</Link>
-          <Link href="/bestplayers">En İyi Oyuncular</Link>
-          <Link href="/lastrecords">Son Rekorlar</Link>
-        </nav>
-      </header>
-
       <section className="agarz-redesign-content">
         {loading && (
           <p className="agarz-redesign-state">Klan bilgileri yükleniyor...</p>
