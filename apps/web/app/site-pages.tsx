@@ -231,7 +231,13 @@ export default function SitePage({ kind }: { kind: PageKind }) {
   }
 
   return (
-    <main className={"site-page" + (kind === "hall" ? " agarz-hall-page" : "")}>
+    <main
+      className={
+        "site-page" +
+        (kind === "hall" ? " agarz-hall-page" : "") +
+        (kind === "names" ? " agarz-name-search-page" : "")
+      }
+    >
       <header className="site-header">
         <Link href="/" className="site-brand">
           AGARZ
@@ -313,10 +319,10 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                   value={term}
                   onChange={(e) => setTerm(e.target.value)}
                   maxLength={24}
-                  placeholder="Kontrol etmek istediğin ismi yaz"
+                  placeholder="Oyuncu ismi..."
                 />
                 <button type="submit" disabled={nameBusy}>
-                  {nameBusy ? "Sorgulanıyor..." : "İsim Ara"}
+                  {nameBusy ? "Aranıyor..." : "Ara"}
                 </button>
               </div>
             </form>
