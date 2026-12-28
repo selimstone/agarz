@@ -1692,7 +1692,6 @@ html[data-theme] .agarz-reference-play-actions a:hover {
   user-select: text !important;
 }
 
-
 /* ESC live-menu overlay: keep the arena visible and rendering behind the lobby panels. */
 .agarz-live-lobby-overlay {
   background: transparent;
