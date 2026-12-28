@@ -1447,18 +1447,6 @@ html[data-theme] .agarz-reference-play-actions a:hover {
   font-weight: 800;
   overflow-wrap: anywhere;
 }
-/* Show the existing homepage above the mounted live match when ESC is pressed. */
-.agarz-live-lobby-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  overflow-y: auto;
-  background: #0b0e13;
-  overscroll-behavior: contain;
-}
-.agarz-live-lobby-overlay > .agarz-reference-lobby {
-  min-height: 100vh;
-}
 
 /* AGARZ FFA: compact, non-selectable game HUD and chat surface. */
 .game-screen,
@@ -1692,59 +1680,3 @@ html[data-theme] .agarz-reference-play-actions a:hover {
   user-select: text !important;
 }
 
-/* ESC live-menu overlay: keep the arena visible and rendering behind the lobby panels. */
-.agarz-live-lobby-overlay {
-  background: transparent;
-}
-
-.agarz-live-lobby-overlay > .agarz-reference-lobby {
-  min-height: 100vh;
-  background: transparent;
-}
-
-.agarz-live-lobby-overlay .agarz-reference-header,
-.agarz-live-lobby-overlay .agarz-reference-footer {
-  display: none;
-}
-
-.agarz-live-lobby-overlay .agarz-reference-stage {
-  box-sizing: border-box;
-  min-height: 100vh;
-  padding: 32px 22px 46px;
-  background: transparent;
-}
-
-.agarz-live-lobby-overlay .agarz-reference-grid {
-  width: min(1050px, 100%);
-}
-
-.agarz-live-lobby-overlay .agarz-reference-menu,
-.agarz-live-lobby-overlay .agarz-reference-login,
-.agarz-live-lobby-overlay .agarz-reference-play-card {
-  position: relative;
-  z-index: 1;
-}
-
-@media (max-width: 800px) {
-  .agarz-live-lobby-overlay .agarz-reference-stage {
-    align-items: flex-start;
-    padding: 20px 14px;
-  }
-
-  .agarz-live-lobby-overlay .agarz-reference-grid {
-    grid-template-columns: minmax(0, 520px);
-    max-width: 520px;
-  }
-
-  .agarz-live-lobby-overlay .agarz-reference-left {
-    gap: 14px;
-  }
-
-  .agarz-live-lobby-overlay .agarz-reference-play-card {
-    grid-row: 1;
-  }
-
-  .agarz-live-lobby-overlay .agarz-reference-left {
-    grid-row: 2;
-  }
-}
