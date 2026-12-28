@@ -89,7 +89,6 @@ export default function HomePage() {
   const [tournamentGameId, setTournamentGameId] = useState<string | null>(null);
   const [preferences, setPreferences] =
     useState<GamePreferences>(defaultPreferences);
-  const [localThemeAllowed, setLocalThemeAllowed] = useState(false);
   const [authMode, setAuthMode] = useState<
     "login" | "register" | "forgot" | null
   >(null);
@@ -244,12 +243,6 @@ export default function HomePage() {
     if (verified === "0")
       setNotice("E-posta doğrulama bağlantısı geçersiz veya süresi dolmuş.");
 
-    const hostname = window.location.hostname;
-    const allowDark =
-      hostname === "localhost" ||
-      hostname === "127.0.0.1" ||
-      hostname === "::1";
-    setLocalThemeAllowed(allowDark);
     try {
       const saved = window.localStorage.getItem("agarz-lobby-preferences");
       if (saved) {
@@ -257,18 +250,8 @@ export default function HomePage() {
         setPreferences({
           ...defaultPreferences,
           ...parsed,
-          theme: allowDark ? (parsed.theme ?? "light") : "light",
+          theme: parsed.theme === "dark" ? "dark" : "light",
         });
-        if (!allowDark && parsed.theme === "dark") {
-          window.localStorage.setItem(
-            "agarz-lobby-preferences",
-            JSON.stringify({
-              ...defaultPreferences,
-              ...parsed,
-              theme: "light",
-            }),
-          );
-        }
       }
     } catch {
       setPreferences(defaultPreferences);
@@ -288,7 +271,7 @@ export default function HomePage() {
     setPreferences((current) => {
       const next = {
         ...current,
-        [key]: key === "theme" && !localThemeAllowed ? "light" : value,
+        [key]: value,
       };
       window.localStorage.setItem(
         "agarz-lobby-preferences",
@@ -800,21 +783,19 @@ export default function HomePage() {
                   />{" "}
                   İsim Göster
                 </label>
-                {localThemeAllowed && (
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={preferences.theme === "dark"}
-                      onChange={(e) =>
-                        updatePreference(
-                          "theme",
-                          e.target.checked ? "dark" : "light",
-                        )
-                      }
-                    />{" "}
-                    Oyun İçi Karanlık (localhost)
-                  </label>
-                )}
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={preferences.theme === "dark"}
+                    onChange={(e) =>
+                      updatePreference(
+                        "theme",
+                        e.target.checked ? "dark" : "light",
+                      )
+                    }
+                  />{" "}
+                  Oyun İçi Karanlık Tema
+                </label>
                 <label>
                   <input
                     type="checkbox"
