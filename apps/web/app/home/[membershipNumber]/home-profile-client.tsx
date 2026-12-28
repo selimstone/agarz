@@ -123,7 +123,10 @@ export default function HomeProfileClient({
   }
 
   useEffect(() => {
+    const handleClanUpdate = () => void refresh();
     void refresh();
+    window.addEventListener("agarz:clans-updated", handleClanUpdate);
+    return () => window.removeEventListener("agarz:clans-updated", handleClanUpdate);
   }, [membershipNumber]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
