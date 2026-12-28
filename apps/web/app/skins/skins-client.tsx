@@ -34,7 +34,7 @@ export default function SkinsClient() {
   }, []);
 
   return (
-    <main className="agarz-white-page">
+    <main className="agarz-white-page agarz-shared-redesign agarz-skin-gallery-redesign">
       <section className="agarz-white-content">
         <div className="agarz-white-heading">
           <p>HERKESE AÇIK KOLEKSİYON</p>
