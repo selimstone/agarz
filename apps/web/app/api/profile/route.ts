@@ -31,10 +31,12 @@ const updateSchema = z
     recordDisplayName: z
       .string()
       .trim()
-      .min(3)
       .max(24)
-      .regex(/^[\p{L}\p{N}_ .-]+$/u)
-      .refine((value) => value.normalize("NFKC").toLowerCase() !== "guest")
+      .regex(/^[\p{L}\p{N}_ .-]*$/u)
+      .refine(
+        (value) =>
+          value === "" || value.normalize("NFKC").toLowerCase() !== "guest",
+      )
       .optional(),
     bio: z.string().trim().max(500).optional(),
     isPublic: z.boolean().optional(),
@@ -185,7 +187,7 @@ export async function PATCH(request: NextRequest) {
           ? { publicName: parsed.data.publicName }
           : {}),
         ...(parsed.data.recordDisplayName !== undefined
-          ? { recordDisplayName: parsed.data.recordDisplayName }
+          ? { recordDisplayName: parsed.data.recordDisplayName || null }
           : {}),
         ...(parsed.data.bio !== undefined
           ? { bio: parsed.data.bio || null }
