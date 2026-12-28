@@ -339,12 +339,18 @@
 .agarz-updates-page .site-update:first-child {
   padding-top: 0;
 }
-.agarz-updates-page .site-update time {
-  display: block;
+.agarz-updates-page .site-update-version {
   margin: 0 0 8px;
   color: #8ba7ff;
   font-size: 13px;
   font-weight: 700;
+}
+.agarz-updates-page .site-update time {
+  display: block;
+  margin-top: 10px;
+  color: #718096;
+  font-size: 12px;
+  font-weight: 400;
 }
 .agarz-updates-page .site-update h2 {
   margin: 0 0 8px;
