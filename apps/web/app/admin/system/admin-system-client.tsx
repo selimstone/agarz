@@ -741,13 +741,11 @@ export default function AdminSystemClient() {
                           ? "SAFE ZONE " + roomId.slice("safe-zone-".length)
                           : roomId.toUpperCase()}
                       </h3>
-                      {(
+                      {
                         <button
                           type="button"
                           className="ac-button ac-button-quiet"
-                          onClick={() =>
-                            removeRoom(roomId, currentCount)
-                          }
+                          onClick={() => removeRoom(roomId, currentCount)}
                           disabled={
                             !canEdit ||
                             saving ||
@@ -757,7 +755,7 @@ export default function AdminSystemClient() {
                         >
                           Odayı kaldır
                         </button>
-                      )}
+                      }
                     </div>
                     <span
                       className={

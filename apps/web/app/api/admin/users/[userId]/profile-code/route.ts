@@ -108,7 +108,8 @@ export async function PATCH(
     if (databaseError.code === "23505" || databaseError.cause?.code === "23505")
       return NextResponse.json(
         {
-          error: "Bu hesap numarası başka bir kullanıcı tarafından kullanılıyor. Farklı bir numara seç.",
+          error:
+            "Bu hesap numarası başka bir kullanıcı tarafından kullanılıyor. Farklı bir numara seç.",
         },
         { status: 409 },
       );

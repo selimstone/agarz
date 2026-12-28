@@ -2027,10 +2027,13 @@ function AuditSection(props: {
                     : ""}
                   {entry.targetId
                     ? " · " +
-                      (entry.subjectUserId === entry.targetId && entry.subjectName
+                      (entry.subjectUserId === entry.targetId &&
+                      entry.subjectName
                         ? entry.subjectName +
                           (entry.subjectMembershipNumber
-                            ? " (#" + number(entry.subjectMembershipNumber) + ")"
+                            ? " (#" +
+                              number(entry.subjectMembershipNumber) +
+                              ")"
                             : "")
                         : auditTargetIdLabel(entry.targetId))
                     : ""}
@@ -2043,9 +2046,11 @@ function AuditSection(props: {
                       (entry.subjectName
                         ? entry.subjectName +
                           (entry.subjectMembershipNumber
-                            ? " (#" + number(entry.subjectMembershipNumber) + ")"
+                            ? " (#" +
+                              number(entry.subjectMembershipNumber) +
+                              ")"
                             : "")
-                        : entry.subjectEmail ?? entry.subjectUserId)
+                        : (entry.subjectEmail ?? entry.subjectUserId))
                     : ""}
                 </small>
                 {(entry.beforeState ||
@@ -2055,19 +2060,13 @@ function AuditSection(props: {
                     <summary>İşlem ayrıntıları</summary>
                     <div className="ac-audit-json">
                       {entry.beforeState && (
-                        <pre>
-                          Önce: {auditJson(entry.beforeState)}
-                        </pre>
+                        <pre>Önce: {auditJson(entry.beforeState)}</pre>
                       )}
                       {entry.afterState && (
-                        <pre>
-                          Sonra: {auditJson(entry.afterState)}
-                        </pre>
+                        <pre>Sonra: {auditJson(entry.afterState)}</pre>
                       )}
                       {Object.keys(entry.metadata ?? {}).length > 0 && (
-                        <pre>
-                          Ek bilgi: {auditJson(entry.metadata)}
-                        </pre>
+                        <pre>Ek bilgi: {auditJson(entry.metadata)}</pre>
                       )}
                     </div>
                   </details>
@@ -2339,7 +2338,8 @@ function UserActionModal(props: {
               />
             </label>
             <p className="ac-modal-hint">
-              Bu işlem yalnızca hesap numarasını ve buna bağlı /home/ profil adresini değiştirir.
+              Bu işlem yalnızca hesap numarasını ve buna bağlı /home/ profil
+              adresini değiştirir.
             </p>
             <div className="ac-modal-actions">
               <button

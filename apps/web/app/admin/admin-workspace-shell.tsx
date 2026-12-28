@@ -316,10 +316,7 @@ export default function AdminWorkspaceShell({
           >
             <RefreshCw size={16} className={refreshing ? "ac-spin" : ""} />
           </button>
-          <Link
-            href="/"
-            className="ac-top-site"
-          >
+          <Link href="/" className="ac-top-site">
             Siteyi aç <ChevronRight size={14} />
           </Link>
           <button

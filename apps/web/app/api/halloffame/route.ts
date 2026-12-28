@@ -131,8 +131,7 @@ export async function GET(request: Request) {
                       record.recordTitle !== "Oyuncu" &&
                       record.recordTitle !== "Rekor"
                         ? record.recordTitle
-                        : null) ||
-                      record.playerName,
+                        : null) || record.playerName,
                 membershipNumber:
                   record.userId && record.isPublic === false
                     ? null
@@ -182,8 +181,7 @@ export async function GET(request: Request) {
                 globalRow.recordTitle !== "Oyuncu" &&
                 globalRow.recordTitle !== "Rekor"
                   ? globalRow.recordTitle
-                  : null) ||
-                globalRow.playerName,
+                  : null) || globalRow.playerName,
           membershipNumber:
             globalRow.userId && globalRow.isPublic === false
               ? null

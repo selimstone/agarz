@@ -73,12 +73,13 @@ export async function GET(_request: NextRequest) {
           score: row.score,
           recordTitle: row.recordTitle,
           createdAt: row.createdAt,
-          playerName:
-            visible
-              ? row.recordTitle && row.recordTitle !== "Oyuncu" && row.recordTitle !== "Rekor"
-                ? row.recordTitle
-                : row.playerName
-              : "Gizli oyuncu",
+          playerName: visible
+            ? row.recordTitle &&
+              row.recordTitle !== "Oyuncu" &&
+              row.recordTitle !== "Rekor"
+              ? row.recordTitle
+              : row.playerName
+            : "Gizli oyuncu",
           membershipNumber: visible ? row.membershipNumber : null,
           avatarUrl: visible ? await signAvatarUrl(row.avatarPath) : null,
           isPublic: visible,

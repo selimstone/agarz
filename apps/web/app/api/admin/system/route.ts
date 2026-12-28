@@ -124,11 +124,12 @@ function normalizeSettings(value: Record<string, unknown> | undefined) {
   const hasStoredRoomMap = Boolean(
     raw && typeof raw === "object" && !Array.isArray(raw),
   );
-  const roomIds = (hasStoredRoomMap
-    ? Object.keys(source).filter((roomId) =>
-        /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
-      )
-    : [...baseRoomIds]
+  const roomIds = (
+    hasStoredRoomMap
+      ? Object.keys(source).filter((roomId) =>
+          /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
+        )
+      : [...baseRoomIds]
   ).slice(0, 100);
   return Object.fromEntries(
     roomIds.map((roomId) => {
@@ -245,8 +246,8 @@ export async function PATCH(request: NextRequest) {
         : {};
     const hasCurrentRoomMap = Boolean(
       currentRoomValue.rooms &&
-        typeof currentRoomValue.rooms === "object" &&
-        !Array.isArray(currentRoomValue.rooms),
+      typeof currentRoomValue.rooms === "object" &&
+      !Array.isArray(currentRoomValue.rooms),
     );
     const currentRooms =
       hasCurrentRoomMap && currentRoomValue.rooms
@@ -265,8 +266,7 @@ export async function PATCH(request: NextRequest) {
       if (!hasGameServerAdminToken() || serverUrls.length === 0)
         return NextResponse.json(
           {
-            error:
-              "Oda silinmeden önce canlı sunucu durumu doğrulanmalı.",
+            error: "Oda silinmeden önce canlı sunucu durumu doğrulanmalı.",
           },
           { status: 409 },
         );

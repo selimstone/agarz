@@ -640,10 +640,7 @@ async function refreshRuntimeSettings(): Promise<void> {
         continue;
       }
       const room = rooms.get(roomId);
-      if (
-        room &&
-        (room.world.players.size > 0 || room.observers.size > 0)
-      ) {
+      if (room && (room.world.players.size > 0 || room.observers.size > 0)) {
         room.settings.enabled = false;
         continue;
       }

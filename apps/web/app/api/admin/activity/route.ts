@@ -83,7 +83,9 @@ export async function GET(request: NextRequest) {
           .leftJoin(users, eq(users.id, playerProfiles.userId))
           .where(inArray(playerProfiles.userId, subjectIds))
       : [];
-    const subjectById = new Map(subjects.map((subject) => [subject.userId, subject]));
+    const subjectById = new Map(
+      subjects.map((subject) => [subject.userId, subject]),
+    );
 
     return NextResponse.json(
       {
