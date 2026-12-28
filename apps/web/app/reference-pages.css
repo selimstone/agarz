@@ -512,6 +512,22 @@
   height: 100%;
   object-fit: cover;
 }
+.agarz-ref-page--players .agarz-ref-featured span.agarz-ref-featured-image {
+  display: grid;
+  place-items: center;
+  background: #151f2d;
+  color: #f1f5fa;
+  font-size: 56px;
+  font-weight: 800;
+}
+.agarz-ref-page--clans .agarz-ref-featured-image:not(img) {
+  display: grid;
+  place-items: center;
+  background: #151f2d;
+  color: #f1f5fa;
+  font-size: 24px;
+  font-weight: 800;
+}
 .agarz-ref-page--clans .agarz-ref-clan-wins {
   display: flex;
   gap: 7px;
