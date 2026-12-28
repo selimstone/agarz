@@ -1735,14 +1735,13 @@ export default function GameClient({
           window.clearInterval(rapidEjectTimer);
           rapidEjectTimer = 0;
         }
-        setMenuOpen((current) => {
-          const next = !current;
-          if (next) {
-            setMenuNameDraft(name);
-            setMenuSkinDraft(skinId);
-          }
-          return next;
-        });
+        if (menuOpen) {
+          setMenuOpen(false);
+        } else {
+          setMenuNameDraft(name);
+          setMenuSkinDraft(skinId);
+          setMenuOpen(true);
+        }
         return;
       }
       if (
