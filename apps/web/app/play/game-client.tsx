@@ -372,7 +372,6 @@ export default function GameClient({
   const [connected, setConnected] = useState(false);
   const [status, setStatus] = useState("Bağlantı bekleniyor");
   const [joined, setJoined] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [score, setScore] = useState(0);
   const [maxScore, setMaxScore] = useState(0);
   const [partsCount, setPartsCount] = useState(0);
@@ -442,6 +441,32 @@ export default function GameClient({
   const [reportDetails, setReportDetails] = useState("");
   const [reportSending, setReportSending] = useState(false);
   const [reportNotice, setReportNotice] = useState("");
+
+  const exitToLobby = useCallback(() => {
+    if (intentionalCloseRef.current) return;
+    intentionalCloseRef.current = true;
+
+    if (reconnectTimerRef.current !== null) {
+      window.clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
+
+    const socket = socketRef.current;
+    if (socket && socket.readyState < WebSocket.CLOSING) {
+      try {
+        socket.close(1000, "leave");
+      } catch {
+        // The parent still returns to the lobby if the socket is already closed.
+      }
+    }
+
+    if (onExit) {
+      onExit({ name, room, skinId: skinId || null });
+    } else {
+      window.sessionStorage.removeItem("agarz-active-game");
+      window.location.assign("/tr/");
+    }
+  }, [name, room, skinId, onExit]);
 
   useEffect(() => {
     if (!chatOpen) return;
@@ -537,6 +562,10 @@ export default function GameClient({
         roomId?: string;
         sessionId?: string;
       };
+      if (intentionalCloseRef.current) {
+        connectingRef.current = false;
+        return;
+      }
       if (!ticketData.ticket)
         throw new Error("Sunucudan geçersiz oyun bileti alındı.");
       if (ticketData.sessionId) {
@@ -1607,8 +1636,7 @@ export default function GameClient({
           rapidEjectTimer = 0;
         }
 
-        // ESC opens or closes the player menu without closing the socket.
-        setMenuOpen((current) => !current);
+        exitToLobby();
         return;
       }
       if (
@@ -1735,7 +1763,7 @@ export default function GameClient({
     name,
     room,
     skinId,
-    onExit,
+    exitToLobby,
   ]);
 
   if (!joined && !autoStart) {
@@ -2320,50 +2348,6 @@ export default function GameClient({
                 </button>
               </div>
             </form>
-          </section>
-        </div>
-      )}
-      {menuOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Oyuncu menüsü"
-          className="agarz-player-menu-backdrop"
-        >
-          <section className="agarz-player-menu">
-            <p className="agarz-player-menu-eyebrow">OYUNCU MENÜSÜ</p>
-            <h2>Oyuna ara verildi</h2>
-            <p>{room.toUpperCase()} odasındaki bağlantın korunuyor.</p>
-            <button
-              type="button"
-              className="agarz-player-menu-resume"
-              onClick={() => setMenuOpen(false)}
-            >
-              Oyuna geri dön
-            </button>
-            <button
-              type="button"
-              className="agarz-player-menu-exit"
-              onClick={() => {
-                intentionalCloseRef.current = true;
-                const socket = socketRef.current;
-                if (socket && socket.readyState < WebSocket.CLOSING) {
-                  try {
-                    socket.close(1000, "leave");
-                  } catch {
-                    // Return to lobby if the socket has already closed.
-                  }
-                }
-                if (onExit) onExit({ name, room, skinId: skinId || null });
-                else {
-                  window.sessionStorage.removeItem("agarz-active-game");
-                  window.location.assign("/tr/");
-                }
-              }}
-            >
-              Oyundan çık ve lobiye dön
-            </button>
-            <small>ESC tuşuna tekrar basarak menüyü kapatabilirsin.</small>
           </section>
         </div>
       )}
