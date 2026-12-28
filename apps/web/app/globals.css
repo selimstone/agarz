@@ -7999,3 +7999,13 @@ button.ac-nav-link:focus-visible {
     text-align: left;
   }
 }
+
+
+.site-page .site-update-version {
+  display: inline-flex;
+  margin: 0 0 7px;
+  color: #8ba7ff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
