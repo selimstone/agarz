@@ -235,7 +235,8 @@ export default function SitePage({ kind }: { kind: PageKind }) {
       className={
         "site-page" +
         (kind === "hall" ? " agarz-hall-page" : "") +
-        (kind === "names" ? " agarz-name-search-page" : "")
+        (kind === "names" ? " agarz-name-search-page" : "") +
+        (kind === "updates" ? " agarz-updates-page" : "")
       }
     >
       <header className="site-header">
