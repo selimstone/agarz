@@ -1101,8 +1101,13 @@ async function persistMatchAndRotate(
             score: entry.score,
             rank: index + 1,
             recordTitle: entry.userId
-              ? (recordNameByUser.get(entry.userId) ?? "Rekor")
-              : "Rekor",
+              ? (() => {
+                  const profileName = recordNameByUser.get(entry.userId);
+                  return profileName && profileName !== "Oyuncu"
+                    ? profileName
+                    : entry.playerName;
+                })()
+              : entry.playerName,
             skinImageUrl: entry.skinImageUrl,
             skinIsPublic: entry.skinIsPublic,
           })),
@@ -1465,7 +1470,14 @@ async function loadRoomHighlights(room: RoomState): Promise<void> {
         desc(playerRecords.id),
       )
       .limit(1);
-    if (recordHolder) room.roomRecord = recordHolder;
+    if (recordHolder)
+      room.roomRecord = {
+        ...recordHolder,
+        recordTitle:
+          recordHolder.recordTitle && recordHolder.recordTitle !== "Oyuncu"
+            ? recordHolder.recordTitle
+            : recordHolder.playerName,
+      };
     room.lastRecordRefreshAt = Date.now();
     await loadLastFfaWinner();
   } catch (error) {
