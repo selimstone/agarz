@@ -323,6 +323,14 @@ type GameClientProps = {
 
 const WS_URL = process.env.NEXT_PUBLIC_GAME_WS_URL ?? "ws://localhost:4000";
 
+function formatGameTime(seconds: number | null): string {
+  if (seconds === null || !Number.isFinite(seconds)) return "--:--";
+  const totalSeconds = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, "0");
+  const remainder = (totalSeconds % 60).toString().padStart(2, "0");
+  return minutes + ":" + remainder;
+}
+
 const playerSkinImages = new Map<string, HTMLImageElement>();
 
 function getPlayerSkinImage(url: string): HTMLImageElement {
@@ -1449,8 +1457,8 @@ export default function GameClient({
 
       for (const food of state.food) {
         const foodRadius = Math.max(
-          4,
-          Math.min(15, Math.sqrt(food.mass) * 2.5),
+          2.25,
+          Math.min(8, Math.sqrt(food.mass) * 1.5),
         );
         context.beginPath();
         context.arc(food.x, food.y, foodRadius, 0, Math.PI * 2);
@@ -2291,18 +2299,7 @@ export default function GameClient({
         </aside>
       )}
       <section className="agarz-ffa-center-hud" aria-live="polite">
-        <strong>{room.toUpperCase()} [1/1]</strong>
-        <span className="agarz-ffa-live-time">
-          Süre:{" "}
-          {remainingSeconds === null
-            ? "--:--"
-            : `${Math.floor(remainingSeconds / 60)
-                .toString()
-                .padStart(
-                  2,
-                  "0",
-                )}:${(remainingSeconds % 60).toString().padStart(2, "0")}`}
-        </span>
+        <strong>{room.toUpperCase()} [{formatGameTime(remainingSeconds)}]</strong>
         {(roomRecord?.recordTitle || roomRecord?.playerName) && (
           <span>{roomRecord.recordTitle || roomRecord.playerName}</span>
         )}
@@ -2377,9 +2374,10 @@ export default function GameClient({
           </>
         )}
         <div className="agarz-rail-list">
-          {activeLeaderboard.map((entry) => (
+          {activeLeaderboard.map((entry, index) => (
             <div className="agarz-last-winner-row" key={entry.id}>
-              <span>{entry.name}</span>
+              <span className="agarz-live-rank">{index + 1}.</span>
+              <span className="agarz-live-player-name">{entry.name}</span>
             </div>
           ))}
           {!activeLeaderboard.length && (
