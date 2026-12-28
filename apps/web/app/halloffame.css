@@ -706,3 +706,257 @@
     min-width: 0;
   }
 }
+
+
+/* Onur Tablosu — supplied standalone HTML design, scoped to this page only. */
+.agarz-hall-page .site-page-inner {
+  width: min(1080px, calc(100% - 40px));
+  padding: 22px 0 70px;
+}
+.agarz-hall-page .site-page-heading {
+  margin: 0 0 20px;
+  padding: 0;
+  text-align: center;
+}
+.agarz-hall-page .site-page-heading h1 {
+  display: inline-block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #fff;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: clamp(30px, 5vw, 43px);
+  font-weight: 900;
+  letter-spacing: -1.8px;
+  line-height: 1.15;
+  text-shadow: none;
+  text-transform: none;
+}
+.agarz-hall-page .agarz-global-record {
+  width: 100%;
+  margin: 0 auto 30px;
+  padding: 0;
+  gap: 0;
+}
+.agarz-hall-page .agarz-global-record-copy {
+  gap: 0;
+  line-height: 1.5;
+}
+.agarz-hall-page .agarz-best-score-title,
+.agarz-hall-page .agarz-best-score-value {
+  margin: 0;
+  padding: 0;
+  color: #fff;
+  font-family: inherit;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.4px;
+  text-shadow: none;
+}
+.agarz-hall-page .agarz-global-score {
+  color: #fff;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.4px;
+  text-shadow: none;
+}
+.agarz-hall-page .agarz-global-record-holder,
+.agarz-hall-page .agarz-global-record-holder-link {
+  display: inline-block;
+  margin: 1px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-decoration: none;
+}
+.agarz-hall-page .agarz-global-record-holder-link:hover {
+  color: #8ba7ff;
+}
+.agarz-hall-page .agarz-global-skin-frame {
+  width: 190px;
+  height: 190px;
+  margin-top: 7px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+}
+.agarz-hall-page .agarz-hall-card {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid #263446;
+  border-radius: 14px;
+  background: rgba(17, 25, 37, 0.9);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.18);
+}
+.agarz-hall-page .agarz-hall-table-scroll {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+}
+.agarz-hall-page .agarz-hall-table {
+  width: 100%;
+  min-width: 760px;
+  margin: 0;
+  border-collapse: collapse;
+  border-spacing: 0;
+  color: #f1f5fa;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  text-align: left;
+}
+.agarz-hall-page .agarz-hall-table th {
+  padding: 13px 16px;
+  border: 0;
+  border-bottom: 1px solid #263446;
+  background: rgba(255, 255, 255, 0.025);
+  color: #9ba9bd;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.agarz-hall-page .agarz-hall-table thead tr:first-child th {
+  background: rgba(255, 255, 255, 0.035);
+  color: #cbd5e3;
+}
+.agarz-hall-page .agarz-hall-table thead tr:nth-child(2) th {
+  color: #8494aa;
+  font-size: 9px;
+}
+.agarz-hall-page .agarz-hall-table td {
+  padding: 16px;
+  border: 0;
+  border-bottom: 1px solid rgba(38, 52, 70, 0.72);
+  background: transparent;
+  color: #dbe3ed;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.agarz-hall-page .agarz-hall-table tbody tr {
+  transition: background 0.18s ease;
+}
+.agarz-hall-page .agarz-hall-table tbody tr:hover {
+  transform: none;
+  background: rgba(139, 167, 255, 0.045);
+}
+.agarz-hall-page .agarz-hall-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.agarz-hall-page .agarz-hall-table .agarz-room-name {
+  color: #8ba7ff;
+  font-weight: 800;
+}
+.agarz-hall-page .agarz-hall-table a {
+  color: #fff;
+  text-decoration: none;
+}
+.agarz-hall-page .agarz-hall-table a:hover {
+  color: #8ba7ff;
+}
+.agarz-hall-page .agarz-hall-table .agarz-score-cell {
+  color: #c4d2e5;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.agarz-hall-page .agarz-hall-table .agarz-time-cell {
+  color: #8ba7ff;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.agarz-hall-page .agarz-hall-empty {
+  padding: 16px 20px;
+  color: #91a0b3;
+  font-size: 12px;
+  text-align: center;
+}
+@media (max-width: 680px) {
+  .agarz-hall-page .site-page-inner {
+    width: calc(100% - 24px);
+    padding: 16px 0 50px;
+  }
+  .agarz-hall-page .site-page-heading {
+    margin-bottom: 15px;
+  }
+  .agarz-hall-page .site-page-heading h1 {
+    font-size: 31px;
+  }
+  .agarz-hall-page .agarz-global-record {
+    margin-bottom: 22px;
+  }
+  .agarz-hall-page .agarz-best-score-title,
+  .agarz-hall-page .agarz-best-score-value,
+  .agarz-hall-page .agarz-global-score {
+    font-size: 24px;
+  }
+  .agarz-hall-page .agarz-global-skin-frame {
+    width: 220px;
+    height: 220px;
+  }
+  .agarz-hall-page .agarz-hall-table-scroll {
+    overflow: visible;
+  }
+  .agarz-hall-page .agarz-hall-table,
+  .agarz-hall-page .agarz-hall-table tbody,
+  .agarz-hall-page .agarz-hall-table tbody tr,
+  .agarz-hall-page .agarz-hall-table tbody td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .agarz-hall-page .agarz-hall-table thead {
+    display: none;
+  }
+  .agarz-hall-page .agarz-hall-table tbody {
+    display: grid;
+    gap: 10px;
+    padding: 10px;
+  }
+  .agarz-hall-page .agarz-hall-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    padding: 13px;
+    border: 1px solid #263446;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.018);
+  }
+  .agarz-hall-page .agarz-hall-table td {
+    padding: 0;
+    border: 0;
+    font-size: 12px;
+    white-space: normal;
+  }
+  .agarz-hall-page .agarz-hall-table td::before {
+    display: block;
+    margin-bottom: 4px;
+    color: #718197;
+    content: attr(data-label);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+}
+@media (max-width: 360px) {
+  .agarz-hall-page .site-page-heading h1 {
+    font-size: 27px;
+  }
+  .agarz-hall-page .agarz-global-skin-frame {
+    width: 190px;
+    height: 190px;
+  }
+  .agarz-hall-page .agarz-hall-table tbody tr {
+    gap: 10px 8px;
+    padding: 10px;
+  }
+}
