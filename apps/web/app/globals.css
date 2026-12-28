@@ -5947,3 +5947,48 @@ body:has(.lobby-page) {
     width: 100%;
   }
 }
+
+
+/* Global record typography and holder link */
+.agarz-global-record-copy {
+  align-items: flex-start;
+  gap: 9px;
+}
+.agarz-global-record-copy .agarz-gold-eyebrow {
+  color: #b6c4d8;
+  font-size: 11px;
+  font-weight: 700;
+}
+.agarz-global-record-copy .agarz-global-score {
+  color: #fff !important;
+  font-size: clamp(27px, 4vw, 38px);
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+.agarz-global-record-holder-link {
+  width: fit-content;
+  color: #c6d5ff;
+  text-decoration: none !important;
+}
+.agarz-global-record-holder {
+  color: #dbe4f5;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.35;
+  text-decoration: none;
+  transition: color .18s ease;
+}
+.agarz-global-record-holder-link:hover,
+.agarz-global-record-holder-link:focus-visible {
+  color: #82a4ff;
+  text-decoration: underline !important;
+  text-decoration-color: #82a4ff !important;
+  text-underline-offset: 4px;
+}
+.agarz-global-record-holder-link:hover .agarz-global-record-holder,
+.agarz-global-record-holder-link:focus-visible .agarz-global-record-holder {
+  color: #82a4ff;
+  text-decoration: underline;
+  text-decoration-color: #82a4ff;
+  text-underline-offset: 4px;
+}
