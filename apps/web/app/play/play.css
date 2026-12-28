@@ -1161,3 +1161,75 @@
     left: calc(50% - 75px);
   }
 }
+
+
+/* ESC menu is a child of the live game root so the canvas remains visible beneath it. */
+.game-screen > .agarz-live-menu-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 10000;
+  display: block;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.28);
+  overscroll-behavior: contain;
+}
+
+.game-screen .agarz-live-menu-content {
+  width: 100%;
+  min-height: 100%;
+  background: transparent;
+}
+
+.game-screen .agarz-live-menu-content > .agarz-reference-lobby {
+  min-height: 100vh;
+  background: transparent !important;
+}
+
+.game-screen .agarz-live-menu-content .agarz-reference-header,
+.game-screen .agarz-live-menu-content .agarz-reference-footer {
+  display: none !important;
+}
+
+.game-screen .agarz-live-menu-content .agarz-reference-stage {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 32px 22px 46px;
+  background: transparent !important;
+}
+
+.game-screen .agarz-live-menu-content .agarz-reference-grid {
+  width: min(1050px, 100%);
+}
+
+.game-screen .agarz-live-menu-content .agarz-reference-menu,
+.game-screen .agarz-live-menu-content .agarz-reference-login,
+.game-screen .agarz-live-menu-content .agarz-reference-play-card {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 800px) {
+  .game-screen .agarz-live-menu-content .agarz-reference-stage {
+    align-items: flex-start;
+    padding: 20px 14px;
+  }
+
+  .game-screen .agarz-live-menu-content .agarz-reference-grid {
+    grid-template-columns: minmax(0, 520px);
+    max-width: 520px;
+  }
+
+  .game-screen .agarz-live-menu-content .agarz-reference-left {
+    gap: 14px;
+  }
+
+  .game-screen .agarz-live-menu-content .agarz-reference-play-card {
+    grid-row: 1;
+  }
+
+  .game-screen .agarz-live-menu-content .agarz-reference-left {
+    grid-row: 2;
+  }
+}
