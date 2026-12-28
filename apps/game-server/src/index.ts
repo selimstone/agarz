@@ -1082,7 +1082,8 @@ async function persistMatchAndRotate(
               .select({
                 userId: playerProfiles.userId,
                 recordDisplayName: playerProfiles.recordDisplayName,
-                recordDisplayNameCustomized: playerProfiles.recordDisplayNameCustomized,
+                recordDisplayNameCustomized:
+                  playerProfiles.recordDisplayNameCustomized,
               })
               .from(playerProfiles)
               .where(inArray(playerProfiles.userId, accountIds))
