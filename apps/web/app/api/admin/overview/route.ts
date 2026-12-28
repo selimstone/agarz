@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, count, desc, eq, gt, isNull, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import {
   adminAuditLog,
@@ -125,6 +125,44 @@ export async function GET(request: NextRequest) {
         : Promise.resolve([]),
     ] as const);
 
+    const auditTargetIds = [
+      ...new Set(
+        auditRows
+          .filter(
+            (entry) =>
+              ["user", "player"].includes(entry.targetType) &&
+              Boolean(entry.targetId),
+          )
+          .map((entry) => entry.targetId as string),
+      ),
+    ];
+    const auditTargets = auditTargetIds.length
+      ? await db
+          .select({
+            userId: playerProfiles.userId,
+            publicName: playerProfiles.publicName,
+            membershipNumber: playerProfiles.membershipNumber,
+            email: users.email,
+          })
+          .from(playerProfiles)
+          .leftJoin(users, eq(users.id, playerProfiles.userId))
+          .where(inArray(playerProfiles.userId, auditTargetIds))
+      : [];
+    const auditTargetById = new Map(
+      auditTargets.map((target) => [target.userId, target]),
+    );
+    const localizedAuditRows = auditRows.map((entry) => {
+      const target = entry.targetId
+        ? auditTargetById.get(entry.targetId)
+        : undefined;
+      return {
+        ...entry,
+        targetName: target?.publicName ?? null,
+        targetEmail: target?.email ?? null,
+        targetMembershipNumber: target?.membershipNumber ?? null,
+      };
+    });
+
     let serverStatus: "online" | "degraded" | "offline" = "offline";
     let uptimeMinutes: number | null = null;
     let activePlayers: number | null = null;
@@ -176,7 +214,7 @@ export async function GET(request: NextRequest) {
           activePlayers: access.roles.includes("owner") ? activePlayers : null,
         },
         roles: roleRows.map((row) => row.role),
-        audit: access.roles.includes("owner") ? auditRows : [],
+        audit: access.roles.includes("owner") ? localizedAuditRows : [],
         currentUser: access.user,
       },
       { headers: { "Cache-Control": "no-store" } },
