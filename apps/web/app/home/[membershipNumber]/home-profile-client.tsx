@@ -368,31 +368,113 @@ export default function HomeProfileClient({
   }
 
   return (
-    <main className="agarz-white-page agarz-shared-redesign agarz-home-redesign">
-      <section className="agarz-redesign-content">
+    <main className="agarz-account-page">
+      <div className="agarz-account-shell">
+        <header className="agarz-account-page-heading">
+          <h1>Sayfam</h1>
+          <nav className="agarz-account-profile-nav" aria-label="Profil menüsü">
+            <Link className="is-active" href={"/home/" + membershipNumber}>
+              Genel Bakış
+            </Link>
+            <Link href={"/home/" + membershipNumber + "/skins"}>
+              Skinlerim
+            </Link>
+            <Link href="#clan">Klan</Link>
+          </nav>
+        </header>
+
         {loading && !profile && (
-          <div className="agarz-redesign-state">Profil yükleniyor...</div>
+          <div className="agarz-account-state">Profil yükleniyor...</div>
         )}
 
         {!loading && !profile && (
-          <section className="agarz-redesign-empty">
-            <span className="agarz-redesign-eyebrow">OYUNCU PROFİLİ</span>
-            <h1>Profil görüntülenemiyor</h1>
+          <section className="agarz-account-panel agarz-account-empty">
+            <span className="agarz-account-eyebrow">OYUNCU PROFİLİ</span>
+            <h2>Profil görüntülenemiyor</h2>
             <p>
               {notice ||
                 "Bu üyelik numarasıyla eşleşen herkese açık bir profil bulunamadı."}
             </p>
-            <Link href="/">Ana sayfaya dön</Link>
+            <Link className="agarz-account-button is-primary" href="/">
+              Ana sayfaya dön
+            </Link>
           </section>
         )}
 
         {profile && (
           <>
-            <section className="agarz-profile-intro">
+            {profile.recordOwnerships.length > 0 && (
+              <section className="agarz-account-record-card">
+                <div className="agarz-account-record-heading">
+                  <span className="agarz-account-record-icon" aria-hidden="true">
+                    ♛
+                  </span>
+                  <div>
+                    <span className="agarz-account-record-label">
+                      REKOR SAHİPLİĞİ
+                    </span>
+                    <div className="agarz-account-record-modes">
+                      {profile.recordOwnerships.map((record) => (
+                        <span key={record.id}>
+                          {record.roomId.toUpperCase()}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <div className="agarz-account-record-scores">
+                  {profile.recordOwnerships.map((record) => (
+                    <div key={record.id}>
+                      <strong>{record.score.toLocaleString("tr-TR")}</strong>
+                      <span>{record.roomId.toUpperCase()} · Skor</span>
+                      {isOwner && (
+                        <div className="agarz-account-record-edit">
+                          <input
+                            value={
+                              recordTitleDrafts[record.id] ??
+                              record.recordTitle
+                            }
+                            onChange={(event) =>
+                              setRecordTitleDrafts((current) => ({
+                                ...current,
+                                [record.id]: event.target.value,
+                              }))
+                            }
+                            minLength={2}
+                            maxLength={48}
+                            aria-label={
+                              record.roomId.toUpperCase() + " rekor ismi"
+                            }
+                          />
+                          <button
+                            className="agarz-account-button is-quiet"
+                            type="button"
+                            disabled={
+                              savingRecordId === record.id ||
+                              (
+                                recordTitleDrafts[record.id] ??
+                                record.recordTitle
+                              ).trim().length < 2
+                            }
+                            onClick={() => void updateRecordTitle(record.id)}
+                          >
+                            {savingRecordId === record.id
+                              ? "Kaydediliyor..."
+                              : "Rekor İsmini Düzenle"}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <section className="agarz-account-profile-card">
               {isOwner && (
                 <button
                   type="button"
-                  className="agarz-profile-visibility-button"
+                  className="agarz-account-visibility-button"
                   disabled={saving}
                   onClick={() => void togglePrivacy()}
                 >
@@ -403,204 +485,72 @@ export default function HomeProfileClient({
                       : "Profili Göster"}
                 </button>
               )}
-              <div>
-                <span className="agarz-redesign-eyebrow">
-                  OYUNCU MERKEZİ · #{profile.membershipNumber}
-                </span>
-                <h1>{profile.publicName}</h1>
-                <p>Profilin, rekorların ve oyun geçmişin tek yerde.</p>
-                {isOwner && (
-                  <Link
-                    className="agarz-redesign-button is-secondary agarz-profile-skin-link"
-                    href={"/home/" + profile.membershipNumber + "/skins"}
-                  >
-                    Skin Yükle
-                  </Link>
-                )}
-              </div>
-              <div className="agarz-profile-stat-strip">
-                <article>
-                  <span>FFA GALİBİYETİ</span>
-                  <strong>{ffaWins.length.toLocaleString("tr-TR")}</strong>
-                </article>
-                <article>
-                  <span>REKOR</span>
-                  <strong>
-                    {profile.recordOwnerships.length.toLocaleString("tr-TR")}
-                  </strong>
-                </article>
-                <article>
-                  <span>EN YÜKSEK SKOR</span>
-                  <strong>
-                    {Number(profile.stats.bestScore).toLocaleString("tr-TR")}
-                  </strong>
-                </article>
-              </div>
-            </section>
-
-            <section className="agarz-redesign-card agarz-profile-clan-section">
-              <div className="agarz-redesign-section-heading">
-                <div>
-                  <span className="agarz-redesign-eyebrow">TOPLULUK</span>
-                  <h2>Klan</h2>
-                </div>
-              </div>
-              {profile.clan ? (
-                <Link
-                  className="agarz-clan-identity-link"
-                  href={"/tr/clans/" + profile.clan.clanNumber}
-                >
-                  <span className="agarz-clan-tag">[{profile.clan.tag}]</span>
-                  <strong>{profile.clan.name}</strong>
-                  <span aria-hidden="true">↗</span>
-                </Link>
-              ) : (
-                <div className="agarz-clan-empty">
-                  <p>Henüz bir klana katılmadın.</p>
-                  {isOwner && (
-                    <Link
-                      className="agarz-redesign-button"
-                      href="#clan-create-panel"
-                    >
-                      Klan Oluştur
-                    </Link>
-                  )}
-                </div>
-              )}
-            </section>
-
-            {!profile.clan && isOwner && (
-              <section
-                id="clan-create-panel"
-                className="agarz-redesign-card agarz-clan-create-section"
-              >
-                <ClansManagementClient
-                  membershipNumber={String(profile.membershipNumber)}
-                  embedded
-                />
-              </section>
-            )}
-
-            <section className="agarz-redesign-card agarz-record-ownership-section">
-              <div className="agarz-redesign-section-heading">
-                <div>
-                  <span className="agarz-redesign-eyebrow">FFA REKORLARI</span>
-                  <h2>Rekor Sahipliği</h2>
-                </div>
-                <span className="agarz-redesign-count">
-                  {profile.recordOwnerships.length} kayıt
-                </span>
-              </div>
-              {profile.recordOwnerships.length ? (
-                <div className="agarz-record-list">
-                  {profile.recordOwnerships.map((record) => (
-                    <article className="agarz-record-item" key={record.id}>
-                      <div className="agarz-record-item-primary">
-                        <span className="agarz-record-mode">
-                          {record.roomId.toUpperCase()}
-                        </span>
-                        <strong>{record.score.toLocaleString("tr-TR")}</strong>
-                        <small>Skor</small>
-                      </div>
-                      <div className="agarz-record-item-title">
-                        <span>Rekor ismi</span>
-                        {isOwner ? (
-                          <div className="agarz-record-title-edit">
-                            <input
-                              value={
-                                recordTitleDrafts[record.id] ??
-                                record.recordTitle
-                              }
-                              onChange={(event) =>
-                                setRecordTitleDrafts((current) => ({
-                                  ...current,
-                                  [record.id]: event.target.value,
-                                }))
-                              }
-                              minLength={2}
-                              maxLength={48}
-                              aria-label={
-                                record.roomId.toUpperCase() + " rekor ismi"
-                              }
-                            />
-                            <button
-                              type="button"
-                              className="agarz-redesign-button"
-                              disabled={
-                                savingRecordId === record.id ||
-                                (
-                                  recordTitleDrafts[record.id] ??
-                                  record.recordTitle
-                                ).trim().length < 2
-                              }
-                              onClick={() => void updateRecordTitle(record.id)}
-                            >
-                              {savingRecordId === record.id
-                                ? "Kaydediliyor..."
-                                : "Rekor İsmini Düzenle"}
-                            </button>
-                          </div>
-                        ) : (
-                          <strong>{record.recordTitle}</strong>
-                        )}
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <p className="agarz-redesign-muted">
-                  Henüz sahip olduğun bir FFA rekoru yok.
-                </p>
-              )}
-            </section>
-
-            <section className="agarz-redesign-card agarz-profile-details-section">
-              <div className="agarz-redesign-section-heading">
-                <div>
-                  <span className="agarz-redesign-eyebrow">HESAP</span>
-                  <h2>Profil Bilgileri</h2>
-                </div>
-                {isOwner && (
-                  <button
-                    type="button"
-                    className="agarz-redesign-button"
-                    onClick={() => setEditing((value) => !value)}
-                  >
-                    {editing ? "Düzenlemeyi Kapat" : "Profili Düzenle"}
-                  </button>
-                )}
-              </div>
-              <div className="agarz-profile-details">
-                <div className="agarz-profile-avatar-large">
+              <div className="agarz-account-profile-main">
+                <div className="agarz-account-avatar-wrap">
                   {profile.skinUrl || profile.avatarUrl ? (
                     <img
+                      className="agarz-account-avatar"
                       src={profile.skinUrl ?? profile.avatarUrl ?? ""}
                       alt={profile.publicName + " profil resmi"}
                     />
                   ) : (
-                    <span>{profile.publicName.slice(0, 1).toUpperCase()}</span>
+                    <span className="agarz-account-avatar-fallback">
+                      {profile.publicName.slice(0, 1).toUpperCase()}
+                    </span>
                   )}
                 </div>
-                <div className="agarz-profile-detail-copy">
-                  <span className="agarz-redesign-eyebrow">
-                    ÜYE KODU · {profile.membershipNumber}
-                  </span>
-                  <h3>{profile.publicName}</h3>
-                  <p>{profile.bio || "Henüz biyografi eklenmedi."}</p>
-                  <small>
-                    {profile.skinUrl
-                      ? "Kullanılan profil resmi: Skin"
-                      : profile.avatarUrl
-                        ? "Kullanılan profil resmi: Yüklenen fotoğraf"
-                        : "Özel profil resmi kullanılmıyor"}
-                  </small>
+                <div className="agarz-account-profile-info">
+                  <div className="agarz-account-profile-name-row">
+                    <h2>{profile.publicName}</h2>
+                    <span
+                      className={
+                        profile.isPublic
+                          ? "agarz-account-profile-status"
+                          : "agarz-account-profile-status is-private"
+                      }
+                    >
+                      {profile.isPublic ? "Profil açık" : "Profil gizli"}
+                    </span>
+                  </div>
+                  <p className="agarz-account-profile-bio">
+                    {profile.bio || "Henüz biyografi eklenmedi."}
+                  </p>
+                  <div className="agarz-account-profile-meta">
+                    <span>
+                      Oyuncu ID: <strong>{profile.membershipNumber}</strong>
+                    </span>
+                    <span>
+                      Üyelik:{" "}
+                      <strong>
+                        {new Intl.DateTimeFormat("tr-TR", {
+                          month: "long",
+                          year: "numeric",
+                        }).format(new Date(profile.createdAt))}
+                      </strong>
+                    </span>
+                  </div>
+                  {isOwner && (
+                    <button
+                      type="button"
+                      className="agarz-account-button is-primary"
+                      onClick={() => setEditing((value) => !value)}
+                    >
+                      {editing ? "Düzenlemeyi Kapat" : "Profili Düzenle"}
+                    </button>
+                  )}
                 </div>
               </div>
-              {isOwner && editing && (
-                <form
-                  className="agarz-redesign-form agarz-profile-edit-form"
-                  onSubmit={save}
-                >
+            </section>
+
+            {isOwner && editing && (
+              <section className="agarz-account-panel agarz-account-edit-panel">
+                <div className="agarz-account-section-heading">
+                  <div>
+                    <span className="agarz-account-eyebrow">HESAP AYARLARI</span>
+                    <h2>Profili Düzenle</h2>
+                  </div>
+                </div>
+                <form className="agarz-account-edit-form" onSubmit={save}>
                   <label>
                     Oyuncu adı
                     <input
@@ -622,11 +572,8 @@ export default function HomeProfileClient({
                       maxLength={24}
                       required
                     />
-                    <small>
-                      Yeni oyun kayıtlarında kullanılacak varsayılan isim.
-                    </small>
                   </label>
-                  <label>
+                  <label className="agarz-account-full-field">
                     Biyografi
                     <textarea
                       value={bio}
@@ -635,7 +582,7 @@ export default function HomeProfileClient({
                       rows={3}
                     />
                   </label>
-                  <label>
+                  <label className="agarz-account-full-field">
                     Profil fotoğrafı
                     <input
                       type="file"
@@ -646,65 +593,63 @@ export default function HomeProfileClient({
                       }
                     />
                   </label>
-                  <div className="agarz-redesign-form-actions">
+                  <div className="agarz-account-form-actions agarz-account-full-field">
                     <button
+                      className="agarz-account-button is-primary"
                       type="submit"
-                      className="agarz-redesign-button"
                       disabled={saving}
                     >
-                      {saving ? "Kaydediliyor..." : "Değişiklikleri Kaydet"}
+                      {saving ? "Kaydediliyor..." : "Kaydet"}
                     </button>
                     <button
+                      className="agarz-account-button"
                       type="button"
-                      className="agarz-redesign-button is-secondary"
-                      onClick={() => void removeAvatar()}
                       disabled={uploading || !profile.avatarUrl}
+                      onClick={() => void removeAvatar()}
                     >
                       Fotoğrafı Kaldır
                     </button>
+                    <button
+                      className="agarz-account-button is-quiet"
+                      type="button"
+                      onClick={() => setEditing(false)}
+                    >
+                      Vazgeç
+                    </button>
                   </div>
                 </form>
-              )}
-            </section>
-
-            {isOwner && (
-              <section className="agarz-redesign-card agarz-wallet-section">
-                <div className="agarz-redesign-section-heading">
-                  <div>
-                    <span className="agarz-redesign-eyebrow">BAKİYE</span>
-                    <h2>Gold & Bonus Gold</h2>
-                  </div>
-                </div>
-                <div className="agarz-wallet-balances">
-                  <article>
-                    <span>GOLD</span>
-                    <strong>{gold.toLocaleString("tr-TR")}</strong>
-                  </article>
-                  <article>
-                    <span>BONUS GOLD</span>
-                    <strong>{bonusGold.toLocaleString("tr-TR")}</strong>
-                    <small>FFA galibiyet ödülleri burada birikir.</small>
-                  </article>
-                </div>
               </section>
             )}
 
-            <section className="agarz-redesign-card agarz-registered-names-section">
-              <div className="agarz-redesign-section-heading">
-                <div>
-                  <span className="agarz-redesign-eyebrow">OYUNCU KİMLİĞİ</span>
-                  <h2>Kayıtlı İsimler</h2>
-                </div>
+            {isOwner && (
+              <section className="agarz-account-wallet-grid">
+                <article className="agarz-account-panel agarz-account-wallet-card">
+                  <span className="agarz-account-eyebrow">GOLD</span>
+                  <strong>{gold.toLocaleString("tr-TR")}</strong>
+                  <span>Hesap bakiyesi</span>
+                </article>
+                <article className="agarz-account-panel agarz-account-wallet-card is-bonus">
+                  <span className="agarz-account-eyebrow">BONUS GOLD</span>
+                  <strong>{bonusGold.toLocaleString("tr-TR")}</strong>
+                  <span>FFA galibiyet ödülleri</span>
+                </article>
+              </section>
+            )}
+
+            <section className="agarz-account-panel agarz-account-saved-names">
+              <div className="agarz-account-section-heading">
+                <h2>Kayıtlı İsimler</h2>
+                <span>{profile.registeredNames.length} isim</span>
               </div>
               {profile.registeredNames.length ? (
-                <div className="agarz-registered-name-list">
+                <div className="agarz-account-name-list">
                   {profile.registeredNames.map((registeredName) => (
                     <article key={registeredName}>
                       <strong>{registeredName}</strong>
                       {isOwner && (
                         <button
                           type="button"
-                          className="agarz-redesign-button is-danger"
+                          className="agarz-account-button is-danger"
                           disabled={deletingName === registeredName}
                           onClick={() =>
                             void deleteRegisteredName(registeredName)
@@ -719,91 +664,113 @@ export default function HomeProfileClient({
                   ))}
                 </div>
               ) : (
-                <p className="agarz-redesign-muted">
+                <p className="agarz-account-muted">
                   Bu hesapta kayıtlı isim bulunmuyor.
+                </p>
+              )}
+
+              {isOwner && (
+                <form
+                  className="agarz-account-name-purchase"
+                  onSubmit={purchaseName}
+                >
+                  <div>
+                    <input
+                      value={buyName}
+                      onChange={(event) => setBuyName(event.target.value)}
+                      placeholder="Satın almak istediğin isim"
+                      minLength={3}
+                      maxLength={24}
+                      pattern="[\\p{L}\\p{N}_-]+"
+                      required
+                      aria-label="Satın almak istediğin isim"
+                    />
+                    <button
+                      type="submit"
+                      className="agarz-account-button is-primary"
+                      disabled={buyingName || !buyName.trim()}
+                    >
+                      {buyingName ? "Satın Alınıyor..." : "Satın Al"}
+                    </button>
+                  </div>
+                  <span>
+                    {namePurchasePrice.toLocaleString("tr-TR")} Gold karşılığında
+                  </span>
+                </form>
+              )}
+            </section>
+
+            <section id="clan" className="agarz-account-panel agarz-account-clan-panel">
+              <div className="agarz-account-section-heading">
+                <h2>Klan</h2>
+              </div>
+              {profile.clan ? (
+                <Link
+                  className="agarz-account-clan-link"
+                  href={"/clans/" + profile.clan.clanNumber}
+                >
+                  <span className="agarz-account-clan-tag">
+                    [{profile.clan.tag}]
+                  </span>
+                  <strong>{profile.clan.name}</strong>
+                  <span aria-hidden="true">↗</span>
+                </Link>
+              ) : isOwner ? (
+                <ClansManagementClient
+                  membershipNumber={String(profile.membershipNumber)}
+                  embedded
+                />
+              ) : (
+                <p className="agarz-account-muted">
+                  Bu oyuncu henüz bir klana katılmamış.
                 </p>
               )}
             </section>
 
-            {isOwner && (
-              <section className="agarz-redesign-card agarz-name-purchase-section">
-                <div className="agarz-redesign-section-heading">
-                  <div>
-                    <span className="agarz-redesign-eyebrow">YENİ KİMLİK</span>
-                    <h2>İsim Satın Al</h2>
-                  </div>
-                </div>
-                <form
-                  className="agarz-redesign-purchase-form"
-                  onSubmit={purchaseName}
-                >
-                  <label htmlFor="agarz-buy-name">
-                    Satın almak istediğin oyuncu adı
-                  </label>
-                  <input
-                    id="agarz-buy-name"
-                    value={buyName}
-                    onChange={(event) => setBuyName(event.target.value)}
-                    minLength={3}
-                    maxLength={24}
-                    pattern="[\\p{L}\\p{N}_-]+"
-                    required
-                  />
-                  <p>
-                    Ücret:{" "}
-                    <strong>
-                      {namePurchasePrice.toLocaleString("tr-TR")} Gold
-                    </strong>
-                    <span>
-                      Mevcut bakiye: {gold.toLocaleString("tr-TR")} Gold
-                    </span>
-                  </p>
-                  <button
-                    type="submit"
-                    className="agarz-redesign-button"
-                    disabled={buyingName || !buyName.trim()}
-                  >
-                    {buyingName ? "Satın Alınıyor..." : "İsmi Satın Al"}
-                  </button>
-                </form>
-              </section>
-            )}
-
-            <section className="agarz-redesign-card agarz-profile-wins-section">
-              <div className="agarz-redesign-section-heading">
-                <div>
-                  <span className="agarz-redesign-eyebrow">OYUN GEÇMİŞİ</span>
-                  <h2>Galibiyetler</h2>
-                </div>
+            <section className="agarz-account-panel agarz-account-wins-panel">
+              <div className="agarz-account-section-heading">
+                <h2>Galibiyetler</h2>
+                <span>{ffaWins.length} galibiyet</span>
               </div>
               {ffaWins.length ? (
-                <div className="agarz-win-list">
+                <div className="agarz-account-win-list">
                   {ffaWins.map((win) => (
                     <article key={win.id}>
-                      <strong>{win.roomId.toUpperCase()}</strong>
-                      <span>{win.score.toLocaleString("tr-TR")}</span>
+                      <div>
+                        <strong>{win.roomId.toUpperCase()}</strong>
+                        <small>
+                          {new Intl.DateTimeFormat("tr-TR", {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                          }).format(new Date(win.createdAt))}
+                        </small>
+                      </div>
+                      <span>
+                        {win.score.toLocaleString("tr-TR")}
+                        <small>Skor</small>
+                      </span>
                     </article>
                   ))}
                 </div>
               ) : (
-                <p className="agarz-redesign-muted">
+                <p className="agarz-account-muted">
                   Henüz FFA galibiyetin bulunmuyor.
                 </p>
               )}
             </section>
           </>
         )}
+
         {notice && profile && (
-          <p className="agarz-redesign-notice" role="status">
+          <p className="agarz-account-notice" role="status">
             {notice}
           </p>
         )}
-      </section>
-
-      <footer className="agarz-white-footer agarz-redesign-footer">
-        <span>© 2026 AGARZ</span>
+      </div>
+      <footer className="agarz-account-footer">
+        <span>AGARZ</span>
         <span>Oyuncu profili</span>
       </footer>
     </main>
   );
-}
