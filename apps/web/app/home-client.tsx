@@ -819,7 +819,9 @@ export default function HomePage() {
                     className="agarz-setting-toggle"
                     type="checkbox"
                     checked={preferences.theme === "dark"}
-                    onChange={(e) => updatePreference("theme", e.target.checked ? "dark" : "light)}
+                    onChange={(e) =>
+                      updatePreference("theme", e.target.checked ? "dark" : "light")
+                    }
                   />
                   <span className="agarz-setting-switch" aria-hidden="true" />
                 </label>
