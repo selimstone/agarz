@@ -53,7 +53,13 @@ type Profile = {
   membershipNumber: number;
   profileCode: string;
   publicName: string;
-  clan: { id: string; clanNumber: number; name: string; tag: string } | null;
+  clan: {
+    id: string;
+    clanNumber: number;
+    name: string;
+    tag: string;
+    imageUrl: string | null;
+  } | null;
   recordOwnerships: Array<{
     id: string;
     roomId: string;
@@ -924,6 +930,56 @@ export default function HomeProfileClient({
                     karşılığında
                   </span>
                 </form>
+              )}
+            </section>
+
+
+            <section
+              id="clan"
+              className="agarz-account-panel agarz-account-clan-panel"
+            >
+              {isOwner ? (
+                <ClansManagementClient
+                  membershipNumber={String(profile.membershipNumber)}
+                  embedded
+                />
+              ) : profile.clan ? (
+                <>
+                  <div className="agarz-account-section-heading">
+                    <h2>Klan</h2>
+                  </div>
+                  <Link
+                    className="agarz-account-clan-preview"
+                    href={"/tr/clans/" + profile.clan.clanNumber}
+                  >
+                    <span className="agarz-account-clan-emblem">
+                      {profile.clan.imageUrl ? (
+                        <img
+                          src={profile.clan.imageUrl}
+                          alt={profile.clan.name + " klan simgesi"}
+                        />
+                      ) : (
+                        profile.clan.tag.slice(0, 3)
+                      )}
+                    </span>
+                    <span className="agarz-account-clan-preview-info">
+                      <strong>{profile.clan.name}</strong>
+                      <small>[{profile.clan.tag}] · Klan #{profile.clan.clanNumber}</small>
+                    </span>
+                    <span className="agarz-account-clan-preview-link">
+                      Klan sayfası <span aria-hidden="true">→</span>
+                    </span>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <div className="agarz-account-section-heading">
+                    <h2>Klan</h2>
+                  </div>
+                  <p className="agarz-account-muted">
+                    Bu oyuncu henüz bir klana katılmamış.
+                  </p>
+                </>
               )}
             </section>
 

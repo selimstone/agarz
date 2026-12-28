@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { getRequestUser } from "@/lib/auth-session";
 import {
+  appSettings,
   clanMembers,
   clans,
   playerProfiles,
@@ -18,6 +19,15 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const defaultRecordRooms = [
+  "ffa-1",
+  "ffa-2",
+  "ffa-3",
+  "ffa-4",
+  "ffa-5",
+  "ffa-6",
+];
+
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ clanId: string }> },
@@ -32,6 +42,7 @@ export async function GET(
       (!Number.isSafeInteger(numericClanNumber) || numericClanNumber < 1))
   )
     return NextResponse.json({ error: "Klan bulunamadı." }, { status: 404 });
+
   const clanSelector =
     numericClanNumber !== null
       ? eq(clans.clanNumber, numericClanNumber)
@@ -66,7 +77,46 @@ export async function GET(
     if (!clan)
       return NextResponse.json({ error: "Klan bulunamadı." }, { status: 404 });
 
-    const [members, wins, leaderMembership] = await Promise.all([
+    const [systemRow] = await db
+      .select({ value: appSettings.value })
+      .from(appSettings)
+      .where(eq(appSettings.key, "game_system"))
+      .limit(1);
+    const rawRooms = systemRow?.value?.rooms;
+    const configuredRooms =
+      rawRooms && typeof rawRooms === "object"
+        ? Object.keys(rawRooms).filter((roomId) =>
+            /^ffa-[1-9]\d{0,2}$/.test(roomId),
+          )
+        : [];
+    const recordRooms = configuredRooms.length
+      ? configuredRooms
+      : defaultRecordRooms;
+
+    // First find the actual global record holder in each room, using the same
+    // score and tie-break order as the Hall of Fame. Only then keep holders
+    // who currently belong to this clan.
+    const globalRecordHolders = db
+      .selectDistinctOn([playerRecords.roomId], {
+        id: playerRecords.id,
+        userId: playerRecords.userId,
+        roomId: playerRecords.roomId,
+        score: playerRecords.score,
+        recordTitle: playerRecords.recordTitle,
+        playerName: playerRecords.playerName,
+        createdAt: playerRecords.createdAt,
+      })
+      .from(playerRecords)
+      .where(inArray(playerRecords.roomId, recordRooms))
+      .orderBy(
+        playerRecords.roomId,
+        desc(playerRecords.score),
+        asc(playerRecords.createdAt),
+        asc(playerRecords.id),
+      )
+      .as("global_record_holders");
+
+    const [members, wins, records, leaderMembership] = await Promise.all([
       db
         .select({
           userId: playerProfiles.userId,
@@ -102,8 +152,31 @@ export async function GET(
           eq(playerProfiles.userId, playerRecords.userId),
         )
         .where(and(eq(clanMembers.clanId, clan.id), eq(playerRecords.rank, 1)))
-        .orderBy(desc(playerRecords.createdAt))
-        .limit(30),
+        .orderBy(desc(playerRecords.createdAt), desc(playerRecords.id))
+        .limit(15),
+      db
+        .select({
+          id: globalRecordHolders.id,
+          roomId: globalRecordHolders.roomId,
+          score: globalRecordHolders.score,
+          recordTitle: globalRecordHolders.recordTitle,
+          playerName: globalRecordHolders.playerName,
+          createdAt: globalRecordHolders.createdAt,
+          membershipNumber: playerProfiles.membershipNumber,
+          publicName: playerProfiles.publicName,
+          isPublic: playerProfiles.isPublic,
+        })
+        .from(globalRecordHolders)
+        .innerJoin(
+          clanMembers,
+          eq(clanMembers.userId, globalRecordHolders.userId),
+        )
+        .innerJoin(
+          playerProfiles,
+          eq(playerProfiles.userId, globalRecordHolders.userId),
+        )
+        .where(eq(clanMembers.clanId, clan.id))
+        .orderBy(asc(globalRecordHolders.roomId)),
       user
         ? db
             .select({
@@ -156,6 +229,22 @@ export async function GET(
             ? member.latestPlayerName || member.publicName
             : "Gizli oyuncu",
           membershipNumber: member.isPublic ? member.membershipNumber : null,
+        })),
+        records: records.map((record) => ({
+          id: record.id,
+          roomId: record.roomId,
+          score: record.score,
+          recordTitle:
+            record.isPublic
+              ? record.recordTitle &&
+                record.recordTitle !== "Oyuncu" &&
+                record.recordTitle !== "Rekor"
+                ? record.recordTitle
+                : record.playerName
+              : "Gizli oyuncu",
+          createdAt: record.createdAt,
+          membershipNumber: record.isPublic ? record.membershipNumber : null,
+          profileName: record.isPublic ? record.publicName : "Gizli oyuncu",
         })),
         wins: wins.map((win) => ({
           id: win.id,

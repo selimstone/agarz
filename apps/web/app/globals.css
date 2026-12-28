@@ -8945,3 +8945,429 @@ button.ac-nav-link:focus-visible {
     height: 125px;
   }
 }
+
+/* AGARZ clan profile integration */
+.agarz-account-clan-panel {
+  scroll-margin-top: 24px;
+}
+
+.agarz-account-clan-preview {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 14px;
+  padding: 13px;
+  border: 1px solid #263446;
+  border-radius: 10px;
+  color: #f1f5fa;
+  background: #0d1520;
+  text-decoration: none;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease;
+}
+
+.agarz-account-clan-preview:hover {
+  border-color: #526d9e;
+  background: #131f30;
+}
+
+.agarz-account-clan-emblem {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #34465f;
+  border-radius: 12px;
+  color: #a9bcf8;
+  background: #17243a;
+  font-size: 12px;
+  font-weight: 850;
+}
+
+.agarz-account-clan-emblem img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.agarz-account-clan-preview-info {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 5px;
+}
+
+.agarz-account-clan-preview-info strong {
+  color: #f1f5fa;
+  font-size: 14px;
+}
+
+.agarz-account-clan-preview-info small {
+  color: #91a0b3;
+  font-size: 11px;
+}
+
+.agarz-account-clan-preview-link {
+  color: #8ba7ff;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+/* Public clan page */
+.agarz-clan-public-page {
+  min-height: 100vh;
+  padding: 0 0 26px;
+  color: #f1f5fa;
+  background:
+    radial-gradient(
+      ellipse at 50% -15%,
+      rgba(88, 115, 179, 0.19),
+      transparent 44rem
+    ),
+    #0b1018;
+  color-scheme: dark;
+}
+
+.agarz-clan-public-content {
+  display: grid;
+  width: min(980px, calc(100% - 36px));
+  gap: 17px;
+  margin: 0 auto;
+  padding: 34px 0 48px;
+}
+
+.agarz-clan-public-identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 19px;
+  padding: 4px 2px 20px;
+  border-bottom: 1px solid #263446;
+}
+
+.agarz-clan-public-emblem {
+  display: grid;
+  width: 82px;
+  height: 82px;
+  flex: 0 0 82px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #344a68;
+  border-radius: 17px;
+  color: #c9d8fa;
+  background: #17243a;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.agarz-clan-public-emblem img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.agarz-clan-public-title {
+  min-width: 0;
+}
+
+.agarz-clan-public-title > span {
+  color: #8ba7ff;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.14em;
+}
+
+.agarz-clan-public-title h1 {
+  margin: 5px 0 3px;
+  color: #f1f5fa;
+  font-size: clamp(25px, 4vw, 34px);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+
+.agarz-clan-public-title p {
+  margin: 0;
+  color: #aabbd3;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.agarz-clan-public-section {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #263446;
+  border-radius: 12px;
+  background: #111925;
+}
+
+.agarz-clan-public-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.agarz-clan-public-section-heading > div > span {
+  color: #8ba7ff;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.14em;
+}
+
+.agarz-clan-public-section-heading h2 {
+  margin: 4px 0 0;
+  color: #f1f5fa;
+  font-size: 18px;
+  font-weight: 850;
+}
+
+.agarz-clan-public-section-heading > small {
+  color: #8494aa;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.agarz-clan-public-record-list,
+.agarz-clan-public-win-list {
+  display: grid;
+  gap: 8px;
+}
+
+.agarz-clan-public-record,
+.agarz-clan-public-win-list article {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(100px, 0.55fr) minmax(0, 1.45fr);
+  align-items: center;
+  gap: 14px;
+  padding: 12px 13px;
+  border: 1px solid #263446;
+  border-radius: 9px;
+  background: #0c1420;
+}
+
+.agarz-clan-public-record-mode,
+.agarz-clan-public-record-holder,
+.agarz-clan-public-win-mode,
+.agarz-clan-public-win-player {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.agarz-clan-public-record-mode strong,
+.agarz-clan-public-win-mode strong {
+  color: #8ba7ff;
+  font-size: 10px;
+  font-weight: 850;
+}
+
+.agarz-clan-public-record-mode span,
+.agarz-clan-public-win-mode span {
+  color: #dce5f3;
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.agarz-clan-public-record-holder strong {
+  color: #f1f5fa;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.agarz-clan-public-record-holder a,
+.agarz-clan-public-win-player a {
+  width: fit-content;
+  color: #9bb4ff;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.agarz-clan-public-record-holder a:hover,
+.agarz-clan-public-win-player a:hover {
+  text-decoration: underline;
+}
+
+.agarz-clan-public-record-holder > span,
+.agarz-clan-public-win-player > span {
+  color: #8292a8;
+  font-size: 11px;
+}
+
+.agarz-clan-public-management {
+  min-width: 0;
+}
+
+.agarz-clan-public-management .agarz-clan-embedded-content {
+  gap: 12px;
+}
+
+.agarz-clan-public-management
+  .agarz-clan-summary.is-compact-public
+  .agarz-clan-summary-identity {
+  display: none !important;
+}
+
+.agarz-clan-public-management .agarz-clan-embedded .agarz-white-heading {
+  margin: 0;
+  padding: 0 0 13px;
+  border-bottom: 1px solid #263446;
+}
+
+.agarz-clan-public-management .agarz-clan-embedded .agarz-white-heading h1 {
+  margin: 0;
+  color: #f1f5fa;
+  font-size: 19px;
+}
+
+.agarz-clan-public-management .agarz-clan-embedded .agarz-white-heading p,
+.agarz-clan-public-management .agarz-clan-embedded .agarz-white-heading span {
+  color: #8ba7ff;
+}
+
+.agarz-clan-public-member-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+}
+
+.agarz-clan-public-member-list article {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  padding: 11px 12px;
+  border: 1px solid #263446;
+  border-radius: 9px;
+  background: #0c1420;
+}
+
+.agarz-clan-public-member-list a,
+.agarz-clan-public-member-list article > span {
+  color: #edf3fc;
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.agarz-clan-public-member-list a:hover {
+  color: #9bb4ff;
+}
+
+.agarz-clan-public-member-list small {
+  color: #7f90a8;
+  font-size: 10px;
+}
+
+.agarz-clan-public-win-list article {
+  grid-template-columns: minmax(100px, 0.55fr) minmax(0, 1.15fr) auto;
+}
+
+.agarz-clan-public-win-player a {
+  width: fit-content;
+}
+
+.agarz-clan-public-win-list time {
+  color: #7f90a8;
+  font-size: 10px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.agarz-clan-public-muted,
+.agarz-clan-public-state {
+  margin: 0;
+  color: #91a0b3;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.agarz-clan-public-notice {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #75424f;
+  border-radius: 9px;
+  color: #ffc6ce;
+  background: #2b1b23;
+  font-size: 12px;
+}
+
+.agarz-clan-public-back {
+  width: fit-content;
+  color: #8ba7ff;
+  font-size: 11px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.agarz-clan-public-back:hover {
+  text-decoration: underline;
+}
+
+.agarz-clan-public-footer {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  padding: 18px 20px;
+  border-top: 1px solid #263446;
+  color: #718096;
+  font-size: 10px;
+}
+
+@media (max-width: 620px) {
+  .agarz-account-clan-preview {
+    flex-wrap: wrap;
+  }
+
+  .agarz-account-clan-preview-link {
+    width: 100%;
+    margin-left: 72px;
+  }
+
+  .agarz-clan-public-content {
+    width: calc(100% - 28px);
+    padding: 25px 0 38px;
+    gap: 13px;
+  }
+
+  .agarz-clan-public-identity {
+    gap: 13px;
+    padding-bottom: 16px;
+  }
+
+  .agarz-clan-public-emblem {
+    width: 66px;
+    height: 66px;
+    flex-basis: 66px;
+    border-radius: 13px;
+  }
+
+  .agarz-clan-public-section {
+    padding: 15px;
+  }
+
+  .agarz-clan-public-record,
+  .agarz-clan-public-win-list article {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .agarz-clan-public-win-list time {
+    text-align: left;
+    white-space: normal;
+  }
+
+  .agarz-clan-public-member-list {
+    grid-template-columns: 1fr;
+  }
+}

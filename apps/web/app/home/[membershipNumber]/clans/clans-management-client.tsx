@@ -48,10 +48,12 @@ export default function ClansManagementClient({
   membershipNumber,
   embedded = false,
   redirectToPublic = false,
+  hideClanIdentity = false,
 }: {
   membershipNumber: string;
   embedded?: boolean;
   redirectToPublic?: boolean;
+  hideClanIdentity?: boolean;
 }) {
   const router = useRouter();
   const [data, setData] = useState<ClanData | null>(null);
@@ -529,28 +531,33 @@ export default function ClansManagementClient({
         )}
         {clan && (
           <div className="agarz-clan-manager">
-            <section className="agarz-clan-summary">
-              <span>
-                KLAN · #{clan.clanNumber} · TAG {clan.tag}
-              </span>
-              {clan.imageUrl && (
-                <img
-                  className="agarz-clan-cover"
-                  src={clan.imageUrl}
-                  alt={clan.name + " klan görseli"}
-                />
-              )}
-              <h2>{clan.name}</h2>
-              <p>
-                Klan lideri: {clan.ownerName} · {clan.memberCount}/50 üye
-              </p>
-              {!embedded && (
+            <section
+              className={
+                "agarz-clan-summary" +
+                (hideClanIdentity ? " is-compact-public" : "")
+              }
+            >
+              <div className="agarz-clan-summary-identity">
+                <span>
+                  KLAN · #{clan.clanNumber} · TAG {clan.tag}
+                </span>
+                {clan.imageUrl && (
+                  <img
+                    className="agarz-clan-cover"
+                    src={clan.imageUrl}
+                    alt={clan.name + " klan görseli"}
+                  />
+                )}
+                <h2>{clan.name}</h2>
+                <p>
+                  Klan lideri: {clan.ownerName} · {clan.memberCount}/50 üye
+                </p>
                 <p>
                   <Link href={"/tr/clans/" + clan.clanNumber}>
                     Klan profilini görüntüle
                   </Link>
                 </p>
-              )}
+              </div>
               {canManage && (
                 <form
                   className="agarz-clan-invite-form"

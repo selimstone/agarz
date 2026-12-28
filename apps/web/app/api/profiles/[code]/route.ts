@@ -10,7 +10,7 @@ import {
   playerRecords,
   skins,
 } from "@agarz/database/schema";
-import { signAvatarUrl, signPrivateSkinUrl } from "@/lib/avatar-storage";
+import { signAvatarUrl, signClanImageUrl, signPrivateSkinUrl } from "@/lib/avatar-storage";
 import { getRequestUser } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
@@ -186,6 +186,7 @@ const [[stats], wins, [clan], recordHolders, ownedNames] =
         clanNumber: clans.clanNumber,
         name: clans.name,
         tag: clans.tag,
+        imagePath: clans.imageUrl,
       })
       .from(clanMembers)
       .innerJoin(clans, eq(clans.id, clanMembers.clanId))
@@ -239,6 +240,16 @@ const recordOwnerships = recordHolders
     createdAt: holder.createdAt,
   }));
 
+const profileClan = clan
+  ? {
+      id: clan.id,
+      clanNumber: clan.clanNumber,
+      name: clan.name,
+      tag: clan.tag,
+      imageUrl: await signClanImageUrl(clan.imagePath),
+    }
+  : null;
+
     return NextResponse.json(
       {
         private: false,
@@ -247,7 +258,7 @@ const recordOwnerships = recordHolders
           membershipNumber: profile.membershipNumber,
           profileCode: profile.profileCode,
           publicName: profile.publicName,
-          clan: clan ?? null,
+          clan: profileClan,
           bio: profile.bio,
           avatarUrl: await signAvatarUrl(profile.avatarPath),
           skinUrl: await signPrivateSkinUrl(profile.skinImageUrl),
