@@ -85,6 +85,7 @@ export default function HomePage() {
   const [statusLoading, setStatusLoading] = useState(true);
   const [notice, setNotice] = useState("");
   const [launch, setLaunch] = useState<Launch | null>(null);
+  const [mainPageVisible, setMainPageVisible] = useState(false);
   const [tournamentGameId, setTournamentGameId] = useState<string | null>(null);
   const [preferences, setPreferences] =
     useState<GamePreferences>(defaultPreferences);
@@ -454,6 +455,8 @@ export default function HomePage() {
       ...(selectedSkinId ? { skinId: selectedSkinId } : {}),
       ...(tournamentGameId ? { tournamentGameId } : {}),
     };
+    setName(nextName);
+    setMainPageVisible(false);
     setLaunch(nextLaunch);
   }
 
@@ -599,28 +602,32 @@ export default function HomePage() {
       );
       setSkinName(selectedSkin?.name ?? "");
       setEquippedSkinId(gameState.skinId);
+      setMainPageVisible(false);
       setLaunch(null);
     },
     [availableSkins],
   );
 
-  if (launch) {
-    return (
-      <GameClient
-        key={launch.room + ":" + launch.mode}
-        initialName={launch.name}
-        initialRoom={launch.room}
-        initialMode={launch.mode}
-        initialTournamentGameId={launch.tournamentGameId ?? null}
-        initialSkinId={launch.skinId ?? null}
-        autoStart
-        onExit={handleGameExit}
-        preferences={preferences}
-      />
-    );
-  }
+  const handleGameMenuToggle = useCallback(
+    (
+      open: boolean,
+      gameState: { name: string; room: string; skinId: string | null },
+    ) => {
+      if (open) {
+        setName(gameState.name.slice(0, 15));
+        setRoom(gameState.room);
+        const selectedSkin = availableSkins.find(
+          (skin) => skin.id === gameState.skinId,
+        );
+        setSkinName(selectedSkin?.name ?? "");
+        setEquippedSkinId(gameState.skinId);
+      }
+      setMainPageVisible(open);
+    },
+    [availableSkins],
+  );
 
-  return (
+  const lobbyPage = (
     <main className="agarz-reference-lobby">
       <header className="agarz-reference-header">
         <Link href="/" className="agarz-reference-brand">
@@ -1083,4 +1090,29 @@ export default function HomePage() {
       </footer>
     </main>
   );
+
+  if (launch) {
+    return (
+      <>
+        <GameClient
+          key={launch.mode}
+          initialName={name || launch.name}
+          initialRoom={room}
+          initialMode={launch.mode}
+          initialTournamentGameId={launch.tournamentGameId ?? null}
+          initialSkinId={equippedSkinId}
+          autoStart
+          mainMenuVisible={mainPageVisible}
+          onMainMenuToggle={handleGameMenuToggle}
+          onExit={handleGameExit}
+          preferences={preferences}
+        />
+        {mainPageVisible && (
+          <div className="agarz-live-lobby-overlay">{lobbyPage}</div>
+        )}
+      </>
+    );
+  }
+
+  return lobbyPage;
 }
