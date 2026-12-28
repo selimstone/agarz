@@ -294,7 +294,8 @@ export default function AdminSystemClient() {
     }
     if (
       !window.confirm(
-        roomId.toUpperCase() + " odasını kalıcı olarak silmek istediğine emin misin?",
+        roomId.toUpperCase() +
+          " odasını kalıcı olarak silmek istediğine emin misin?",
       )
     )
       return;
@@ -310,8 +311,7 @@ export default function AdminSystemClient() {
         body: JSON.stringify({ rooms: next, globalSettings }),
       });
       const data = await response.json().catch(() => null);
-      if (!response.ok)
-        throw new Error(data?.error ?? "Oyun modu silinemedi.");
+      if (!response.ok) throw new Error(data?.error ?? "Oyun modu silinemedi.");
       setRooms(data.rooms ?? next);
       await refresh();
       setMessage(roomId.toUpperCase() + " kalıcı olarak silindi.");
