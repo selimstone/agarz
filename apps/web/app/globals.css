@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap");
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap");
 
 :root {
@@ -6606,5 +6607,231 @@ button.ac-nav-link:focus-visible {
   .agarz-white-page.agarz-shared-redesign .agarz-white-content {
     width: calc(100% - 32px);
     padding: 28px 0 48px;
+  }
+}
+
+
+/* Player profile visibility control and status pages */
+.agarz-profile-intro {
+  position: relative;
+}
+.agarz-profile-intro > div:first-child {
+  padding-right: 176px;
+}
+.agarz-profile-visibility-button {
+  position: absolute;
+  top: 8px;
+  right: 2px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid #2b3a4e;
+  border-radius: 8px;
+  background: #151f2d;
+  color: #aebdd0;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+.agarz-profile-visibility-button:hover:not(:disabled) {
+  border-color: #465b78;
+  background: #1c2a3c;
+  color: #edf3fb;
+}
+.agarz-profile-visibility-button:focus-visible {
+  outline: 2px solid #8ba7ff;
+  outline-offset: 3px;
+}
+.agarz-profile-visibility-button:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+.agarz-profile-status-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 50% -18%, rgba(88,115,179,.18), transparent 42%),
+    #0b1018;
+  color: #f1f5fa;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.agarz-profile-status-header {
+  width: min(1080px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 25px 0;
+}
+.agarz-profile-status-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #f1f5fa;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: .12em;
+}
+.agarz-profile-status-brand-mark {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid rgba(139,167,255,.35);
+  border-radius: 9px;
+  background: rgba(139,167,255,.12);
+  color: #8ba7ff;
+  font-size: 15px;
+  letter-spacing: 0;
+}
+.agarz-profile-status-main {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  width: min(1080px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 25px 0 70px;
+}
+.agarz-profile-status-card {
+  width: min(100%, 520px);
+  padding: 38px 34px;
+  border: 1px solid #263446;
+  border-radius: 16px;
+  background: rgba(17,25,37,.94);
+  box-shadow: 0 18px 55px rgba(0,0,0,.2);
+  text-align: center;
+}
+.agarz-profile-status-icon {
+  display: grid;
+  width: 66px;
+  height: 66px;
+  place-items: center;
+  margin: 0 auto 22px;
+  border: 1px solid rgba(139,167,255,.28);
+  border-radius: 19px;
+  background: rgba(139,167,255,.09);
+  color: #8ba7ff;
+}
+.agarz-profile-status-icon svg {
+  width: 29px;
+  height: 29px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.agarz-profile-status-eyebrow {
+  margin: 0 0 10px;
+  color: #8ba7ff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+.agarz-profile-status-card h1 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(23px, 4vw, 29px);
+  font-weight: 850;
+  line-height: 1.25;
+  letter-spacing: -.8px;
+}
+.agarz-profile-status-description {
+  max-width: 390px;
+  margin: 13px auto 0;
+  color: #91a0b3;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.agarz-profile-status-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 27px;
+}
+.agarz-profile-status-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid #263446;
+  border-radius: 8px;
+  background: #151f2d;
+  color: #dce5f3;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+.agarz-profile-status-button:hover {
+  border-color: rgba(139,167,255,.55);
+  background: rgba(139,167,255,.10);
+  color: #fff;
+}
+.agarz-profile-status-button.is-primary {
+  border-color: rgba(139,167,255,.45);
+  background: #8ba7ff;
+  color: #0b1018;
+}
+.agarz-profile-status-button.is-primary:hover {
+  border-color: #8ba7ff;
+  background: #a3b8ff;
+  color: #0b1018;
+}
+.agarz-profile-status-button:focus-visible,
+.agarz-profile-status-brand:focus-visible {
+  outline: 2px solid #a3b8ff;
+  outline-offset: 3px;
+}
+.agarz-profile-status-footer {
+  padding: 0 20px 22px;
+  color: #64748b;
+  text-align: center;
+  font-size: 10px;
+}
+@media (max-width: 760px) {
+  .agarz-profile-intro > div:first-child {
+    padding-right: 0;
+  }
+  .agarz-profile-visibility-button {
+    position: static;
+    justify-self: end;
+    margin-bottom: -10px;
+  }
+}
+@media (max-width: 520px) {
+  .agarz-profile-status-header {
+    width: calc(100% - 28px);
+    padding: 18px 0;
+  }
+  .agarz-profile-status-main {
+    width: calc(100% - 28px);
+    padding: 12px 0 40px;
+  }
+  .agarz-profile-status-card {
+    padding: 30px 20px;
+  }
+  .agarz-profile-status-actions {
+    flex-direction: column;
+  }
+  .agarz-profile-status-actions .agarz-profile-status-button {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agarz-profile-status-page *,
+  .agarz-profile-status-page *::before,
+  .agarz-profile-status-page *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
   }
 }
