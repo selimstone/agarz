@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "@/lib/localized-link";
-import { useRouter } from "next/navigation";
 import ClansManagementClient from "./clans/clans-management-client";
 
 type Win = {
@@ -34,14 +33,12 @@ type Profile = {
   stats: { records: number; wins: number; bestScore: number };
   wins: Win[];
 };
-type Wallet = { balance?: { gold?: number; bonusGold?: number } };
 
 export default function HomeProfileClient({
   membershipNumber,
 }: {
   membershipNumber: string;
 }) {
-  const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [gold, setGold] = useState(0);
   const [bonusGold, setBonusGold] = useState(0);
