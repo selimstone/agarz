@@ -1318,7 +1318,7 @@ async function persistMatchAndRotate(
         : undefined;
       if (winnerSocket) {
         send(winnerSocket, {
-          type: "gold:balance",
+          type: "bonus-gold:balance",
           balance: paidReward.balance,
           massGain: 0,
           rewardAmount: paidReward.amount,
