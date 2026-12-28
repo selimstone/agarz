@@ -104,6 +104,18 @@ export async function GET(
         },
       );
 
+    // Re-check the visibility value from the detail read as well, covering
+    // a privacy change that races with the initial access-control query.
+    if (!profile.isPublic && !isOwner)
+      return NextResponse.json(
+        {
+          private: true,
+          status: "private",
+          message: "Bu oyuncunun profili gizlenmiştir.",
+        },
+        { headers: { "Cache-Control": "no-store, max-age=0" } },
+      );
+
     const [systemRow] = await db
       .select({ value: appSettings.value })
       .from(appSettings)
