@@ -44,64 +44,47 @@ export default function RecordsClient() {
   }, []);
 
   return (
-    <main className="agarz-white-page">
-      <header className="agarz-white-header">
-        <Link href="/" className="agarz-white-brand">
-          AGARZ
-        </Link>
-        <nav>
-          <Link href="/">Ana Sayfa</Link>
-          <Link href="/bestplayers">En İyi Oyuncular</Link>
-          <Link href="/howtoplay">Nasıl Oynanır</Link>
-        </nav>
-      </header>
-      <section className="agarz-white-content">
-        <div className="agarz-white-heading">
-          <p>FFA SUNUCULARININ GÜNCEL REKORLARI</p>
-          <h1>Son Rekorlar</h1>
-          <span>
-            Her oyun modunun güncel rekoru ve onu elinde tutan oyuncu.
-          </span>
-        </div>
-        {error && <p className="agarz-white-state error">{error}</p>}
-        <div className="agarz-record-list">
-          {records.map((record) =>
-            record.membershipNumber ? (
-              <Link
-                className="agarz-record-row"
-                key={record.roomId}
-                href={"/home/" + record.membershipNumber}
-                aria-label={
-                  record.roomId.toUpperCase() +
-                  " " +
-                  record.recordTitle +
-                  " rekoru, oyuncu profiline git"
-                }
-              >
-                <strong className="agarz-record-room">
-                  {record.roomId.toUpperCase()}
-                </strong>
-                <span className="agarz-record-player">
-                  ({record.recordTitle})
-                </span>
-                <span>[home/{record.membershipNumber}]</span>
-                <strong className="agarz-record-score">
-                  Alınan skor: {record.score.toLocaleString("tr-TR")}
-                </strong>
-              </Link>
-            ) : null,
-          )}
-          {!loading && !error && records.length === 0 && (
-            <p className="agarz-white-state">
-              Henüz herkese açık bir rekor kaydı bulunmuyor.
-            </p>
-          )}
-        </div>
+    <main className="agarz-records-page">
+      <section className="agarz-records-content">
+        <h1 className="agarz-records-title">Son Rekorlar</h1>
+        {error && <p className="agarz-records-state is-error" role="alert">{error}</p>}
+        {loading && <p className="agarz-records-state">Rekorlar yükleniyor...</p>}
+        {!loading && !error && records.length === 0 && (
+          <p className="agarz-records-state">Henüz rekor kaydı bulunmuyor.</p>
+        )}
+        {records.length > 0 && (
+          <div className="agarz-records-table-wrapper">
+            <table className="agarz-records-table">
+              <thead>
+                <tr>
+                  <th>FFA</th>
+                  <th>Rekor İsmi</th>
+                  <th>Skor</th>
+                </tr>
+              </thead>
+              <tbody>
+                {records.map((record) => (
+                  <tr key={record.roomId}>
+                    <td className="agarz-records-room">{record.roomId.toUpperCase()}</td>
+                    <td className="agarz-records-name">
+                      {record.membershipNumber ? (
+                        <Link href={"/home/" + record.membershipNumber}>
+                          {record.recordTitle || record.playerName}
+                        </Link>
+                      ) : (
+                        record.recordTitle || record.playerName
+                      )}
+                    </td>
+                    <td className="agarz-records-score">
+                      {record.score.toLocaleString("tr-TR")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
-      <footer className="agarz-white-footer">
-        <span>© 2026 AGARZ</span>
-        <span>Her FFA odasının en yüksek doğrulanmış oyuncu skoru.</span>
-      </footer>
     </main>
   );
 }
