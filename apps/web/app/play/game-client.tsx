@@ -2292,18 +2292,12 @@ export default function GameClient({
         </aside>
       )}
       <section className="agarz-ffa-center-hud" aria-live="polite">
-        <strong>
-          {room.toUpperCase()} [
-          {remainingSeconds === null
+        <strong>{room.toUpperCase()} [1/1]</strong>
+        <span className="agarz-ffa-live-time">
+          Süre: {remainingSeconds === null
             ? "--:--"
-            : `${Math.floor(remainingSeconds / 60)
-                .toString()
-                .padStart(
-                  2,
-                  "0",
-                )}:${(remainingSeconds % 60).toString().padStart(2, "0")}`}
-          ]
-        </strong>
+            : `${Math.floor(remainingSeconds / 60).toString().padStart(2, "0")}:${(remainingSeconds % 60).toString().padStart(2, "0")}`}
+        </span>
         {(roomRecord?.recordTitle || roomRecord?.playerName) && (
           <span>{roomRecord.recordTitle || roomRecord.playerName}</span>
         )}
