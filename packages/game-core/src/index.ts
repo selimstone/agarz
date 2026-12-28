@@ -172,7 +172,8 @@ export function splitPlayer(player: Player): void {
       player.target.x - cell.position.x,
     );
     const childMass = cell.mass / 2;
-    const mergeDelay = Math.min(60_000, 8_000 + childMass);\n    const mergeAt = Date.now() + mergeDelay;
+    const mergeDelay = Math.min(60_000, 8_000 + childMass);
+    const mergeAt = Date.now() + mergeDelay;
     cell.mass = childMass;
     cell.mergeAt = mergeAt;
     additions.push({
