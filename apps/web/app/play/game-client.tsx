@@ -1039,7 +1039,6 @@ export default function GameClient({
       const data = await response.json().catch(() => null);
       if (response.ok) {
         setGoldBalance(Number(data.balance?.gold ?? 0));
-        setBonusGoldBalance(Number(data.balance?.bonusGold ?? 0));
       }
     } catch {
       // Guests and temporarily offline wallets display zero until the next refresh.
