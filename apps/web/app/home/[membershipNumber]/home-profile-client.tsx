@@ -933,7 +933,6 @@ export default function HomeProfileClient({
               )}
             </section>
 
-
             <section
               id="clan"
               className="agarz-account-panel agarz-account-clan-panel"
@@ -964,7 +963,9 @@ export default function HomeProfileClient({
                     </span>
                     <span className="agarz-account-clan-preview-info">
                       <strong>{profile.clan.name}</strong>
-                      <small>[{profile.clan.tag}] · Klan #{profile.clan.clanNumber}</small>
+                      <small>
+                        [{profile.clan.tag}] · Klan #{profile.clan.clanNumber}
+                      </small>
                     </span>
                     <span className="agarz-account-clan-preview-link">
                       Klan sayfası <span aria-hidden="true">→</span>

@@ -52,9 +52,7 @@ export default function SkinsClient() {
       <section className="agarz-skin-gallery-content">
         <header className="agarz-skin-gallery-heading">
           <h1>Genel Skin Galerisi</h1>
-          <p>
-            Onaylanmış ve tüm oyuncuların kullanabildiği skinler.
-          </p>
+          <p>Onaylanmış ve tüm oyuncuların kullanabildiği skinler.</p>
         </header>
 
         {message && (
@@ -96,9 +94,7 @@ export default function SkinsClient() {
                 </div>
 
                 <div className="agarz-skin-card-body">
-                  <h2 className="agarz-skin-name">
-                    {skin.name}
-                  </h2>
+                  <h2 className="agarz-skin-name">{skin.name}</h2>
                 </div>
               </article>
             ))}

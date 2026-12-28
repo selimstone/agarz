@@ -85,7 +85,6 @@ export default function LeaderboardClient() {
       <div className="agarz-ref-container">
         <h1 className="agarz-ref-title">En İyi Oyuncular</h1>
 
-
         {error && (
           <p className="agarz-ref-state is-error" role="alert">
             {error}

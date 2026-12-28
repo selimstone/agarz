@@ -61,8 +61,7 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
           { cache: "no-store" },
         );
         const result = await response.json().catch(() => null);
-        if (!response.ok)
-          throw new Error(result?.error ?? "Klan bulunamadı.");
+        if (!response.ok) throw new Error(result?.error ?? "Klan bulunamadı.");
         if (!active) return;
 
         setData(result);
@@ -96,7 +95,9 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
     <main className="agarz-clan-public-page">
       <section className="agarz-clan-public-content">
         {loading && !data && (
-          <p className="agarz-clan-public-state">Klan bilgileri yükleniyor...</p>
+          <p className="agarz-clan-public-state">
+            Klan bilgileri yükleniyor...
+          </p>
         )}
 
         {error && (

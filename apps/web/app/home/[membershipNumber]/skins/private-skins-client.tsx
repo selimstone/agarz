@@ -198,48 +198,48 @@ export default function PrivateSkinsClient({
               {loading && (
                 <p className="agarz-redesign-muted">Skinlerin yükleniyor...</p>
               )}
-<div className="agarz-redesign-skin-grid">
-  {skins.map((skin) => (
-    <article className="agarz-redesign-skin-card" key={skin.id}>
-      <div className="agarz-redesign-skin-preview">
-        <img
-          className="agarz-private-skin-image"
-          src={skin.imageUrl}
-          alt={skin.name}
-        />
-      </div>
+              <div className="agarz-redesign-skin-grid">
+                {skins.map((skin) => (
+                  <article className="agarz-redesign-skin-card" key={skin.id}>
+                    <div className="agarz-redesign-skin-preview">
+                      <img
+                        className="agarz-private-skin-image"
+                        src={skin.imageUrl}
+                        alt={skin.name}
+                      />
+                    </div>
 
-      <div className="agarz-redesign-skin-info">
-        <strong>{skin.name}</strong>
+                    <div className="agarz-redesign-skin-info">
+                      <strong>{skin.name}</strong>
 
-        {!skin.isActive ? (
-          <span className="agarz-skin-status is-muted">
-            Geçici olarak kaldırıldı
-          </span>
-        ) : skin.moderationStatus === "pending" ? (
-          <span className="agarz-skin-status is-pending">
-            Onay Bekliyor
-          </span>
-        ) : skin.moderationStatus === "rejected" ? (
-          <span className="agarz-skin-status is-rejected">
-            Reddedildi
-          </span>
-        ) : null}
-      </div>
+                      {!skin.isActive ? (
+                        <span className="agarz-skin-status is-muted">
+                          Geçici olarak kaldırıldı
+                        </span>
+                      ) : skin.moderationStatus === "pending" ? (
+                        <span className="agarz-skin-status is-pending">
+                          Onay Bekliyor
+                        </span>
+                      ) : skin.moderationStatus === "rejected" ? (
+                        <span className="agarz-skin-status is-rejected">
+                          Reddedildi
+                        </span>
+                      ) : null}
+                    </div>
 
-      {skin.visibility === "private" && (
-        <button
-          type="button"
-          className="agarz-redesign-button is-danger"
-          disabled={busy === skin.id}
-          onClick={() => void deleteSkin(skin)}
-        >
-          {busy === skin.id ? "Siliniyor..." : "Sil"}
-        </button>
-      )}
-    </article>
-  ))}
-</div>
+                    {skin.visibility === "private" && (
+                      <button
+                        type="button"
+                        className="agarz-redesign-button is-danger"
+                        disabled={busy === skin.id}
+                        onClick={() => void deleteSkin(skin)}
+                      >
+                        {busy === skin.id ? "Siliniyor..." : "Sil"}
+                      </button>
+                    )}
+                  </article>
+                ))}
+              </div>
               {!loading && !skins.length && (
                 <p className="agarz-redesign-muted">
                   Henüz yüklediğin bir skin bulunmuyor.

@@ -186,7 +186,6 @@ export async function DELETE(
   }
 }
 
-
 export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ nameKey: string }> },
@@ -197,14 +196,19 @@ export async function PATCH(
   const user = await getRequestUser(request);
   if (!user)
     return NextResponse.json(
-      { error: "Kayıtlı isimlerin sırasını değiştirmek için giriş yapmalısın." },
+      {
+        error: "Kayıtlı isimlerin sırasını değiştirmek için giriş yapmalısın.",
+      },
       { status: 401 },
     );
 
   const { nameKey: rawNameKey } = await context.params;
   const parsedNameKey = z.string().trim().min(1).max(24).safeParse(rawNameKey);
   if (!parsedNameKey.success)
-    return NextResponse.json({ error: "Geçersiz oyuncu adı." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Geçersiz oyuncu adı." },
+      { status: 400 },
+    );
 
   const nameKey = parsedNameKey.data.normalize("NFKC").toLowerCase();
 
@@ -239,7 +243,9 @@ export async function PATCH(
         )
         .for("update");
 
-      const currentIndex = names.findIndex((entry) => entry.nameKey === nameKey);
+      const currentIndex = names.findIndex(
+        (entry) => entry.nameKey === nameKey,
+      );
       if (currentIndex < 0) return { error: "not-owner" as const };
 
       const reordered = [...names];
@@ -252,12 +258,22 @@ export async function PATCH(
         await tx
           .update(nameOwnerships)
           .set({ sortOrder: previous.sortOrder })
-          .where(and(eq(nameOwnerships.id, current.id), eq(nameOwnerships.ownerUserId, user.id)));
+          .where(
+            and(
+              eq(nameOwnerships.id, current.id),
+              eq(nameOwnerships.ownerUserId, user.id),
+            ),
+          );
 
         await tx
           .update(nameOwnerships)
           .set({ sortOrder: current.sortOrder })
-          .where(and(eq(nameOwnerships.id, previous.id), eq(nameOwnerships.ownerUserId, user.id)));
+          .where(
+            and(
+              eq(nameOwnerships.id, previous.id),
+              eq(nameOwnerships.ownerUserId, user.id),
+            ),
+          );
 
         [reordered[currentIndex - 1], reordered[currentIndex]] = [
           reordered[currentIndex],
@@ -293,7 +309,10 @@ export async function PATCH(
     });
 
     if (result.error === "profile")
-      return NextResponse.json({ error: "Profil bulunamadı." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Profil bulunamadı." },
+        { status: 404 },
+      );
     if (result.error === "not-owner")
       return NextResponse.json(
         { error: "Bu oyuncu adı hesabına ait değil." },

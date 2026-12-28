@@ -791,7 +791,9 @@ export default function HomePage() {
                   <input
                     type="checkbox"
                     checked={preferences.showSkins}
-                    onChange={(e) => updatePreference("showSkins", e.target.checked)}
+                    onChange={(e) =>
+                      updatePreference("showSkins", e.target.checked)
+                    }
                   />{" "}
                   Skin Göster
                 </label>
@@ -799,7 +801,9 @@ export default function HomePage() {
                   <input
                     type="checkbox"
                     checked={preferences.showNames}
-                    onChange={(e) => updatePreference("showNames", e.target.checked)}
+                    onChange={(e) =>
+                      updatePreference("showNames", e.target.checked)
+                    }
                   />{" "}
                   İsim Göster
                 </label>
@@ -808,7 +812,10 @@ export default function HomePage() {
                     type="checkbox"
                     checked={preferences.theme === "dark"}
                     onChange={(e) =>
-                      updatePreference("theme", e.target.checked ? "dark" : "light")
+                      updatePreference(
+                        "theme",
+                        e.target.checked ? "dark" : "light",
+                      )
                     }
                   />{" "}
                   Oyun İçi Karanlık Tema
@@ -817,7 +824,9 @@ export default function HomePage() {
                   <input
                     type="checkbox"
                     checked={preferences.transparent}
-                    onChange={(e) => updatePreference("transparent", e.target.checked)}
+                    onChange={(e) =>
+                      updatePreference("transparent", e.target.checked)
+                    }
                   />{" "}
                   Yarı Saydam Zemin
                 </label>
@@ -825,7 +834,9 @@ export default function HomePage() {
                   <input
                     type="checkbox"
                     checked={preferences.simple}
-                    onChange={(e) => updatePreference("simple", e.target.checked)}
+                    onChange={(e) =>
+                      updatePreference("simple", e.target.checked)
+                    }
                   />{" "}
                   Izgarayı Gizle
                 </label>
@@ -833,7 +844,9 @@ export default function HomePage() {
                   <input
                     type="checkbox"
                     checked={preferences.macro}
-                    onChange={(e) => updatePreference("macro", e.target.checked)}
+                    onChange={(e) =>
+                      updatePreference("macro", e.target.checked)
+                    }
                   />{" "}
                   X Gold Makrosu
                 </label>
@@ -841,7 +854,9 @@ export default function HomePage() {
                   <input
                     type="checkbox"
                     checked={preferences.showInfo}
-                    onChange={(e) => updatePreference("showInfo", e.target.checked)}
+                    onChange={(e) =>
+                      updatePreference("showInfo", e.target.checked)
+                    }
                   />{" "}
                   Bilgileri Göster
                 </label>
@@ -849,7 +864,9 @@ export default function HomePage() {
                   <input
                     type="checkbox"
                     checked={!preferences.showChat}
-                    onChange={(e) => updatePreference("showChat", !e.target.checked)}
+                    onChange={(e) =>
+                      updatePreference("showChat", !e.target.checked)
+                    }
                   />{" "}
                   Sohbet Gizle
                 </label>
@@ -857,7 +874,9 @@ export default function HomePage() {
                   <input
                     type="checkbox"
                     checked={preferences.showAccountNumber}
-                    onChange={(e) => updatePreference("showAccountNumber", e.target.checked)}
+                    onChange={(e) =>
+                      updatePreference("showAccountNumber", e.target.checked)
+                    }
                   />{" "}
                   Sohbette Hesap No Göster
                 </label>

@@ -1242,46 +1242,45 @@ html[data-theme] main.agarz-skin-gallery-page {
   }
 }
 
-  .agarz-skin-gallery-heading {
-    margin-bottom: 21px;
-  }
+.agarz-skin-gallery-heading {
+  margin-bottom: 21px;
+}
 
-  .agarz-skin-gallery-heading h1 {
-    font-size: 28px;
-  }
+.agarz-skin-gallery-heading h1 {
+  font-size: 28px;
+}
 
-  .agarz-skin-gallery-toolbar {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 10px;
-  }
+.agarz-skin-gallery-toolbar {
+  align-items: stretch;
+  flex-direction: column;
+  gap: 10px;
+}
 
-  .agarz-skin-search-wrap {
-    max-width: none;
-  }
+.agarz-skin-search-wrap {
+  max-width: none;
+}
 
-  .agarz-skin-count {
-    text-align: right;
-  }
+.agarz-skin-count {
+  text-align: right;
+}
 
-  .agarz-skin-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
+.agarz-skin-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
 
-  .agarz-skin-preview {
-    min-height: 160px;
-  }
+.agarz-skin-preview {
+  min-height: 160px;
+}
 
-  .agarz-skin-image {
-    width: 128px;
-    height: 128px;
-  }
+.agarz-skin-image {
+  width: 128px;
+  height: 128px;
+}
 
-  .agarz-skin-card-body {
-    padding: 11px;
-  }
-
+.agarz-skin-card-body {
+  padding: 11px;
+}
 
 /* Çok küçük ekranlar */
 @media (max-width: 360px) {
@@ -1290,10 +1289,9 @@ html[data-theme] main.agarz-skin-gallery-page {
   }
 }
 
-  .agarz-skin-preview {
-    min-height: 175px;
-  }
-
+.agarz-skin-preview {
+  min-height: 175px;
+}
 
 /* Hareket azaltma tercihi */
 @media (prefers-reduced-motion: reduce) {
