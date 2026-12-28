@@ -1106,10 +1106,8 @@ export default function HomePage() {
           onMainMenuToggle={handleGameMenuToggle}
           onExit={handleGameExit}
           preferences={preferences}
+          menuContent={mainPageVisible ? lobbyPage : null}
         />
-        {mainPageVisible && (
-          <div className="agarz-live-lobby-overlay">{lobbyPage}</div>
-        )}
       </>
     );
   }
