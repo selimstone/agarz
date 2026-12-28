@@ -1071,27 +1071,6 @@ async function persistMatchAndRotate(
         amount: number;
       } | null = null;
       if (ranked.length) {
-        const accountIds = [
-          ...new Set(
-            ranked
-              .map((entry) => entry.userId)
-              .filter((userId): userId is string => Boolean(userId)),
-          ),
-        ];
-        const recordNameRows = accountIds.length
-          ? await tx
-              .select({
-                userId: playerProfiles.userId,
-                recordDisplayName: playerProfiles.recordDisplayName,
-                recordDisplayNameCustomized:
-                  playerProfiles.recordDisplayNameCustomized,
-              })
-              .from(playerProfiles)
-              .where(inArray(playerProfiles.userId, accountIds))
-          : [];
-        const recordNameByUser = new Map(
-          recordNameRows.map((row) => [row.userId, row]),
-        );
         await tx.insert(playerRecords).values(
           ranked.map((entry, index) => ({
             matchId,
@@ -1100,14 +1079,8 @@ async function persistMatchAndRotate(
             roomId: entry.roomId,
             score: entry.score,
             rank: index + 1,
-            recordTitle: entry.userId
-              ? (() => {
-                  const profile = recordNameByUser.get(entry.userId);
-                  return profile?.recordDisplayNameCustomized
-                    ? profile.recordDisplayName
-                    : entry.playerName;
-                })()
-              : entry.playerName,
+            // The record name is the in-game name used when this score was achieved.
+            recordTitle: entry.playerName,
             skinImageUrl: entry.skinImageUrl,
             skinIsPublic: entry.skinIsPublic,
           })),
@@ -1473,10 +1446,7 @@ async function loadRoomHighlights(room: RoomState): Promise<void> {
     if (recordHolder)
       room.roomRecord = {
         ...recordHolder,
-        recordTitle:
-          recordHolder.recordTitle && recordHolder.recordTitle !== "Oyuncu"
-            ? recordHolder.recordTitle
-            : recordHolder.playerName,
+        recordTitle: recordHolder.playerName,
       };
     room.lastRecordRefreshAt = Date.now();
     await loadLastFfaWinner();
