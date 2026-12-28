@@ -708,7 +708,7 @@ export default function GameClient({
             typeof data.winner === "string" ? data.winner : null;
           const winningScore = Number(data.score ?? 0);
           const rewardNote = data.rewardUnavailable
-            ? " · Gold ödülü için veritabanı güncellemesi gerekli"
+            ? " · Bonus Gold ödülü için veritabanı güncellemesi gerekli"
             : "";
           setMatchNotice(
             winnerName
