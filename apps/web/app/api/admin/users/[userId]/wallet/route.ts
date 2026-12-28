@@ -27,7 +27,7 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ userId: string }> },
 ) {
-  const access = await requireAdmin(request, ["owner"]);
+  const access = await requireAdmin(request, ["owner", "administrator"]);
   if (!access.ok) return access.response;
   const { userId } = await context.params;
   if (!z.string().uuid().safeParse(userId).success)
@@ -99,10 +99,10 @@ export async function PATCH(
       },
       { status: 400 },
     );
-  if (
-    parsed.data.operation === "debit" &&
-    !access.roles.some((role) => ["owner", "administrator"].includes(role))
-  ) {
+  const canManageAdministratorWallet = access.roles.some((role) =>
+    ["owner", "administrator"].includes(role),
+  );
+  if (parsed.data.operation === "debit" && !canManageAdministratorWallet) {
     return NextResponse.json(
       { error: "Moderator yalnızca oyuncuya Gold ekleyebilir." },
       { status: 403 },
@@ -125,10 +125,7 @@ export async function PATCH(
         .select({ role: adminRoles.role })
         .from(adminRoles)
         .where(eq(adminRoles.userId, userId));
-      if (
-        targetRoles.length > 0 &&
-        !access.roles.some((role) => ["owner", "administrator"].includes(role))
-      )
+      if (targetRoles.length > 0 && !canManageAdministratorWallet)
         return { error: "protected" as const };
 
       await tx.insert(walletBalances).values({ userId }).onConflictDoNothing();
@@ -213,7 +210,7 @@ export async function PATCH(
       return NextResponse.json(
         {
           error:
-            "Yönetici hesaplarının Gold bakiyesini yalnızca Owner veya Admin değiştirebilir.",
+            "Bu yönetici hesabının Gold bakiyesini düzenlemek için Owner veya Admin yetkisi gerekir.",
         },
         { status: 403 },
       );
