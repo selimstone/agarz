@@ -452,13 +452,22 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                   {hallError}
                 </p>
               )}
+              <div className="agarz-hall-card-heading">
+                <div>
+                  <span className="agarz-gold-eyebrow">CANLI FFA</span>
+                  <h2>FFA Odaları</h2>
+                </div>
+                <span className="agarz-live-indicator">
+                  <i aria-hidden="true" />
+                  Canlı
+                </span>
+              </div>
               <div className="agarz-hall-table-scroll">
                 <table className="agarz-hall-table">
                   <thead>
                     <tr>
-                      <th aria-hidden="true" />
+                      <th>FFA</th>
                       <th colSpan={2}>Son Kazanan</th>
-                      <th aria-hidden="true" />
                       <th colSpan={2}>En yüksek skor</th>
                       <th>Kalan Süre</th>
                     </tr>
@@ -507,7 +516,6 @@ export default function SitePage({ kind }: { kind: PageKind }) {
                               ? row.lastWinner.score.toLocaleString("tr-TR")
                               : "—"}
                           </td>
-                          <td aria-hidden="true" />
                           <td>
                             {row.recordHolder ? (
                               row.recordHolder.membershipNumber ? (
