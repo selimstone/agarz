@@ -1,4 +1,4 @@
-/* AGARZ reference page designs: shared dark, minimal presentation. */
+/* AGARZ reference page designs: shared dark, minimal prese7ntation. */
 .agarz-ref-page {
   width: 100%;
   min-height: 100vh;
@@ -902,19 +902,22 @@
   color: #a3b8ff;
 }
 
-/* Public skin gallery: every preview is supplied by that skin's own API imageUrl. */
-.agarz-skin-gallery-page {
+/* =====================================================
+   PUBLIC SKIN GALLERY — DARK MINIMAL DESIGN
+   ===================================================== */
+
+/* Tam sayfa arka plan */
+html[data-theme] body:has(main.agarz-skin-gallery-page) {
   min-height: 100vh;
-  padding: 30px 20px 50px;
-  color: #f1f5fa;
-  color-scheme: dark;
+  margin: 0;
   background:
     radial-gradient(
       ellipse at 50% -18%,
       rgba(88, 115, 179, 0.18),
       transparent 42%
     ),
-    #0b1018;
+    #0b1018 !important;
+  color: #f1f5fa !important;
   font-family:
     "Inter",
     system-ui,
@@ -925,33 +928,55 @@
   font-size: 14px;
   line-height: 1.5;
 }
+
+/* Ana sayfa kapsayıcısı */
+html[data-theme] main.agarz-skin-gallery-page {
+  width: min(1080px, calc(100% - 40px));
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 30px 0 50px;
+
+  background: transparent !important;
+  color: #f1f5fa !important;
+  color-scheme: dark;
+}
+
+/* Tüm elemanlarda box-sizing */
 .agarz-skin-gallery-page *,
 .agarz-skin-gallery-page *::before,
 .agarz-skin-gallery-page *::after {
   box-sizing: border-box;
 }
+
+/* Galeri içeriği */
 .agarz-skin-gallery-content {
-  width: min(1080px, 100%);
+  width: 100%;
   margin: 0 auto;
 }
+
+/* Sayfa başlığı */
 .agarz-skin-gallery-heading {
   margin: 0 0 27px;
   text-align: center;
 }
+
 .agarz-skin-gallery-heading h1 {
   margin: 0;
-  color: #fff;
+  color: #fff !important;
   font-size: clamp(29px, 5vw, 34px);
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: -1px;
 }
+
 .agarz-skin-gallery-heading p {
   margin: 9px 0 0;
-  color: #91a0b3;
+  color: #91a0b3 !important;
   font-size: 12px;
   line-height: 1.7;
 }
+
+/* Arama alanı ve skin sayacı */
 .agarz-skin-gallery-toolbar {
   display: flex;
   align-items: center;
@@ -959,33 +984,45 @@
   gap: 14px;
   margin: 0 0 18px;
 }
+
+/* Arama kutusu */
 .agarz-skin-search-wrap {
   position: relative;
   flex: 1;
   max-width: 420px;
 }
+
 .agarz-skin-search-input {
   width: 100%;
   height: 44px;
   padding: 0 14px 0 40px;
-  border: 1px solid #263446;
+
+  border: 1px solid #263446 !important;
   border-radius: 7px;
   outline: none;
-  background: #111925;
-  color: #f1f5fa;
-  font: inherit;
+
+  background: #111925 !important;
+  color: #f1f5fa !important;
+
+  font-family: inherit;
   font-size: 12px;
+
   transition:
     border-color 0.16s ease,
     box-shadow 0.16s ease;
 }
+
 .agarz-skin-search-input::placeholder {
-  color: #718096;
+  color: #718096 !important;
+  opacity: 1;
 }
+
 .agarz-skin-search-input:focus {
-  border-color: #8ba7ff;
+  border-color: #8ba7ff !important;
   box-shadow: 0 0 0 3px rgba(139, 167, 255, 0.12);
 }
+
+/* Arama simgesi */
 .agarz-skin-search-icon {
   position: absolute;
   top: 50%;
@@ -993,10 +1030,12 @@
   width: 14px;
   height: 14px;
   transform: translateY(-50%);
+
   border: 1.7px solid #91a0b3;
   border-radius: 50%;
   pointer-events: none;
 }
+
 .agarz-skin-search-icon::after {
   position: absolute;
   right: -5px;
@@ -1004,154 +1043,702 @@
   width: 6px;
   height: 1.7px;
   transform: rotate(45deg);
+
   border-radius: 2px;
   background: #91a0b3;
   content: "";
 }
+
+/* Görüntülenen skin sayısı */
 .agarz-skin-count {
   flex: 0 0 auto;
   margin: 0;
-  color: #91a0b3;
+  color: #91a0b3 !important;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
+
 .agarz-skin-count strong {
-  color: #dce6f5;
+  color: #dce6f5 !important;
   font-weight: 700;
 }
+
+/* Skin kartları */
 .agarz-skin-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 14px;
 }
+
+/* Her skin kartı */
 .agarz-skin-card {
   min-width: 0;
   overflow: hidden;
+
   border: 1px solid #263446;
   border-radius: 10px;
   background: rgba(17, 25, 37, 0.94);
+
   transition:
     border-color 0.16s ease,
     transform 0.16s ease,
     box-shadow 0.16s ease;
 }
+
 .agarz-skin-card:hover {
   transform: translateY(-2px);
-  border-color: #4b5d78;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+  border-color: #405575;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
 }
+
+/* Skin görsel alanı */
 .agarz-skin-preview {
+  position: relative;
   display: grid;
+  min-height: 190px;
   place-items: center;
-  width: 100%;
-  aspect-ratio: 1;
   overflow: hidden;
-  background: #080d16;
+
+  border-bottom: 1px solid #263446;
+
+  background:
+    radial-gradient(
+      circle at 50% 45%,
+      rgba(139, 167, 255, 0.08),
+      transparent 54%
+    ),
+    #0d1521;
 }
-.agarz-skin-preview img {
+
+/* Gerçek skin görseli */
+.agarz-skin-image {
   display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+  width: 158px;
+  height: 158px;
+  max-width: 70vw;
+  margin: 7px auto 0;
+
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: center;
+
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
 }
+
+/* Görsel yüklenemediğinde */
 .agarz-skin-image-fallback {
+  display: block;
+  max-width: 190px;
   padding: 14px;
-  color: #718096;
+
+  color: #718096 !important;
   text-align: center;
   font-size: 11px;
   line-height: 1.6;
 }
+
+/* Skin adı alanı */
 .agarz-skin-card-body {
-  min-height: 54px;
   display: flex;
   align-items: center;
-  padding: 13px 14px;
-  border-top: 1px solid #263446;
+  justify-content: center;
+
+  min-height: 54px;
+  padding: 13px 14px 14px;
+
+  text-align: center;
 }
+
+/* Skin adı */
 .agarz-skin-name {
-  color: #f1f5fa;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  margin: 0;
+
+  color: #f1f5fa !important;
   font-size: 13px;
   font-weight: 700;
-  overflow-wrap: anywhere;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.agarz-skin-gallery-state,
-.agarz-skin-gallery-empty {
+
+/* Yükleniyor ve hata durumları */
+.agarz-skin-gallery-state {
   margin: 0;
   padding: 18px;
+
   border: 1px solid #263446;
   border-radius: 8px;
-  color: #91a0b3;
+
+  background: rgba(17, 25, 37, 0.72);
+  color: #91a0b3 !important;
+
   text-align: center;
   font-size: 12px;
   line-height: 1.7;
 }
+
 .agarz-skin-gallery-state.is-error {
   border-color: rgba(255, 173, 173, 0.35);
-  color: #ffadad;
+  color: #ffadad !important;
 }
+
+/* Arama sonucu bulunamadığında */
+.agarz-skin-gallery-empty {
+  display: none;
+  padding: 42px 20px;
+
+  border: 1px solid #263446;
+  border-radius: 9px;
+
+  background: rgba(17, 25, 37, 0.72);
+  color: #91a0b3 !important;
+
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.agarz-skin-gallery-empty.is-visible {
+  display: block;
+}
+
+/* Lobiye dön */
 .agarz-skin-gallery-home-wrap {
   margin: 24px 0 0;
   text-align: center;
 }
+
 .agarz-skin-gallery-home-link {
-  color: #91a0b3;
+  color: #91a0b3 !important;
   font-size: 11px;
   font-weight: 600;
   text-decoration: none;
+
+  transition: color 0.16s ease;
 }
-.agarz-skin-gallery-home-link:hover {
-  color: #a3b8ff;
+
+.agarz-skin-gallery-home-link:hover,
+.agarz-skin-gallery-home-link:focus-visible {
+  color: #a3b8ff !important;
 }
+
+/* Tablet */
 @media (max-width: 900px) {
   .agarz-skin-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* Mobil */
 @media (max-width: 640px) {
-  .agarz-auth-page {
-    padding: 30px 12px 36px;
-  }
-  .agarz-auth-heading {
-    margin-bottom: 20px;
-  }
-  .agarz-auth-title,
-  .agarz-skin-gallery-heading h1 {
-    font-size: 28px;
-  }
-  .agarz-auth-panel {
-    padding: 21px 18px;
-  }
-  .agarz-skin-gallery-page {
-    padding: 30px 12px 36px;
-  }
-  .agarz-skin-gallery-toolbar {
-    align-items: stretch;
-    flex-direction: column;
-  }
-  .agarz-skin-search-wrap {
-    max-width: none;
-  }
-  .agarz-skin-count {
-    text-align: right;
-  }
   .agarz-skin-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
 }
+
+  .agarz-skin-gallery-heading {
+    margin-bottom: 21px;
+  }
+
+  .agarz-skin-gallery-heading h1 {
+    font-size: 28px;
+  }
+
+  .agarz-skin-gallery-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .agarz-skin-search-wrap {
+    max-width: none;
+  }
+
+  .agarz-skin-count {
+    text-align: right;
+  }
+
+  .agarz-skin-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .agarz-skin-preview {
+    min-height: 160px;
+  }
+
+  .agarz-skin-image {
+    width: 128px;
+    height: 128px;
+  }
+
+  .agarz-skin-card-body {
+    padding: 11px;
+  }
+
+
+/* Çok küçük ekranlar */
 @media (max-width: 360px) {
   .agarz-skin-grid {
     grid-template-columns: 1fr;
   }
 }
+
+  .agarz-skin-preview {
+    min-height: 175px;
+  }
+
+
+/* Hareket azaltma tercihi */
 @media (prefers-reduced-motion: reduce) {
-  .agarz-auth-page *,
   .agarz-skin-gallery-page *,
-  .agarz-auth-page *::before,
   .agarz-skin-gallery-page *::before,
-  .agarz-auth-page *::after,
   .agarz-skin-gallery-page *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* =====================================================
+   LAST UPDATES — FINAL DARK DESIGN
+   ===================================================== */
+
+/* Sayfanın ve dış alanın arka planı */
+html[data-theme] body:has(main.site-page.agarz-updates-page) {
+  background: #0b1018 !important;
+  color: #f1f5fa !important;
+}
+
+/* Ana sayfa kapsayıcısı */
+html[data-theme] main.site-page.agarz-ref-page.agarz-updates-page {
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  padding: 30px 20px 50px !important;
+
+  background: #0b1018 !important;
+  color: #f1f5fa !important;
+  font-family: "Inter", sans-serif;
+}
+
+/* Genel sayfa başlığını gizle.
+   Çünkü kendi Son Güncellemeler başlığımızı ekledik. */
+html[data-theme] main.agarz-updates-page .site-page-heading {
+  display: none !important;
+}
+
+/* İçerik genişliği */
+html[data-theme] main.agarz-updates-page .site-page-inner {
+  width: 100%;
+  max-width: 1050px;
+  margin: 0 auto;
+  padding: 0 !important;
+
+  background: transparent !important;
+}
+
+/* İçerik kartının varsayılan arka planını kaldır */
+html[data-theme] main.agarz-updates-page .agarz-updates-content {
+  width: 100%;
+  margin: 0;
+  padding: 0 !important;
+
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Son Güncellemeler başlığı */
+html[data-theme] main.agarz-updates-page .agarz-updates-page-title {
+  display: block;
+  width: 100%;
+  margin: 0 0 35px !important;
+
+  color: #f1f5fa !important;
+  text-align: center;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  line-height: 1.3;
+}
+
+/* Güncelleme listesi */
+html[data-theme] main.agarz-updates-page .pq6-update-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent !important;
+}
+
+/* Güncelleme satırı */
+html[data-theme] main.agarz-updates-page .site-update {
+  display: block;
+  width: 100%;
+  padding: 20px 0;
+
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid #263446 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme] main.agarz-updates-page .site-update:first-child {
+  padding-top: 0;
+}
+
+/* Sürüm */
+html[data-theme] main.agarz-updates-page .site-update-version {
+  margin: 0 0 8px;
+  color: #8ba7ff !important;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Güncelleme başlığı */
+html[data-theme] main.agarz-updates-page .site-update-title {
+  margin: 0 0 8px !important;
+  color: #f1f5fa !important;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+/* Açıklama */
+html[data-theme] main.agarz-updates-page .site-update-description {
+  margin: 0 !important;
+  color: #91a0b3 !important;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.7;
+}
+
+/* Tarih */
+html[data-theme] main.agarz-updates-page .site-update-date {
+  display: block;
+  margin-top: 10px;
+  color: #718096 !important;
+  font-size: 12px;
+}
+
+/* Yükleniyor / hata / boş liste mesajları */
+html[data-theme] main.agarz-updates-page .site-info-note {
+  margin: 0 0 20px !important;
+  padding: 0 !important;
+
+  background: transparent !important;
+  border: none !important;
+  color: #91a0b3 !important;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* Mobil */
+@media (max-width: 600px) {
+  html[data-theme] main.site-page.agarz-ref-page.agarz-updates-page {
+    padding: 24px 15px 35px !important;
+  }
+
+  html[data-theme] main.agarz-updates-page .agarz-updates-page-title {
+    margin-bottom: 28px !important;
+    font-size: 25px;
+  }
+
+  html[data-theme] main.agarz-updates-page .site-update {
+    padding: 18px 0;
+  }
+
+  html[data-theme] main.agarz-updates-page .site-update-title {
+    font-size: 16px;
+  }
+
+  html[data-theme] main.agarz-updates-page .site-update-description {
+    font-size: 13px;
+  }
+}
+
+/* =====================================================
+   NAME SEARCH — DARK MINIMAL DESIGN
+   ===================================================== */
+
+/* Body arka planı */
+html[data-theme] body:has(main.site-page.agarz-names-page) {
+  background: #0b1018 !important;
+  color: #f1f5fa !important;
+}
+
+/* Ana sayfa */
+html[data-theme] main.site-page.agarz-ref-page.agarz-names-page {
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  padding: 30px 20px 50px !important;
+
+  background: #0b1018 !important;
+  color: #f1f5fa !important;
+  font-family: "Inter", sans-serif;
+}
+
+/* İçerik genişliği */
+html[data-theme] main.agarz-names-page .site-page-inner {
+  width: 100%;
+  max-width: 1050px;
+  margin: 0 auto;
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+/* Eski ortak başlığı gizle */
+html[data-theme] main.agarz-names-page .site-page-heading {
+  display: none !important;
+}
+
+/* İçerik alanı */
+html[data-theme] main.agarz-names-page .agarz-name-search-content {
+  width: 100%;
+  margin: 0;
+  padding: 0 !important;
+
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* İsim Ara başlığı */
+html[data-theme] main.agarz-names-page .agarz-name-search-title {
+  display: block;
+  margin: 0 0 35px !important;
+
+  color: #f1f5fa !important;
+  text-align: center;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  line-height: 1.3;
+}
+
+/* Arama formu */
+html[data-theme] main.agarz-names-page .agarz-name-search-form {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 550px;
+  margin: 0 auto;
+}
+
+/* Erişilebilir etiket */
+html[data-theme] main.agarz-names-page .agarz-name-search-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Input ve buton satırı */
+html[data-theme] main.agarz-names-page .agarz-name-search-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+
+/* Arama inputu */
+html[data-theme] main.agarz-names-page .agarz-name-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 15px;
+
+  border: 1px solid #263446 !important;
+  border-radius: 6px;
+  outline: none;
+
+  background: #111925 !important;
+  color: #f1f5fa !important;
+
+  font-family: inherit;
+  font-size: 14px;
+  box-shadow: none !important;
+}
+
+html[data-theme] main.agarz-names-page .agarz-name-search-input:focus {
+  border-color: #8ba7ff !important;
+}
+
+html[data-theme] main.agarz-names-page .agarz-name-search-input::placeholder {
+  color: #718096 !important;
+  opacity: 1;
+}
+
+/* Ara butonu */
+html[data-theme] main.agarz-names-page .agarz-name-search-button {
+  flex-shrink: 0;
+  height: 46px;
+  padding: 0 22px;
+
+  border: none !important;
+  border-radius: 6px;
+
+  background: #8ba7ff !important;
+  color: #0b1018 !important;
+
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+
+  transition: background 0.2s ease;
+}
+
+html[data-theme] main.agarz-names-page .agarz-name-search-button:hover {
+  background: #a3b8ff !important;
+}
+
+html[data-theme] main.agarz-names-page .agarz-name-search-button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+/* Arama mesajı ve sonuç paneli */
+html[data-theme] main.agarz-names-page .agarz-name-search-message,
+html[data-theme] main.agarz-names-page .agarz-name-search-result {
+  width: 100%;
+  max-width: 550px;
+  margin: 18px auto 0 !important;
+  padding: 14px 16px !important;
+
+  border: 1px solid #263446 !important;
+  border-radius: 8px;
+
+  background: #111925 !important;
+  color: #91a0b3 !important;
+
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* Sonuçtaki isim */
+html[data-theme] main.agarz-names-page .agarz-name-search-result strong {
+  color: #f1f5fa !important;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* Sonuç açıklamaları */
+html[data-theme] main.agarz-names-page .agarz-name-search-result p {
+  margin: 6px 0 0;
+  color: #91a0b3 !important;
+}
+
+/* Profil bağlantısı */
+html[data-theme] main.agarz-names-page .agarz-name-search-result a {
+  color: #8ba7ff !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+html[data-theme] main.agarz-names-page .agarz-name-search-result a:hover {
+  text-decoration: underline;
+}
+
+/* Mobil */
+@media (max-width: 600px) {
+  html[data-theme] main.site-page.agarz-ref-page.agarz-names-page {
+    padding: 24px 15px 35px !important;
+  }
+
+  html[data-theme] main.agarz-names-page .agarz-name-search-title {
+    margin-bottom: 28px !important;
+    font-size: 25px;
+  }
+
+  html[data-theme] main.agarz-names-page .agarz-name-search-controls {
+    gap: 8px;
+  }
+
+  html[data-theme] main.agarz-names-page .agarz-name-search-input,
+  html[data-theme] main.agarz-names-page .agarz-name-search-button {
+    height: 44px;
+    font-size: 13px;
+  }
+
+  html[data-theme] main.agarz-names-page .agarz-name-search-button {
+    padding: 0 17px;
+  }
+}
+
+/* Skin galerisi — yalnızca görsel ve isim */
+
+.agarz-skin-card {
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  transform: none !important;
+}
+
+.agarz-skin-card:hover {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.agarz-skin-preview {
+  min-height: 180px;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.agarz-skin-image {
+  width: 158px;
+  height: 158px;
+  border: none !important;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: none !important;
+}
+
+.agarz-skin-card-body {
+  min-height: auto;
+  padding: 10px 5px 14px;
+  border: none !important;
+  background: transparent !important;
+  justify-content: center;
+  text-align: center;
+}
+
+.agarz-skin-name {
+  color: #f1f5fa !important;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .agarz-skin-preview {
+    min-height: 145px;
+  }
+
+  .agarz-skin-image {
+    width: 128px;
+    height: 128px;
   }
 }

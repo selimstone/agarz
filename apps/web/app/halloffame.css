@@ -1,14 +1,61 @@
-/* Simple, centered Hall of Fame layout. */
+
+/* =========================================
+   AGARZ - HALL OF FAME
+   Final unified design
+========================================= */
+
 .agarz-hall-page {
+  color-scheme: dark;
+
+  --bg: #0b1018;
+  --panel: #111925;
+  --panel-soft: #151f2d;
+  --line: #263446;
+
+  --text: #f1f5fa;
+  --muted: #91a0b3;
+
+  --accent: #8ba7ff;
+  --green: #75d6a1;
+
+  width: 100%;
   min-height: 100vh;
-  padding: 36px 20px 56px;
-  color: #f3f5f8;
-  background: #10141c;
-  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 22px 20px 70px;
+
+  background:
+    radial-gradient(
+      ellipse at 50% -18%,
+      rgba(88, 115, 179, .18),
+      transparent 42%
+    ),
+    var(--bg);
+
+  color: var(--text);
+
+  font-family:
+    "Inter",
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+
+  font-size: 14px;
+  line-height: 1.5;
 }
 
+.agarz-hall-page,
+.agarz-hall-page * {
+  box-sizing: border-box;
+}
+
+/* =========================================
+   PAGE LAYOUT
+========================================= */
+
 .agarz-hall-page .site-page-inner {
-  width: min(900px, 100%);
+  width: min(1080px, 100%);
   margin: 0 auto;
   padding: 0;
 }
@@ -19,169 +66,583 @@
   display: none;
 }
 
-.agarz-hall-page .agarz-hall-title {
-  margin: 0 0 30px;
-  text-align: center;
-}
+/* =========================================
+   HONOR TABLE
+========================================= */
 
-.agarz-hall-page .agarz-hall-title h1 {
-  margin: 0;
-  color: #f5f7fa;
-  font-size: clamp(30px, 5vw, 42px);
-  font-weight: 700;
-  letter-spacing: -1px;
-}
-
-.agarz-hall-page .agarz-global-record {
+.agarz-hall-page .honor {
+  width: 100%;
   margin: 0 auto 30px;
-  padding: 24px 16px;
-  border: 1px solid #303947;
-  border-radius: 8px;
-  background: #171d28;
   text-align: center;
 }
 
-.agarz-hall-page .agarz-global-record h2 {
-  margin: 0 0 10px;
-  color: #c7d0dc;
-  font-size: 18px;
-  font-weight: 600;
+.agarz-hall-page .honor-title-wrap {
+  margin-bottom: 20px;
+  text-align: center;
 }
 
-.agarz-hall-page .agarz-global-score {
-  display: block;
+.agarz-hall-page .honor-title-wrap > div {
+  display: inline-block;
+}
+
+/* ONUR TABLOSU BAŞLIĞI */
+
+.agarz-hall-page .honor h1 {
+  display: inline-block;
+
+  margin: 0;
+  padding: 0;
+
   color: #ffffff;
-  font-size: clamp(38px, 7vw, 56px);
-  font-weight: 700;
+
+  font-size: clamp(30px, 5vw, 43px);
   line-height: 1.15;
+  font-weight: 900;
+  letter-spacing: -1.8px;
+}
+
+/* =========================================
+   ALL HONOR TEXT WHITE
+========================================= */
+
+.agarz-hall-page .honor,
+.agarz-hall-page .honor * {
+  color: #ffffff !important;
+}
+
+/* =========================================
+   BEST SCORE SECTION
+========================================= */
+
+.agarz-hall-page .best-score-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  width: 100%;
+  margin: 0;
+  padding: 0;
+
+  border: none;
+  border-radius: 0;
+
+  background: transparent;
+  box-shadow: none;
+
+  text-align: center;
+}
+
+/* EN İYİ SKOR BAŞLIĞI VE DEĞERİ */
+
+.agarz-hall-page .best-score-title,
+.agarz-hall-page .best-score-value {
+  margin: 0;
+  padding: 0;
+
+  color: #ffffff !important;
+  font-family: inherit;
+
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -.4px;
+
+  text-transform: none;
+  text-shadow: none;
+}
+
+.agarz-hall-page .best-score-value {
   font-variant-numeric: tabular-nums;
 }
 
+/* =========================================
+   RECORD HOLDER
+========================================= */
+
 .agarz-hall-page .agarz-global-record-owner {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
-  color: #aeb9c7;
-  font-size: 14px;
+  display: inline-block;
+
+  margin: 1px 0 0;
+  padding: 0;
+
+  color: #ffffff !important;
+
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
 }
 
-.agarz-hall-page .agarz-global-record-owner a {
-  color: #8fb4ff;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
+.agarz-hall-page .record-holder,
+.agarz-hall-page .record-holder:visited,
+.agarz-hall-page .record-holder:hover,
+.agarz-hall-page .record-holder:focus-visible {
+  display: inline-block;
 
-.agarz-hall-page .agarz-global-record-owner a:hover {
-  color: #c1d5ff;
+  margin: 0;
+  padding: 0;
+
+  color: #ffffff !important;
+  font-family: inherit;
+
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+
+  text-decoration: none;
+
+  border: none;
+  border-radius: 0;
 }
 
 .agarz-hall-page .agarz-global-record-owner strong {
-  color: #f3f5f8;
+  color: #ffffff !important;
 }
 
-.agarz-hall-page .agarz-hall-board {
+/* =========================================
+   PLAYER IMAGE
+========================================= */
+
+.agarz-hall-page .player-image {
+  display: block;
+
+  width: 190px;
+  height: 190px;
+  max-width: 70vw;
+
+  margin: 7px auto 0;
+
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+
+  border: none;
+  border-radius: 50%;
+
+  box-shadow: 0 10px 25px rgba(0, 0, 0, .25);
+}
+
+/* =========================================
+   FFA SECTION
+========================================= */
+
+.agarz-hall-page .ffa-section {
+  margin-top: 34px;
+}
+
+/* FFA PANEL */
+
+.agarz-hall-page .ffa-panel {
   width: 100%;
+  overflow: hidden;
+
+  border: 1px solid var(--line);
+  border-radius: 14px;
+
+  background: rgba(17, 25, 37, .90);
+
+  box-shadow: 0 18px 55px rgba(0, 0, 0, .18);
 }
 
-.agarz-hall-page .agarz-hall-table-scroll {
+/* =========================================
+   FFA TABLE HEADER
+========================================= */
+
+.agarz-hall-page .ffa-table-wrapper {
   width: 100%;
   overflow-x: auto;
 }
 
-.agarz-hall-page .agarz-hall-table {
+.agarz-hall-page .ffa-table {
   width: 100%;
+
   border-collapse: collapse;
-  color: #e7ebf0;
-  font-size: 14px;
   text-align: left;
 }
 
-.agarz-hall-page .agarz-hall-table th,
-.agarz-hall-page .agarz-hall-table td {
-  padding: 14px 16px;
-  border-bottom: 1px solid #303947;
-}
+.agarz-hall-page .ffa-table th {
+  padding: 13px 16px;
 
-.agarz-hall-page .agarz-hall-table th {
-  background: #1b2330;
-  color: #b9c5d4;
-  font-size: 12px;
-  font-weight: 700;
+  color: #9ba9bd;
+
+  background: rgba(255, 255, 255, .025);
+
+  border-bottom: 1px solid var(--line);
+
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .08em;
   text-transform: uppercase;
+
+  white-space: nowrap;
 }
 
-.agarz-hall-page .agarz-hall-table td {
-  background: #171d28;
+.agarz-hall-page .ffa-table thead tr:first-child th {
+  color: #cbd5e3;
+  background: rgba(255, 255, 255, .035);
 }
 
-.agarz-hall-page .agarz-hall-table tbody tr:hover td {
-  background: #202a38;
+.agarz-hall-page .ffa-table thead tr:nth-child(2) th {
+  color: #8494aa;
+  font-size: 9px;
 }
 
-.agarz-hall-page .agarz-hall-table td:first-child {
-  width: 22%;
-  color: #f3f5f8;
-  font-weight: 700;
+/* =========================================
+   FFA TABLE BODY
+========================================= */
+
+.agarz-hall-page .ffa-table td {
+  padding: 16px;
+
+  color: #dbe3ed;
+
+  border-bottom: 1px solid rgba(38, 52, 70, .72);
+
+  font-size: 13px;
+  font-weight: 500;
+
+  white-space: nowrap;
 }
 
-.agarz-hall-page .agarz-hall-table td.agarz-hall-time {
-  width: 24%;
-  color: #dce5f0;
+.agarz-hall-page .ffa-table tbody tr {
+  transition: background .18s ease;
+}
+
+.agarz-hall-page .ffa-table tbody tr:hover {
+  background: rgba(139, 167, 255, .045);
+}
+
+.agarz-hall-page .ffa-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* FFA NAME */
+
+.agarz-hall-page .ffa-name {
+  color: var(--accent) !important;
+  font-weight: 800 !important;
+}
+
+/* LAST WINNER */
+
+.agarz-hall-page .player-name {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+/* WINNING SCORE */
+
+.agarz-hall-page .player-score {
+  color: #c4d2e5 !important;
+  font-weight: 700 !important;
+
   font-variant-numeric: tabular-nums;
 }
 
-.agarz-hall-page .agarz-hall-table a {
-  color: #8fb4ff;
-  font-weight: 600;
+/* RECORD HOLDER */
+
+.agarz-hall-page .record-name {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+.agarz-hall-page .record-name a {
+  color: inherit;
+  font-weight: inherit;
   text-decoration: none;
 }
 
-.agarz-hall-page .agarz-hall-table a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.agarz-hall-page .record-name a:hover {
+  color: var(--accent);
 }
 
-.agarz-hall-page .agarz-hall-no-record {
-  color: #7f8b9a;
+/* RECORD SCORE */
+
+.agarz-hall-page .record-score {
+  color: #c4d2e5 !important;
+  font-weight: 700 !important;
+
+  font-variant-numeric: tabular-nums;
 }
+
+/* REMAINING TIME */
+
+.agarz-hall-page .remaining-time {
+  color: var(--accent) !important;
+  font-weight: 800 !important;
+
+  font-variant-numeric: tabular-nums;
+}
+
+/* NO RECORD */
+
+.agarz-hall-page .agarz-hall-no-record {
+  color: var(--muted) !important;
+  font-size: 12px;
+}
+
+/* =========================================
+   OPTIONAL FFA HEADING
+========================================= */
+
+.agarz-hall-page .ffa-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 16px;
+
+  padding: 17px 20px;
+
+  border-bottom: 1px solid var(--line);
+}
+
+.agarz-hall-page .ffa-heading h2 {
+  margin: 0;
+
+  color: var(--text);
+
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -.3px;
+}
+
+.agarz-hall-page .live-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  color: var(--green);
+
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.agarz-hall-page .live-label::before {
+  content: "";
+
+  width: 7px;
+  height: 7px;
+
+  flex-shrink: 0;
+  border-radius: 50%;
+
+  background: var(--green);
+
+  box-shadow: 0 0 12px rgba(117, 214, 161, .5);
+}
+
+/* =========================================
+   ERROR AND EMPTY STATES
+========================================= */
 
 .agarz-hall-page .agarz-hall-error,
 .agarz-hall-page .agarz-hall-state {
-  margin: 0 0 14px;
+  margin: 0;
   padding: 14px 16px;
-  border: 1px solid #303947;
-  border-radius: 6px;
-  background: #171d28;
-  color: #b9c5d4;
+
+  color: var(--muted);
   font-size: 13px;
   text-align: center;
 }
 
 .agarz-hall-page .agarz-hall-error {
-  border-color: #704343;
   color: #ffb8b8;
 }
 
-@media (max-width: 600px) {
+/* =========================================
+   MOBILE RESPONSIVE
+========================================= */
+
+@media (max-width: 680px) {
   .agarz-hall-page {
-    padding: 26px 12px 40px;
+    padding: 16px 12px 40px;
   }
 
-  .agarz-hall-page .agarz-global-record {
-    padding: 20px 12px;
+  /* TITLE */
+
+  .agarz-hall-page .honor {
+    margin-bottom: 22px;
   }
 
-  .agarz-hall-page .agarz-hall-table {
-    min-width: 480px;
-    font-size: 13px;
+  .agarz-hall-page .honor-title-wrap {
+    margin-bottom: 15px;
   }
 
-  .agarz-hall-page .agarz-hall-table th,
-  .agarz-hall-page .agarz-hall-table td {
-    padding: 12px 10px;
+  .agarz-hall-page .honor h1 {
+    font-size: 31px;
   }
+
+  /* BEST SCORE */
+
+  .agarz-hall-page .best-score-section {
+    padding: 18px 12px 21px;
+  }
+
+  .agarz-hall-page .best-score-value {
+    font-size: 43px;
+  }
+
+  .agarz-hall-page .player-image {
+    width: 220px;
+    height: 220px;
+  }
+
+  /* FFA */
+
+  .agarz-hall-page .ffa-section {
+    margin-top: 24px;
+  }
+
+  .agarz-hall-page .ffa-heading {
+    padding: 15px;
+  }
+
+  .agarz-hall-page .ffa-table-wrapper {
+    overflow: visible;
+  }
+
+  .agarz-hall-page .ffa-table,
+  .agarz-hall-page .ffa-table tbody,
+  .agarz-hall-page .ffa-table tr,
+  .agarz-hall-page .ffa-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .agarz-hall-page .ffa-table thead {
+    display: none;
+  }
+
+  .agarz-hall-page .ffa-table tbody {
+    display: grid;
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .agarz-hall-page .ffa-table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+
+    padding: 13px;
+
+    border: 1px solid var(--line);
+    border-radius: 10px;
+
+    background: rgba(255, 255, 255, .018);
+  }
+
+  .agarz-hall-page .ffa-table td {
+    padding: 0;
+    border: none;
+
+    font-size: 12px;
+    white-space: normal;
+  }
+
+  /* MOBILE CELL LABELS */
+
+  .agarz-hall-page .ffa-table td::before {
+    display: block;
+
+    margin-bottom: 4px;
+
+    color: #718197;
+
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+
+    content: attr(data-label);
+  }
+}
+
+@media (max-width: 360px) {
+  .agarz-hall-page .honor h1 {
+    font-size: 27px;
+  }
+
+  .agarz-hall-page .player-image {
+    width: 190px;
+    height: 190px;
+  }
+
+  .agarz-hall-page .ffa-table tbody tr {
+    gap: 10px 8px;
+    padding: 10px;
+  }
+}
+
+
+/* =========================================
+   FINAL FIX - HONOR PAGE THEME OVERRIDE
+   theme.css kurallarını geçersiz kılar.
+========================================= */
+
+/* SAYFA VE BODY ARKA PLANI */
+
+html[data-theme] body:has(.site-page.agarz-hall-page) {
+  background:
+    radial-gradient(
+      ellipse at 50% -18%,
+      rgba(88, 115, 179, .18),
+      transparent 42%
+    ),
+    #0b1018 !important;
+
+  color: #f1f5fa !important;
+}
+
+html[data-theme] .site-page.agarz-hall-page {
+  color-scheme: dark;
+
+  background:
+    radial-gradient(
+      ellipse at 50% -18%,
+      rgba(88, 115, 179, .18),
+      transparent 42%
+    ),
+    #0b1018 !important;
+
+  color: #f1f5fa !important;
+}
+
+/* ESKİ VE YENİ ONUR TABLOSU BAŞLIKLARI */
+
+html[data-theme] .site-page.agarz-hall-page .agarz-hall-title h1,
+html[data-theme] .site-page.agarz-hall-page .honor h1 {
+  color: #ffffff !important;
+}
+
+/* ONUR TABLOSU İÇİNDEKİ BÜTÜN YAZILAR */
+
+html[data-theme] .site-page.agarz-hall-page .honor,
+html[data-theme] .site-page.agarz-hall-page .honor *,
+html[data-theme] .site-page.agarz-hall-page .honor *::before,
+html[data-theme] .site-page.agarz-hall-page .honor *::after {
+  color: #ffffff !important;
+}
+
+/* EN İYİ SKOR */
+
+html[data-theme] .site-page.agarz-hall-page .best-score-title,
+html[data-theme] .site-page.agarz-hall-page .best-score-value {
+  color: #ffffff !important;
+}
+
+/* REKOR SAHİBİ VE PROFİL BAĞLANTISI */
+
+html[data-theme] .site-page.agarz-hall-page .record-holder,
+html[data-theme] .site-page.agarz-hall-page .record-holder:visited,
+html[data-theme] .site-page.agarz-hall-page .record-holder:hover,
+html[data-theme] .site-page.agarz-hall-page .record-holder:focus-visible {
+  color: #ffffff !important;
+}
+
+/* GENEL REKOR ALANI */
+
+html[data-theme] .site-page.agarz-hall-page .agarz-global-record-owner {
+  color: #ffffff !important;
 }

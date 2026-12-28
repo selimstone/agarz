@@ -221,7 +221,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
           : data.reserved
             ? "Bu isim sistem tarafından korunuyor."
             : data.available
-              ? "Bu isim kayıtlı değil. Satın almak için giriş yapıp kendi profil sayfanı kullan."
+              ? "Bu isim kayıtlı değil."
               : "Bu isim başka bir oyuncuya ait.",
       );
     } catch (error) {
@@ -236,14 +236,16 @@ export default function SitePage({ kind }: { kind: PageKind }) {
 
   return (
     <main
-      className={
-        "site-page agarz-shared-redesign agarz-ref-page" +
-        (kind === "hall"
-          ? " agarz-hall-page"
-          : kind === "updates"
-            ? " agarz-updates-page"
-            : " agarz-names-page")
-      }
+className={
+  "site-page agarz-shared-redesign agarz-ref-page" +
+  (kind === "hall"
+    ? " agarz-hall-page"
+    : kind === "updates"
+      ? " agarz-updates-page"
+      : kind === "names"
+        ? " agarz-names-page"
+        : "")
+}
     >
       {kind !== "hall" && (
         <header className="site-header">
@@ -263,24 +265,6 @@ export default function SitePage({ kind }: { kind: PageKind }) {
         </header>
       )}
       <div className="site-page-inner agarz-ref-container">
-        {kind !== "hall" && (
-          <div className="site-breadcrumb">
-            <Link href="/">Ana Sayfa</Link>
-            <span>/</span>
-            {page.title}
-          </div>
-        )}
-        {kind === "hall" ? (
-          <section className="agarz-hall-title">
-            <h1>Onur Tablosu</h1>
-          </section>
-        ) : (
-          <section className="site-page-heading">
-            <span>{page.label}</span>
-            <h1>{page.title}</h1>
-            <p>{page.subtitle}</p>
-          </section>
-        )}
         {kind === "how" ? (
           <section className="site-guide-grid">
             {[
@@ -326,225 +310,327 @@ export default function SitePage({ kind }: { kind: PageKind }) {
               atım yapar. A ve S Gold karşılığında kütle takviyesi kullanır.
             </div>
           </section>
-        ) : kind === "names" ? (
-          <section className="site-content-card">
-            <form className="site-search-form" onSubmit={search}>
-              <label htmlFor="name-search">Oyuncu adı</label>
-              <div>
-                <input
-                  id="name-search"
-                  value={term}
-                  onChange={(e) => setTerm(e.target.value)}
-                  maxLength={24}
-                  placeholder="Oyuncu ismi..."
-                />
-                <button type="submit" disabled={nameBusy}>
-                  {nameBusy ? "Aranıyor..." : "Ara"}
-                </button>
-              </div>
-            </form>
-            {message && (
-              <p className="site-info-note" role="status">
-                {message}
-              </p>
-            )}
-            {nameResult && (
-              <div className="site-info-note">
-                <strong>{nameResult.name}</strong>
-                <p>
-                  {nameResult.ownedByMe
-                    ? "Bu isim hesabına kayıtlı."
-                    : nameResult.reserved
-                      ? "Sistem tarafından ayrılmış isim."
-                      : nameResult.available
-                        ? "Bu isim henüz kayıtlı değil."
-                        : "İsim daha önce satın alınmış."}
-                </p>
-                {nameResult.available && (
-                  <p className="site-muted">
-                    İsim satın alma işlemi yalnızca kendi profil sayfandan
-                    yapılabilir.
-                  </p>
-                )}
-                {nameResult.ownerMembershipNumber && !nameResult.reserved && (
-                  <p>
-                    <Link href={"/home/" + nameResult.ownerMembershipNumber}>
-                      Sahibinin profiline git
-                    </Link>
-                  </p>
-                )}
-                {nameResult.available && (
-                  <p className="site-muted">
-                    Kaydetmek için profilinden isim sahipliği işlemini
-                    kullanabilirsin.
-                  </p>
-                )}
-              </div>
-            )}
-          </section>
+) : kind === "names" ? (
+  <section className="site-content-card agarz-name-search-content">
+    <h1 className="agarz-name-search-title">
+      İsim Ara
+    </h1>
+
+    <form
+      className="agarz-name-search-form"
+      onSubmit={search}
+    >
+      <label
+        className="agarz-name-search-label"
+        htmlFor="name-search"
+      >
+        Oyuncu adı
+      </label>
+
+      <div className="agarz-name-search-controls">
+        <input
+          className="agarz-name-search-input"
+          id="name-search"
+          type="text"
+          value={term}
+          onChange={(e) => setTerm(e.target.value)}
+          maxLength={24}
+          placeholder="Oyuncu ismi..."
+          autoComplete="off"
+        />
+
+        <button
+          className="agarz-name-search-button"
+          type="submit"
+          disabled={nameBusy}
+        >
+          {nameBusy ? "Aranıyor..." : "Ara"}
+        </button>
+      </div>
+    </form>
+
+    {message && (
+      <p
+        className="site-info-note agarz-name-search-message"
+        role="status"
+      >
+        {message}
+      </p>
+    )}
+
+    {nameResult && (
+      <div className="site-info-note agarz-name-search-result">
+        <strong>{nameResult.name}</strong>
+
+        <p>
+          {nameResult.ownedByMe
+            ? "Bu isim hesabına kayıtlı."
+            : nameResult.reserved
+              ? "Sistem tarafından ayrılmış isim."
+              : nameResult.available
+                ? "Bu isim henüz kayıtlı değil."
+                : "İsim daha önce satın alınmış."}
+        </p>
+
+
+        {nameResult.ownerMembershipNumber && !nameResult.reserved && (
+          <p>
+            <Link href={"/home/" + nameResult.ownerMembershipNumber}>
+              Sahibinin profiline git
+            </Link>
+          </p>
+        )}
+
+        {nameResult.available && (
+          <p className="site-muted">
+            Kaydetmek için profilinden isim sahipliği işlemini
+            kullanabilirsin.
+          </p>
+        )}
+      </div>
+    )}
+  </section>
         ) : kind === "updates" ? (
-          <section className="site-content-card">
-            {updatesLoading && (
-              <p className="site-info-note">Güncellemeler yükleniyor...</p>
-            )}
-            {updatesError && (
-              <p className="site-info-note" role="alert">
-                {updatesError}
-              </p>
-            )}
-            {!updatesLoading && !updatesError && updates.length === 0 && (
-              <p className="site-info-note">
-                Henüz yayınlanmış güncelleme bulunmuyor.
-              </p>
-            )}
-            <div className="pq6-update-list">
-              {updates.map((update) => (
-                <article className="site-update" key={update.id}>
-                  {update.version && (
-                    <div className="site-update-version">{update.version}</div>
-                  )}
-                  <h2>{update.title}</h2>
-                  <p>{update.content}</p>
-                  <time>
-                    {new Date(update.publishedAt).toLocaleDateString("tr-TR")}
-                  </time>
-                </article>
-              ))}
-            </div>
-          </section>
+<section className="site-content-card agarz-updates-content">
+  <h1 className="agarz-updates-page-title">
+    Son Güncellemeler
+  </h1>
+  {updatesLoading && updates.length === 0 && (
+  <p className="site-info-note">
+    Güncellemeler yükleniyor...
+  </p>
+)}
+
+  {updatesError && (
+    <p className="site-info-note" role="alert">
+      {updatesError}
+    </p>
+  )}
+
+  <div className="pq6-update-list">
+    {updates.map((update) => (
+      <article className="site-update" key={update.id}>
+
+
+        <h2 className="site-update-title">
+          {update.title}
+        </h2>
+
+        <p className="site-update-description">
+          {update.content}
+        </p>
+
+        <time className="site-update-date">
+          {new Date(update.publishedAt).toLocaleDateString("tr-TR")}
+        </time>
+      </article>
+    ))}
+  </div>
+</section>
         ) : kind === "hall" ? (
           <>
-            <section
-              className="agarz-global-record"
-              aria-label="Genel FFA rekoru"
-            >
-              <h2>En iyi skor</h2>
-              <strong className="agarz-global-score">
-                {globalRecord
-                  ? globalRecord.score.toLocaleString("tr-TR")
-                  : "—"}
-              </strong>
-              <div className="agarz-global-record-owner">
-                {globalRecord ? (
-                  globalRecord.membershipNumber ? (
-                    <Link
-                      href={"/home/" + globalRecord.membershipNumber}
-                      aria-label={
-                        globalRecord.playerName + " oyuncu profiline git"
-                      }
-                    >
-                      {globalRecord.playerName}
-                    </Link>
+
+{/* ONUR TABLOSU VE EN İYİ SKOR */}
+
+<section
+  className="honor"
+  aria-labelledby="honor-title"
+>
+  <div className="honor-title-wrap">
+    <div id="yourdiv" style={{ display: "inline-block" }}>
+      <h1 id="honor-title">Onur Tablosu</h1>
+    </div>
+  </div>
+
+  <section className="best-score-section agarz-global-record">
+    <h2 className="best-score-title">
+      En iyi skor
+    </h2>
+
+    <strong className="best-score-value agarz-global-score">
+      {globalRecord
+        ? globalRecord.score.toLocaleString("tr-TR")
+        : "—"}
+    </strong>
+
+    <div className="agarz-global-record-owner">
+      {globalRecord ? (
+        globalRecord.membershipNumber ? (
+          <Link
+            className="record-holder"
+            href={"/home/" + globalRecord.membershipNumber}
+            aria-label={
+              globalRecord.playerName + " oyuncu profiline git"
+            }
+          >
+            {globalRecord.playerName}
+          </Link>
+        ) : (
+          <strong className="record-holder">
+            {globalRecord.playerName}
+          </strong>
+        )
+      ) : (
+        <span></span>
+      )}
+    </div>
+
+    {globalRecord?.skinUrl && (
+      <img
+        className="player-image agarz-global-record-image"
+        src={globalRecord.skinUrl}
+        alt="Rekor sahibinin görseli"
+        width={190}
+        height={190}
+      />
+    )}
+  </section>
+</section>
+
+
+  {/* FFA ODALARI */}
+
+
+<section
+  className="ffa-section"
+  aria-label="FFA sunucu kayıtları"
+>
+  <div className="ffa-panel agarz-hall-board">
+    <div className="ffa-table-wrapper agarz-hall-table-scroll">
+      <table className="ffa-table agarz-hall-table">
+        <thead>
+          <tr>
+            <th rowSpan={2}>FFA</th>
+            <th colSpan={2}>Son Kazanan</th>
+            <th colSpan={2}>En Yüksek Skor</th>
+            <th rowSpan={2}>Kalan Süre</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {hallRows.map((row) => {
+            const remaining =
+              row.remainingSeconds === null || hallSyncedAt === 0
+                ? null
+                : Math.max(
+                    0,
+                    row.remainingSeconds -
+                      Math.floor(
+                        (countdownNow - hallSyncedAt) / 1_000,
+                      ),
+                  );
+
+            const roomName = row.roomId.startsWith("safe-zone-")
+              ? "SAFE ZONE " +
+                row.roomId.slice("safe-zone-".length)
+              : row.roomId.toUpperCase();
+
+            const remainingLabel =
+              remaining === null
+                ? "—"
+                : String(Math.floor(remaining / 60)).padStart(2, "0") +
+                  ":" +
+                  String(remaining % 60).padStart(2, "0");
+
+            return (
+              <tr key={row.roomId}>
+                {/* FFA ODASI */}
+                <td className="ffa-name" data-label="FFA">
+                  {roomName}
+                </td>
+
+                {/* SON KAZANAN */}
+                <td className="player-name" data-label="Son kazanan">
+                  {row.lastWinner ? (
+                    row.lastWinner.membershipNumber !== null ? (
+                      <Link
+                        href={
+                          "/home/" + row.lastWinner.membershipNumber
+                        }
+                      >
+                        {row.lastWinner.playerName}
+                      </Link>
+                    ) : (
+                      <span>{row.lastWinner.playerName}</span>
+                    )
                   ) : (
-                    <strong>{globalRecord.playerName}</strong>
-                  )
-                ) : (
-                  <span>Henüz rekor kaydedilmedi</span>
-                )}
-              </div>
-              {globalRecord?.skinUrl && (
-                <img
-                  className="agarz-global-record-image"
-                  src={globalRecord.skinUrl}
-                  alt="Rekor sahibinin görseli"
-                  width={190}
-                  height={190}
-                />
-              )}
-            </section>
+                    <span className="agarz-hall-no-record">
+                      Henüz kazanan yok
+                    </span>
+                  )}
+                </td>
 
-            <section
-              className="agarz-hall-board"
-              aria-label="FFA sunucu kayıtları"
-            >
-              {hallError && (
-                <p className="agarz-hall-error" role="alert">
-                  {hallError}
-                </p>
-              )}
+                {/* KAZANIRKEN ELDE EDİLEN SKOR */}
+                <td
+                  className="player-score"
+                  data-label="Kazanırkenki skor"
+                >
+                  {row.lastWinner
+                    ? row.lastWinner.score.toLocaleString("tr-TR")
+                    : "—"}
+                </td>
 
-              {hallRows.length > 0 && (
-                <div className="agarz-hall-table-scroll">
-                  <table className="agarz-hall-table">
-                    <thead>
-                      <tr>
-                        <th>FFA</th>
-                        <th>Kalan süre</th>
-                        <th>Rekor sahibi</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {hallRows.map((row) => {
-                        const remaining =
-                          row.remainingSeconds === null || hallSyncedAt === 0
-                            ? null
-                            : Math.max(
-                                0,
-                                row.remainingSeconds -
-                                  Math.floor(
-                                    (countdownNow - hallSyncedAt) / 1_000,
-                                  ),
-                              );
-                        const roomName = row.roomId.startsWith("safe-zone-")
-                          ? "SAFE ZONE " + row.roomId.slice("safe-zone-".length)
-                          : row.roomId.toUpperCase();
-                        const remainingLabel =
-                          remaining === null
-                            ? "—"
-                            : String(Math.floor(remaining / 60)).padStart(
-                                2,
-                                "0",
-                              ) +
-                              ":" +
-                              String(remaining % 60).padStart(2, "0");
+                {/* REKOR SAHİBİ */}
+                <td className="record-name" data-label="Rekor sahibi">
+                  {row.recordHolder ? (
+                    row.recordHolder.membershipNumber !== null ? (
+                      <Link
+                        href={
+                          "/home/" + row.recordHolder.membershipNumber
+                        }
+                      >
+                        {row.recordHolder.playerName}
+                      </Link>
+                    ) : (
+                      <span>{row.recordHolder.playerName}</span>
+                    )
+                  ) : (
+                    <span className="agarz-hall-no-record">
+                      Henüz rekor yok
+                    </span>
+                  )}
+                </td>
 
-                        return (
-                          <tr key={row.roomId}>
-                            <td>{roomName}</td>
-                            <td className="agarz-hall-time">
-                              {remainingLabel}
-                            </td>
-                            <td>
-                              {row.recordHolder ? (
-                                row.recordHolder.membershipNumber ? (
-                                  <Link
-                                    href={
-                                      "/home/" +
-                                      row.recordHolder.membershipNumber
-                                    }
-                                  >
-                                    {row.recordHolder.playerName}
-                                  </Link>
-                                ) : (
-                                  <span>{row.recordHolder.playerName}</span>
-                                )
-                              ) : (
-                                <span className="agarz-hall-no-record">
-                                  Henüz rekor yok
-                                </span>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+                {/* ODA REKOR SKORU */}
+                <td className="record-score" data-label="Rekor skoru">
+                  {row.recordHolder
+                    ? row.recordHolder.score.toLocaleString("tr-TR")
+                    : "—"}
+                </td>
 
-              {!hallLoaded && (
-                <p className="agarz-hall-state" role="status">
-                  FFA kayıtları yükleniyor...
-                </p>
-              )}
+                {/* CANLI KALAN SÜRE */}
+                <td
+                  className="remaining-time agarz-hall-time"
+                  data-label="Kalan süre"
+                >
+                  {remainingLabel}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
 
-              {hallLoaded && hallRows.length === 0 && !hallError && (
-                <p className="agarz-hall-state">
-                  Gösterilecek FFA kaydı bulunmuyor.
-                </p>
-              )}
-            </section>
-          </>
+    {hallError && (
+      <p className="agarz-hall-error" role="alert">
+        {hallError}
+      </p>
+    )}
+
+ 
+
+    {hallLoaded && hallRows.length === 0 && !hallError && (
+      <p className="agarz-hall-state">
+        Gösterilecek FFA kaydı bulunmuyor.
+      </p>
+    )}
+  </div>
+</section>
+
+
+</>
+
         ) : (
           <section className="site-content-card">
             <div className="site-table-head">
@@ -554,13 +640,6 @@ export default function SitePage({ kind }: { kind: PageKind }) {
               ).map((x) => (
                 <span key={x}>{x}</span>
               ))}
-            </div>
-            <div className="site-empty-state">
-              <strong>Veri bağlantısı bekleniyor</strong>
-              <p>
-                Bu sayfanın arayüzü hazır. Canlı sıralama, galibiyet, skor ve
-                tarih bilgileri veritabanı entegrasyonu aşamasında bağlanacak.
-              </p>
             </div>
           </section>
         )}

@@ -163,14 +163,10 @@ export async function GET(request: Request) {
 
     const globalRecord = globalRow
       ? {
-          playerName:
-            globalRow.userId && globalRow.isPublic === false
-              ? "Gizli oyuncu"
-              : (globalRow.recordTitle &&
-                globalRow.recordTitle !== "Oyuncu" &&
-                globalRow.recordTitle !== "Rekor"
-                  ? globalRow.recordTitle
-                  : null) || globalRow.playerName,
+playerName:
+  globalRow.userId && globalRow.isPublic === false
+    ? "Gizli oyuncu"
+    : globalRow.playerName,
           membershipNumber:
             globalRow.userId && globalRow.isPublic === false
               ? null

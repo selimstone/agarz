@@ -46,12 +46,6 @@ export default function RecordsClient() {
     <main className="agarz-ref-page agarz-ref-page--records">
       <div className="agarz-ref-container">
         <h1 className="agarz-ref-title">Son Rekorlar</h1>
-
-        {loading && (
-          <p className="agarz-ref-state" role="status">
-            Rekor kayıtları yükleniyor...
-          </p>
-        )}
         {error && (
           <p className="agarz-ref-state is-error" role="alert">
             {error}
