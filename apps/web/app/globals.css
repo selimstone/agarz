@@ -6548,7 +6548,6 @@ button.ac-nav-link:focus-visible {
   filter: grayscale(1);
 }
 
-
 .agarz-white-page.agarz-shared-redesign .agarz-white-content {
   width: min(1120px, calc(100% - 48px));
   margin: 0 auto;
