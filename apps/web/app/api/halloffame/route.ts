@@ -11,14 +11,7 @@ import { signPrivateSkinUrl } from "@/lib/avatar-storage";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const defaultRooms = [
-  "ffa-1",
-  "ffa-2",
-  "ffa-3",
-  "ffa-4",
-  "ffa-5",
-  "ffa-6",
-];
+const defaultRooms = ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6"];
 
 function turkishAssetPath(value: string | null, siteHost: string) {
   if (!value) return value;
