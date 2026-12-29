@@ -56,7 +56,45 @@ function applyToNode(node: Node) {
  */
 export default function InternalLinksNewTab() {
   useEffect(() => {
+    const currentUrl = new URL(window.location.href);
+    if (currentUrl.searchParams.get("__agarz_auth_context") === "1") {
+      try {
+        window.sessionStorage.setItem("agarz-auth-explicit-choice", "1");
+      } catch {
+        // The page can still be used without session storage.
+      }
+      currentUrl.searchParams.delete("__agarz_auth_context");
+      window.history.replaceState(
+        window.history.state,
+        "",
+        currentUrl.pathname + currentUrl.search + currentUrl.hash,
+      );
+    }
+
+    const preserveAuthChoice = (event: MouseEvent) => {
+      if (window.sessionStorage.getItem("agarz-auth-explicit-choice") !== "1")
+        return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest<HTMLAnchorElement>("a[href]");
+      if (!anchor || anchor.hasAttribute("download")) return;
+      const href = anchor.getAttribute("href")?.trim();
+      if (!href || href.startsWith("#")) return;
+      try {
+        const destination = new URL(href, window.location.href);
+        if (
+          destination.origin !== window.location.origin ||
+          (destination.protocol !== "http:" && destination.protocol !== "https:")
+        ) return;
+        destination.searchParams.set("__agarz_auth_context", "1");
+        anchor.href = destination.toString();
+      } catch {
+        // Leave malformed or unsupported links unchanged.
+      }
+    };
+
     applyToNode(document.body);
+    document.addEventListener("click", preserveAuthChoice, true);
 
     const observer = new MutationObserver((mutations) => {
       for (const mutation of mutations) {
@@ -75,7 +113,10 @@ export default function InternalLinksNewTab() {
       attributeFilter: ["href"],
     });
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("click", preserveAuthChoice, true);
+    };
   }, []);
 
   return null;
