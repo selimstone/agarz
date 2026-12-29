@@ -205,3 +205,9 @@ Komut, sistemde henüz Owner rolü yoksa belirtilen hesaba ilk Owner rolünü ve
 - [AGARZ web araştırması](docs/RESEARCH.md)
 - [FFA motor araştırması](docs/FFA_ENGINE_RESEARCH.md)
 - [FFA istemci entegrasyonu ve Safe Zone](docs/ffa-client-integration-audit.md)
+
+---
+
+## Support
+
+If you find this project useful, consider [supporting my open-source work on GitHub Sponsors](https://github.com/sponsors/selimstone). Your support helps me maintain existing projects, fix bugs, and develop new tools. 💙
