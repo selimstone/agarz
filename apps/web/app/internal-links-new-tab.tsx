@@ -72,20 +72,41 @@ export default function InternalLinksNewTab() {
     }
 
     const preserveAuthChoice = (event: MouseEvent) => {
-      if (window.sessionStorage.getItem("agarz-auth-explicit-choice") !== "1")
+      try {
+        if (
+          window.sessionStorage.getItem("agarz-auth-explicit-choice") !== "1"
+        ) {
+          return;
+        }
+      } catch {
         return;
+      }
+
       const target = event.target;
       if (!(target instanceof Element)) return;
       const anchor = target.closest<HTMLAnchorElement>("a[href]");
       if (!anchor || anchor.hasAttribute("download")) return;
       const href = anchor.getAttribute("href")?.trim();
       if (!href || href.startsWith("#")) return;
+
       try {
         const destination = new URL(href, window.location.href);
         if (
           destination.origin !== window.location.origin ||
           (destination.protocol !== "http:" && destination.protocol !== "https:")
-        ) return;
+        ) {
+          return;
+        }
+
+        // Keep same-page fragment navigation in the current tab.
+        if (
+          destination.pathname === window.location.pathname &&
+          destination.search === window.location.search &&
+          destination.hash
+        ) {
+          return;
+        }
+
         destination.searchParams.set("__agarz_auth_context", "1");
         anchor.href = destination.toString();
       } catch {
