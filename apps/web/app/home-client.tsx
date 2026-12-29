@@ -204,8 +204,19 @@ export default function HomePage() {
 
     const bootstrapSession = async () => {
       try {
+        const currentUrl = new URL(window.location.href);
+        if (currentUrl.searchParams.get("__agarz_auth_context") === "1") {
+          window.sessionStorage.setItem("agarz-auth-explicit-choice", "1");
+          currentUrl.searchParams.delete("__agarz_auth_context");
+          window.history.replaceState(
+            window.history.state,
+            "",
+            currentUrl.pathname + currentUrl.search + currentUrl.hash,
+          );
+        }
+
         const initialized =
-          window.localStorage.getItem("agarz-auth-bootstrap-v1") === "1";
+          window.sessionStorage.getItem("agarz-auth-explicit-choice") === "1";
 
         if (initialized) {
           const response = await fetch("/api/auth/me", { cache: "no-store" });
@@ -219,7 +230,7 @@ export default function HomePage() {
             cache: "no-store",
           });
           if (response.ok) {
-            window.localStorage.setItem("agarz-auth-bootstrap-v1", "1");
+            window.sessionStorage.setItem("agarz-auth-explicit-choice", "1");
           }
         }
       } catch {
@@ -550,7 +561,7 @@ export default function HomePage() {
         });
         const data = await response.json().catch(() => null);
         if (!response.ok) throw new Error(data?.error ?? "Giriş yapılamadı.");
-        window.localStorage.setItem("agarz-auth-bootstrap-v1", "1");
+        window.sessionStorage.setItem("agarz-auth-explicit-choice", "1");
         await syncAccount(data.user);
         setPassword("");
         setAuthMode(null);
@@ -583,7 +594,7 @@ export default function HomePage() {
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Giriş yapılamadı.");
-      window.localStorage.setItem("agarz-auth-bootstrap-v1", "1");
+      window.sessionStorage.setItem("agarz-auth-explicit-choice", "1");
       await syncAccount(data.user);
       setPassword("");
       setAuthNotice("");
