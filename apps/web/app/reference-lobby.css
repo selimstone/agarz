@@ -1679,3 +1679,13 @@ html[data-theme] .agarz-reference-play-actions a:hover {
   -webkit-user-select: text !important;
   user-select: text !important;
 }
+
+
+/* Signed-in account menu: keep only the two account actions. */
+.agarz-reference-login .agarz-account-menu-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+}
