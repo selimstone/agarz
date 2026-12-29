@@ -303,6 +303,7 @@ type GameClientProps = {
   initialTournamentGameId?: string | null;
   initialSkinId?: string | null;
   autoStart?: boolean;
+  previewMode?: boolean;
   onExit?: (state: {
     name: string;
     room: string;
@@ -333,6 +334,45 @@ function formatGameTime(seconds: number | null): string {
   return minutes + ":" + remainder;
 }
 
+
+function createLobbyPreviewSnapshot(): Snapshot {
+  const colors = ["#f2c14e", "#61c9a8", "#e87979", "#8b9cf6", "#e5a3d7", "#83c5e8"];
+
+  const food: Food[] = Array.from({ length: 110 }, (_, index) => ({
+    id: `lobby-food-${index}`,
+    x: 3900 + ((index * 173) % 2200),
+    y: 3850 + ((index * 293) % 2300),
+    mass: 1 + (index % 4),
+    color: colors[index % colors.length]!,
+  }));
+
+  const players: Player[] = [
+    { id: "preview-nova", name: "NOVA", cells: [{ id: "nova-1", x: 4470, y: 4620, mass: 72 }] },
+    { id: "preview-orbit", name: "ORBIT", cells: [
+      { id: "orbit-1", x: 5520, y: 4600, mass: 58 },
+      { id: "orbit-2", x: 5580, y: 4680, mass: 25 },
+    ] },
+    { id: "preview-agarz", name: "AGARZ", cells: [{ id: "agarz-1", x: 5100, y: 5420, mass: 95 }] },
+    { id: "preview-echo", name: "ECHO", cells: [{ id: "echo-1", x: 4200, y: 5350, mass: 34 }] },
+    { id: "preview-zen", name: "ZEN", cells: [{ id: "zen-1", x: 5850, y: 5550, mass: 48 }] },
+  ];
+
+  const viruses: Virus[] = [
+    { id: "preview-virus-1", x: 4400, y: 5100, mass: 100 },
+    { id: "preview-virus-2", x: 5800, y: 5000, mass: 100 },
+    { id: "preview-virus-3", x: 5000, y: 4200, mass: 100 },
+  ];
+
+  return {
+    type: "snapshot",
+    tick: 0,
+    players,
+    food,
+    viruses,
+    world: { width: 10000, height: 10000 },
+  };
+}
+
 const playerSkinImages = new Map<string, HTMLImageElement>();
 
 function getPlayerSkinImage(url: string): HTMLImageElement {
@@ -351,6 +391,7 @@ export default function GameClient({
   initialTournamentGameId = null,
   initialSkinId = null,
   autoStart = false,
+  previewMode = false,
   preferences,
   onPreferenceChange,
   mainMenuVisible = false,
@@ -370,13 +411,17 @@ export default function GameClient({
   const sessionIdRef = useRef<string | null>(null);
   const sessionStorageKeyRef = useRef<string | null>(null);
   const connectFunctionRef = useRef<() => void>(() => undefined);
-  const snapshotRef = useRef<Snapshot>({
-    type: "snapshot",
-    tick: 0,
-    players: [],
-    food: [],
-    viruses: [],
-  });
+  const snapshotRef = useRef<Snapshot>(
+    previewMode
+      ? createLobbyPreviewSnapshot()
+      : {
+          type: "snapshot",
+          tick: 0,
+          players: [],
+          food: [],
+          viruses: [],
+        },
+  );
   const previousSnapshotRef = useRef<Snapshot | null>(null);
   const snapshotReceivedAtRef = useRef(0);
   const matchNoticeTimerRef = useRef<number | null>(null);
@@ -1293,7 +1338,7 @@ export default function GameClient({
   );
 
   useEffect(() => {
-    if (!joined) return;
+    if (!joined && !previewMode) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const context = canvas.getContext("2d");
@@ -1689,6 +1734,7 @@ export default function GameClient({
     };
   }, [
     joined,
+    previewMode,
     spectator,
     theme,
     myTeamId,
@@ -1955,7 +2001,7 @@ export default function GameClient({
     onMainMenuToggle,
   ]);
 
-  if (!joined && !autoStart) {
+  if (!joined && !autoStart && !previewMode) {
     return (
       <main className="agarz-lobby">
         <header className="agarz-lobby-header">
@@ -2236,6 +2282,7 @@ export default function GameClient({
     <main
       className={[
         "game-screen",
+        previewMode ? "is-preview" : "",
         theme === "light" ? "theme-light" : "theme-dark",
         transparent ? "is-transparent" : "",
       ]
