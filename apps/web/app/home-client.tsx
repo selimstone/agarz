@@ -75,6 +75,7 @@ export default function HomePage() {
   const [skinLoading, setSkinLoading] = useState(false);
   const [equippedSkinId, setEquippedSkinId] = useState<string | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
+  const [sessionReady, setSessionReady] = useState(false);
   const [gameStatus, setGameStatus] = useState<GameStatus | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
   const [notice, setNotice] = useState("");
@@ -110,6 +111,7 @@ export default function HomePage() {
   }, [account?.id]);
 
   useEffect(() => {
+    if (!sessionReady) return;
     let active = true;
     setSkinLoading(true);
     void (async () => {
@@ -168,7 +170,7 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, [account?.id]);
+  }, [account?.id, sessionReady]);
 
   const refreshStatus = useCallback(async () => {
     try {
@@ -199,12 +201,35 @@ export default function HomePage() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then(async (response) => (response.ok ? response.json() : null))
-      .then(async (data) => {
-        if (active && data?.user) await syncAccount(data.user);
-      })
-      .catch(() => undefined);
+
+    const bootstrapSession = async () => {
+      try {
+        const initialized =
+          window.localStorage.getItem("agarz-auth-bootstrap-v1") === "1";
+
+        if (initialized) {
+          const response = await fetch("/api/auth/me", { cache: "no-store" });
+          const data = response.ok
+            ? await response.json().catch(() => null)
+            : null;
+          if (active && data?.user) await syncAccount(data.user);
+        } else {
+          const response = await fetch("/api/auth/logout", {
+            method: "POST",
+            cache: "no-store",
+          });
+          if (response.ok) {
+            window.localStorage.setItem("agarz-auth-bootstrap-v1", "1");
+          }
+        }
+      } catch {
+        // Keep the lobby available as a guest if session initialization fails.
+      } finally {
+        if (active) setSessionReady(true);
+      }
+    };
+
+    void bootstrapSession();
 
     const params = new URLSearchParams(window.location.search);
     const requestedAuth = params.get("auth");
@@ -346,7 +371,7 @@ export default function HomePage() {
   }
 
   async function enterGame(mode: "player" | "observer") {
-    if (!canJoin()) return;
+    if (!sessionReady || !canJoin()) return;
     const nextName = (
       name.trim() ||
       account?.publicName.slice(0, 15) ||
@@ -478,6 +503,7 @@ export default function HomePage() {
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!sessionReady) return;
     setAuthBusy(true);
     setAuthNotice("");
     try {
@@ -524,6 +550,7 @@ export default function HomePage() {
         });
         const data = await response.json().catch(() => null);
         if (!response.ok) throw new Error(data?.error ?? "Giriş yapılamadı.");
+        window.localStorage.setItem("agarz-auth-bootstrap-v1", "1");
         await syncAccount(data.user);
         setPassword("");
         setAuthMode(null);
@@ -545,6 +572,7 @@ export default function HomePage() {
 
   async function loginInline(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!sessionReady) return;
     setAuthBusy(true);
     setAuthNotice("");
     try {
@@ -555,6 +583,7 @@ export default function HomePage() {
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Giriş yapılamadı.");
+      window.localStorage.setItem("agarz-auth-bootstrap-v1", "1");
       await syncAccount(data.user);
       setPassword("");
       setAuthNotice("");
@@ -636,13 +665,7 @@ export default function HomePage() {
               : "FFA sunucularına ulaşılamıyor"}
         </div>
         <div className="agarz-reference-header-account">
-          {account ? (
-            <>
-              <span className="agarz-reference-account-name">
-                {account.publicName}
-              </span>
-            </>
-          ) : (
+          {!account && (
             <>
               <button type="button" onClick={() => setAuthMode("login")}>
                 Giriş
@@ -669,26 +692,20 @@ export default function HomePage() {
 
             <section className="agarz-reference-login">
               {account ? (
-                <>
-                  <h2>Hesabın açık</h2>
-                  <p className="agarz-reference-signed-in">
-                    {account.publicName}
-                  </p>
-                  <div className="agarz-reference-login-links agarz-account-menu-actions">
-                    <Link
-                      href={
-                        account.membershipNumber
-                          ? "/home/" + account.membershipNumber
-                          : "/profile"
-                      }
-                    >
-                      Sayfam
-                    </Link>
-                    <button type="button" onClick={() => void logout()}>
-                      Çıkış yap
-                    </button>
-                  </div>
-                </>
+                <div className="agarz-reference-login-links agarz-account-menu-actions">
+                  <Link
+                    href={
+                      account.membershipNumber
+                        ? "/home/" + account.membershipNumber
+                        : "/profile"
+                    }
+                  >
+                    Sayfam
+                  </Link>
+                  <button type="button" onClick={() => void logout()}>
+                    Çıkış yap
+                  </button>
+                </div>
               ) : (
                 <>
                   <div className="agarz-reference-login-links">
@@ -770,7 +787,7 @@ export default function HomePage() {
               onToggleSkinFavorite={toggleFavoriteSkin}
               skinLoading={skinLoading}
               notice={notice}
-              disabled={gameDisabled}
+              disabled={gameDisabled || !sessionReady}
               onPlay={() => void enterGame("player")}
               onWatch={() => void enterGame("observer")}
               skinListId="agarz-home-skin-options"
@@ -1045,5 +1062,17 @@ export default function HomePage() {
     );
   }
 
-  return lobbyPage;
+  return (
+    <GameClient
+      key="home-lobby-preview"
+      previewMode
+      initialName={name}
+      initialRoom={room}
+      autoStart={false}
+      mainMenuVisible
+      preferences={preferences}
+      onPreferenceChange={updatePreference}
+      menuContent={lobbyPage}
+    />
+  );
 }
