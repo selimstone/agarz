@@ -230,21 +230,24 @@ export async function GET(
             : "Gizli oyuncu",
           membershipNumber: member.isPublic ? member.membershipNumber : null,
         })),
-        records: records.map((record) => ({
-          id: record.id,
-          roomId: record.roomId,
-          score: record.score,
-          recordTitle: record.isPublic
-            ? record.recordTitle &&
-              record.recordTitle !== "Oyuncu" &&
-              record.recordTitle !== "Rekor"
-              ? record.recordTitle
-              : record.playerName
-            : "Gizli oyuncu",
-          createdAt: record.createdAt,
-          membershipNumber: record.isPublic ? record.membershipNumber : null,
-          profileName: record.isPublic ? record.publicName : "Gizli oyuncu",
-        })),
+records: records.map((record) => ({
+  id: record.id,
+  roomId: record.roomId,
+  score: record.score,
+  playerName: record.isPublic
+    ? record.playerName
+    : "Gizli oyuncu",
+  recordTitle: record.isPublic
+    ? record.recordTitle &&
+      record.recordTitle !== "Oyuncu" &&
+      record.recordTitle !== "Rekor"
+      ? record.recordTitle
+      : record.playerName
+    : "Gizli oyuncu",
+  createdAt: record.createdAt,
+  membershipNumber: record.isPublic ? record.membershipNumber : null,
+  profileName: record.isPublic ? record.publicName : "Gizli oyuncu",
+})),
         wins: wins.map((win) => ({
           id: win.id,
           roomId: win.roomId,

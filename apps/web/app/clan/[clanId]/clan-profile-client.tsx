@@ -16,6 +16,7 @@ type Win = {
 };
 
 type ClanRecord = {
+  playerName: string;
   id: string;
   roomId: string;
   score: number;
@@ -126,40 +127,50 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
               </div>
             </header>
 
-            {data.records.length > 0 && (
-              <section className="agarz-clan-public-section">
-                <div className="agarz-clan-public-section-heading">
-                  <div>
-                    <span>BAŞARILAR</span>
-                    <h2>Klan Rekorları</h2>
-                  </div>
-                  <small>{data.records.length} rekor</small>
-                </div>
-                <div className="agarz-clan-public-record-list">
-                  {data.records.map((record) => (
-                    <article
-                      className="agarz-clan-public-record"
-                      key={record.id}
-                    >
-                      <div className="agarz-clan-public-record-mode">
-                        <strong>{record.roomId.toUpperCase()}</strong>
-                        <span>{record.score.toLocaleString("tr-TR")} skor</span>
-                      </div>
-                      <div className="agarz-clan-public-record-holder">
-                        <strong>{record.recordTitle}</strong>
-                        {record.membershipNumber ? (
-                          <Link href={"/home/" + record.membershipNumber}>
-                            {record.profileName}
-                          </Link>
-                        ) : (
-                          <span>Gizli oyuncu</span>
-                        )}
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </section>
+{data.records.length > 0 && (
+  <section>
+
+
+    <div className="agarz-clan-record-rows">
+      {data.records.map((record) => (
+        <article
+          className="agarz-clan-record-row"
+          key={record.id}
+        >
+          <div className="agarz-clan-record-crown">
+            <span aria-hidden="true">♛</span>
+          </div>
+
+          <div className="agarz-clan-record-player-info">
+            {record.membershipNumber ? (
+              <Link
+                className="agarz-clan-record-player-name"
+                href={"/home/" + record.membershipNumber}
+              >
+                {record.playerName}
+              </Link>
+            ) : (
+              <strong className="agarz-clan-record-player-name">
+                Gizli oyuncu
+              </strong>
             )}
+
+            <span className="agarz-clan-record-room">
+              {record.roomId.toUpperCase()}
+            </span>
+          </div>
+
+          <div className="agarz-clan-record-row-score">
+            <strong>
+              {record.score.toLocaleString("tr-TR")}
+            </strong>
+            <span>SKOR</span>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+)}
 
             {data.clan.viewerRole && data.clan.viewerMembershipNumber ? (
               <section className="agarz-clan-public-management">
@@ -173,7 +184,6 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
               <section className="agarz-clan-public-section">
                 <div className="agarz-clan-public-section-heading">
                   <div>
-                    <span>TOPLULUK</span>
                     <h2>Klan Üyeleri</h2>
                   </div>
                   <small>{data.members.length} / 50 üye</small>
@@ -211,7 +221,6 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
             <section className="agarz-clan-public-section">
               <div className="agarz-clan-public-section-heading">
                 <div>
-                  <span>SONUÇLAR</span>
                   <h2>Klan Galibiyetleri</h2>
                 </div>
                 <small>Son {data.wins.length} / 15</small>
@@ -236,9 +245,6 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
                           <span>Gizli oyuncu</span>
                         )}
                       </div>
-                      <time>
-                        {new Date(win.createdAt).toLocaleString("tr-TR")}
-                      </time>
                     </article>
                   ))}
                 </div>
@@ -251,15 +257,8 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
           </>
         )}
 
-        <Link className="agarz-clan-public-back" href="/tr/bestclans">
-          ← En iyi klanlara dön
-        </Link>
       </section>
 
-      <footer className="agarz-clan-public-footer">
-        <span>© 2026 AGARZ</span>
-        <span>Klan topluluğu</span>
-      </footer>
     </main>
   );
 }

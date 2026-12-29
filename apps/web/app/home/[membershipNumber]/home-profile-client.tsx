@@ -598,13 +598,29 @@ export default function HomeProfileClient({
       <div className="agarz-account-shell">
         <header className="agarz-account-page-heading">
           <h1>Sayfam</h1>
-          <nav className="agarz-account-profile-nav" aria-label="Profil menüsü">
-            <Link className="is-active" href={"/home/" + membershipNumber}>
-              Genel Bakış
-            </Link>
-            <Link href={"/home/" + membershipNumber + "/skins"}>Skinlerim</Link>
-            <Link href="#clan">Klan</Link>
-          </nav>
+
+{isOwner && (
+  <nav
+    className="agarz-account-profile-nav"
+    aria-label="Profil menüsü"
+  >
+    <Link
+      className="is-active"
+      href={"/home/" + membershipNumber}
+    >
+      Genel Bakış
+    </Link>
+
+    <Link href={"/home/" + membershipNumber + "/skins"}>
+      Skinlerim
+    </Link>
+
+    <Link href="#clan">
+      Klan
+    </Link>
+  </nav>
+)}
+
         </header>
 
         {loading && !profile && (
@@ -627,6 +643,52 @@ export default function HomeProfileClient({
 
         {profile && (
           <>
+
+<section
+  id="clan"
+  className="agarz-account-panel agarz-account-clan-panel"
+>
+  {profile.clan ? (
+    <>
+      <div className="agarz-account-section-heading">
+        <h2>Klan</h2>
+      </div>
+
+      <div className="agarz-account-clan-preview">
+        <Link
+          className="agarz-account-clan-name-link"
+          href={"/tr/clans/" + profile.clan.clanNumber}
+        >
+          {profile.clan.name}
+        </Link>
+
+        <Link
+          className="agarz-account-clan-preview-link"
+          href={"/tr/clans/" + profile.clan.clanNumber}
+        >
+          Klan sayfası
+        </Link>
+      </div>
+    </>
+  ) : isOwner ? (
+    <ClansManagementClient
+      membershipNumber={String(profile.membershipNumber)}
+      embedded
+    />
+  ) : (
+    <>
+      <div className="agarz-account-section-heading">
+        <h2>Klan</h2>
+      </div>
+
+      <p className="agarz-account-muted">
+        Bu oyuncu henüz bir klana katılmamış.
+      </p>
+    </>
+  )}
+</section>
+
+
             {profile.recordOwnerships.length > 0 && (
               <section className="agarz-account-record-card">
                 <div className="agarz-account-record-heading">
@@ -933,88 +995,35 @@ export default function HomeProfileClient({
               )}
             </section>
 
-            <section
-              id="clan"
-              className="agarz-account-panel agarz-account-clan-panel"
-            >
-              {isOwner ? (
-                <ClansManagementClient
-                  membershipNumber={String(profile.membershipNumber)}
-                  embedded
-                />
-              ) : profile.clan ? (
-                <>
-                  <div className="agarz-account-section-heading">
-                    <h2>Klan</h2>
-                  </div>
-                  <Link
-                    className="agarz-account-clan-preview"
-                    href={"/tr/clans/" + profile.clan.clanNumber}
-                  >
-                    <span className="agarz-account-clan-emblem">
-                      {profile.clan.imageUrl ? (
-                        <img
-                          src={profile.clan.imageUrl}
-                          alt={profile.clan.name + " klan simgesi"}
-                        />
-                      ) : (
-                        profile.clan.tag.slice(0, 3)
-                      )}
-                    </span>
-                    <span className="agarz-account-clan-preview-info">
-                      <strong>{profile.clan.name}</strong>
-                      <small>
-                        [{profile.clan.tag}] · Klan #{profile.clan.clanNumber}
-                      </small>
-                    </span>
-                    <span className="agarz-account-clan-preview-link">
-                      Klan sayfası <span aria-hidden="true">→</span>
-                    </span>
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <div className="agarz-account-section-heading">
-                    <h2>Klan</h2>
-                  </div>
-                  <p className="agarz-account-muted">
-                    Bu oyuncu henüz bir klana katılmamış.
-                  </p>
-                </>
-              )}
-            </section>
 
-            <section className="agarz-account-panel agarz-account-wins-panel">
-              <div className="agarz-account-section-heading">
-                <h2>Galibiyetler</h2>
-              </div>
-              {ffaWins.length ? (
-                <div className="agarz-account-win-list">
-                  {ffaWins.map((win) => (
-                    <article key={win.id}>
-                      <div>
-                        <strong>{win.roomId.toUpperCase()}</strong>
-                        <small>
-                          {new Intl.DateTimeFormat("tr-TR", {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                          }).format(new Date(win.createdAt))}
-                        </small>
-                      </div>
-                      <span>
-                        {win.score.toLocaleString("tr-TR")}
-                        <small>Skor</small>
-                      </span>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <p className="agarz-account-muted">
-                  Henüz FFA galibiyetin bulunmuyor.
-                </p>
-              )}
-            </section>
+           
+<section className="agarz-account-panel agarz-account-wins-panel">
+  <div className="agarz-account-section-heading">
+    <h2>Galibiyetler</h2>
+    <span>{ffaWins.length} Galibiyet</span>
+  </div>
+
+  {ffaWins.length ? (
+    <div className="agarz-account-win-list">
+      {ffaWins.map((win) => (
+        <article key={win.id}>
+          <div>
+            <strong>{win.roomId.toUpperCase()}</strong>
+          </div>
+          <span>
+            {win.score.toLocaleString("tr-TR")}
+            <small>Skor</small>
+          </span>
+        </article>
+      ))}
+    </div>
+  ) : (
+    <p className="agarz-account-muted">
+      Henüz FFA galibiyetin bulunmuyor.
+    </p>
+  )}
+</section>
+
           </>
         )}
 

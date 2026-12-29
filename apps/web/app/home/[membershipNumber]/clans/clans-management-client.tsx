@@ -390,11 +390,7 @@ export default function ClansManagementClient({
         }
       >
         <div className="agarz-white-heading">
-          <p>OYUNCU TOPLULUĞU</p>
           <h1>Klan Yönetimi</h1>
-          <span>
-            Klanını oluştur, katılma taleplerini yönet ve üyelerini düzenle.
-          </span>
         </div>
         {notice && (
           <p className="agarz-white-state" role="status">
@@ -445,88 +441,118 @@ export default function ClansManagementClient({
                 ))}
               </section>
             )}
-            <div className="agarz-clan-forms">
-              <form onSubmit={(e) => void submit(e, "create")}>
-                <h2>Yeni Klan Oluştur</h2>
-                <label>
-                  Klan adı
-                  <input
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    minLength={3}
-                    maxLength={48}
-                    required
-                  />
-                </label>
-                <label>
-                  Klan TAG
-                  <input
-                    value={tag}
-                    onChange={(e) =>
-                      setTag(
-                        e.target.value
-                          .toUpperCase()
-                          .replace(/[^A-Z0-9]/g, "")
-                          .slice(0, 12),
-                      )
-                    }
-                    pattern="[A-Z0-9]{1,12}"
-                    minLength={1}
-                    maxLength={12}
-                    placeholder="Örn. 123TEST"
-                    required
-                  />
-                </label>
-                <button type="submit" disabled={Boolean(busy)}>
-                  {busy === "create" ? "Oluşturuluyor..." : "Klan Oluştur"}
-                </button>
-              </form>
-              <form onSubmit={(e) => void submit(e, "join")}>
-                <h2>Mevcut Klana Katıl</h2>
-                <label>
-                  Klan TAG
-                  <input
-                    value={joinTag}
-                    onChange={(e) =>
-                      setJoinTag(
-                        e.target.value
-                          .toUpperCase()
-                          .replace(/[^A-Z0-9]/g, "")
-                          .slice(0, 12),
-                      )
-                    }
-                    pattern="[A-Z0-9]{1,12}"
-                    minLength={1}
-                    maxLength={12}
-                    placeholder="Klan TAG kodu"
-                    required
-                  />
-                </label>
-                <button type="submit" disabled={Boolean(busy)}>
-                  {busy === "join"
-                    ? "Gönderiliyor..."
-                    : "Katılma Talebi Gönder"}
-                </button>
-              </form>
-              {!!data?.outgoingRequests?.length && (
-                <section className="agarz-clan-requests">
-                  <h2>Bekleyen Taleplerim</h2>
-                  {data.outgoingRequests.map((req) => (
-                    <article key={req.id}>
-                      <span>
-                        [{req.tag}] {req.clanName}
-                      </span>
-                      <button
-                        disabled={Boolean(busy)}
-                        onClick={() => void requestAction(req.id, "cancelled")}
-                      >
-                        Talebi İptal Et
-                      </button>
-                    </article>
-                  ))}
-                </section>
-              )}
-            </div>
+
+<div className="agarz-clan-forms">
+  <form
+    className="agarz-clan-form"
+    aria-label="Yeni Klan Oluştur"
+    onSubmit={(e) => void submit(e, "create")}
+  >
+    <label className="agarz-clan-form-field">
+      <span>Klan adı</span>
+      <input
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        minLength={3}
+        maxLength={48}
+        placeholder="Klanının adını belirle"
+        required
+      />
+    </label>
+
+    <label className="agarz-clan-form-field">
+      <span>Klan TAG</span>
+      <input
+        value={tag}
+        onChange={(e) =>
+          setTag(
+            e.target.value
+              .toUpperCase()
+              .replace(/[^A-Z0-9]/g, "")
+              .slice(0, 12),
+          )
+        }
+        pattern="[A-Z0-9]{1,12}"
+        minLength={1}
+        maxLength={12}
+        placeholder="Örn. 123TEST"
+        required
+      />
+      <small>Yalnızca büyük harf ve rakam kullanabilirsin.</small>
+    </label>
+
+    <button
+      className="agarz-account-button is-quiet agarz-clan-form-button"
+      type="submit"
+      disabled={Boolean(busy)}
+    >
+      {busy === "create" ? "Oluşturuluyor..." : "Klan Oluştur"}
+    </button>
+  </form>
+
+  <form
+    className="agarz-clan-form"
+    aria-label="Mevcut Klana Katıl"
+    onSubmit={(e) => void submit(e, "join")}
+  >
+    <label className="agarz-clan-form-field">
+      <span>Klan TAG</span>
+      <input
+        value={joinTag}
+        onChange={(e) =>
+          setJoinTag(
+            e.target.value
+              .toUpperCase()
+              .replace(/[^A-Z0-9]/g, "")
+              .slice(0, 12),
+          )
+        }
+        pattern="[A-Z0-9]{1,12}"
+        minLength={1}
+        maxLength={12}
+        placeholder="Klan TAG kodu"
+        required
+      />
+      <small>Klanın benzersiz TAG kodunu kullan.</small>
+    </label>
+
+    <button
+      className="agarz-account-button is-quiet agarz-clan-form-button"
+      type="submit"
+      disabled={Boolean(busy)}
+    >
+      {busy === "join"
+        ? "Gönderiliyor..."
+        : "Katılma Talebi Gönder"}
+    </button>
+  </form>
+
+  {!!data?.outgoingRequests?.length && (
+    <section className="agarz-clan-requests">
+      <h3>Bekleyen Katılma Taleplerim</h3>
+
+      <div className="agarz-clan-request-list">
+        {data.outgoingRequests.map((req) => (
+          <article key={req.id} className="agarz-clan-request-item">
+            <span>
+              <strong>[{req.tag}]</strong> {req.clanName}
+            </span>
+            <button
+            
+              type="button"
+              disabled={Boolean(busy)}
+              onClick={() => void requestAction(req.id, "cancelled")}
+            >
+              Talebi İptal Et
+            </button>
+          </article>
+        ))}
+      </div>
+    </section>
+  )}
+</div>
+
+
           </>
         )}
         {clan && (
@@ -653,98 +679,170 @@ export default function ClansManagementClient({
               </div>
             </section>
             {canManage && (
-              <section className="agarz-clan-requests">
-                <h2>Gelen Katılma Talepleri</h2>
-                {data?.incomingRequests?.length ? (
-                  data.incomingRequests.map((req) => (
-                    <article key={req.id}>
-                      <span>
-                        <strong>{req.publicName}</strong>
-                        <small>
-                          {new Date(req.createdAt).toLocaleString("tr-TR")}
-                        </small>
-                      </span>
-                      <div>
-                        <button
-                          disabled={Boolean(busy)}
-                          onClick={() => void requestAction(req.id, "accepted")}
-                        >
-                          Kabul Et
-                        </button>
-                        <button
-                          className="danger"
-                          disabled={Boolean(busy)}
-                          onClick={() => void requestAction(req.id, "rejected")}
-                        >
-                          Reddet
-                        </button>
-                      </div>
-                    </article>
-                  ))
-                ) : (
-                  <p>Bekleyen katılma talebi yok.</p>
-                )}
-              </section>
+
+<section
+  className="agarz-clan-requests"
+  style={{
+    color: "#f1f5fa",
+    background: "#111925",
+    border: "1px solid #263446",
+    borderRadius: "11px",
+    padding: "18px",
+  }}
+>
+  <h2
+    style={{
+      color: "#ffffff",
+      fontSize: "15px",
+      fontWeight: 800,
+      margin: "0 0 14px",
+    }}
+  >
+    Gelen Katılma Talepleri
+  </h2>
+
+  {data?.incomingRequests?.length ? (
+    data.incomingRequests.map((req) => (
+      <article key={req.id}>
+        <span>
+          <strong style={{ color: "#ffffff", fontSize: "13px" }}>
+            {req.publicName}
+          </strong>
+          <small style={{ color: "#91a0b3", fontSize: "10px" }}>
+            {new Date(req.createdAt).toLocaleString("tr-TR")}
+          </small>
+        </span>
+        <div>
+          <button
+            disabled={Boolean(busy)}
+            onClick={() => void requestAction(req.id, "accepted")}
+          >
+            Kabul Et
+          </button>
+          <button
+            className="danger"
+            disabled={Boolean(busy)}
+            onClick={() => void requestAction(req.id, "rejected")}
+          >
+            Reddet
+          </button>
+        </div>
+      </article>
+    ))
+  ) : (
+    <p
+      style={{
+        color: "#aab6c6",
+        fontSize: "12px",
+        margin: 0,
+        lineHeight: 1.7,
+      }}
+    >
+      Bekleyen katılma talebi yok.
+    </p>
+  )}
+</section>
+
+
             )}
-            <section className="agarz-clan-members">
-              <h2>Klan Üyeleri</h2>
-              {clan.members.map((member) => (
-                <article key={member.userId}>
-                  <div>
-                    <strong>{member.publicName}</strong>
-                    <small>
-                      {member.role === "leader"
-                        ? "Lider"
-                        : member.role === "officer"
-                          ? "Yetkili"
-                          : "Üye"}
-                    </small>
-                  </div>
-                  {member.role !== "leader" &&
-                    member.userId !== data?.myMembership?.userId && (
-                      <div>
-                        {isLeader && (
-                          <button
-                            disabled={Boolean(busy)}
-                            onClick={() =>
-                              void memberAction(
-                                member.userId,
-                                member.role === "officer"
-                                  ? "member"
-                                  : "officer",
-                              )
-                            }
-                          >
-                            {member.role === "officer"
-                              ? "Yetkiyi Kaldır"
-                              : "Yetkili Yap"}
-                          </button>
-                        )}
-                        {canManage && (
-                          <button
-                            className="danger"
-                            disabled={Boolean(busy)}
-                            onClick={() =>
-                              void memberAction(member.userId, "remove")
-                            }
-                          >
-                            Üyeyi Çıkar
-                          </button>
-                        )}
-                      </div>
-                    )}
-                </article>
-              ))}
-            </section>
+
+<section
+  className="agarz-clan-members"
+  style={{
+    color: "#f1f5fa",
+    background: "#111925",
+    border: "1px solid #263446",
+    borderRadius: "11px",
+    padding: "18px",
+  }}
+>
+  <h2
+    style={{
+      color: "#ffffff",
+      fontSize: "15px",
+      fontWeight: 800,
+      margin: "0 0 14px",
+    }}
+  >
+    Klan Üyeleri
+  </h2>
+
+  {clan.members.map((member) => (
+    <article key={member.userId}>
+      <div>
+        <strong
+          style={{
+            display: "block",
+            color: "#ffffff",
+            fontSize: "13px",
+            fontWeight: 800,
+          }}
+        >
+          {member.publicName}
+        </strong>
+
+        <small
+          style={{
+            display: "inline-flex",
+            width: "fit-content",
+            marginTop: "7px",
+            padding: "4px 9px",
+            color: "#e7c477",
+            background: "rgba(231,196,119,0.09)",
+            border: "1px solid rgba(231,196,119,0.22)",
+            borderRadius: "6px",
+            fontSize: "10px",
+            fontWeight: 750,
+          }}
+        >
+          {member.role === "leader"
+            ? "Lider"
+            : member.role === "officer"
+              ? "Yetkili"
+              : "Üye"}
+        </small>
+      </div>
+
+      {member.role !== "leader" &&
+        member.userId !== data?.myMembership?.userId && (
+          <div>
+            {isLeader && (
+              <button
+                disabled={Boolean(busy)}
+                onClick={() =>
+                  void memberAction(
+                    member.userId,
+                    member.role === "officer" ? "member" : "officer",
+                  )
+                }
+              >
+                {member.role === "officer"
+                  ? "Yetkiyi Kaldır"
+                  : "Yetkili Yap"}
+              </button>
+            )}
+
+            {canManage && (
+              <button
+                className="danger"
+                disabled={Boolean(busy)}
+                onClick={() =>
+                  void memberAction(member.userId, "remove")
+                }
+              >
+                Üyeyi Çıkar
+              </button>
+            )}
+          </div>
+        )}
+    </article>
+  ))}
+</section>
+
+
           </div>
         )}
       </div>
-      {!embedded && (
-        <footer className="agarz-white-footer">
-          <span>© 2026 AGARZ</span>
-          <span>Klan üyeliği ve yetki yönetimi</span>
-        </footer>
-      )}
     </Root>
   );
 }

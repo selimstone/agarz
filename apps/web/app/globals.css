@@ -8945,21 +8945,48 @@ button.ac-nav-link:focus-visible {
   scroll-margin-top: 24px;
 }
 
+
 .agarz-account-clan-preview {
   display: flex;
   min-width: 0;
   align-items: center;
+  justify-content: space-between;
   gap: 14px;
-  padding: 13px;
-  border: 1px solid #263446;
-  border-radius: 10px;
-  color: #f1f5fa;
-  background: #0d1520;
-  text-decoration: none;
-  transition:
-    border-color 160ms ease,
-    background 160ms ease;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
+
+.agarz-account-clan-name-link {
+  min-width: 0;
+  color: #f1f5fa;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: color 160ms ease;
+}
+
+.agarz-account-clan-name-link:hover {
+  color: #9bb4ff;
+}
+
+.agarz-account-clan-preview-link {
+  flex-shrink: 0;
+  color: #8ba7ff;
+  font-size: 11px;
+  font-weight: 750;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.agarz-account-clan-preview-link:hover {
+  color: #b4c5ff;
+  text-decoration: underline;
+}
+
 
 .agarz-account-clan-preview:hover {
   border-color: #526d9e;
@@ -9364,4 +9391,904 @@ button.ac-nav-link:focus-visible {
   .agarz-clan-public-member-list {
     grid-template-columns: 1fr;
   }
+}
+
+
+/* Clan management forms - single outer panel */
+
+.agarz-clan-forms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.agarz-clan-forms > form.agarz-clan-form {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 17px;
+  min-width: 0;
+  padding: 0 !important;
+  margin: 0;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.agarz-clan-forms .agarz-clan-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.agarz-clan-forms .agarz-clan-form-field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 13px;
+  color: #273247;
+  background: #f3f5f8 !important;
+  border: 1px solid #e2e7ee !important;
+  border-radius: 8px;
+  outline: none;
+  box-shadow: none !important;
+  font-size: 13px;
+}
+
+.agarz-clan-forms .agarz-clan-form-field input:focus {
+  background: #ffffff !important;
+  border-color: #91a5d3 !important;
+  box-shadow: 0 0 0 3px rgba(112, 143, 211, 0.10) !important;
+}
+
+.agarz-clan-forms .agarz-clan-form-field small {
+  color: #929baa;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.agarz-clan-forms .agarz-clan-form-button {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 2px;
+}
+
+.agarz-clan-forms > .agarz-clan-requests {
+  grid-column: 1 / -1;
+  padding: 18px 0 0;
+  background: transparent;
+  border: none;
+  border-top: 1px solid #e9edf2;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.agarz-clan-requests h3 {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.agarz-clan-request-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.agarz-clan-request-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid #edf0f4;
+}
+
+@media (max-width: 700px) {
+  .agarz-clan-forms {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .agarz-clan-forms > .agarz-clan-requests {
+    grid-column: auto;
+  }
+}
+
+/* AGARZ - Embedded clan management: single panel */
+
+/* Ana profil kutusunu koru, iç içe kutuları kaldır */
+.agarz-account-clan-panel > .agarz-clan-embedded {
+  display: block !important;
+  width: 100%;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* İçerik kapsayıcısı kutu oluşturmasın */
+.agarz-account-clan-panel
+  > .agarz-clan-embedded
+  > .agarz-clan-embedded-content {
+  display: flex !important;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Oluşturma ve katılma formları */
+.agarz-account-clan-panel .agarz-clan-forms {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  width: 100%;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.agarz-account-clan-panel
+  .agarz-clan-forms
+  > form.agarz-clan-form {
+  display: flex !important;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Etiketlerdeki olası kutu tasarımlarını kaldır */
+.agarz-account-clan-panel .agarz-clan-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Giriş alanları */
+.agarz-account-clan-panel .agarz-clan-form-field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 13px;
+  color: #273247 !important;
+  background: #f3f5f8 !important;
+  border: 1px solid #e2e7ee !important;
+  border-radius: 8px;
+  box-shadow: none !important;
+}
+
+.agarz-account-clan-panel .agarz-clan-form-field input:focus {
+  background: #ffffff !important;
+  border-color: #91a5d3 !important;
+  box-shadow: 0 0 0 3px rgba(112, 143, 211, 0.10) !important;
+}
+
+/* Bekleyen talepler de ikinci kutu oluşturmasın */
+.agarz-account-clan-panel
+  .agarz-clan-forms
+  > .agarz-clan-requests {
+  grid-column: 1 / -1;
+  padding: 16px 0 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid #e9edf2 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+@media (max-width: 700px) {
+  .agarz-account-clan-panel .agarz-clan-forms {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+}
+
+/* AGARZ - Clan form typography and buttons */
+
+/* Klan adı ve TAG etiketleri */
+.agarz-account-clan-panel .agarz-clan-form-field > span {
+  color: #f1f3f6 !important;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.1px;
+}
+
+/* Yardımcı açıklamalar */
+.agarz-account-clan-panel .agarz-clan-form-field small {
+  color: #929ba8 !important;
+}
+
+.agarz-account-clan-panel .agarz-clan-form > button[type="submit"] {
+  width: 100%;
+  margin-top: 2px;
+}
+
+/* Klan bağlantıları: tamamen sade görünüm */
+
+.agarz-account-clan-panel .agarz-account-clan-preview,
+.agarz-account-clan-panel .agarz-account-clan-preview:hover,
+.agarz-account-clan-panel .agarz-account-clan-preview:focus {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  filter: none !important;
+  transform: none !important;
+}
+
+/* Klan adı ve Klan sayfası bağlantısı */
+.agarz-account-clan-panel .agarz-account-clan-name-link,
+.agarz-account-clan-panel .agarz-account-clan-preview-link,
+.agarz-account-clan-panel .agarz-account-clan-name-link:hover,
+.agarz-account-clan-panel .agarz-account-clan-preview-link:hover,
+.agarz-account-clan-panel .agarz-account-clan-name-link:active,
+.agarz-account-clan-panel .agarz-account-clan-preview-link:active,
+.agarz-account-clan-panel .agarz-account-clan-name-link:visited,
+.agarz-account-clan-panel .agarz-account-clan-preview-link:visited {
+  color: #ffffff !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
+  transform: none !important;
+  text-decoration: none !important;
+  transition: none !important;
+}
+
+/* Ok işareti de beyaz kalsın */
+.agarz-account-clan-panel .agarz-account-clan-preview-link span {
+  color: #ffffff !important;
+}
+
+
+/* Profil menüsü - yalnızca beyaz yazı ve sade bağlantılar */
+
+.agarz-account-profile-nav {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.agarz-account-profile-nav a,
+.agarz-account-profile-nav a:visited,
+.agarz-account-profile-nav a:hover,
+.agarz-account-profile-nav a:active,
+.agarz-account-profile-nav a.is-active {
+  color: #ffffff !important;
+  background: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
+  transform: none !important;
+  text-decoration: none !important;
+  opacity: 1 !important;
+  transition: none !important;
+}
+
+/* Hover sırasında hiçbir parlama veya kutu efekti olmasın */
+.agarz-account-profile-nav a::before,
+.agarz-account-profile-nav a::after {
+  display: none !important;
+  content: none !important;
+}
+
+/* Klavye ile gezinirken sade odak göstergesi */
+.agarz-account-profile-nav a:focus-visible {
+  outline: 1px solid #ffffff;
+  outline-offset: 4px;
+}
+
+/* AGARZ - Premium clan records */
+
+.agarz-clan-public-records-section {
+  border-color: rgba(231, 196, 119, 0.30);
+  background:
+    radial-gradient(
+      ellipse at 90% 0%,
+      rgba(231, 196, 119, 0.075),
+      transparent 42%
+    ),
+    #111925;
+}
+
+.agarz-clan-public-records-section
+  .agarz-clan-public-section-heading > div > span {
+  color: #d9b66f;
+}
+
+.agarz-clan-public-record-list {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, 245px), 1fr)
+  );
+  gap: 12px;
+  align-items: stretch;
+}
+
+.agarz-clan-public-records-section
+  .agarz-clan-public-record {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 13px;
+  padding: 16px;
+  border: 1px solid rgba(231, 196, 119, 0.19);
+  border-radius: 11px;
+  background:
+    linear-gradient(
+      145deg,
+      rgba(231, 196, 119, 0.045),
+      transparent 65%
+    ),
+    #0c1420;
+  transition:
+    border-color 180ms ease,
+    background 180ms ease;
+}
+
+.agarz-clan-public-records-section
+  .agarz-clan-public-record:hover {
+  border-color: rgba(231, 196, 119, 0.42);
+  background:
+    linear-gradient(
+      145deg,
+      rgba(231, 196, 119, 0.075),
+      transparent 70%
+    ),
+    #101a28;
+}
+
+.agarz-clan-record-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.agarz-clan-record-room {
+  color: #d9b66f;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.09em;
+}
+
+.agarz-clan-record-badge {
+  padding: 5px 8px;
+  border: 1px solid rgba(231, 196, 119, 0.20);
+  border-radius: 6px;
+  color: #d9b66f;
+  background: rgba(231, 196, 119, 0.07);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.agarz-clan-record-score {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 7px;
+  color: #f1f5fa;
+  font-size: clamp(23px, 3vw, 29px);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.agarz-clan-record-score small {
+  color: #8995a6;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.10em;
+}
+
+.agarz-clan-record-divider {
+  width: 100%;
+  height: 1px;
+  background: rgba(231, 196, 119, 0.15);
+}
+
+.agarz-clan-record-label {
+  color: #8995a6;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+}
+
+.agarz-clan-public-record-holder {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+
+.agarz-clan-public-record-holder > strong {
+  color: #f1f5fa;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.agarz-clan-record-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.agarz-clan-record-footer a {
+  width: fit-content;
+  color: #c5a768;
+  font-size: 11px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.agarz-clan-record-footer a:hover {
+  color: #e7c477;
+  text-decoration: underline;
+}
+
+.agarz-clan-record-footer > span {
+  color: #78869a;
+  font-size: 11px;
+}
+
+.agarz-clan-record-footer time {
+  color: #718096;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .agarz-clan-public-records-section {
+    padding: 15px;
+  }
+
+  .agarz-clan-public-record-list {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+
+  .agarz-clan-public-records-section
+    .agarz-clan-public-record {
+    padding: 14px;
+  }
+}
+.agarz-clan-record-player-info .agarz-clan-record-player-name,
+.agarz-clan-record-player-info .agarz-clan-record-player-name:visited,
+.agarz-clan-record-player-info .agarz-clan-record-player-name:hover,
+.agarz-clan-record-player-info .agarz-clan-record-player-name:active {
+  color: #ffffff !important;
+  text-decoration: none !important;
+  text-shadow: none !important;
+  background: transparent !important;
+  transition: none !important;
+}
+
+/* AGARZ - Public clan management visual consistency */
+
+.agarz-clan-public-management .agarz-clan-embedded {
+  color: #f1f5fa !important;
+}
+
+.agarz-clan-public-management .agarz-clan-embedded-content {
+  gap: 16px;
+}
+
+/* Klan yönetimi başlığı */
+.agarz-clan-public-management .agarz-white-heading h1 {
+  color: #f1f5fa !important;
+  font-size: 19px;
+  font-weight: 850;
+}
+
+.agarz-clan-public-management .agarz-white-state {
+  color: #dce5f3 !important;
+}
+
+/* Genel yönetim alanı */
+.agarz-clan-public-management .agarz-clan-summary.is-compact-public {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  color: #f1f5fa !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Davet ve düzenleme panelleri */
+.agarz-clan-public-management .agarz-clan-invite-form,
+.agarz-clan-public-management .agarz-clan-edit-tools {
+  display: grid;
+  gap: 14px;
+  padding: 17px;
+  color: #f1f5fa !important;
+  background: #111925 !important;
+  border: 1px solid #263446 !important;
+  border-radius: 11px !important;
+  box-shadow: none !important;
+}
+
+/* Form etiketleri */
+.agarz-clan-public-management .agarz-clan-embedded label,
+.agarz-clan-public-management .agarz-clan-invite-form label,
+.agarz-clan-public-management .agarz-clan-edit-tools label {
+  display: grid;
+  gap: 8px;
+  color: #f1f5fa !important;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Metin ve numara girişleri */
+.agarz-clan-public-management .agarz-clan-embedded input:not([type="file"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 12px;
+  color: #f1f5fa !important;
+  background: #0b1018 !important;
+  border: 1px solid #344258 !important;
+  border-radius: 8px !important;
+  outline: none;
+  box-shadow: none !important;
+  font: inherit;
+  font-size: 12px;
+}
+
+.agarz-clan-public-management .agarz-clan-embedded input::placeholder {
+  color: #718096 !important;
+}
+
+.agarz-clan-public-management .agarz-clan-embedded input:focus {
+  border-color: #b99a5c !important;
+  box-shadow: 0 0 0 3px rgba(231, 196, 119, 0.09) !important;
+}
+
+/* Kapak görseli seçimi */
+.agarz-clan-public-management .agarz-clan-edit-tools input[type="file"] {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  color: #cbd5e1 !important;
+  background: #0b1018 !important;
+  border: 1px solid #344258 !important;
+  border-radius: 8px !important;
+  font-size: 11px;
+}
+
+.agarz-clan-public-management
+  .agarz-clan-edit-tools
+  input[type="file"]::file-selector-button {
+  margin-right: 10px;
+  padding: 7px 11px;
+  color: #f1f5fa;
+  background: #222d3c;
+  border: 1px solid #3a4658;
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Yönetim butonları */
+.agarz-clan-public-management .agarz-clan-embedded button {
+  min-height: 37px;
+  padding: 8px 13px;
+  color: #e7edf6 !important;
+  background: #1a2432 !important;
+  border: 1px solid #354256 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.agarz-clan-public-management .agarz-clan-embedded button:hover:not(:disabled) {
+  color: #ffffff !important;
+  background: #273345 !important;
+  border-color: #697589 !important;
+}
+
+.agarz-clan-public-management .agarz-clan-embedded button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Klanı dağıt / tehlikeli işlemler */
+.agarz-clan-public-management .agarz-clan-embedded button.danger {
+  color: #f0a0a0 !important;
+  background: rgba(116, 43, 48, 0.16) !important;
+  border-color: rgba(190, 86, 94, 0.35) !important;
+}
+
+.agarz-clan-public-management
+  .agarz-clan-embedded
+  button.danger:hover:not(:disabled) {
+  background: rgba(145, 51, 58, 0.28) !important;
+  border-color: rgba(210, 105, 112, 0.55) !important;
+}
+
+/* Klan işlemleri */
+.agarz-clan-public-management .agarz-clan-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding-top: 2px;
+}
+
+/* Gelen talepler */
+.agarz-clan-public-management .agarz-clan-requests,
+.agarz-clan-public-management .agarz-clan-members {
+  min-width: 0;
+  padding: 18px;
+  color: #f1f5fa !important;
+  background: #111925 !important;
+  border: 1px solid #263446 !important;
+  border-radius: 11px !important;
+  box-shadow: none !important;
+}
+
+.agarz-clan-public-management .agarz-clan-requests h2,
+.agarz-clan-public-management .agarz-clan-members h2 {
+  margin: 0 0 14px;
+  color: #f1f5fa !important;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* Bekleyen talep mesajı */
+.agarz-clan-public-management .agarz-clan-requests p {
+  margin: 0;
+  color: #91a0b3 !important;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* Talep ve üye satırları */
+.agarz-clan-public-management .agarz-clan-requests article,
+.agarz-clan-public-management .agarz-clan-members article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+  padding: 13px 0;
+  color: #f1f5fa !important;
+  border-top: 1px solid #263446;
+}
+
+.agarz-clan-public-management .agarz-clan-requests article:first-of-type,
+.agarz-clan-public-management .agarz-clan-members article:first-of-type {
+  border-top: 0;
+}
+
+/* Oyuncu isimleri */
+.agarz-clan-public-management .agarz-clan-requests article strong,
+.agarz-clan-public-management .agarz-clan-members article strong {
+  color: #ffffff !important;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* Tarih ve rol bilgileri */
+.agarz-clan-public-management .agarz-clan-requests article small,
+.agarz-clan-public-management .agarz-clan-members article small {
+  display: block;
+  margin-top: 5px;
+  color: #91a0b3 !important;
+  font-size: 10px;
+}
+
+/* Talep ve üye işlem butonları */
+.agarz-clan-public-management .agarz-clan-requests article > div,
+.agarz-clan-public-management .agarz-clan-members article > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+/* Mobil */
+@media (max-width: 620px) {
+  .agarz-clan-public-management .agarz-clan-invite-form,
+  .agarz-clan-public-management .agarz-clan-edit-tools,
+  .agarz-clan-public-management .agarz-clan-requests,
+  .agarz-clan-public-management .agarz-clan-members {
+    padding: 14px;
+  }
+
+  .agarz-clan-public-management .agarz-clan-requests article,
+  .agarz-clan-public-management .agarz-clan-members article {
+    align-items: flex-start;
+  }
+}
+/* Clan requests and members - final text fix */
+
+/* Bölüm başlıkları */
+.agarz-clan-public-page
+  .agarz-clan-public-management
+  .agarz-clan-requests > h2,
+.agarz-clan-public-page
+  .agarz-clan-public-management
+  .agarz-clan-members > h2 {
+  color: #f1f5fa !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+}
+
+/* Bekleyen talep mesajı */
+.agarz-clan-public-page
+  .agarz-clan-public-management
+  .agarz-clan-requests > p {
+  color: #9ba9bb !important;
+  font-size: 12px !important;
+  font-weight: 450 !important;
+  line-height: 1.7;
+}
+
+/* Üye numarası / oyuncu adı */
+.agarz-clan-public-page
+  .agarz-clan-public-management
+  .agarz-clan-members article strong {
+  color: #ffffff !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+}
+
+/* Lider ve üye rolü */
+.agarz-clan-public-page
+  .agarz-clan-public-management
+  .agarz-clan-members article small {
+  display: inline-flex !important;
+  width: fit-content;
+  align-items: center;
+  margin-top: 6px !important;
+  padding: 4px 9px;
+  color: #e7c477 !important;
+  background: rgba(231, 196, 119, 0.09) !important;
+  border: 1px solid rgba(231, 196, 119, 0.2);
+  border-radius: 6px;
+  font-size: 10px !important;
+  font-weight: 750 !important;
+}
+
+/* Üye satırları */
+.agarz-clan-public-page
+  .agarz-clan-public-management
+  .agarz-clan-members article {
+  border-color: #263446 !important;
+  background: transparent !important;
+}
+
+
+/* Clan public: join requests and members typography */
+
+.agarz-clan-public-management
+  .agarz-clan-public-subtitle {
+  color: #f1f5fa !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.2px;
+  margin: 0 0 14px !important;
+}
+
+.agarz-clan-public-management
+  .agarz-clan-public-empty {
+  color: #aab6c6 !important;
+  font-size: 12px !important;
+  font-weight: 450 !important;
+  line-height: 1.7;
+  margin: 0 !important;
+}
+
+.agarz-clan-public-management
+  .agarz-clan-public-requests article strong {
+  color: #ffffff !important;
+  font-size: 13px !important;
+  font-weight: 750 !important;
+}
+
+.agarz-clan-public-management
+  .agarz-clan-public-requests article small {
+  color: #8494aa !important;
+  font-size: 10px !important;
+}
+
+.agarz-clan-public-management
+  .agarz-clan-public-member-name {
+  display: block;
+  color: #ffffff !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+}
+
+.agarz-clan-public-management
+  .agarz-clan-public-member-role {
+  display: inline-flex !important;
+  width: fit-content;
+  margin-top: 7px !important;
+  padding: 4px 9px;
+  color: #e7c477 !important;
+  background: rgba(231, 196, 119, 0.09) !important;
+  border: 1px solid rgba(231, 196, 119, 0.22);
+  border-radius: 6px;
+  font-size: 10px !important;
+  font-weight: 750 !important;
+}
+/* Public clan management - text and surface fix */
+html[data-theme] .agarz-clan-public-management .agarz-clan-requests,
+html[data-theme] .agarz-clan-public-management .agarz-clan-members {
+  color: #f1f5fa !important;
+  background: #111925 !important;
+  border: 1px solid #263446 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme] .agarz-clan-public-management .agarz-clan-requests article,
+html[data-theme] .agarz-clan-public-management .agarz-clan-members article {
+  color: #f1f5fa !important;
+  background: #111925 !important;
+  border-color: #263446 !important;
+}
+
+html[data-theme] .agarz-clan-public-management .agarz-clan-requests h2,
+html[data-theme] .agarz-clan-public-management .agarz-clan-members h2,
+html[data-theme] .agarz-clan-public-management .agarz-clan-requests article strong,
+html[data-theme] .agarz-clan-public-management .agarz-clan-members article strong {
+  color: #ffffff !important;
+}
+
+html[data-theme] .agarz-clan-public-management .agarz-clan-requests p,
+html[data-theme] .agarz-clan-public-management .agarz-clan-requests small {
+  color: #aab6c6 !important;
+}
+
+html[data-theme] .agarz-clan-public-management .agarz-clan-members article small {
+  color: #e7c477 !important;
 }
