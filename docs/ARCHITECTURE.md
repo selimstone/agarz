@@ -1,106 +1,119 @@
-# Architecture
+# AGARZ Sistem Mimarisi
 
-## Goals and non-goals
+## 1. Amaç ve kapsam
 
-AGARZ REPLICA is an independent implementation of a browser-based cell arena. It may reproduce publicly observable interaction patterns, but it must use original branding, artwork, UI assets and independently written code.
+AGARZ, tarayıcıda çalışan hücre tabanlı çok oyunculu bir oyunun bağımsız uygulamasıdır. Genel oyun etkileşimlerinden yararlanabilir; ancak kendi marka kimliğini, görsellerini, arayüz varlıklarını ve uygulama kodunu kullanır.
 
-Primary goals:
+Temel mimari hedefler:
 
-1. Server-authoritative real-time multiplayer.
-2. Responsive Canvas client with low-latency input.
-3. Modular web/account/admin systems separated from simulation.
-4. Testable domain rules and versioned network protocol.
-5. Operational observability, abuse controls and recoverable persistence.
+1. Oyun sonucunun sunucu tarafından belirlendiği gerçek zamanlı çok oyunculu altyapı.
+2. Düşük gecikmeli giriş ve Canvas tabanlı istemci çizimi.
+3. Web, hesap/yönetim özellikleri ve oyun simülasyonunun ayrıştırılması.
+4. Test edilebilir oyun kuralları ve sürümlenmiş ağ protokolü.
+5. İzlenebilirlik, kötüye kullanım önlemleri ve güvenli veri kalıcılığı.
 
-## Workspace boundaries
+## 2. Monorepo ve paket sınırları
 
 ### apps/web
 
-Next.js application for landing pages, authentication UI, game shell, profile, market, rankings and admin console. The browser renders the world and sends player intent; it never decides authoritative game outcomes.
+Next.js uygulamasıdır. Ana sayfa, hesap ve oturum ekranları, oyun arayüzü, profiller, sıralamalar, topluluk sayfaları, API uçları ve yönetim panelini barındırır.
+
+Tarayıcı oyun dünyasını çizer ve oyuncu niyetini sunucuya iletir. Oyuncunun konumu, çarpışma sonucu, skor veya Gold bakiyesi gibi otoriter kararlar tarayıcıda verilmez.
 
 ### apps/game-server
 
-Long-lived Node.js process using WebSocket. Owns room lifecycle, input validation, simulation scheduling, collision resolution, player lifecycle and state replication. It is not deployed as a serverless request handler.
+Uzun süre çalışan Node.js sürecidir ve WebSocket bağlantılarını yönetir. Oda yaşam döngüsü, bağlantı doğrulaması, oyun simülasyonu, çarpışmalar, oyuncu yaşam döngüsü ve durum yayınından sorumludur.
+
+Bu servis, yalnızca kısa ömürlü istek işleyen sunucusuz bir API işlevi olarak tasarlanmamıştır.
 
 ### packages/game-core
 
-Pure TypeScript domain logic: entities, movement, mass/radius conversion, food, viruses, split/eject, merge, collision and scoring. Keep core simulation independent of transport, database and UI.
+Oyun alanına ait TypeScript kurallarını içerir: hücreler, hareket, kütle/yarıçap ilişkisi, yem, virüs, bölünme, kütle fırlatma, birleşme, çarpışma ve skor hesapları.
+
+Mümkün olduğunca taşıma katmanından, veritabanından ve kullanıcı arayüzünden bağımsız tutulmalıdır.
 
 ### packages/protocol
 
-Versioned, runtime-validated messages. Client messages express intent (aim angle, split, eject); server messages contain snapshots/events and acknowledgements. Reject unknown versions, malformed payloads, oversized messages and impossible input rates.
+İstemci ve sunucu arasındaki mesajları ve doğrulama şemalarını tanımlar. İstemci mesajları hareket hedefi, bölünme veya kütle fırlatma gibi niyetleri taşır. Sunucu mesajları snapshot, olay ve onayları içerir.
+
+Bilinmeyen protokol sürümleri, bozuk yükler, aşırı büyük mesajlar ve izin verilen sıklığı aşan istemci girdileri reddedilmelidir.
 
 ### packages/database
 
-PostgreSQL schema, migrations and repositories for users, profiles, balances/ledger, skins, clans, reports, bans, match records, admin roles and audit events.
+PostgreSQL bağlantısı, ortak şema ve veri erişim işlevlerini barındırır. Web API'si ile oyun sunucusu hesap, profil, cüzdan, maç ve oyuncu kayıtları için aynı veri modelini kullanır; bu tabloların ayrı kopyaları oluşturulmamalıdır.
 
-## Runtime flow
+## 3. Temel çalışma akışı
 
-1. Browser authenticates through the web backend and obtains a short-lived game ticket.
-2. Browser opens a WebSocket connection to a selected game region and presents the ticket.
-3. Game server validates ticket, origin, protocol version and account restrictions.
-4. Client sends bounded input intents with sequence numbers.
-5. Server validates and applies inputs on a fixed-step simulation loop.
-6. Server resolves food consumption, player collisions, viruses, split/eject and death.
-7. Server emits compact snapshots/events; clients interpolate remote entities and reconcile their own acknowledged inputs.
-8. Durable account/economy/match results are persisted through controlled server-side services.
+1. Tarayıcı, web arka ucu üzerinden kimlik doğrulaması yapar ve kısa ömürlü oyun bileti alır.
+2. Tarayıcı seçilen oyun sunucusuna WebSocket bağlantısı açar ve bileti gönderir.
+3. Oyun sunucusu bileti, origin bilgisini, protokol sürümünü ve hesap kısıtlarını doğrular.
+4. İstemci, sıra numarası taşıyan ve sınırlandırılmış hareket/oyun girdileri yollar.
+5. Sunucu girdileri doğrular ve sabit zaman adımlı simülasyona uygular.
+6. Sunucu yem tüketimi, oyuncu çarpışmaları, virüs, bölünme, kütle fırlatma ve ölüm işlemlerini hesaplar.
+7. Sunucu snapshot ve olayları istemcilere iletir. İstemciler uzaktaki hücreleri yumuşatılmış biçimde çizer.
+8. Hesap, ekonomi ve maç sonuçları sunucu tarafındaki kontrollü servislerle PostgreSQL'e kaydedilir.
 
-## Initial simulation/network targets
+## 4. Simülasyon ve ağ ilkeleri
 
-These are starting engineering targets, not claims about AgarZ internals:
+Aşağıdaki değerler başlangıç mühendislik hedefleridir; canlı sistemde ölçülmüş performans iddiası değildir:
 
-- Simulation: fixed 30 Hz initially; benchmark before increasing.
-- Snapshot: 15–20 Hz initially, with interest management.
-- Client rendering: requestAnimationFrame, independent from server tick.
-- Input: sequence-numbered and rate-limited; never trust client timestamps as authority.
-- Reconciliation: acknowledge last processed input; bounded client prediction buffer.
-- Spatial queries: uniform spatial grid / spatial hash before considering more complex indexes.
-- Room isolation: each room owns its entities and simulation state.
-- Backpressure: drop superseded snapshots rather than allowing unbounded socket queues.
+- Simülasyon: başlangıç hedefi 30 Hz sabit zaman adımı.
+- Snapshot: başlangıç hedefi saniyede 15–20 yayın; ilgi alanına göre veri azaltımı uygulanabilir.
+- İstemci çizimi: sunucu simülasyonundan bağımsız requestAnimationFrame döngüsü.
+- Girdi: sıra numaralı ve hız sınırına tabi olmalı; istemci zaman damgası otorite kabul edilmemeli.
+- Uzlaştırma: sunucu, işlenen son girdiyi onaylamalı; istemci tahmin kuyruğu sınırlandırılmalı.
+- Uzamsal sorgular: daha karmaşık yapılara geçmeden önce uniform grid veya spatial hash kullanılmalı.
+- Oda izolasyonu: her oda kendi varlıklarını ve simülasyon durumunu yönetmeli.
+- Ağ kuyruğu: eski snapshot'lar birikerek sınırsız bellek tüketmemeli; gerektiğinde güncel snapshot önceliklendirilmelidir.
 
-## Domain rules
+## 5. Oyun kuralları ve güven sınırı
 
-- Mass is authoritative and radius is derived from mass using one shared, tested function.
-- Player consumption requires server-side size/mass eligibility and overlap rules.
-- Split/eject have server-side cooldowns, minimum mass, maximum cell count and world-bound checks.
-- Viruses and ejected mass are server-owned entities.
-- Merge eligibility and merge timers are server-side.
-- Gold and score purchases are atomic ledger operations; no client-supplied balance is accepted.
-- Match results are finalized once, idempotently.
+- Kütle sunucu tarafından yönetilir; yarıçap ortak ve test edilmiş bir fonksiyonla kütleden türetilir.
+- Oyuncu tüketimi için boyut/kütle uygunluğu ve çakışma sunucu tarafında hesaplanır.
+- Bölünme ve kütle fırlatma; bekleme süresi, minimum kütle, hücre sayısı ve dünya sınırlarına tabidir.
+- Virüsler ve fırlatılmış kütle sunucunun yönettiği varlıklardır.
+- Hücre birleşme koşulları ve zamanlayıcısı sunucu tarafında belirlenir.
+- Gold ve skor harcamaları atomik veritabanı işlemleriyle yürütülür; istemciden gelen bakiye kabul edilmez.
+- Maç sonucu yalnızca bir kez kesinleştirilmelidir; tekrar gelen işlemler idempotent olmalıdır.
 
-Exact numeric balance values remain configurable and should be tuned from controlled gameplay tests, not guessed as AgarZ values.
+Denge değerleri ayarlanabilir olmalı ve kontrollü oynanış testleriyle belirlenmelidir. Kaynak oyunun iç işleyişi hakkında doğrulanmamış sayısal değerler varsayılmamalıdır.
 
-## Persistence and coordination
+## 6. Kalıcılık ve koordinasyon
 
-PostgreSQL is the durable source of truth for accounts, profiles, balances, skins metadata, clans, moderation, records and audit logs. The initial Drizzle schema lives in `packages/database`; wallet debit/credit operations use database transactions and an append-only ledger. The schema is not yet migrated or wired into the game-server runtime. Redis is for ephemeral presence, rate-limit counters, matchmaking/room discovery and cross-process coordination. A room's live physics state remains in the game process; Redis is not queried per entity per tick.
+PostgreSQL; hesaplar, profiller, cüzdan ve hareket defteri, skin kayıtları, Team/Clan verileri, moderasyon, maçlar, oyuncu kayıtları ve denetim verileri için kalıcı veri kaynağıdır.
 
-## Admin and security
+Drizzle şeması ve SQL migration dosyaları packages/database altında tutulur. Gold bakiyesi değişiklikleri, karşılık gelen wallet_ledger kaydıyla aynı transaction içinde gerçekleştirilmelidir.
 
-- Separate admin UI from privileged server APIs.
-- Roles are checked on every request, not only in the UI.
-- Initial roles: owner, administrator, moderator, support, read-only auditor.
-- Enforce MFA for privileged accounts when identity provider supports it.
-- Log actor, action, target, reason, timestamp and safe before/after metadata.
-- Require reason and confirmation for bans, balance adjustments and destructive actions.
-- Never expose secrets, password hashes, session tokens or private skin upload URLs in logs.
-- Use parameterized database access, schema validation, CSRF protection for cookie-authenticated mutations, secure cookies, CSP and origin checks.
-- Add chat/skin moderation, report queues, upload limits and abuse rate limits.
+Redis; geçici varlık, hız sınırı, oda keşfi/sahipliği ve birden fazla süreç arasındaki koordinasyon için kullanılır. Bir odanın canlı fizik simülasyonu Redis üzerinde tutulmaz; odanın sahibi olan oyun sunucusu sürecinde kalır.
 
-## Scaling
+## 7. Yönetim ve güvenlik
 
-The current prototype process supports five configured FFA rooms in memory, each with a capacity limit. Start with one game-server process and explicit room capacity. Measure CPU, memory, tick drift, snapshot bandwidth and socket count. Scale horizontally by assigning rooms to game-server instances; use Redis or a dedicated coordinator for discovery and routing. Do not split a single room across processes until measurements justify distributed simulation.
+- Yönetim arayüzü ile ayrıcalıklı sunucu API'leri birbirinden ayrılmalıdır.
+- Rol ve izin denetimi yalnızca arayüzde değil, her ayrıcalıklı API isteğinde yapılmalıdır.
+- Yönetici işlemleri aktör, hedef, işlem, gerekçe, zaman ve güvenli değişiklik özetiyle kaydedilmelidir.
+- Ban, bakiye düzeltmesi ve yıkıcı işlemler için gerekçe ve uygun onay akışı bulunmalıdır.
+- Parola özeti, oturum anahtarı, özel skin yükleme adresi veya gizli anahtarlar loglara yazılmamalıdır.
+- Parametreli veritabanı sorguları, girdi şeması doğrulaması, CSRF koruması, güvenli çerezler, CSP ve origin kontrolleri kullanılmalıdır.
+- Sohbet, skin yükleme ve kullanıcı etkileşimlerinde moderasyon, boyut sınırı ve kötüye kullanım hız sınırları uygulanmalıdır.
 
-## Testing strategy
+## 8. Ölçekleme
 
-- Unit tests: deterministic game-core rules and edge cases.
-- Property tests: mass conservation where applicable, world bounds, cell count limits, no negative balances.
-- Protocol tests: schema validation, version compatibility and malformed payload rejection.
-- Integration tests: two or more WebSocket clients in one room, eating, split, eject, death and reconnect.
-- Persistence tests: transactions, idempotent match settlement and ledger invariants.
-- Browser tests: join/play/observer/replay shell, responsive layouts and admin authorization.
-- Load tests: concurrent clients, room tick stability and network backpressure.
-- Production smoke tests: real deployed game server and real clients; mocks do not count.
+İlk dağıtımda oda kapasitesi ve sunucu kaynakları ölçülmelidir. CPU, bellek, simülasyon gecikmesi, snapshot bant genişliği ve WebSocket bağlantı sayısı izlenmelidir.
 
-## Deployment
+Yatay ölçekleme gerektiğinde odalar farklı oyun sunucusu örneklerine atanabilir. Redis veya ayrı bir koordinatör, oda keşfi ve yönlendirme için kullanılabilir. Ölçümler bunu gerektirmedikçe tek bir odanın simülasyonu birden fazla sürece bölünmemelidir.
 
-The web application may run on a web platform such as Vercel. The persistent WebSocket game server requires a long-lived Node/container host. PostgreSQL and Redis are managed or containerized separately. Deploy web and game server independently and expose health/readiness endpoints.
+## 9. Test stratejisi
+
+- **Birim testleri:** Oyun çekirdeği kuralları ve sınır durumları.
+- **Protokol testleri:** Şema doğrulaması, sürüm uyumluluğu ve bozuk mesajların reddi.
+- **Entegrasyon testleri:** Aynı odada birden fazla WebSocket istemcisi; hareket, sohbet, bölünme, ölüm ve yeniden bağlantı.
+- **Veri testleri:** Transaction, idempotent maç sonuçları ve cüzdan hareket defteri tutarlılığı.
+- **Tarayıcı testleri:** Katılma, oynama, izleyici modu, Replay, duyarlı tasarım ve yönetici yetkilendirmesi.
+- **Yük testleri:** Eşzamanlı oyuncular, oda simülasyon kararlılığı ve ağ geri basıncı.
+- **Canlı ortam testleri:** Gerçek oyun sunucusu ve istemcilerle smoke test; sahte veya yerel simülasyon canlı ağ doğrulaması sayılmaz.
+
+## 10. Dağıtım yaklaşımı
+
+Web uygulaması uygun bir Next.js barındırma platformunda çalıştırılabilir. Kalıcı WebSocket oyun sunucusu ise uzun süre çalışan Node.js veya container altyapısına ihtiyaç duyar.
+
+Web uygulaması ve oyun sunucusu ayrı dağıtılmalı; PostgreSQL ve Redis erişimi özel ağ ve güvenlik kurallarıyla sınırlandırılmalıdır. Sağlık ve hazır olma uçları dağıtım kontrolünde kullanılmalıdır.

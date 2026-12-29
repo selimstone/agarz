@@ -1,555 +1,298 @@
-# AGARZ REPLICA — Windows Yerel Kurulum ve Test Rehberi
+# Windows Yerel Kurulum ve Test Rehberi
 
-Bu rehber Windows 11 ve PowerShell içindir. Komutları sırayla uygula. İlk kez kurulum yaparken herhangi bir adımı atlama.
+Bu belge, AGARZ'ı Windows 11 ve PowerShell üzerinde yerel olarak kurmak, çalıştırmak ve temel özelliklerini denemek için hazırlanmıştır.
 
-> **Durum notu:** Rehber mevcut geliştirme dalındaki kodu ve CI kontrollerini esas alır. E-posta/iyzico gibi dış servislerin gerçek teslimat/ödeme testleri ilgili sağlayıcı hesap anahtarları olmadan yapılamaz. Oda sahipliği Redis lease ile uygulanmıştır; production ağ bölünmesi ve yük/failover testleri ayrıca gereklidir.
+## 1. Gereksinimler
 
-## 1. Gerekli programlar
+| Araç | Gereksinim | Kullanım |
+| --- | --- | --- |
+| Git for Windows | Güncel sürüm | Depoyu klonlama |
+| Node.js | 22 veya üzeri | Web ve oyun sunucusu |
+| pnpm | 9.15.0 | Monorepo paket yönetimi |
+| Docker Desktop | Güncel sürüm | Yerel PostgreSQL ve Redis |
+| Visual Studio Code | İsteğe bağlı | Kod ve yapılandırma dosyaları |
 
-Kurulması gerekenler:
-
-1. **Git for Windows:** Repository'yi bilgisayara indirmek için.
-2. **Node.js 22 LTS:** CI ortamı Node 22 kullanır; Node.js 22.24.0 ile kontrol edilmiştir.
-3. **pnpm 9.15.0:** Projenin sabit paket yöneticisi.
-4. **Docker Desktop:** Yerel PostgreSQL ve Redis servislerini çalıştırmak için.
-5. **GitHub Desktop (önerilir):** Private repository'yi oturum açarak kolayca klonlamak için.
-6. **Visual Studio Code (önerilir):** Kod ve yapılandırma dosyalarını görüntülemek için.
-
-İndirme sayfaları:
+İndirme adresleri:
 
 - Node.js: https://nodejs.org/en/download/
-- Git for Windows: https://git-scm.com/download/win
+- Git: https://git-scm.com/download/win
 - Docker Desktop: https://docs.docker.com/desktop/setup/install/windows-install/
 - GitHub Desktop: https://desktop.github.com/
 - Visual Studio Code: https://code.visualstudio.com/
 
-Kurulum sırasında Docker Desktop WSL 2 özelliğini etkinleştirmeyi isteyebilir. İstenirse Windows'u yeniden başlat ve Docker Desktop'ın tamamen açılmasını bekle.
+Docker Desktop, Windows ortamına göre WSL 2 kurulumu isteyebilir.
 
-## 2. GitHub repository'sini bilgisayara indirme
+## 2. Depoyu klonla
 
-Repository private olduğundan erişim izni olan GitHub hesabınla oturum açmalısın.
+Bu depo özeldir. GitHub hesabının depoya erişim izni olduğundan emin ol.
 
-### Önerilen yöntem: GitHub Desktop
-
-1. GitHub Desktop'ı aç.
-2. GitHub hesabınla oturum aç.
-3. **File → Clone Repository** menüsünü aç.
-4. **URL** sekmesine geç.
-5. Repository adresini yaz: `https://github.com/selimstone/agarz.git`
-6. Local Path alanına `C:\Projeler\agarz` yaz.
-7. **Clone** seçeneğine bas.
-
-### Alternatif yöntem: PowerShell
-
-PowerShell aç ve aşağıdaki komutları sırayla çalıştır:
-
-```powershell
+~~~powershell
 New-Item -ItemType Directory -Force -Path C:\Projeler | Out-Null
 git clone https://github.com/selimstone/agarz.git C:\Projeler\agarz
 cd C:\Projeler\agarz
-```
+~~~
 
-GitHub kimlik doğrulaması istenirse tarayıcı üzerinden GitHub hesabınla giriş yap. Private repository'ye erişim yetkin yoksa klonlama tamamlanmaz.
+GitHub Desktop kullanıyorsan File → Clone Repository → URL yolunu izleyip aynı depo adresini ve yerel klasörü seçebilirsin.
 
-Bundan sonraki bütün terminal komutlarını repository kök klasöründe, yani `C:\Projeler\agarz` içinde çalıştır.
+## 3. Araç sürümlerini doğrula
 
-## 3. Kurulumları doğrulama
+PowerShell'de:
 
-Yeni bir PowerShell penceresi aç:
-
-```powershell
+~~~powershell
 node --version
 npm --version
 git --version
 docker --version
 docker compose version
-```
+~~~
 
-Node çıktısı `v22.x.x` olmalı. Ardından sabit pnpm sürümünü kur:
+Node.js sürümü 22 veya üzeri olmalıdır. pnpm sürümünü 9.15.0 olarak sabitle:
 
-```powershell
+~~~powershell
 npm install --global pnpm@9.15.0
 pnpm --version
-```
+~~~
 
-Son komut `9.15.0` göstermeli. Göstermezse devam etme; sürüm sorununu bildir.
+## 4. Ortam dosyasını oluştur
 
-## 4. Ortam dosyasını hazırlama
+Depo kök dizininde:
 
-Repository kökünde:
-
-```powershell
-cd C:\Projeler\agarz
+~~~powershell
 Copy-Item .env.example .env
 notepad .env
-```
+~~~
 
-Açılan dosyada aşağıdaki değerlerin bulunduğunu kontrol et:
+Yerel Docker PostgreSQL kullanacaksan DATABASE_URL ve DIRECT_URL değerlerini yerel veritabanına ayarla. Örnek yapılandırma:
 
-```dotenv
+~~~dotenv
+DATABASE_URL=postgresql://agarz:agarz_dev@localhost:5432/agarz
+DIRECT_URL=postgresql://agarz:agarz_dev@localhost:5432/agarz
+DATABASE_POOL_SIZE=3
+REDIS_URL=redis://localhost:6379
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 NEXT_PUBLIC_GAME_WS_URL=ws://localhost:4000
-
-DATABASE_URL=postgresql://agarz:agarz_dev@localhost:5432/agarz
-REDIS_URL=redis://localhost:6379
-
-GAME_TICKET_SECRET=BURAYA_KENDI_URETTIGIN_GIZLI_DEGERI_YAPISTIR
+GAME_TICKET_SECRET=BURAYA_RASTGELE_GIZLI_DEGER
 ADMIN_OWNER_EMAIL=agarz-owner-test@example.com
-
 GAME_SERVER_PORT=4000
 GAME_SERVER_REGION=local
+GAME_SERVER_INSTANCE_ID=local-game-server-1
 GAME_SERVER_PUBLIC_URL=ws://localhost:4000
+GAME_SERVER_HEALTH_URL=http://localhost:4000/health
 ALLOWED_WEB_ORIGINS=http://localhost:3000
-```
+~~~
 
-`GAME_TICKET_SECRET` için yeni, rastgele bir gizli değer üretmek üzere PowerShell'de şu komutu çalıştır:
+Oyun bileti için güvenli ve rastgele bir değer üret:
 
-```powershell
+~~~powershell
 node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
-```
+~~~
 
-Komutun ürettiği değeri sadece kendi bilgisayarındaki `.env` dosyasına yapıştır. Bu değeri GitHub'a, ekran görüntüsüne veya sohbete gönderme.
+Üretilen değeri sadece kendi .env dosyana yapıştır. Gerçek parolaları, erişim anahtarlarını ve bağlantı dizelerini kimseyle paylaşma.
 
-`ADMIN_OWNER_EMAIL` değerini ilk ana yönetici hesabı için kullanacağın e-postayla aynı yap. Örnek e-posta adresi: `agarz-owner-test@example.com`. Sistem henüz e-posta doğrulaması göndermiyor; gerçek posta kutusu gerekmez, fakat bu değeri daha sonra kayıt ekranında aynen kullanmalısın.
+Supabase Storage ile ilişkili avatar/skin özelliklerini test edeceksen .env.example içindeki Supabase URL ve sunucu anahtarı alanlarını da doğru proje bilgileriyle yapılandır. Bu anahtarları NEXT_PUBLIC_ önekiyle tanımlama.
 
-Dosyayı kaydet ve kapat.
+## 5. Bağımlılıkları kur
 
-> `.env` dosyası Git tarafından yok sayılır. Gizli anahtarları paylaşma veya repository'ye ekleme.
+Depo kökünde:
 
-## 5. Bağımlılıkları kurma
-
-Aynı PowerShell penceresinde, `C:\Projeler\agarz` klasöründeyken:
-
-```powershell
+~~~powershell
 pnpm install --no-frozen-lockfile
-```
+~~~
 
-Bu işlem gerekli JavaScript paketlerini indirir. CI ile aynı kurulum biçimini kullan: `pnpm install --no-frozen-lockfile`. Bu repository'de lockfile bulunmadığından pnpm paket sürümlerini `package.json` aralıklarından çözer.
+Depoda pnpm-lock.yaml dosyası bulunur. Bu komut, CI iş akışındaki kurulum biçimiyle uyumludur.
 
-### Servisleri başlatmadan önce kod kontrolü
+## 6. Yerel PostgreSQL ve Redis'i başlat
 
-Aynı klasörde aşağıdaki komutları sırayla çalıştır:
+Docker Desktop'ın çalıştığını doğrula. Ardından:
 
-```powershell
+~~~powershell
+docker compose up -d postgres redis
+docker compose ps
+~~~
+
+Servislerin hazır olduğunu kontrol et:
+
+~~~powershell
+docker compose exec postgres pg_isready -U agarz -d agarz
+docker compose exec redis redis-cli ping
+~~~
+
+PostgreSQL için bağlantı kabul edildiğini, Redis için PONG yanıtını görmelisin. Docker Compose, veritabanı ve Redis portlarını 127.0.0.1 üzerinde dinleyecek şekilde sınırlar; bu portları yerel ağ veya internete açma.
+
+## 7. Yerel veritabanını oluştur ve migration'ları uygula
+
+Bu adım yalnızca yeni ve boş yerel veritabanı içindir. Ortak veya canlı Supabase veritabanında bu işlemi kullanma.
+
+Migration dosyalarını dosya adına göre sıralayarak uygulamak için depo kökünde PowerShell'de:
+
+~~~powershell
+Get-ChildItem .\packages\database\migrations\*.sql |
+  Sort-Object Name |
+  ForEach-Object {
+    Write-Host "Uygulanıyor: $($_.Name)"
+    Get-Content -Raw $_.FullName |
+      docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+    if ($LASTEXITCODE -ne 0) {
+      throw "Migration başarısız oldu: $($_.Name)"
+    }
+  }
+~~~
+
+Bu sıralama, GitHub Actions CI iş akışının SQL dosyalarını uygulama sırasıyla uyumludur. Migration adlarında aynı sayısal öneke sahip birden fazla dosya bulunduğundan yalnızca sayısal öneke göre elle sıralama yapma.
+
+Bir migration hata verirse devam etme. Hata metnini kaydet; veritabanını silerek veya migration'ı tekrar tekrar çalıştırarak sorunu gizlemeye çalışma. Mevcut veritabanında 0001_initial.sql dosyasını tekrar uygulama.
+
+## 8. Kod kontrollerini çalıştır
+
+Depo kökünde:
+
+~~~powershell
+pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
-```
+~~~
 
-Üç komutun da hatasız tamamlanması gerekir. Herhangi biri hata verirse burada dur, hata metnini kaydet ve bildir. Bu kontroller başarılı olmadan veritabanı veya oyun testi aşamasına geçme.
+Komutları sırayla çalıştır. Hata oluşursa tam hata çıktısını kaydet; paylaşmadan önce gizli değerleri temizle.
 
-## 6. PostgreSQL ve Redis servislerini başlatma
+## 9. Web uygulamasını ve oyun sunucusunu başlat
 
-Docker Desktop'ın açık olduğunu doğrula. Repository kökünde:
+Tüm servisleri birlikte başlatmak için depo kökünde:
 
-```powershell
-docker compose up -d postgres redis
-docker compose ps
-```
-
-PostgreSQL ve Redis servislerinin `running` veya `healthy` durumda olması gerekir.
-
-Servislerin hazır olduğunu ayrıca kontrol et:
-
-```powershell
-docker compose exec postgres pg_isready -U agarz -d agarz
-docker compose exec redis redis-cli ping
-```
-
-Beklenen yanıtlar sırasıyla `accepting connections` ve `PONG`.
-
-PostgreSQL ve Redis portları yalnızca kendi bilgisayarına (`127.0.0.1`) bağlanacak şekilde ayarlanmıştır; LAN testinde bu servisleri diğer cihazlara açma.
-
-### Veritabanı tablolarını oluşturma
-
-Aşağıdaki migration komutunu ilk kurulumda bir kez çalıştır:
-
-```powershell
-Get-Content -Raw .\packages\database\migrations\0001_initial.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-```
-
-Komut tamamlandığında SQL işleminin `COMMIT` ile bittiğini görmelisin. Bu SQL dosyası kullanıcı, profil, oturum, Gold cüzdanı, skin, klan, maç, rapor, ban, yönetici rolü, denetim kaydı ve API hız sınırı tablolarını oluşturur.
-
-**Migration sırası önemlidir:**
-
-- `0001_initial.sql` yalnızca boş veritabanında ilk kurulum için bir kez çalıştırılır.
-- `0002_reconcile_admin_roles_timestamp.sql`, eski `created_at` şemasını veri kaybetmeden `granted_at` ile uzlaştırır ve tekrar çalıştırılabilir.
-- `0003_skin_marketplace.sql`, skin fiyatı ve satın alma geçmişi tablosunu ekler.
-- `0004_app_settings.sql`, başlangıç oyun ayarlarını ekler; var olan ayar satırlarını değiştirmez.
-- `0005_match_replays.sql`, maç replay karelerini saklayan tabloyu ekler.
-- `0006_tournaments.sql`, turnuva, katılımcı ve tek eleme bracket tablolarını ekler.
-- `0007_player_equipped_skin.sql`, oyuncu profilindeki kuşanılmış skin referansını ekler.
-- `0008_teams.sql`, süreli Team kodları ve bağımsız Team üyeliklerini ekler.
-- `0009_email_verification_and_password_reset.sql`, yeni e-posta doğrulama tokenlarını ekler ve mevcut hesapları erişimi koruyacak şekilde doğrulanmış olarak işaretler.
-- `0010_gold_payments.sql`, iyzico Gold ödeme siparişlerini ve idempotent ödeme kimliklerini saklar.
-- `0011_tournament_game_rooms.sql`, her turnuva maçına özel oda ve maç referansını ekler.
-- `0012_expand_match_room_ids.sql`, kalıcı maç tablolarındaki oda kimliği alanlarını turnuva odaları için 80 karaktere genişletir.
-
-İlk kurulumda 0001 tamamlandıktan sonra 0002–0012 migration dosyalarını artan sırayla çalıştır. Mevcut veritabanında 0001'i yeniden çalıştırma. 0002–0012 migration'ları tekrarlanabilir olacak şekilde hazırlanmıştır; mevcut yerel veritabanında bu komutlarla güvenle yeniden uygulanabilir:
-
-````powershell
-Get-Content -Raw .\packages\database\migrations\0002_reconcile_admin_roles_timestamp.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0003_skin_marketplace.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0004_app_settings.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0005_match_replays.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0006_tournaments.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0007_player_equipped_skin.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0008_teams.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0009_email_verification_and_password_reset.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0010_gold_payments.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0011_tournament_game_rooms.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-Get-Content -Raw .\packages\database\migrations\0012_expand_match_room_ids.sql | docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-
-### Admin duyuruları ve FFA ödül tabloları
-
-Mevcut yerel veritabanında admin duyuruları veya FFA Gold ödülleri için `game_announcements` / `match_rewards` tablosu eksikse, proje kökünde şu komutu çalıştır:
-
-```powershell
-pnpm db:repair:admin-ffa
-````
-
-Komut, kök `.env` dosyasındaki `DIRECT_URL` veya `DATABASE_URL` bağlantısını kullanır ve yalnızca yerel veritabanı adreslerinde onarım yapar. Uzak bir veritabanına otomatik olarak dokunmaz. Uzak geliştirme veritabanı kullanıyorsan önce bağlantı adresini ve hedef projeyi doğrula; üretim veritabanında bu komutu çalıştırma.
-
-````
-
-Tabloları kontrol etmek için:
-
-```powershell
-docker compose exec postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\\dt"'
-````
-
-### E-posta doğrulama, parola kurtarma ve Gold ödemeleri
-
-- Yeni hesap kaydı için Resend yapılandırılmalıdır: `RESEND_API_KEY`, `AUTH_EMAIL_FROM` ve doğrulama linklerinin kök adresi olan `NEXT_PUBLIC_APP_URL`.
-- Gerçek Gold yüklemesi iyzico Checkout Form ile çalışır. `IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, `IYZICO_BASE_URL` ve HTTPS `IYZICO_CALLBACK_URL` gerekir. Sandbox için `IYZICO_BASE_URL=https://sandbox-api.iyzipay.com` kullanılabilir.
-- Gold paketleri `GOLD_PACKAGES_JSON` ile yalnızca sunucuda tanımlanır. Örnek biçim: `[{"id":"small","name":"Small pack","gold":1000,"amountKurus":4990}]`. Bu sadece biçim örneğidir; gerçek fiyat ve Gold miktarlarını kendi ticari kararınla belirle.
-- Ödeme callback'i iyzico detail API'sinden başarı, TRY para birimi, tam tutar, conversation id, payment id ve `fraudStatus=1` doğrulaması olmadan Gold kredisi vermez. `fraudStatus=0` beklemede kalır. Gerçek ödeme yalnızca iyzico hesabının merchant anahtarları/HTTPS callback adresi tanımlandığında denenebilir.
-- Kimlik ve fatura bilgileri ödeme başlatılırken doğrudan iyzico'ya gönderilir; AGARZ ödeme tablosunda saklanmaz. Kart bilgileri hosted Checkout Form üzerinde girilir.
-
-### E-posta, ödeme ve çoklu sunucu yapılandırması
-
-- Resend: RESEND_API_KEY, AUTH_EMAIL_FROM, NEXT_PUBLIC_APP_URL. Gönderen adresin Resend hesabında doğrulanmış olmalı.
-- iyzico: IYZICO_API_KEY, IYZICO_SECRET_KEY, IYZICO_BASE_URL, HTTPS IYZICO_CALLBACK_URL, sunucuya özel GOLD_PACKAGES_JSON. Sandbox testinde https://sandbox-api.iyzipay.com; canlı ortamda iyzico tarafından verilen production anahtar ve base URL gerekir. Kart bilgileri AGARZ'ta tutulmaz.
-- Gold paketleri için örnek JSON biçimi: [{"id":"small","name":"Small","gold":1000,"amountKurus":4990}]. Fiyatları istemci değil, yalnızca sunucu ortamı belirler.
-- Birden çok game-server instance çalıştırılacaksa her instance için farklı GAME_SERVER_INSTANCE_ID ve o instance'a erişilebilir GAME_SERVER_PUBLIC_URL=wss://... ayarla. Bütün instance'lar aynı Redis'i kullanmalıdır. GAME_SERVER_ROOMS yalnızca yerleşik odaların isteğe bağlı dağıtımında kullanılır; Supabase üzerinden oluşturulan yeni FFA odaları Redis lease ile otomatik olarak bir instance'a atanır ve .env değişikliği gerektirmez.
-
-## 7. Web sitesini ve oyun sunucusunu başlatma
-
-Uygulamalar kök dizindeki `.env` dosyasını kendileri yükler. Bu nedenle her uygulamayı kendi klasöründen bağımsız çalıştırabilirsin.
-
-### Yalnızca Web uygulaması
-
-```powershell
-cd C:\Projeler\agarz\apps\web
+~~~powershell
 pnpm dev
-```
+~~~
 
-Bu modda Next.js, PostgreSQL'deki sıralama, klan, profil ve admin verilerini sunmaya devam eder; Game Server başlatılmaz. Admin üst çubuğu oyun sunucusunun durumunu ayrıca gösterir. **Server aktif değil. FFA'lar çalışmıyor.** mesajı oyun sunucusu kapalı olduğunda görünür. Normal web sayfalarını incelemek için Redis veya Game Server'ı çalıştırman gerekmez; oyun bileti ve maç akışları için ikisi gerekir.
+Bu komut önce database workspace paketini derler ve ardından web uygulamasıyla oyun sunucusunu birlikte çalıştırır. Terminal penceresini açık tut.
 
-### Yalnızca Game Server
+Başka bir PowerShell penceresinde oyun sunucusunu kontrol et:
 
-```powershell
-cd C:\Projeler\agarz\apps\game-server
-pnpm dev
-```
-
-Bu komut database workspace paketini derler, kök `.env` dosyasını yükler ve yalnızca WebSocket oyun sunucusunu başlatır. Game Server için `DATABASE_URL` ve `REDIS_URL` değerleri doğru yapılandırılmış, PostgreSQL ve Redis erişilebilir olmalıdır. Sağlık kontrolü: http://localhost:4000/health
-
-### İki uygulamayı birlikte çalıştırma
-
-Repository kökünde:
-
-```powershell
-pnpm dev
-```
-
-Bu komut aynı anda Next.js web uygulamasını ve WebSocket oyun sunucusunu başlatır. Terminal penceresini açık bırak.
+~~~powershell
+Invoke-RestMethod http://localhost:4000/health | ConvertTo-Json -Depth 6
+~~~
 
 Yerel adresler:
 
-| Bölüm                         | Adres                             |
-| ----------------------------- | --------------------------------- |
-| Ana sayfa                     | http://localhost:3000             |
-| Hesap ekranı                  | http://localhost:3000/account     |
-| Oyun                          | http://localhost:3000/play        |
-| Turnuvalar                    | http://localhost:3000/tournaments |
-| Replay                        | http://localhost:3000/replays     |
-| Global leaderboard            | http://localhost:3000/leaderboard |
-| Maç geçmişim                  | http://localhost:3000/history     |
-| Sağlık ekranı (admin)         | http://localhost:3000/health      |
-| Admin paneli                  | http://localhost:3000/admin       |
-| Oyun sunucusu sağlık kontrolü | http://localhost:4000/health      |
+| Bölüm | Adres |
+| --- | --- |
+| Ana sayfa | http://localhost:3000 |
+| Hesap | http://localhost:3000/account |
+| Oyun | http://localhost:3000/play |
+| Turnuvalar | http://localhost:3000/tournaments |
+| Replay | http://localhost:3000/replays |
+| Liderlik tablosu | http://localhost:3000/leaderboard |
+| Maç geçmişi | http://localhost:3000/history |
+| Web sağlık ekranı | http://localhost:3000/health |
+| Yönetim paneli | http://localhost:3000/admin |
+| Oyun sunucusu sağlık kontrolü | http://localhost:4000/health |
 
-Yeni bir PowerShell penceresi açarak sağlık kontrolünü yap:
+### Yalnızca web uygulaması
 
-```powershell
-Invoke-RestMethod http://localhost:4000/health | ConvertTo-Json
-```
+~~~powershell
+cd C:\Projeler\agarz\apps\web
+pnpm dev
+~~~
 
-Beklenen yanıtta `status: ok` görülmeli. İlk açılışta oda ve oyuncu sayıları sıfır olabilir.
+### Yalnızca oyun sunucusu
 
-## 8. İlk ana yönetici hesabını oluşturma
+~~~powershell
+cd C:\Projeler\agarz\apps\game-server
+pnpm dev
+~~~
 
-1. Tarayıcıda http://localhost:3000/account adresini aç.
-2. **Kayıt ol** sekmesine geç.
-3. Oyuncu adı olarak `OwnerTest` yaz.
-4. E-posta alanına `.env` dosyasındaki `ADMIN_OWNER_EMAIL` değerini aynen yaz.
-5. En az 10 karakterli, kendine ait bir test parolası belirle.
-6. **Hesap oluştur** seçeneğine bas.
+Her iki uygulama da depo kökündeki .env dosyasını kullanır.
 
-Kayıt tamamlandıktan sonra ayrı bir PowerShell penceresi aç. Repository köküne geç ve ana yönetici rolünü tanımla:
+## 10. İlk Owner hesabı
 
-```powershell
-cd C:\Projeler\agarz
+Yönetim panelini test etmek için ilk Owner hesabını oluşturabilirsin:
+
+1. .env içindeki ADMIN_OWNER_EMAIL değerini kullanacağın test e-posta adresiyle eşleştir.
+2. Yeni hesap kaydı ve doğrulama e-postası için Resend anahtarını ve doğrulanmış gönderen adresini yapılandır.
+3. http://localhost:3000/account adresinden bu e-posta adresiyle kayıt ol ve e-posta doğrulamasını tamamla.
+4. Depo kökünde komutu çalıştır:
+
+~~~powershell
 pnpm admin:bootstrap
-```
+~~~
 
-Beklenen çıktı, owner rolünün e-posta hesabına verildiğini söylemelidir. Yeni kayıtlar Resend doğrulaması gerektirir; ilk Owner hesabını oluşturmadan önce .env içine geçerli RESEND_API_KEY, doğrulanmış AUTH_EMAIL_FROM ve NEXT_PUBLIC_APP_URL gir. Yerel doğrulama için localhost URL'si kullanılabilir. Bu işlem yalnızca henüz owner yoksa ilk owner rolünü verir.
+Bu komut yalnızca sistemde henüz Owner rolü bulunmuyorsa ilk Owner rolünü atar. Var olan Owner rolünü başka hesaba taşımaz.
 
-Şimdi tarayıcıda http://localhost:3000/admin adresini aç veya yenile. Yönetim paneline erişebilmelisin.
+Owner parolasını yerel geliştirme ortamında güvenli şekilde yenilemek için:
 
-### Owner parolası unutulursa (yerel geliştirme)
-
-E-posta doğrulaması yapılmış hesaplar /account ekranındaki Parolamı unuttum bağlantısıyla tek kullanımlık sıfırlama e-postası isteyebilir. Yerel geliştirme ortamında Resend yapılandırılmamışsa Owner parolasını CLI üzerinden de güvenli biçimde yenileyebilirsin:
-
-```powershell
+~~~powershell
 pnpm admin:reset-password
-```
+~~~
 
-Komut yalnızca `.env` içindeki `ADMIN_OWNER_EMAIL` ile eşleşen ve veritabanında zaten `owner` rolüne sahip hesabın parolasını değiştirir. Yeni parola terminalde maskeli olarak iki kez istenir; parola komut satırı argümanına veya dosyaya yazılmaz. İşlem sonunda Owner hesabının mevcut oturumları iptal edilir. Bu komut Owner rolünü değiştirmez ve diğer hesaplara dokunmaz.
+Komut yalnızca ADMIN_OWNER_EMAIL ile eşleşen ve zaten Owner rolüne sahip hesabı hedefler. Yeni parola terminalde gizlenerek istenir.
 
-## 9. Alt yönetici hesapları ve rol testleri
+## 11. Temel FFA testi
 
-Sistemde hazır test hesapları veya ortak parolalar yoktur. Her test hesabını kendin oluştur ve parolalarını yalnızca kendi bilgisayarında sakla.
+1. http://localhost:3000/play sayfasını aç.
+2. Misafir veya test hesabıyla oyuna katıl.
+3. İkinci bir tarayıcı profili ya da gizli pencere aç.
+4. Aynı odaya farklı bir oyuncu adıyla katıl.
+5. Her iki istemcinin de aynı oyuncuları ve hareketleri gördüğünü doğrula.
+6. Bir oyuncudan sohbet mesajı gönder ve diğer istemciye ulaştığını kontrol et.
+7. İzleyici modunu ve salt okunur davranışı dene.
 
-Kayıt endpoint'i IP başına saatte en fazla 5 kayıt isteğine izin verir. Bu yüzden aşağıdaki dört test hesabını planlı şekilde oluştur; aynı saat içinde sürekli yeni hesap denemeleri yapma.
+### Otomatik çok oyunculu testi
 
-Önerilen yerel test hesapları:
+Web uygulaması ve oyun sunucusu çalışırken ayrı bir PowerShell penceresinde:
 
-| Amaç          | Oyuncu adı      | E-posta örneği                     |
-| ------------- | --------------- | ---------------------------------- |
-| Ana yönetici  | `OwnerTest`     | `agarz-owner-test@example.com`     |
-| Moderator     | `ModeratorTest` | `agarz-moderator-test@example.com` |
-| Auditor       | `AuditorTest`   | `agarz-auditor-test@example.com`   |
-| Normal oyuncu | `PlayerTest`    | `agarz-player-test@example.com`    |
-
-Owner hesabından çıkış yapmadan önce diğer hesapları ayrı bir tarayıcı profili veya gizli pencere kullanarak oluştur. Böylece owner oturumu kaybolmaz.
-
-### Moderator rolü
-
-1. Owner hesabıyla `/admin` sayfasına dön.
-2. Oyuncu yönetimi aramasında `ModeratorTest` ara.
-3. Oyuncunun satırındaki rol listesinden **Moderator** seç.
-4. **Rol ver** düğmesine bas.
-5. Sayfayı yenile ve Moderator rolünün oyuncu satırında göründüğünü kontrol et.
-6. Ayrı tarayıcı profilinde owner oturumundan bağımsız olarak Moderator hesabıyla `/account` üzerinden giriş yap.
-7. `/admin` sayfasını aç.
-
-Beklenen: Moderator yönetim özetini ve kullanıcı aramasını görebilmeli; normal oyuncular üzerinde ban/yasağı kaldırma işlemi yapabilmeli. Rol atama/kaldırma kontrolleri Moderator hesabında görünmemeli.
-
-### Auditor rolü
-
-1. Owner oturumuna dön.
-2. `AuditorTest` hesabını kullanıcı aramasında bul.
-3. Bu hesaba **Auditor** rolünü ver.
-4. Auditor hesabıyla başka bir tarayıcı profilinde giriş yap ve `/admin` sayfasını aç.
-
-Beklenen: Auditor yönetim özetini, kullanıcı listesini ve kayıtları okuyabilmeli; ban, unban veya rol atama kontrollerini kullanamamalı.
-
-### Administrator ve Support rolleri
-
-Aynı yöntemle **Administrator** ve **Support** rollerini de deneyebilirsin. Administrator moderasyon yapabilir ve yönetim verilerini görebilir. Support yalnızca görüntüleme yetkisine sahiptir. Alt yönetici rollerini yalnızca Owner verir veya kaldırır.
-
-### Normal kullanıcı ve oturumsuz erişim
-
-1. Normal `PlayerTest` hesabıyla `/admin` adresini aç. Yönetici yetkisi olmadığı için erişim reddedilmelidir.
-2. Oturumu kapatıp aynı adresi yeniden aç. Giriş yapman istenmelidir.
-
-## 10. Kullanıcı ban ve unban testi
-
-Bu işlemi gerçek hesabın yerine oluşturduğun `PlayerTest` hesabında dene.
-
-1. Moderator veya Owner hesabıyla `/admin` sayfasını aç.
-2. `PlayerTest` kullanıcısını ara.
-3. **24 saat yasakla** seçeneğine bas.
-4. Açılan pencerede en az 5 karakterli test gerekçesi yaz.
-5. Yasaklama işleminin tamamlandığını ve kullanıcı satırında `YASAKLI` durumunun göründüğünü kontrol et.
-6. `PlayerTest` hesabıyla tekrar giriş yapmayı dene. Aktif ban süresince giriş engellenmelidir.
-7. Admin paneline dön, aynı kullanıcıdaki **Yasağı kaldır** seçeneğine bas.
-8. Oyuncu satırında ban işaretinin kalktığını kontrol et.
-9. PlayerTest hesabıyla yeniden giriş yap.
-
-Beklenen: Ban ve unban işlemleri başarılı olmalı ve yönetici işlem geçmişinde kayıt görünmelidir. Oyuncu raporları, admin panelindeki rapor kuyruğunda ayrıca görüntülenebilir; Support/Auditor salt okunur, Owner/Administrator/Moderator durum güncelleme yetkilidir.
-
-## 11. Tek oyunculu oyun kontrolü
-
-1. http://localhost:3000/play adresini aç.
-2. Misafir olarak test etmek istiyorsan oturumunu kapat; kayıtlı hesapla oynamak istiyorsan giriş yap.
-3. Oyuncu adı gir ve FFA-1 odasını seç.
-4. **Oyuna katıl** düğmesine bas.
-5. Canvas üzerinde hücreni, yemleri ve virüsleri görmelisin.
-
-Kontroller:
-
-| Kontrol                | İşlev                               |
-| ---------------------- | ----------------------------------- |
-| Mouse hareketi         | Hücreyi hedefe yönlendirir          |
-| Mouse tekerleği        | Kamerayı yakınlaştırır/uzaklaştırır |
-| Space                  | Hücreyi böler                       |
-| W                      | Bir kez kütle fırlatır              |
-| E tuşunu basılı tutma  | Sürekli kütle fırlatır              |
-| Mobil ekrandaki Bölün  | Hücreyi böler                       |
-| Mobil ekrandaki Yem at | Kütle fırlatır                      |
-
-Oyun kurallarındaki başlangıç eşikleri:
-
-- Başlangıç kütlesi: 30.
-- Split için hücre kütlesi en az 70 olmalı.
-- Eject için hücre kütlesi en az 35 olmalı; her eject 15 kütle harcar.
-- Hücreler yaklaşık 15 saniye sonra birleşebilir.
-- Virüsün hücreyi parçalaması için hücre kütlesi virüs kütlesinin en az 1,5 katına ulaşmalıdır.
-- Hücre tamamen yenirse oyun sunucusu yaklaşık 2,5 saniye sonra yeniden doğurur.
-
-İlk dakikada hücren küçük olduğu için Space veya W tuşuna bastığında görünür bir sonuç alamayabilirsin. Önce yem toplayıp kütleni artır.
-
-## 12. Multiplayer testi — aynı bilgisayarda
-
-1. Chrome'da http://localhost:3000/play sayfasını aç ve FFA-1'e katıl.
-2. Edge veya Chrome gizli pencerede aynı adresi aç.
-3. Farklı bir oyuncu adıyla yine FFA-1'e katıl.
-4. İki pencerede de oyuncu sayısının en az 2 olduğunu kontrol et.
-5. İkinci penceredeki hücrenin ilk pencerede de görünüp görünmediğine bak.
-6. Her iki pencerede ayrı ayrı hareket et.
-7. Bir pencereyi kapatıp diğerinde oyuncu sayısının azalmasını kontrol et.
-
-Aynı oda yerine FFA-2 seçersen oyuncular ayrı odalarda bulunur; birbirlerini görmemeleri beklenen davranıştır.
-
-### Otomatik iki oyuncu smoke testi
-
-Web ve oyun sunucusu `pnpm dev` ile çalışırken ikinci PowerShell penceresinde:
-
-```powershell
-cd C:\Projeler\agarz
+~~~powershell
 pnpm --filter @agarz/game-server smoke:multiplayer
-```
+~~~
 
-Beklenen çıktı:
+Bu test iki bağımsız oyuncunun aynı odaya katılmasını, sohbet iletimini, izleyicinin salt okunur olmasını ve oyun bileti tekrar kullanımının reddedilmesini kontrol eder. Tüm oyun mekaniklerini veya production yükünü doğrulamaz.
 
-```
-PASS: two independently ticketed WebSocket players share an FFA room.
-```
+## 12. Rol ve moderasyon kontrolleri
 
-Bu test iki bağımsız istemcinin bilet alıp aynı odada görünmesini doğrular; tüm oyun mekaniklerini veya internet ölçeğini doğrulamaz.
+Test için gerçek hesabın yerine ayrı test hesapları oluştur. Örneğin OwnerTest, ModeratorTest, AuditorTest ve PlayerTest adlarını kullanabilirsin.
 
-## 13. Telefon veya başka bilgisayarda multiplayer testi
+| Rol | Test edilmesi gereken temel yetki |
+| --- | --- |
+| Owner | Tüm yönetim alanları ve rol yönetimi |
+| Administrator | İzin verilen yönetim ve moderasyon işlemleri |
+| Moderator | Moderasyon ve rapor inceleme izinleri |
+| Support | Tanımlı salt okunur destek ekranları |
+| Auditor | Denetim ve kayıtları salt okunur inceleme |
+| Normal kullanıcı | Yönetim paneline ayrıcalıksız erişimin reddedilmesi |
 
-Bu test için cihazların aynı güvenilir ev Wi-Fi ağına bağlı olması gerekir. PostgreSQL ve Redis portlarını başka cihaza açma.
+Rol izinlerini hem arayüzde hem API yanıtlarında doğrula. Özellikle izin verilmeyen işlemlerin sunucu tarafından reddedildiğini kontrol et.
 
-1. Oyun sunucusu ve web uygulamasını durdurmak için `pnpm dev` terminalinde `Ctrl+C` tuşlarına bas.
-2. PowerShell'de bilgisayarının yerel IPv4 adresini bul:
+## 13. İsteğe bağlı: başka cihazdan yerel ağ testi
 
-```powershell
-ipconfig
-```
+Bu testi yalnızca güvendiğin özel Wi-Fi ağında yap. PostgreSQL ve Redis portlarını başka cihazlara açma.
 
-Aktif Wi-Fi adaptörünün **IPv4 Address** değerini bul. Örneğin `192.168.1.42`. Kendi adresini kullan; örneği aynen yazma.
+1. Windows'ta ipconfig komutunu çalıştır ve etkin ağ bağdaştırıcısının IPv4 adresini bul.
+2. .env içindeki NEXT_PUBLIC_APP_URL, NEXT_PUBLIC_GAME_WS_URL ve ALLOWED_WEB_ORIGINS değerlerini bu IP'ye göre güncelle.
+3. Uygulamaları yeniden başlat.
+4. Telefon veya ikinci bilgisayarda aynı Wi-Fi üzerinden http://BILGISAYAR_IP:3000/play adresini aç.
+5. İki cihazdan aynı odaya katılıp oyuncu hareketlerinin aktarıldığını doğrula.
 
-3. `.env` dosyasını aç ve şu üç satırı kendi IP adresinle değiştir:
+Test bitince .env adreslerini tekrar localhost değerlerine döndür.
 
-```dotenv
-NEXT_PUBLIC_APP_URL=http://192.168.1.42:3000
-NEXT_PUBLIC_GAME_WS_URL=ws://192.168.1.42:4000
-ALLOWED_WEB_ORIGINS=http://localhost:3000,http://192.168.1.42:3000
-```
+## 14. E-posta ve ödeme testleri
 
-4. Dosyayı kaydet ve `pnpm dev` komutunu yeniden çalıştır.
-5. Windows Güvenlik Duvarı erişim sorarsa Node.js için yalnızca **Private networks / Özel ağlar** erişimine izin ver.
-6. Telefonda aynı Wi-Fi ağı üzerinden `http://192.168.1.42:3000/play` adresini aç.
-7. Bilgisayarda da aynı IP adresiyle oyuna gir. İki cihazda FFA-1'i seçip farklı oyuncu adları kullan.
-8. İki cihazın aynı oyuncuları ve hareketleri görüp görmediğini kontrol et.
+- **Resend:** Kayıt doğrulama ve parola kurtarma e-postaları için API anahtarı ile doğrulanmış gönderen adres gerekir.
+- **iyzico:** Gerçek ödeme akışını test etmek için merchant anahtarları, uygun base URL ve HTTPS callback gerekir. Önce sandbox ortamı kullanılmalıdır.
+- Sağlayıcı erişimi yoksa başarılı e-posta veya ödeme sonucu uydurma; testi yapılandırma eksikliği olarak kaydet.
+- Kart bilgileri AGARZ veritabanına yazılmamalıdır; ödeme sağlayıcısının barındırılan Checkout Form akışı kullanılmalıdır.
 
-Bağlantı kurulmazsa telefonun misafir Wi-Fi ağına bağlı olmadığını, bilgisayar ve telefonun aynı ağda olduğunu, Windows Güvenlik Duvarı'nın 3000 ve 4000 portlarına izin verdiğini kontrol et.
+## 15. Durdurma ve verileri koruma
 
-Test bittikten sonra yalnızca yerel kullanım için `.env` dosyandaki adresleri tekrar `localhost` değerlerine döndürebilirsin.
+Uygulamaları çalıştıran terminalde Ctrl+C tuşlarına bas.
 
-## 14. Kod, test ve build kontrolleri
+Yerel servisleri durdurmak için:
 
-Oyun sunucusu çalışırken ayrı PowerShell penceresinde, repository kökünde aşağıdaki komutları tek tek çalıştır:
-
-```powershell
-pnpm typecheck
-pnpm test
-pnpm build
-```
-
-Her komutun bitmesini beklemeden diğerini başlatma. Bir komut hata verirse hata mesajının tamamını kaydet ve bildir; hata kaynağı anlaşılmadan devam etmek doğru olmayabilir.
-
-## 15. PostgreSQL / Redis / Supabase / Vercel açıklaması
-
-- **PostgreSQL:** Hesaplar, oturumlar, admin rolleri, banlar, raporlar, Gold ledger ve test verileri için gereklidir. Docker Compose üzerinden yerel çalışır.
-- **Redis:** Oyun sunucusu Redis'e bağlanır; tek kullanımlık game ticket tüketimi ve oda sohbetinin sunucular arası yayını için kullanır. Redis erişilemiyorsa tek sunuculu yerel testte bellek tabanlı ticket korumasına düşer; çoklu sunucu koordinasyonu için Redis'in sağlıklı olması gerekir.
-- **Supabase:** Bu repository'nin mevcut yerel hesap/veritabanı akışında kullanılmıyor. Supabase projesi, anahtarı veya hesabı oluşturman gerekmiyor.
-- **Vercel:** Yerel test için kullanılmıyor. `pnpm dev` ile çalışmak Vercel deployment kotası tüketmez. `vercel`, `vercel dev` veya deployment komutu çalıştırma.
-
-## 16. Durdurma ve verileri koruma
-
-Uygulamaları durdurmak için `pnpm dev` terminalinde `Ctrl+C` kullan. Yerel servisleri durdurmak için:
-
-```powershell
+~~~powershell
 docker compose stop
-```
+~~~
 
-Veritabanı ve test hesaplarını silmeden container'ları kapatmak için:
+Veri hacimlerini koruyarak container'ları kaldırmak için:
 
-```powershell
+~~~powershell
 docker compose down
-```
+~~~
 
-**`docker compose down -v` komutunu kullanma.** Bu komut yerel PostgreSQL ve Redis veri hacimlerini silerek test hesaplarını ve kayıtlarını kalıcı olarak kaldırır.
-
-## 17. Repository'deki tüm dosyalara erişim
-
-Git clone işlemi repository'nin tamamını ve git geçmişini bilgisayarına indirir. VS Code ile `C:\Projeler\agarz` klasörünü aç. `apps`, `packages`, `docs`, `docker-compose.yml` ve diğer dosyaları görebilirsin.
-
-Güncel GitHub değişikliklerini almak için:
-
-```powershell
-cd C:\Projeler\agarz
-git fetch origin
-git switch feat/report-moderation-workflow
-git pull --ff-only origin feat/report-moderation-workflow
-pnpm install --no-frozen-lockfile --no-frozen-lockfile
-```
-
-Yerel `.env` dosyan Git tarafından yok sayılır ve güncelleme sırasında gönderilmez. PR #1'in kodunu denemek için `main` yerine `feat/report-moderation-workflow` dalını kullan; `main` dalına geçme veya birleştirme yapma.
-
-## 18. Özellik uçtan uca kontrolleri
-
-- **Oyun motoru:** İki oyuncu ile mouse takip/hassasiyet, kamera easing, Space ile 1→2→4→8→16 hücre bölünmesi, W tek yem, E tutunca seri yem, R hızlı yem, 10.000×10.000 sınır, yem/virus yoğunluğu ve yeşil virüs görünümünü doğrula. White/Black tema arasında geçiş yap.
-- **Team:** İki ayrı tarayıcı profili ve iki doğrulanmış hesap kullan. Birinci profilde Team oluştur ve 6 karakterli kodu paylaş; ikinci profilde kodla katıl. İki oyuncu aynı odaya girdiğinde hücre kenarları sarı, minimap’te yalnızca kendisi ve Team üyeleri isimleriyle görünmeli. Normal rakip minimap’te görünmemeli.
-- **Clan:** Farklı hesaplarla clan oluştur/katıl; clan arkadaşları koyu mavi görünmeli. Team ve Clan aynı anda varsa renk önceliği Team olarak uygulanır.
-- **Sohbet:** Everyone, Team ve Clan kanallarının birbirinden bağımsız kapsamını doğrula. Team mesajını Clan üyesi ama başka Team’de olan hesap almamalı.
-- **Rapor ve moderasyon:** Oyuncu skor tablosundan rapor aç. Moderator/Administrator raporu inceleyebilmeli ve ban verebilmeli; Support/Auditor yalnızca görebilmeli. AuditorTest hesabına auditor rolü Owner tarafından atanmalı ve ban/rol/Gold/ayar API çağrıları 403 dönmeli. Ban nedeni, süre, aktif/süresi dolmuş/kaldırılmış durum ve işlemi yapan kişi ban geçmişinde görünmeli.
-- **Gold/skin:** İki hesapla admin Gold ayarlaması, ilan onayı, satın alım, alıcı/satıcı ledger, kuşanma ve satış sonrası eski sahibin skinini otomatik çıkarma akışını doğrula.
-- **Ödeme:** iyzico sandbox merchant credentials ve HTTPS callback gerekir. Sandbox checkout tamamla; SUCCESS + fraudStatus=1 sonrası Gold'un bir kez eklendiğini, callback tekrarında ikinci kredi verilmediğini ve tutar/currency uyuşmazlığında verilmediğini kontrol et.
-- **E-posta:** Resend test hesabı ve doğrulanmış sender gerekir. Yeni kayıt doğrulama olmadan oturum açamamalı; link tek kullanımlı olmalı; parola reset sonrası eski oturumlar kapatılmalı.
-- **Turnuva:** Owner/Administrator 4/8/16/... katılımcılı turnuva oluştursun. İki katılımcı özel maç odasına bağlansın; iki oyuncu gelmeden süre başlamasın. Maç tamamlanınca skor/winner otomatik kaydedilsin, bracket sonraki turu açsın; finalde turnuva tamamlanmalı.
-- **Observer/Replay:** İzleyici hareket gönderememeli; 1/Q/2 hedef geçişi çalışmalı. Replay tamamlanmış maçları listelemeli, abandoned/yarıda kesilmiş maçları göstermemeli.
-- **Çoklu sunucu:** İki game-server instance benzersiz instance ID ile aynı Redis'e bağlanmalı. Yerleşik odalar gerekirse farklı GAME_SERVER_ROOMS listeleriyle dağıtılabilir; Supabase'de sonradan oluşturulan odalar lease mekanizmasıyla otomatik atanır. Room owner lease ve API ticket routing doğru instance'a gitmeli. Redis kesilince odaya yeni girişler engellenmeli ve mevcut maç abandoned olarak işaretlenmeli.
-
-## 19. Dış erişim ve production doğrulaması
-
-Kod tarafında Resend/iyzico bağlantıları, e-posta doğrulama/parola sıfırlama, Team sistemi, turnuva özel odaları ve Redis oda lease sahipliği vardır. Bunların gerçek sağlayıcı/çoklu instance uçtan uca testi için ilgili merchant anahtarları, doğrulanmış e-posta domain'i, HTTPS callback ve ikinci game-server instance gerekir. Bu bilgiler yoksa sahte başarı/ödeme üretme; ilgili testleri harici erişim eksik olarak işaretle.
-
-Yerel iki tarayıcı profili, gerçek Docker/PostgreSQL/Redis, AuditorTest izinleri ve oyun mekaniği elle doğrulanmalıdır; GitHub CI bu testlerin yerine geçmez.
-
-## 20. Test sonuçlarını iletme
-
-Hata oluşursa şunları gönder:
-
-- Hangi adımdaydın?
-- Hangi komutu çalıştırdın?
-- Terminalde görünen hata metni.
-- Hangi sayfada ne yaptın ve ekranda ne oldu?
-
-Ekran görüntüsünde veya metinde `.env`, parola, oyun bileti, session cookie, gizli anahtar veya veritabanı bağlantı dizesi bulunmamalı. Bu bilgileri asla paylaşma.
+**docker compose down -v komutunu kullanma.** Bu seçenek yerel PostgreSQL ve Redis veri hacimlerini siler.

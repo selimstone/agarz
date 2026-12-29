@@ -1,59 +1,78 @@
-# AGARZ Supabase database
+# AGARZ PostgreSQL ve Supabase Veritabanı Rehberi
 
-AGARZ's website API and game server share one PostgreSQL schema through the
-`@agarz/database` package. Do not create game-server copies of account,
-profile, wallet, match, or player-record tables.
+## 1. Paylaşılan veritabanı modeli
 
-## Runtime connection
+AGARZ web API'si ve oyun sunucusu, @agarz/database workspace paketi üzerinden aynı PostgreSQL şemasını kullanır.
 
-- `DATABASE_URL` is the server-only PostgreSQL connection string used by the
-  web server and the long-running game server.
-- For an IPv4-only host, use the Supabase **Session Pooler** connection (port
-  `5432`). A direct connection is also suitable when the runtime supports
-  IPv6.
-- Include `sslmode=require` in the connection string.
-- `DATABASE_POOL_SIZE` defaults to `5` per process and can be adjusted
-  conservatively for the project's connection budget.
-- The game server uses `postgres` + Drizzle with prepared statements disabled.
-  Never expose `DATABASE_URL` through a `NEXT_PUBLIC_*` variable or commit
-  actual credentials.
+Hesap, profil, cüzdan, maç ve oyuncu rekoru tablolarının oyun sunucusu için ayrı kopyaları oluşturulmamalıdır. Ortak şema ve veri erişim kuralları tek yerde tutulmalıdır.
 
-## Migrations
+## 2. Bağlantı değişkenleri
 
-- `DIRECT_URL` is preferred by Drizzle Kit for schema migration operations.
-  Use the direct Supabase connection where available; otherwise use the
-  Session Pooler connection.
-- The checked-in SQL migration chain `0001`–`0013` defines the shared
-  account, player profile, Gold wallet/ledger, skins, teams, clans, match,
-  player record, replay frame, and tournament schema.
-- The FFA server reads/writes these shared tables; it does not own duplicate
-  copies of them.
-- `0014_site_demo_content.sql` and `0015_supabase_rls_hardening.sql` from
-  the website development branch were applied to the shared Supabase project
-  `tpjihpbygaflrpopuesd` on 2026-12-26, after migrations `0001`–`0013`.
-- Migration `0014` created the isolated `site_demo_content` feed with 39
-  synthetic rows; it did not insert records into real users, clans, matches,
-  wallets, or player records.
-- Migration `0015` enabled RLS on all 25 private AGARZ tables and revoked
-  direct `anon` / `authenticated` table grants. The demo feed remains
-  read-only for those roles.
+### DATABASE_URL
 
-## Supabase security boundary
+- Web sunucusu ve uzun süre çalışan oyun sunucusunun kullandığı sunucu tarafı PostgreSQL bağlantı dizesidir.
+- Tarayıcıya gönderilmemeli ve NEXT_PUBLIC_ önekiyle tanımlanmamalıdır.
+- IPv4 erişimi gereken ortamlarda Supabase Session Pooler bağlantısı (5432 portu) kullanılabilir.
+- Çalışma ortamı IPv6 destekliyorsa doğrudan veritabanı bağlantısı da uygundur.
+- Bağlantı dizesinde sslmode=require bulunmalıdır.
 
-The game server and web API use a trusted server-side PostgreSQL connection.
-Browser clients must not receive this connection string. Public Data API access is restricted with RLS and least-privilege grants.
-The verified Supabase `postgres` role has `BYPASSRLS`; the web API and game
-server must use the trusted server-side `DATABASE_URL` connection. The 25
-private application tables have no direct `anon` / `authenticated` table
-permissions. The only intentionally public table is `site_demo_content`,
-which grants read-only access under an RLS policy.
+### DIRECT_URL
 
-## Current integration contract
+- Drizzle Kit migration ve şema işlemleri için tercih edilen bağlantıdır.
+- Mümkünse doğrudan veritabanı adresini kullan.
+- Doğrudan bağlantı kullanılamıyorsa Session Pooler bağlantısı tercih edilebilir.
+- packages/database/drizzle.config.ts önce DIRECT_URL, yoksa DATABASE_URL değerini kullanır.
 
-- `public.users` is the AGARZ application account table used by the existing
-  AGARZ account/session code. It is distinct from Supabase's `auth.users`.
-- `player_profiles.user_id`, `wallet_balances.user_id`, and
-  `wallet_ledger.user_id` reference `public.users.id`.
-- `matches` is the parent record for `player_records` and `match_frames`.
-- Gold balance changes must remain transactional and create a matching
-  `wallet_ledger` entry.
+### Diğer bağlantı ayarları
+
+- DATABASE_POOL_SIZE, her süreç için PostgreSQL bağlantı havuzunu sınırlar. Değeri veritabanının bağlantı bütçesine göre ayarla.
+- Oyun sunucusu postgres sürücüsü ve Drizzle kullanır; hazırlanmış sorgu davranışı bağlantı katmanında yapılandırılır.
+- Gerçek bağlantı bilgilerini .env dosyasında veya güvenli dağıtım ortamı değişkenlerinde tut.
+
+Örnek yerel bağlantı:
+
+~~~dotenv
+DATABASE_URL=postgresql://agarz:agarz_dev@localhost:5432/agarz
+DIRECT_URL=postgresql://agarz:agarz_dev@localhost:5432/agarz
+DATABASE_POOL_SIZE=3
+~~~
+
+## 3. Migration düzeni
+
+SQL migration dosyaları packages/database/migrations/ altında tutulur. main dalındaki migration dosyaları 0001–0013 ve 0016–0038 aralığındadır; 0014 ve 0015 dosyaları mevcut main dalındaki bu klasörde bulunmaz.
+
+Migration dosyalarının adlarında 0026 ve 0034 gibi sayısal önekler tekrar edebilir. Bu nedenle yalnızca öneke bakarak dosya sırası veya benzersiz migration kimliği varsayma.
+
+GitHub Actions CI, packages/database/migrations klasöründeki SQL dosyalarını dosya adına göre sıralı biçimde PostgreSQL 16 üzerinde uygular. Temiz yerel veritabanı testinde aynı dosya sırasını kullan.
+
+### 0014 ve 0015 hakkında geçmiş not
+
+Önceki geliştirme kaydında 0014_site_demo_content.sql ve 0015_supabase_rls_hardening.sql dosyalarının 26 Aralık 2026 tarihinde paylaşılan Supabase projesine uygulandığı belirtilmiştir. Bu iki dosya güncel main dalındaki migration klasöründe bulunmadığından, mevcut veritabanı geçmişi ile main dalındaki dosyalar bire bir aynı olmayabilir.
+
+Bu migration'lar izole site demo içeriği ve RLS/gizlilik sertleştirmesiyle ilişkilendirilmiştir. Önceki notta demo akışında 39 sentetik kayıt ve o tarihte 25 özel AGARZ tablosu bulunduğu yazılmıştır. Şema sonradan değişmiş olabileceğinden bu sayılar güncel tablo envanteri olarak kabul edilmemelidir.
+
+Ortak veya canlı veritabanında migration çalıştırmadan önce mevcut şema, migration geçmişi, RLS politikaları ve izinleri Supabase panelinden/SQL araçlarından doğrula. Bu belgede anlatılan yerel kurulum komutlarını canlı veritabanında kullanma.
+
+## 4. Supabase güvenlik sınırı
+
+- Web API'si ve oyun sunucusu güvenilir sunucu tarafı DATABASE_URL bağlantısını kullanmalıdır.
+- Veritabanı bağlantı dizesi, Supabase sunucu anahtarı ve diğer ayrıcalıklı anahtarlar tarayıcıya aktarılmamalıdır.
+- NEXT_PUBLIC_ değişkenlerine yalnızca tarayıcıda bulunması güvenli olan değerler konulmalıdır.
+- Supabase PostgreSQL tarafında kullanılan postgres rolü RLS'yi aşma yetkisine sahip olabilir. Bu nedenle uygulama kodunda API yetkilendirmesi ve sunucu tarafı doğrulama zorunludur.
+- RLS ve tablo izinlerinin mevcut durumu her ortamda ayrı doğrulanmalıdır; eski bir migration notu güncel güvenlik durumunun garantisi değildir.
+- Veritabanı ve Redis portlarını herkese açık internete açma.
+
+## 5. Uygulama veri sözleşmesi
+
+- public.users, AGARZ uygulamasının hesap tablosudur; Supabase auth.users tablosuyla aynı şey değildir.
+- player_profiles.user_id, wallet_balances.user_id ve wallet_ledger.user_id alanları AGARZ public.users kayıtlarına bağlanır.
+- matches, player_records ve match_frames kayıtları için üst kayıttır.
+- Gold bakiyesi değişikliği transaction içinde yapılmalı ve aynı işlemde karşılık gelen wallet_ledger kaydı oluşturulmalıdır.
+- Web uygulaması ve oyun sunucusu aynı veri sözleşmesini kullanmalı; bakiye veya skor gibi kritik değerlerde istemci girdisi güvenilir kabul edilmemelidir.
+
+## 6. Yerel geliştirme ve canlı ortam ayrımı
+
+- Yerel geliştirmede Docker Compose ile ayrı PostgreSQL ve Redis servisleri kullanılabilir.
+- Supabase Session Pooler, yerel web/oyun süreçlerini paylaşılan Supabase PostgreSQL veritabanına bağlamak için kullanılabilir; bu seçenek test verilerini ortak ortama yazabilir.
+- Migration testleri ve sıfırlama işlemleri yalnızca izole, yedeklenmiş ve doğru hedef olduğu kesin olan veritabanında yapılmalıdır.
+- Canlıya çıkmadan önce yedekleme, geri yükleme, RLS, rol/izinler ve bağlantı havuzu sınırlarını ayrıca doğrula.

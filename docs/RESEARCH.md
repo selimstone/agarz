@@ -1,69 +1,73 @@
-# Agarz.com — Public Research Notes
+# Agarz.com — Açık Kaynak Araştırma Notları
 
-**Research date:** 2026-12-25  
-**Scope:** Publicly accessible website pages, public how-to-play content, public videos and open-source multiplayer architecture references.
+**Araştırma tarihi:** 25 Aralık 2026  
+**Kapsam:** Herkese açık web sayfaları, nasıl oynanır içerikleri, açık videolar ve açık kaynak çok oyunculu oyun mimarileri.
 
-## Verified from the public website
+## 1. Herkese açık web sitesinde gözlemlenenler
 
-The public English landing page exposes:
+İngilizce ana sayfada şu bağlantı ve bölümler görülmüştür:
 
-- Hall of Fame, Best Players, Best Clans, Last Records
-- How to play and Last Updates
-- Name and Premium search
-- Premium buy/sell, Buy Premium, Record Trading
-- Support, Discord and Twitch links
-- Player name, skin, team and skin browsing inputs
-- Play, Observer and Replay actions
-- Settings and Others sections
-- In-game chat, emoji picker, audience selectors for Everyone / Team / Clan, shout and report controls
-- Chat commands for room navigation and Gold-related actions
+- Hall of Fame, Best Players, Best Clans ve Last Records
+- How to Play ve Last Updates
+- İsim ve Premium arama
+- Premium alım/satım, Buy Premium ve Record Trading
+- Support, Discord ve Twitch bağlantıları
+- Oyuncu adı, skin ve Team ile ilgili seçim alanları
+- Play, Observer ve Replay işlemleri
+- Settings ve Others bölümleri
+- Oyun içi sohbet, emoji seçici, Everyone / Team / Clan hedefleri, shout ve rapor kontrolleri
+- Oda değiştirme ve Gold ile ilgili sohbet komutları
 
-The public Turkish how-to-play page documents:
+Türkçe nasıl oynanır sayfasında şu davranışlar açıklanmıştır:
 
-- Mouse movement
-- Eating food and smaller players; avoiding larger players
-- Space to split
-- W to eject one food; hold E for continuous ejection
-- Green objects/farming
-- Gold accrual after score 1000
-- A spends 10 Gold for 50 score; S spends 100 Gold for 250 score
-- Timed round winner determined by highest score
-- Registered accounts can accumulate Gold, save private names and upload private skins
-- Team chat uses `-t`; clan chat uses `-c`
-- Premium is associated with earning more Gold
+- Fare ile hareket
+- Yem ve kendisinden küçük oyuncuları tüketme; daha büyük oyunculardan kaçınma
+- Space ile bölünme
+- W ile bir kez kütle fırlatma; E tuşunu basılı tutarak sürekli fırlatma
+- Yeşil nesneler ve farming etkileşimi
+- 1000 skor sonrasında Gold kazanımı
+- A ile 10 Gold karşılığında 50 skor; S ile 100 Gold karşılığında 250 skor
+- Süreli turun en yüksek skora sahip oyuncu tarafından kazanılması
+- Kayıtlı hesapların Gold biriktirebilmesi, özel isim saklayabilmesi ve özel skin yükleyebilmesi
+- Team sohbeti için -t, Clan sohbeti için -c komutu
+- Premium üyeliğin daha fazla Gold kazanımıyla ilişkilendirilmesi
 
-The English landing page additionally lists Z/X macro keys and observer controls 1/Q/2. The Turkish home page lists W/E/R eject controls, A/S Gold spending, 1/Q/2 observer controls, Z/X macros and T auto-move. These differences may reflect language/page/version differences and must be verified in hands-on gameplay before implementation.
+İngilizce ana sayfada ayrıca Z/X makro tuşları ve 1/Q/2 izleyici kontrolleri listelenmiştir. Türkçe sayfada W/E/R kütle fırlatma kontrolleri, A/S Gold harcaması, 1/Q/2 izleyici kontrolleri, Z/X makroları ve T otomatik hareket kontrolü de belirtilmiştir.
 
-## Public video observations
+Sayfalar arasındaki kontrol farklılıkları dil sürümünden veya güncelleme zamanından kaynaklanabilir. Uygulamaya alınmadan önce güncel oyunda elle doğrulanmalıdır.
 
-A public 2024 tournament-system video describes local display preferences such as showing/hiding skins, names and scores, changing own name color and outline thickness, and transparency mode. This is evidence of a community tool/video feature, not proof that these controls are built into the official game.
+## 2. Herkese açık video gözlemleri
 
-## Additional public pages inspected
+2024 tarihli herkese açık bir turnuva sistemi videosunda görünüm tercihleri anlatılmıştır. Bunlar arasında skin, isim ve skor gösterimini açıp kapatma, oyuncunun kendi isim rengini değiştirme, kenarlık kalınlığını ayarlama ve saydamlık modu bulunur.
 
-- **Best Players** is a public ranked list with numbered player names and scores.
-- **Best Clans** is a public ranked clan list with aggregate values.
-- **Last Records** lists room identifiers (for example FFA room labels), record holders and match scores; rows expose a “Spent Gold” action.
-- **Last Updates** documents dated economy, tournament, clan, premium, account-name, skin and record-trading changes. It confirms timed tournaments, Gold rewards, bonus Gold, Premium-related reward multipliers, private-name/skin fees and record trading.
-- **Record Trading** says only clan heads can buy a record and displays room, score, holder and Gold asking price.
-- **Premium buy/sell** currently returns a login-required page to an unauthenticated visitor.
-- The public Market link points to `market.agarz.com`, but the page could not be retrieved in this research environment.
-- The Hall of Fame link and name/Premium search pages could not be retrieved by the browser research tool.
+Bu içerik bir topluluk aracı/video özelliğine kanıttır; söz konusu kontrollerin resmî oyunun güncel sürümünde bulunduğunu tek başına kanıtlamaz.
 
-## Not publicly verified
+## 3. İncelenen diğer herkese açık sayfalar
 
-The following cannot be established from public page text alone:
+- **Best Players:** Oyuncu adları ve skorlarının sıralandığı herkese açık liste.
+- **Best Clans:** Klanların toplam değerlerine göre sıralandığı liste.
+- **Last Records:** FFA oda etiketleri, rekor sahipleri ve maç skorlarını gösteren kayıt listesi. Satırlarda Gold harcama işlemi bulunur.
+- **Last Updates:** Ekonomi, turnuva, klan, Premium, hesap adı, skin ve rekor takasıyla ilgili tarihli güncellemeler.
+- **Record Trading:** Rekor satın alma işleminin yalnızca klan başları tarafından yapılabildiğini; oda, skor, rekor sahibi ve Gold fiyatının gösterildiğini belirtir.
+- **Premium alım/satım:** Oturum açmamış ziyaretçiye giriş gerektiren sayfa döndürmüştür.
+- **Market:** Herkese açık Market bağlantısı market.agarz.com adresine yönlenmiştir; araştırma ortamında sayfa içeriği alınamamıştır.
+- **Hall of Fame ve isim/Premium araması:** Araştırma aracıyla sayfa içeriği doğrulanamamıştır.
 
-- Actual game server protocol, tick rate, room capacity and region topology
-- Internal database schema and account authentication implementation
-- Full market transaction rules and payment provider integration
-- Admin panel routes, role hierarchy and privileged APIs
-- Exact collision thresholds, virus behavior and merge timers
-- Full mobile interaction behavior
-- Whether every menu item is currently active
+## 4. Herkese açık kaynaklardan doğrulanamayan konular
 
-Do not probe private endpoints, bypass authentication, or attempt to access hidden admin functionality. Only public and authorized interfaces are in scope.
+Yalnızca web sayfası metinleriyle aşağıdaki ayrıntılar belirlenemez:
 
-## Sources
+- Oyun sunucusunun gerçek protokolü, tick hızı, oda kapasitesi ve bölge yapısı
+- İç veritabanı şeması ve hesap doğrulama uygulaması
+- Market işlemlerinin tüm kuralları ve ödeme sağlayıcısı entegrasyonu
+- Yönetim paneli rotaları, rol hiyerarşisi ve ayrıcalıklı API'ler
+- Kesin çarpışma eşikleri, virüs davranışları ve hücre birleşme zamanlayıcıları
+- Mobil cihazlardaki tüm etkileşimler
+- Menüde görünen her seçeneğin güncel olarak çalışıp çalışmadığı
+
+Özel uç noktaları araştırmak, kimlik doğrulamayı aşmak veya gizli yönetim özelliklerine erişmeye çalışmak bu araştırmanın kapsamı dışındadır. Yalnızca herkese açık ve yetkili arayüzler kullanılmalıdır.
+
+## 5. Kaynaklar
 
 - https://agarz.com/
 - https://agarz.com/en
@@ -75,8 +79,10 @@ Do not probe private endpoints, bypass authentication, or attempt to access hidd
 - https://agarz.com/en/lastupdates
 - https://agarz.com/en/rekorsat
 - https://www.youtube.com/watch?v=mUHR4LEuKOI
-- https://github.com/i-radwan/agar.io (public architecture notes for an independent Agar.io-style implementation)
+- https://github.com/i-radwan/agar.io — bağımsız Agar.io benzeri uygulama için açık mimari notları
 
-## Implementation consequence
+## 6. AGARZ geliştirmesine etkisi
 
-Build the familiar cell-game fundamentals independently, then add separately scoped modules for rooms, timed rounds, Gold, private skins/names, clans, chat, records, replay and moderation. Do not reproduce AgarZ logos, proprietary artwork, private source code or protected assets.
+Hücre tabanlı oyunun temel mekaniği bağımsız biçimde uygulanmalı; oda yönetimi, süreli turlar, Gold, özel skin/isim, Team, Clan, sohbet, rekorlar, Replay ve moderasyon ayrı alanlar olarak ele alınmalıdır.
+
+AGARZ logoları, özel çizimleri, özel kaynak kodu veya korunan görsel varlıklar izinsiz kopyalanmamalıdır.

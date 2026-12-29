@@ -1,79 +1,78 @@
-# Roadmap and acceptance gates
+# AGARZ Yol Haritası ve Kabul Ölçütleri
 
-Status is intentionally conservative. A phase is complete only when code and its tests exist and pass.
+Bu belge, kodda mevcut olan özelliklerle gerçek ortamda doğrulanmış özellikleri birbirinden ayırır. Bir madde ancak ilgili kabul testi çalıştırılıp sonucu kaydedildiğinde doğrulanmış sayılır.
 
-## Current implementation snapshot (not yet runtime-verified)
+## 1. Mevcut kod tabanı
 
-Code now exists for:
+Aşağıdaki alanların uygulama kodu depoda bulunmaktadır:
 
-- Monorepo workspace with web, game-server, game-core, protocol and database packages.
-- Five configured isolated FFA rooms with a per-room authoritative simulation loop.
-- Guest WebSocket join, bounded input protocol, per-connection rate limits and room capacity.
-- Food consumption, player consumption, split, eject, virus pop, delayed cell merge, death and timed respawn.
-- Spatial-hash candidate lookup for food and player collisions.
-- Canvas client with mouse movement, split/eject controls, leaderboard, minimap and room selector.
-- PostgreSQL schema for users, profiles, wallets/ledger, skins, clans, matches, records, bans, reports, admin roles and audit logs.
-- Transactional Gold debit/credit functions.
-- Unit/protocol test files and a GitHub Actions CI workflow.
+- Web, oyun sunucusu, oyun çekirdeği, protokol ve veritabanı paketlerinden oluşan pnpm monorepo.
+- Oda yaşam döngüsü ve oda başına sunucu otoriteli simülasyon.
+- WebSocket üzerinden oyuncu ve izleyici bağlantısı; oyun bileti doğrulaması ve istemci girdileri için hız/sınır denetimleri.
+- Yem, oyuncu tüketimi, bölünme, kütle fırlatma, virüs, hücre birleşmesi, ölüm ve yeniden doğma akışları.
+- Canvas tabanlı oyun istemcisi, hareket kontrolleri, liderlik tablosu, minimap ve oda seçimi.
+- Hesap ve oturum API'leri; e-posta doğrulama ve parola kurtarma akışları.
+- Oyuncu profilleri, skin işlemleri, Team ve Clan özellikleri, sohbet, sıralamalar, maç kayıtları ve Replay.
+- Yönetim paneli, rol kontrolleri, rapor/moderasyon uçları, duyurular ve oyun ayarları.
+- PostgreSQL şeması ve SQL migration dosyaları; Gold cüzdanı ve hareket defteri işlemleri.
+- İsteğe bağlı Resend e-posta ve iyzico ödeme bağlantıları.
+- GitHub Actions CI iş akışı ve çok oyunculu smoke test betiği.
 
-**Verification status:** No local build/test execution has been performed in this environment. The GitHub Actions workflow query returned no workflow runs for the latest commits. Therefore none of the above code is marked production-ready or test-passing. PostgreSQL migrations have not yet been generated/applied, and real multi-device multiplayer has not been tested.
+Bu liste, özelliklerin kodda bulunduğunu belirtir. Tek başına tüm akışların canlıda çalıştığı, sağlayıcılarla uçtan uca doğrulandığı veya production yükünü kaldırdığı anlamına gelmez.
 
-## Phase 0 — Repository foundation
+## 2. Sürekli entegrasyon (CI)
 
-- [x] Confirm repository, permissions and default branch
-- [x] Record public research findings and unknowns
-- [x] Define service boundaries and security principles
-- [x] Add pnpm workspace and package tooling
-- [x] Add GitHub Actions CI workflow definition
-- [ ] Obtain a successful CI run
-- [ ] Add runnable web and game-server skeletons
+.github/workflows/ci.yml iş akışı ana dala gönderimlerde, pull request'lerde ve elle başlatıldığında çalışır.
 
-## Phase 1 — Playable authoritative core
+CI aşağıdaki kontrolleri yürütür:
 
-- [ ] Shared entity model and deterministic fixed-step simulation
-- [ ] Food spawning/consumption and world bounds
-- [ ] Mouse movement and camera/zoom
-- [ ] Split, eject and merge
-- [ ] Virus behavior
-- [ ] Death/respawn lifecycle
-- [ ] Two-client WebSocket integration test
+- Prettier biçim kontrolü ve lint.
+- Tüm workspace paketleri için TypeScript tür kontrolü.
+- Paketlerin birim testleri.
+- SQL migration dosyalarının PostgreSQL 16 üzerinde sırayla uygulanması.
+- Tüm workspace paketlerinin derlenmesi.
 
-## Phase 2 — Game experience
+Başarılı CI; bu otomatik kontrollerin ilgili commit üzerinde geçtiğini gösterir. Gerçek e-posta teslimatı, ödeme, birden fazla fiziksel cihaz, production dağıtımı veya yük testi yerine geçmez.
 
-- [ ] Lobby, room selection and region status
-- [ ] Observer mode and leaderboard
-- [ ] Timed rounds and match results
-- [ ] Replay recording/playback
-- [ ] Mobile controls and responsive game shell
+## 3. Kalan doğrulama işleri
 
-## Phase 3 — Accounts and community
+### Oynanış ve ağ
 
-- [ ] Registration/login and player profiles
-- [ ] Private names and skin upload pipeline
-- [ ] Gold ledger and configurable score exchange
-- [ ] Global/team/clan chat and moderation
-- [ ] Clans, records and public rankings
-- [ ] Market/Premium only after safe payment and legal design
+- [ ] İki veya daha fazla gerçek tarayıcı/cihazla FFA oynanışını doğrula.
+- [ ] Hareket, bölünme, kütle fırlatma, virüs, tüketim ve yeniden doğma davranışlarını elle test et.
+- [ ] Oyuncu ve izleyici yetkilerini gerçek WebSocket bağlantılarıyla doğrula.
+- [ ] Bağlantı kopması, yeniden bağlanma ve oda sahibi değişimi senaryolarını dene.
+- [ ] Birden fazla oyun sunucusu örneğiyle Redis oda sahipliği ve mesaj dağıtımını doğrula.
 
-## Phase 4 — Admin and operations
+### Hesap, topluluk ve yönetim
 
-- [ ] Role-based admin access
-- [ ] User search, bans and appeal/unban flow
-- [ ] Reports, moderation queue and audit logs
-- [ ] Room/server configuration
-- [ ] Skin and economy administration
-- [ ] Metrics, logs, alerts and backup/restore
+- [ ] Resend üzerinden gerçek kayıt doğrulama ve parola kurtarma e-postalarını dene.
+- [ ] Owner, Administrator, Moderator, Support ve Auditor rollerinin arayüz ve API izinlerini doğrula.
+- [ ] Ban, unban, rapor inceleme ve denetim kayıtlarını uçtan uca test et.
+- [ ] Team, Clan, sohbet ve davet/katılım akışlarını birden fazla hesapla dene.
+- [ ] Skin yükleme, satın alma, kuşanma ve depolama izinlerini doğrula.
+- [ ] Gold hareketlerinin cüzdan ve hareket defterinde tutarlı kaldığını doğrula.
 
-## Phase 5 — Verification and release
+### Turnuva, Replay ve ödeme
 
-- [ ] Automated unit, integration and browser tests
-- [ ] Load and soak tests
-- [ ] Security review
-- [ ] Docker-based clean install verified
-- [ ] Production web + persistent game-server deployment
-- [ ] Real multi-device multiplayer smoke test
-- [ ] README and operational runbooks complete
+- [ ] Birden fazla katılımcıyla turnuva akışını, maç geçişlerini ve final sonucunu doğrula.
+- [ ] Tamamlanan maçların Replay kayıtlarını; yarıda kalan maçların davranışını kontrol et.
+- [ ] iyzico sandbox ödeme akışını doğrula; callback tekrarında ikinci kez Gold verilmediğini test et.
+- [ ] Ödeme tutarı, para birimi ve sağlayıcı durumunun sunucu tarafında doğrulandığını kontrol et.
 
-## Reporting rule
+### Operasyon ve yayın
 
-A checklist item remains open until its acceptance test has been run and the result recorded. A local bot/simulation is not proof of real multi-user networking. A successful web build is not proof that the game server is deployed.
+- [ ] Temiz bir Windows/Docker kurulumunu baştan sona doğrula.
+- [ ] Yük ve uzun süreli çalışma (soak) testlerini gerçekleştir.
+- [ ] Güvenlik ve yetki denetimini tamamla.
+- [ ] Veritabanı yedekleme ve geri yükleme prosedürünü test et.
+- [ ] Web uygulamasını ve kalıcı WebSocket oyun sunucusunu ayrı ayrı production ortamına dağıt.
+- [ ] Gerçek production adreslerinde çok oyunculu smoke test yap.
+
+## 4. Kabul ve raporlama kuralı
+
+- Bir özellik kodda mevcut olsa bile kabul testi yapılmadan doğrulanmış olarak işaretlenmemelidir.
+- Yerel bot veya simülasyon, gerçek kullanıcılarla ağ üzerinden çok oyunculu testin yerine geçmez.
+- Web uygulamasının başarılı derlenmesi, oyun sunucusunun production ortamında çalıştığını kanıtlamaz.
+- Harici sağlayıcı anahtarları veya HTTPS callback adresleri yoksa ödeme/e-posta testleri başarılı sayılmaz; yapılandırma bekliyor olarak kaydedilir.
+- Hata raporunda çalıştırılan komut, test adımı ve gizli bilgilerden arındırılmış hata çıktısı bulunmalıdır.
