@@ -1147,11 +1147,13 @@ export default function GameClient({
       const saved = window.localStorage.getItem("agarz-game-theme");
       if (saved === "light" || saved === "dark") setTheme(saved);
     }
-    void refreshTeam();
-    void refreshSkins();
-    void refreshWallet();
-    void refreshAdminRole();
-  }, [refreshTeam, refreshSkins, refreshWallet, refreshAdminRole]);
+    if (!previewMode) {
+      void refreshTeam();
+      void refreshSkins();
+      void refreshWallet();
+      void refreshAdminRole();
+    }
+  }, [previewMode, refreshTeam, refreshSkins, refreshWallet, refreshAdminRole]);
 
   useEffect(() => {
     window.localStorage.setItem("agarz-game-theme", theme);
