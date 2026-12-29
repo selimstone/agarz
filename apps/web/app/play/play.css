@@ -855,7 +855,6 @@
   box-shadow:
     0 18px 48px rgba(0, 0, 0, 0.32),
     inset 0 1px rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(18px);
 }
 .agarz-rail-winner small {
   color: #7f96b7;
@@ -1011,10 +1010,16 @@
   gap: 3px;
 }
 .game-screen .agarz-rail-winner {
-  margin-top: 0;
-  padding: 12px 11px;
+  display: block;
+  margin: 0;
+  padding: 10px 0;
+  border: none !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 .game-screen .agarz-rail-winner strong {
+  color: #e7c477 !important;
   font-size: 16px;
   line-height: 1.2;
 }
@@ -1329,4 +1334,65 @@
 
 .game-screen.is-preview > .game-canvas {
   pointer-events: none;
+}
+
+
+/* ==========================================
+   AGARZ - CANLI SIRALAMA SON GÖRÜNÜM
+   ========================================== */
+
+/* Sağ panel tamamen şeffaf ve blursuz */
+.game-screen .agarz-leaderboard {
+background: transparent !important;
+background-image: none !important;
+backdrop-filter: none !important;
+-webkit-backdrop-filter: none !important;
+box-shadow: none !important;
+border: none !important;
+}
+
+/* Son Kazanan: kutusuz, şeffaf */
+.game-screen .agarz-leaderboard .agarz-rail-winner {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+
+  padding: 10px 0 !important;
+}
+
+/* Son Kazanan: Gold/Clan altın rengi */
+.game-screen .agarz-leaderboard .agarz-rail-winner strong {
+  color: #e7c477 !important;
+  text-align: center !important;
+}
+
+/* Son kazananın altındaki ince çizgi */
+.game-screen .agarz-leaderboard .agarz-live-ranking-divider {
+  height: 1px !important;
+  min-height: 1px !important;
+  background: rgba(231, 196, 119, 0.35) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Canlı oyuncu listesi şeffaf */
+.game-screen .agarz-leaderboard .agarz-rail-list,
+.game-screen .agarz-leaderboard .agarz-last-winner-row {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+}
+
+.game-screen .agarz-live-player-name {
+  font-size: 14px !important;
+  font-weight: 600 !important;
 }

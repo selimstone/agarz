@@ -698,7 +698,6 @@ export default function HomePage() {
               <Link href="/tr/howtoplay">Nasıl Oynanır</Link>
               <Link href="/tr/lastupdates">Son Güncellemeler</Link>
               <Link href="/tr/isimara">İsim Ara</Link>
-              <Link href="/skins">Skin Galerisi</Link>
             </nav>
 
             <section className="agarz-reference-login">
@@ -807,15 +806,19 @@ export default function HomePage() {
             <section className="agarz-reference-settings">
               <div className="agarz-reference-settings-title">
                 <div>
-                  <span>OYUN SEÇENEKLERİ</span>
                   <h2>Ayarlar</h2>
                 </div>
-                <button type="button" onClick={() => void toggleFullscreen()}>
-                  Tam Ekran ⛶
-                </button>
+
               </div>
               <div className="agarz-reference-options">
                 <label>
+                  <input
+                    type="checkbox"
+                    onChange={(e) => void toggleFullscreen()}
+                    /> {" "}
+                  Tam Ekran
+                  </label>
+                  <label>
                   <input
                     type="checkbox"
                     checked={preferences.showSkins}
@@ -846,7 +849,7 @@ export default function HomePage() {
                       )
                     }
                   />{" "}
-                  Oyun İçi Karanlık Tema
+                  Karanlık Tema
                 </label>
                 <label>
                   <input
@@ -856,7 +859,7 @@ export default function HomePage() {
                       updatePreference("transparent", e.target.checked)
                     }
                   />{" "}
-                  Yarı Saydam Zemin
+                  Saydam Zemin
                 </label>
                 <label>
                   <input
@@ -908,6 +911,22 @@ export default function HomePage() {
                   />{" "}
                   Sohbette Hesap No Göster
                 </label>
+              </div>
+              <div className="agarz-reference-controls-help">
+                <span>
+                  <b>Mouse</b> ile hareket ettirin,
+                  <br />
+                  <b>Space</b> tuşuna basıp bölünün,
+                  <br />
+                  <b>W, E, R</b> tuşlarına basıp yem atın,
+                  <br />
+                  <b>A, S</b> tuşlarına basıp gold harcayarak büyüyün,
+                  <br />
+                  <b>1, Q, 2</b> tuşlarına basarak izlemeyi değiştirin.
+                  <br />
+                  <b>Z, X</b> makro tuşları
+                  <br />
+                </span>
               </div>
             </section>
           </section>

@@ -604,20 +604,12 @@ export default function HomeProfileClient({
     className="agarz-account-profile-nav"
     aria-label="Profil menüsü"
   >
-    <Link
-      className="is-active"
-      href={"/home/" + membershipNumber}
-    >
-      Genel Bakış
-    </Link>
+
 
     <Link href={"/home/" + membershipNumber + "/skins"}>
       Skinlerim
     </Link>
 
-    <Link href="#clan">
-      Klan
-    </Link>
   </nav>
 )}
 

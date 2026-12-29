@@ -139,20 +139,7 @@ export function ReferencePlayCardFields({
   onWatch,
   skinListId,
 }: ReferencePlayCardFieldsProps) {
-  const selectedSkin = skinOptions.find(
-    (skin) =>
-      skin.name.normalize("NFKC").trim().toLowerCase() ===
-      skinName.normalize("NFKC").trim().toLowerCase(),
-  );
-  const isFavorite = selectedSkin
-    ? favoriteSkinIds.includes(selectedSkin.id)
-    : false;
-  const sortedSkinOptions = [...skinOptions].sort((a, b) => {
-    const favoriteOrder =
-      Number(favoriteSkinIds.includes(b.id)) -
-      Number(favoriteSkinIds.includes(a.id));
-    return favoriteOrder || a.name.localeCompare(b.name, "tr");
-  });
+
 
   return (
     <form
@@ -162,95 +149,94 @@ export function ReferencePlayCardFields({
         onPlay();
       }}
     >
-      <input
-        id="nick"
-        className="agarz-reference-entry-input"
-        value={name}
-        onChange={(event) => onNameChange(event.target.value)}
-        placeholder="İsim"
-        aria-label="Oyuncu adı"
-        maxLength={15}
-        autoComplete="off"
-        disabled={fieldsDisabled}
-      />
-
-      <select
-        id="gamemode"
-        className="agarz-reference-entry-input"
-        value={room}
-        onChange={(event) => onRoomChange(event.target.value)}
-        aria-label="Oyun modu"
-        required
-        disabled={fieldsDisabled}
-      >
-        {roomOptions.map((id) => (
-          <option key={id} value={id}>
-            {id.startsWith("safe-zone-")
-              ? "Safe Zone " + id.slice("safe-zone-".length)
-              : id.toUpperCase()}
-          </option>
-        ))}
-      </select>
-
-      <div className="agarz-reference-skin-input-row">
+      {/* İsim %50 | Oyun modu %30 | F %20 */}
+      <div className="agarz-reference-name-room-row">
         <input
-          id="txtSkin"
+          id="nick"
           className="agarz-reference-entry-input"
-          list={skinListId}
-          value={skinName}
-          onChange={(event) => onSkinNameChange(event.target.value)}
-          placeholder="Skin"
-          aria-label="Skin"
+          value={name}
+          onChange={(event) => onNameChange(event.target.value)}
+          placeholder="İsim"
+          aria-label="Oyuncu adı"
+          maxLength={15}
           autoComplete="off"
-          maxLength={45}
-          disabled={fieldsDisabled || skinLoading}
+          disabled={fieldsDisabled}
         />
+
+        <select
+          id="gamemode"
+          className="agarz-reference-entry-input"
+          value={room}
+          onChange={(event) => onRoomChange(event.target.value)}
+          aria-label="Oyun modu"
+          required
+          disabled={fieldsDisabled}
+        >
+          {roomOptions.map((id) => (
+            <option key={id} value={id}>
+              {id.startsWith("safe-zone-")
+                ? "Safe Zone " + id.slice("safe-zone-".length)
+                : id.toUpperCase()}
+            </option>
+          ))}
+        </select>
+
         <button
-          id="skinFavori"
-          className={isFavorite ? "is-favorite" : ""}
           type="button"
-          value="F"
-          aria-label={
-            isFavorite
-              ? "Seçili skini favorilerden çıkar"
-              : "Seçili skini favorilere ekle"
-          }
-          aria-pressed={isFavorite}
-          title={isFavorite ? "Favorilerden çıkar" : "Favorilere ekle"}
-          onClick={() => undefined}
-          disabled={!selectedSkin || fieldsDisabled || skinLoading}
+          className="agarz-reference-disabled-f"
+          disabled
+          aria-label="Favori isimler"
+          title="Kullanım dışı"
         >
           F
         </button>
-        <datalist id={skinListId}>
-          {sortedSkinOptions.map((skin) => (
-            <option key={skin.id} value={skin.name} />
-          ))}
-        </datalist>
       </div>
 
-      <div className="agarz-reference-gallery-row">
-        <Link href="/skins">Skin Galerisi</Link>
+      {/* Skin %80 | F %20 */}
+<div className="agarz-reference-skin-input-row">
+  <input
+    id="txtSkin"
+    className="agarz-reference-entry-input"
+    value={skinName}
+    onChange={(event) => onSkinNameChange(event.target.value)}
+    placeholder="Skin"
+    aria-label="Skin"
+    autoComplete="off"
+    maxLength={45}
+    disabled={fieldsDisabled || skinLoading}
+  />
+
+  <button
+    type="button"
+    className="agarz-reference-disabled-f"
+    disabled
+    aria-label="Favori skinler"
+    title="Kullanım dışı"
+  >
+    F
+  </button>
+</div>
+
+      {/* Takım %50 | Skin galerisi %50 */}
+      <div className="agarz-reference-team-gallery-row">
+        <input
+          id="myTeam"
+          className="agarz-reference-entry-input"
+          value={teamCode}
+          onChange={(event) => onTeamCodeChange(event.target.value)}
+          placeholder="Takım"
+          aria-label="Takım kodu"
+          autoComplete="off"
+          maxLength={6}
+          disabled={fieldsDisabled}
+        />
+
+        <Link href="/skins" className="agarz-reference-gallery-button">
+          Skin Galerisi
+        </Link>
       </div>
 
-      <input
-        id="myTeam"
-        className="agarz-reference-entry-input"
-        value={teamCode}
-        onChange={(event) => onTeamCodeChange(event.target.value)}
-        placeholder="Takım"
-        aria-label="Takım kodu"
-        autoComplete="off"
-        maxLength={6}
-        disabled={fieldsDisabled}
-      />
-
-      {skinLoading && (
-        <small className="agarz-reference-skin-loading" role="status">
-          Skinler yükleniyor...
-        </small>
-      )}
-
+      {/* Oyna %100 */}
       <div className="agarz-reference-play-actions">
         <button
           id="playBtn"
@@ -260,6 +246,10 @@ export function ReferencePlayCardFields({
         >
           Oyna
         </button>
+      </div>
+
+      {/* İzle %50 | Tekrar %50 */}
+      <div className="agarz-reference-secondary-actions">
         <button
           id="spectateBtn"
           type="button"
@@ -268,6 +258,7 @@ export function ReferencePlayCardFields({
         >
           İzle
         </button>
+
         <Link
           id="replayBtn"
           className="agarz-reference-replay-button"
@@ -276,7 +267,6 @@ export function ReferencePlayCardFields({
           Tekrar
         </Link>
       </div>
-
       {notice && (
         <p className="agarz-reference-notice" role="status">
           {notice}
@@ -400,6 +390,7 @@ export default function GameClient({
   onExit,
 }: GameClientProps = {}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const leaderboardRef = useRef<HTMLElement | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const connectingRef = useRef(false);
   const reconnectTimerRef = useRef<number | null>(null);
@@ -466,6 +457,7 @@ export default function GameClient({
   const [activeLeaderboard, setActiveLeaderboard] = useState<
     Array<{ id: string; name: string; score: number }>
   >([]);
+  const [currentPlayerId, setCurrentPlayerId] = useState<Player["id"] | null>(null);
   const [miniMapPoints, setMiniMapPoints] = useState<MiniMapPoint[]>([]);
   const [miniMapWorldSize, setMiniMapWorldSize] = useState({
     width: 10_000,
@@ -563,7 +555,40 @@ export default function GameClient({
     },
     [name, onMainMenuToggle, room, skinId],
   );
+useEffect(() => {
+  const rail = leaderboardRef.current;
+  if (!rail) return;
 
+  // Canlı panelin blur ve arka planını kapat.
+  rail.style.setProperty("background", "transparent", "important");
+  rail.style.setProperty("background-color", "transparent", "important");
+  rail.style.setProperty("background-image", "none", "important");
+  rail.style.setProperty("backdrop-filter", "none", "important");
+  rail.style.setProperty("-webkit-backdrop-filter", "none", "important");
+  rail.style.setProperty("filter", "none", "important");
+  rail.style.setProperty("box-shadow", "none", "important");
+  rail.style.setProperty("border", "none", "important");
+
+  // Son kazanan kutusunu kaldır.
+  const winner = rail.querySelector<HTMLElement>(".agarz-rail-winner");
+
+  if (winner) {
+    winner.style.setProperty("background", "transparent", "important");
+    winner.style.setProperty("border", "none", "important");
+    winner.style.setProperty("box-shadow", "none", "important");
+    winner.style.setProperty("border-radius", "0", "important");
+  }
+
+  // Son kazanan yazısının rengini sabitle.
+  const winnerText = rail.querySelector<HTMLElement>(
+    ".agarz-rail-winner strong",
+  );
+
+  if (winnerText) {
+    winnerText.style.setProperty("color", "#fff12e", "important");
+    winnerText.style.setProperty("text-shadow", "none", "important");
+  }
+}, [lastWinner, activeLeaderboard]);
   useEffect(() => {
     setMenuOpen(mainMenuVisible);
   }, [mainMenuVisible]);
@@ -834,46 +859,53 @@ export default function GameClient({
               ];
             }),
           );
-          const currentScore = me
-            ? Math.floor(
-                me.cells.reduce(
-                  (sum: number, cell: Cell) => sum + cell.mass,
-                  0,
-                ),
-              )
-            : 0;
-          setScore(currentScore);
-          setMaxScore((previousMax) => Math.max(previousMax, currentScore));
-          setPartsCount(me?.cells.length ?? 0);
-          setLargestCellSize(
-            me?.cells.length
-              ? Math.max(...me.cells.map((cell: Cell) => Math.floor(cell.mass)))
-              : 0,
-          );
-          setIsAlive(mode === "observer" || Boolean(me?.cells.length));
-          const latestWinner: RoomHighlight | null = data.lastWinner ?? null;
-          setLastWinner(latestWinner);
-          setActiveLeaderboard(
-            (data.players ?? [])
-              .filter(
-                (current: Player) =>
-                  current.connected !== false && current.cells.length > 0,
-              )
-              .map((current: Player) => ({
-                id: current.id,
-                name: current.name,
-                score: Math.floor(
-                  current.cells.reduce(
-                    (sum: number, cell: Cell) => sum + cell.mass,
-                    0,
-                  ),
-                ),
-              }))
-              .sort(
-                (a: { score: number }, b: { score: number }) =>
-                  b.score - a.score,
-              ),
-          );
+const currentScore = me
+  ? Math.floor(
+      me.cells.reduce(
+        (sum: number, cell: Cell) => sum + cell.mass,
+        0,
+      ),
+    )
+  : 0;
+
+setScore(currentScore);
+setMaxScore((previousMax) => Math.max(previousMax, currentScore));
+setPartsCount(me?.cells.length ?? 0);
+
+setLargestCellSize(
+  me?.cells.length
+    ? Math.max(...me.cells.map((cell: Cell) => Math.floor(cell.mass)))
+    : 0,
+);
+
+setIsAlive(mode === "observer" || Boolean(me?.cells.length));
+
+setCurrentPlayerId(me?.id ?? null);
+
+const latestWinner: RoomHighlight | null = data.lastWinner ?? null;
+setLastWinner(latestWinner);
+
+setActiveLeaderboard(
+  (data.players ?? [])
+    .filter(
+      (current: Player) =>
+        current.connected !== false && current.cells.length > 0,
+    )
+    .map((current: Player) => ({
+      id: current.id,
+      name: current.name,
+      score: Math.floor(
+        current.cells.reduce(
+          (sum: number, cell: Cell) => sum + cell.mass,
+          0,
+        ),
+      ),
+    }))
+    .sort(
+      (a: { score: number }, b: { score: number }) =>
+        b.score - a.score,
+    ),
+);
           setRoomRecord(data.roomRecord ?? null);
           setRemainingSeconds(
             typeof data.remainingSeconds === "number"
@@ -894,18 +926,14 @@ export default function GameClient({
             typeof data.observerCount === "number" ? data.observerCount : 0,
           );
         } else if (data.type === "match:ending") {
-          setMatchNotice("Süre doldu · maç sonucu kaydediliyor...");
+ 
         } else if (data.type === "match:ended") {
           const winnerName =
             typeof data.winner === "string" ? data.winner : null;
           const rewardNote = data.rewardUnavailable
             ? " · Bonus Gold ödülü için veritabanı güncellemesi gerekli"
             : "";
-          setMatchNotice(
-            winnerName
-              ? `MAÇ TAMAMLANDI · Kazanan: ${winnerName}${rewardNote}`
-              : "MAÇ TAMAMLANDI · Bu maçta kazanan belirlenemedi.",
-          );
+
           if (matchNoticeTimerRef.current !== null)
             window.clearTimeout(matchNoticeTimerRef.current);
           matchNoticeTimerRef.current = window.setTimeout(() => {
@@ -1718,7 +1746,6 @@ export default function GameClient({
         context.fillStyle = theme === "light" ? "#253245" : "#dce9ff";
         context.font = "12px sans-serif";
         context.textAlign = "left";
-        context.fillText(`TICK ${state.tick}`, 18, 24);
       }
       fpsFrames += 1;
       const fpsElapsed = now - fpsWindowStartedAt;
@@ -2392,8 +2419,9 @@ export default function GameClient({
           </button>
         </section>
       )}
-
+{/* Son kazanan */}
       <aside
+      ref={leaderboardRef}
         className="game-leaderboard agarz-leaderboard"
         aria-label="Canlı FFA oyuncu sıralaması"
       >
@@ -2406,12 +2434,17 @@ export default function GameClient({
           </>
         )}
         <div className="agarz-rail-list">
-          {activeLeaderboard.map((entry, index) => (
-            <div className="agarz-last-winner-row" key={entry.id}>
-              <span className="agarz-live-rank">{index + 1}.</span>
-              <span className="agarz-live-player-name">{entry.name}</span>
-            </div>
-          ))}
+{activeLeaderboard.map((entry) => (
+  <div className="agarz-last-winner-row" key={entry.id}>
+    <span
+      className={`agarz-live-player-name ${
+        entry.id === currentPlayerId ? "is-self" : ""
+      }`}
+    >
+      {entry.name}
+    </span>
+  </div>
+))}
           {!activeLeaderboard.length && (
             <p
               className="agarz-rail-empty"

@@ -10292,3 +10292,101 @@ html[data-theme] .agarz-clan-public-management .agarz-clan-requests small {
 html[data-theme] .agarz-clan-public-management .agarz-clan-members article small {
   color: #e7c477 !important;
 }
+
+/* FFA CANLI SIRALAMA - TAMAMEN ŞEFFAF */
+.game-screen .agarz-leaderboard,
+.game-screen.theme-dark .agarz-leaderboard,
+.game-screen.theme-light .agarz-leaderboard {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* İç elemanlarda da blur ve arka plan yok */
+.game-screen .agarz-rail-winner,
+.game-screen .agarz-rail-list,
+.game-screen .agarz-last-winner-row {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+}
+
+/* Bekleyen katılma taleplerim */
+.agarz-clan-requests {
+  padding: 18px !important;
+  color: #f1f5fa !important;
+  background: #111925 !important;
+  border: 1px solid #263446 !important;
+  border-radius: 11px !important;
+  box-shadow: none !important;
+}
+
+.agarz-clan-requests h3 {
+  margin: 0 0 14px !important;
+  color: #f1f5fa !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+}
+
+.agarz-clan-request-list {
+  display: grid;
+  gap: 0;
+}
+
+.agarz-clan-request-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 13px 0;
+  color: #f1f5fa !important;
+  border-top: 1px solid #263446;
+}
+
+.agarz-clan-request-item:first-child {
+  border-top: 0;
+}
+
+.agarz-clan-request-item span {
+  color: #dce5f3 !important;
+  font-size: 13px;
+}
+
+.agarz-clan-request-item strong {
+  color: #e7c477 !important;
+  font-weight: 800;
+}
+
+.agarz-clan-request-item button {
+  min-height: 34px;
+  padding: 7px 12px;
+  color: #f0a0a0 !important;
+  background: rgba(116, 43, 48, 0.16) !important;
+  border: 1px solid rgba(190, 86, 94, 0.35) !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.agarz-clan-request-item button:hover:not(:disabled) {
+  background: rgba(145, 51, 58, 0.28) !important;
+  border-color: rgba(210, 105, 112, 0.55) !important;
+}
+
+.agarz-clan-request-item button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -1740,3 +1740,98 @@ html[data-theme] main.agarz-names-page .agarz-name-search-result a:hover {
     height: 128px;
   }
 }
+
+/* AGARZ - FINAL LIVE LEADERBOARD OVERRIDE */
+
+.game-screen aside.game-leaderboard.agarz-leaderboard {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+
+  filter: none !important;
+  box-shadow: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
+
+/* Son kazanan */
+.game-screen aside.game-leaderboard.agarz-leaderboard .agarz-rail-winner {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+.game-screen aside.game-leaderboard.agarz-leaderboard .agarz-rail-winner strong {
+  color: #e7c477 !important;
+}
+
+/* Canlı liste */
+.game-screen aside.game-leaderboard.agarz-leaderboard .agarz-rail-list,
+.game-screen aside.game-leaderboard.agarz-leaderboard .agarz-last-winner-row {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+}
+
+/* AGARZ - SON KAZANAN VE CANLI LİSTE SON DÜZENLEME */
+
+.game-screen aside.agarz-leaderboard {
+  background: transparent !important;
+  background-color: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+/* Son kazanan kutusunu tamamen kaldır */
+.game-screen .agarz-rail-winner {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 10px 0 !important;
+}
+
+/* Son kazanan altın yazı */
+.game-screen .agarz-rail-winner strong {
+  color: #e7c477 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+
+/* Sahte çizgileri kaldır */
+.game-screen .agarz-rail-winner::before,
+.game-screen .agarz-rail-winner::after {
+  display: none !important;
+  content: none !important;
+}
+
+/* Yalnızca tek ince ayırıcı çizgi */
+.game-screen .agarz-rail-winner + .agarz-live-ranking-divider {
+  display: block !important;
+  height: 1px !important;
+  min-height: 1px !important;
+  margin: 7px 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: #fff12e !important;
+  box-shadow: none !important;
+}
+
+/* Liste başında ikinci çizgi olmasın */
+.game-screen .agarz-rail-list {
+  border-top: 0 !important;
+  background: transparent !important;
+}

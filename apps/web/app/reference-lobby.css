@@ -225,49 +225,76 @@
   background: #f3f5f8;
   cursor: not-allowed;
 }
-.agarz-reference-skin-input-row {
-  display: flex;
+/* İsim %50 | Oyun modu %30 | F %20 */
+.agarz-reference-name-room-row {
+  display: grid;
+  grid-template-columns: 5fr 3fr 2fr;
+  align-items: stretch;
+  gap: 8px;
   width: 100%;
   min-width: 0;
-  gap: 0;
 }
+
+.agarz-reference-name-room-row > * {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Skin %80 | F %20 */
+.agarz-reference-skin-input-row {
+  display: grid;
+  grid-template-columns: 4fr 1fr;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
 .agarz-reference-skin-input-row #txtSkin {
-  flex: 0 0 80%;
-  width: 80%;
-  border-radius: 4px 0 0 4px;
+  width: 100%;
+  min-width: 0;
 }
-.agarz-reference-skin-input-row #skinFavori {
-  flex: 0 0 20%;
-  width: 20%;
+
+/* Kullanım dışı F butonları */
+.agarz-reference-disabled-f {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
   min-height: 42px;
   border: 1px solid #ccd4de;
-  border-left: 0;
-  border-radius: 0 4px 4px 0;
+  border-radius: 4px;
   background: #edf1f5;
   color: #344255;
-  font-size: 15px;
   font-weight: 800;
-  cursor: pointer;
-}
-.agarz-reference-skin-input-row #skinFavori.is-favorite {
-  background: #fff2cc;
-  color: #936b12;
-}
-.agarz-reference-skin-input-row #skinFavori:disabled {
-  opacity: 0.55;
   cursor: not-allowed;
+  opacity: 0.7;
 }
-.agarz-reference-gallery-row {
-  display: flex;
-  justify-content: flex-end;
+
+/* Takım %50 | Galeri %50 */
+.agarz-reference-team-gallery-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
+  gap: 8px;
   width: 100%;
-  margin-top: -3px;
+  min-width: 0;
 }
-.agarz-reference-gallery-row a {
-  display: block;
+
+.agarz-reference-team-gallery-row > * {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Galeri butonu */
+.agarz-reference-gallery-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   box-sizing: border-box;
-  width: 50%;
-  padding: 9px 8px;
+  min-height: 42px;
+  padding: 8px;
   border-radius: 4px;
   background: #56b5cf;
   color: #fff;
@@ -276,12 +303,41 @@
   text-align: center;
   text-decoration: none;
 }
-.agarz-reference-gallery-row a:hover {
-  background: #399bb7;
+
+/* Oyna %100 */
+.agarz-reference-play-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  width: 100%;
 }
-.agarz-reference-skin-loading {
-  color: #64748b;
-  font-size: 11px;
+
+.agarz-reference-play-actions #playBtn {
+  width: 100%;
+}
+
+/* İzle %50 | Tekrar %50 */
+.agarz-reference-secondary-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+.agarz-reference-controls-help {
+  width: 100%;
+  margin-top: 12px;
+  text-align: center;
+  line-height: 1.7;
+  font-size: 12px;
+}
+.agarz-reference-secondary-actions > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  text-align: center;
 }
 .agarz-reference-play-actions {
   display: grid;
@@ -1498,6 +1554,62 @@ html[data-theme] .agarz-reference-play-actions a:hover {
   font-weight: 850;
   line-height: 1.35;
 }
+/* Canlı sıralama: tamamen şeffaf, blursuz */
+.game-leaderboard.agarz-leaderboard {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Son kazanan: altın kutuyu kaldır, sadece isim kalsın */
+.agarz-rail-winner {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Son kazanan ile liste arasındaki çizgi: yarı kalınlık */
+.agarz-live-ranking-divider {
+  height: 0.5px !important;
+  min-height: 0.5px !important;
+  border: none !important;
+  opacity: 0.5 !important;
+}
+
+/* Liste ve oyuncu satırları şeffaf */
+.agarz-rail-list,
+.agarz-last-winner-row {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+/* Oyuncu isimleri: varsayılan beyaz */
+.agarz-live-player-name {
+  color: #ffffff !important;
+}
+
+/* Her oyuncunun altında ayırıcı çizgi */
+.agarz-rail-list .agarz-last-winner-row {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22) !important;
+}
+
+/* Son oyuncunun altında çizgi olmasın */
+.agarz-rail-list .agarz-last-winner-row:last-child {
+  border-bottom: none !important;
+}
+
+/* Kendi ismimiz: kırmızı */
+.agarz-live-player-name.is-self {
+  color: #ef6666 !important;
+}
+
 .agarz-rail-list {
   display: flex;
   flex-direction: column;
@@ -1688,4 +1800,253 @@ html[data-theme] .agarz-reference-play-actions a:hover {
   align-items: flex-start;
   gap: 12px;
   margin: 0;
+}
+
+
+/* Ana giriş formu */
+.agarz-reference-entry-form {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 9px !important;
+  width: 100% !important;
+}
+
+/* İsim %50 - Oyun modu %30 - F %20 */
+.agarz-reference-entry-form .agarz-reference-name-room-row {
+  display: grid !important;
+  grid-template-columns: 5fr 3fr 2fr !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+.agarz-reference-name-room-row > * {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* Skin %80 - F %20 */
+.agarz-reference-entry-form .agarz-reference-skin-input-row {
+  display: grid !important;
+  grid-template-columns: 4fr 1fr !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+.agarz-reference-skin-input-row > * {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* Pasif F butonları */
+.agarz-reference-disabled-f {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 42px !important;
+  padding: 0 !important;
+  border: 1px solid #ccd4de !important;
+  border-radius: 5px !important;
+  background: #edf1f5 !important;
+  color: #344255 !important;
+  font-weight: 800 !important;
+  cursor: not-allowed !important;
+  opacity: 0.65 !important;
+}
+
+/* Takım %50 - Skin galerisi %50 */
+.agarz-reference-entry-form .agarz-reference-team-gallery-row {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+.agarz-reference-team-gallery-row > * {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* Skin galerisi */
+.agarz-reference-gallery-button {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 42px !important;
+  padding: 8px !important;
+  border-radius: 5px !important;
+  background: #56b5cf !important;
+  color: white !important;
+  font-weight: 700 !important;
+  text-align: center !important;
+  text-decoration: none !important;
+}
+
+/* Oyna %100 */
+.agarz-reference-entry-form .agarz-reference-play-actions {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  width: 100% !important;
+}
+
+.agarz-reference-play-actions #playBtn {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-height: 46px !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* İzle %50 - Tekrar %50 */
+.agarz-reference-entry-form .agarz-reference-secondary-actions {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+.agarz-reference-secondary-actions > button,
+.agarz-reference-secondary-actions > a {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 42px !important;
+  box-sizing: border-box !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  text-align: center !important;
+}
+
+/* Tekrar bağlantısı */
+.agarz-reference-replay-button {
+  text-decoration: none !important;
+}
+/* İzle ve Tekrar - düz turuncu butonlar */
+.agarz-reference-secondary-actions #spectateBtn,
+.agarz-reference-secondary-actions #replayBtn {
+  background: #e99a38 !important;
+  color: #fff !important;
+  border: 1px solid #d88928 !important;
+  border-radius: 5px !important;
+  font-weight: 800 !important;
+  box-shadow: none !important;
+  transition: background 0.15s ease !important;
+}
+
+.agarz-reference-secondary-actions #spectateBtn:hover,
+.agarz-reference-secondary-actions #replayBtn:hover {
+  background: #d88928 !important;
+}
+
+.agarz-last-winner-row {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  text-align: center !important;
+}
+
+.agarz-live-player-name {
+  text-align: center !important;
+}
+
+
+
+/* SON KAZANAN: KUTU VE ALT ÇİZGİ YOK */
+.game-leaderboard.agarz-leaderboard .agarz-rail-winner {
+  border: none !important;
+  outline: none !important;
+  border-radius: 0 !important;
+}
+
+.game-leaderboard.agarz-leaderboard .agarz-rail-winner::before,
+.game-leaderboard.agarz-leaderboard .agarz-rail-winner::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* SON KAZANANIN ALTINDAKİ AYIRICI: İNCE ÇİZGİ */
+.game-leaderboard.agarz-leaderboard .agarz-live-ranking-divider {
+  display: block !important;
+  width: 100% !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  margin: 7px 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  background: rgba(255, 255, 255, 0.25) !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+
+.game-leaderboard.agarz-leaderboard .agarz-live-ranking-divider::before,
+.game-leaderboard.agarz-leaderboard .agarz-live-ranking-divider::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* OYUNCULAR ARASI İNCE ÇİZGİLER */
+.game-leaderboard.agarz-leaderboard .agarz-last-winner-row {
+  border: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 0 !important;
+}
+
+/* SON OYUNCUNUN ALTINDA ÇİZGİ YOK */
+.game-leaderboard.agarz-leaderboard .agarz-last-winner-row:last-child {
+  border-bottom: none !important;
+}
+/* Son Kazanan - Gold ve Clan altın tonu */
+.game-screen .agarz-rail-winner,
+.game-screen .agarz-rail-winner strong {
+  color: #e7c477 !important;
+}
+/* CANLI LİSTE: ARKA PLAN TAMAMEN ŞEFFAF VE BLURSUZ */
+.game-leaderboard.agarz-leaderboard,
+.game-leaderboard.agarz-leaderboard .agarz-rail-winner,
+.game-leaderboard.agarz-leaderboard .agarz-rail-list,
+.game-leaderboard.agarz-leaderboard .agarz-last-winner-row {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+}
+
+/* FFA CANLI SIRALAMA - TAMAMEN ŞEFFAF */
+.game-screen .agarz-leaderboard,
+.game-screen.theme-dark .agarz-leaderboard,
+.game-screen.theme-light .agarz-leaderboard {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* İç elemanlarda da blur ve arka plan yok */
+.game-screen .agarz-rail-winner,
+.game-screen .agarz-rail-list,
+.game-screen .agarz-last-winner-row {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+}
+
+/* Son Kazanan - Gold/Clan ile aynı altın tonu */
+.game-screen .agarz-leaderboard .agarz-rail-winner strong {
+  color: #e7c477 !important;
 }
