@@ -18,10 +18,11 @@ COPY --from=build --chown=node:node /app/apps/game-server/package.json ./apps/ga
 COPY --from=build --chown=node:node /app/apps/game-server/dist ./apps/game-server/dist
 COPY --from=build --chown=node:node /app/packages/database/package.json ./packages/database/package.json
 COPY --from=build --chown=node:node /app/packages/database/dist ./packages/database/dist
+COPY --from=build --chown=node:node /app/packages/database/src ./packages/database/src
 COPY --from=build --chown=node:node /app/packages/game-core/package.json ./packages/game-core/package.json
-COPY --from=build --chown=node:node /app/packages/game-core/dist ./packages/game-core/dist
+COPY --from=build --chown=node:node /app/packages/game-core/src ./packages/game-core/src
 COPY --from=build --chown=node:node /app/packages/protocol/package.json ./packages/protocol/package.json
-COPY --from=build --chown=node:node /app/packages/protocol/dist ./packages/protocol/dist
+COPY --from=build --chown=node:node /app/packages/protocol/src ./packages/protocol/src
 USER node
 EXPOSE 4000
-CMD ["node", "apps/game-server/dist/index.js"]
+CMD ["node_modules/.bin/tsx", "apps/game-server/dist/index.js"]
