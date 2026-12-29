@@ -1,5 +1,12 @@
 # AGARZ
 
+
+
+<p align="center">
+  <a href="https://github.com/sponsors/selimstone">
+    <img src="https://img.shields.io/badge/Sponsor-Selim%20on%20GitHub-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub" />
+  </a>
+</p>
 AGARZ, özgün kod ve marka varlıklarıyla geliştirilen, gerçek zamanlı ve sunucu otoriteli hücre tabanlı çok oyunculu bir web oyunudur. Web uygulaması, Lobby, FFA oyun sunucusu, oyuncu hesapları, profiller, Skin Galerisi, sıralamalar ve rol tabanlı yönetim araçları aynı monorepo içinde geliştirilir.
 
 > **Geliştirme notu:** CI; biçim denetimi, tür kontrolü, testler, PostgreSQL migration doğrulaması ve workspace derlemelerini kapsar. CI başarısı tek başına canlı ortamın veya gerçek çok oyunculu ağ koşullarının doğrulandığı anlamına gelmez.
@@ -205,9 +212,3 @@ Komut, sistemde henüz Owner rolü yoksa belirtilen hesaba ilk Owner rolünü ve
 - [AGARZ web araştırması](docs/RESEARCH.md)
 - [FFA motor araştırması](docs/FFA_ENGINE_RESEARCH.md)
 - [FFA istemci entegrasyonu ve Safe Zone](docs/ffa-client-integration-audit.md)
-
----
-
-## Support
-
-If you find this project useful, consider [supporting my open-source work on GitHub Sponsors](https://github.com/sponsors/selimstone). Your support helps me maintain existing projects, fix bugs, and develop new tools. 💙
