@@ -1320,3 +1320,13 @@
   background: #172638 !important;
   color: #e8f0fa !important;
 }
+
+
+/* Static home arena preview: render the canvas and the lobby overlay only. */
+.game-screen.is-preview > :not(.game-canvas):not(.agarz-live-menu-backdrop) {
+  display: none !important;
+}
+
+.game-screen.is-preview > .game-canvas {
+  pointer-events: none;
+}
