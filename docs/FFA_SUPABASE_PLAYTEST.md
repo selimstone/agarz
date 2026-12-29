@@ -1,138 +1,153 @@
-# FFA — Supabase ile Yerel Oynanış Testi
+# Supabase ile Yerel FFA Oynanış Testi
 
-Bu rehber yalnızca FFA'yı kendi Windows bilgisayarında açıp test etmek içindir. Mevcut `C:\Projeler\agarz` klasörünü, başka geliştirme dallarını ve yerel değişikliklerini etkilememek için ayrı bir klasör kullanılır.
+Bu rehber, AGARZ web uygulaması ve FFA oyun sunucusunu kendi Windows bilgisayarında çalıştırırken Supabase PostgreSQL veritabanına bağlanmak içindir. Test için ayrı bir klasör kullanılır; böylece mevcut çalışma klasörün ve yerel değişikliklerin etkilenmez.
 
-## 1. Ayrı test kopyasını indir
+> **Önemli:** Bu rehber canlı veya ortak veritabanında migration çalıştırmayı kapsamaz. Test sırasında Supabase şemasını değiştirme.
+
+## 1. Güncel ana dalı ayrı klasöre klonla
 
 PowerShell:
 
-```powershell
+~~~powershell
 New-Item -ItemType Directory -Force -Path C:\Projeler | Out-Null
-git clone --branch feat/ffa-authoritative-rebuild --single-branch https://github.com/selimstone/agarz.git C:\Projeler\agarz-ffa-test
+git clone --branch main --single-branch https://github.com/selimstone/agarz.git C:\Projeler\agarz-ffa-test
 cd C:\Projeler\agarz-ffa-test
-```
+~~~
 
-Repository private olduğu için GitHub kimlik doğrulaması istenebilir. Bu işlem mevcut `C:\Projeler\agarz` klasöründe checkout veya branch değiştirme yapmaz.
+Depo özel olduğu için GitHub hesabının erişim izni bulunmalıdır. Bu işlem mevcut C:\Projeler\agarz klasöründe dal değiştirmez.
 
-## 2. Gerekli araçlar
+## 2. Gerekli araçları kontrol et
 
 - Node.js 22 veya üzeri
 - pnpm 9.15.0
+- Docker Desktop (bu rehberde Redis'i yerel çalıştırmak için)
 
-Sürümleri kontrol et:
-
-```powershell
+~~~powershell
 node --version
 pnpm --version
-```
+~~~
 
-pnpm sürümü farklıysa:
+pnpm sürümünü kurmak veya sabitlemek için:
 
-```powershell
+~~~powershell
 npm install --global pnpm@9.15.0
-```
+~~~
 
-## 3. Supabase bağlantısını yerel ortama tanımla
+## 3. Ortam dosyasını hazırla
 
-```powershell
+~~~powershell
 Copy-Item .env.example .env
 notepad .env
-```
+~~~
 
-Supabase Dashboard'da doğru proje olan **agarz** projesini aç: Project Ref `tpjihpbygaflrpopuesd`. **Connect** bölümünden **Session Pooler** bağlantı bilgisini al. Transaction Pooler yerine Session Pooler seç ve bağlantı dizesini `.env` içindeki `DATABASE_URL` alanına koy. Bağlantı dizesinde `sslmode=require` bulunmalı.
+Supabase panelinde doğru veritabanı projesini seç ve Connect bölümünden Session Pooler bağlantısını al. IPv4 ağı üzerinden bağlantı için Session Pooler kullan; bağlantı dizesinde sslmode=require bulunmalıdır.
 
-Örnek biçim (gerçek parola ve host değerlerini Supabase'in verdiği değerlerle değiştir):
+.env dosyasındaki aşağıdaki alanları kendi proje bilgilerinle doldur:
 
-```dotenv
-DATABASE_URL=postgresql://postgres.tpjihpbygaflrpopuesd:<DB_PASSWORD>@<SESSION_POOLER_HOST>:5432/postgres?sslmode=require
-DATABASE_POOL_SIZE=5
-DIRECT_URL=
-```
-
-Aşağıdaki yerel ayarları da kontrol et:
-
-```dotenv
+~~~dotenv
+DATABASE_URL=postgresql://postgres.<PROJECT_REF>:<DB_PASSWORD>@<SESSION_POOLER_HOST>:5432/postgres?sslmode=require
+DATABASE_POOL_SIZE=3
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 NEXT_PUBLIC_GAME_WS_URL=ws://localhost:4000
-REDIS_URL=
-GAME_TICKET_SECRET=<en az 32 byte rastgele gizli değer>
+REDIS_URL=redis://localhost:6379
+GAME_TICKET_SECRET=BURAYA_RASTGELE_GIZLI_DEGER
 GAME_SERVER_PORT=4000
 GAME_SERVER_REGION=local
 GAME_SERVER_INSTANCE_ID=local-game-server-1
-GAME_SERVER_ROOMS=ffa-1,ffa-2,ffa-3,ffa-4,ffa-5
 GAME_SERVER_PUBLIC_URL=ws://localhost:4000
+GAME_SERVER_HEALTH_URL=http://localhost:4000/health
 ALLOWED_WEB_ORIGINS=http://localhost:3000
-```
+~~~
 
-`GAME_TICKET_SECRET` üretmek için PowerShell'de:
+DIRECT_URL alanı yalnızca migration/şema işlemleri için gereklidir. Bu oynanış testinde veritabanı migration'ı çalıştırmayacağın için doldurmak zorunda değilsin.
 
-```powershell
+Oyun bileti anahtarı üretmek için:
+
+~~~powershell
 node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
-```
+~~~
 
-Üretilen değeri yalnızca kendi `.env` dosyana koy. `DATABASE_URL` ve `GAME_TICKET_SECRET` değerlerini GitHub'a veya sohbete gönderme.
+Üretilen değeri yalnızca kendi .env dosyana koy. DATABASE_URL, oyun bileti anahtarı, Supabase sunucu anahtarı ve diğer sırları GitHub'a veya sohbete gönderme.
 
-**İlk tek-sunucu testinde `REDIS_URL` boş kalmalı.** Böylece web uygulaması ve game-server aynı yerel FFA odasına doğrudan bağlanır; Redis/Docker kurulumu gerekmez. Bu ayar çoklu sunucu/oda sahipliği testi için değildir.
+## 4. Yerel Redis'i başlat
 
-**E-posta servisi gerekmez.** İlk oynanış testinde kayıt açmak yerine misafir oyuncu olarak katılabilirsin. Bu nedenle `RESEND_API_KEY` ve `AUTH_EMAIL_FROM` ilk FFA testi için gerekli değildir.
+Bu testte Supabase PostgreSQL uzakta, Redis ise yerel bilgisayarında çalışır:
 
-## 4. Bağımlılıkları kur ve kod kontrollerini çalıştır
+~~~powershell
+docker compose up -d redis
+docker compose ps
+docker compose exec redis redis-cli ping
+~~~
 
-```powershell
+Son komutun PONG yanıtı vermesi gerekir. Birden fazla oyun sunucusu/oda sahipliği koordinasyonu test edilirken tüm sunucu örnekleri aynı Redis servisine bağlanmalıdır.
+
+## 5. Bağımlılıkları kur ve kod kontrollerini çalıştır
+
+Depo kökünde:
+
+~~~powershell
 pnpm install --no-frozen-lockfile
 pnpm --filter @agarz/database build
 pnpm typecheck
 pnpm test
 pnpm build
-```
+~~~
 
-Herhangi bir komut hata verirse hata çıktısını sakla ve sonraki adıma geçmeden bildir. Çıktı paylaşırken bağlantı dizesi veya gizli anahtarları paylaşma.
+Bir komut hata verirse hata çıktısını kaydet. Çıktıyı paylaşmadan önce bağlantı dizelerini, anahtarları, tokenları ve parolaları temizle.
 
-## 5. Web uygulamasını ve FFA sunucusunu başlat
+## 6. Web uygulamasını ve oyun sunucusunu başlat
 
-Aynı klasörde:
-
-```powershell
+~~~powershell
 pnpm dev
-```
+~~~
 
-Bu komut web uygulamasını ve WebSocket oyun sunucusunu birlikte başlatır. Terminal açık kalmalı.
+Bu komut web uygulamasını ve WebSocket oyun sunucusunu birlikte başlatır. Terminal penceresini açık tut.
 
-Yeni bir PowerShell penceresinde sağlık kontrolü yap:
+Başka bir PowerShell penceresinde sağlık kontrolü yap:
 
-```powershell
-Invoke-RestMethod http://localhost:4000/health | ConvertTo-Json
-```
+~~~powershell
+Invoke-RestMethod http://localhost:4000/health | ConvertTo-Json -Depth 6
+~~~
 
-Oyun sunucusunun `status: ok` döndürmesini bekle. Ardından tarayıcıda aç:
+Ardından tarayıcıda şu sayfaları aç:
 
 - Oyun: http://localhost:3000/play
+- Web sağlık kontrolü: http://localhost:3000/health
 - Oyun sunucusu sağlık kontrolü: http://localhost:4000/health
 
-## 6. İki oyunculu FFA testi
+## 7. İki oyunculu FFA testi
 
-1. İlk tarayıcı penceresinde `/play` sayfasını aç ve bir oyuncu adıyla misafir olarak katıl.
+1. İlk tarayıcı penceresinde /play sayfasını aç ve bir oyuncu adıyla misafir olarak katıl.
 2. İkinci bir tarayıcı profili veya gizli pencere aç.
-3. Aynı `/play` sayfasına farklı bir oyuncu adıyla katıl.
-4. İki oyuncunun aynı FFA odasında göründüğünü, hareketi, bölünmeyi, kütle fırlatmayı, virüs etkileşimini, skor tablosunu ve sohbeti kontrol et.
-5. Pencerelerden birini kapatıp diğer oyuncunun bağlantısının ve oyunun devam ettiğini doğrula.
+3. Aynı FFA odasına farklı bir oyuncu adıyla katıl.
+4. İki oyuncunun da aynı odada göründüğünü ve hareketlerin iki istemciye aktarıldığını kontrol et.
+5. Sohbet mesajının diğer oyuncuya ulaştığını doğrula.
+6. İstemcilerden birini kapat ve diğer istemcinin bağlantısının devam ettiğini kontrol et.
 
-İki tarayıcı testi için web ve game-server çalışır durumda kalmalı.
+### Otomatik çok oyunculu smoke testi
 
-Ayrıca ikinci PowerShell penceresinde otomatik çoklu oyuncu smoke testini çalıştırabilirsin:
+Web uygulaması ve oyun sunucusu çalışırken ikinci PowerShell penceresinde:
 
-```powershell
+~~~powershell
 pnpm --filter @agarz/game-server smoke:multiplayer
-```
+~~~
 
-Bu test iki misafir oyuncunun aynı odaya katılmasını, sohbet yayını, salt okunur izleyiciyi ve tek kullanımlık oyun biletinin tekrar kullanımının reddedilmesini kontrol eder.
+Test; iki bağımsız oyuncunun aynı odaya katılmasını, oda sohbetinin diğer oyuncuya iletilmesini, izleyicinin salt okunur olmasını ve oyun biletinin tekrar kullanımının reddedilmesini denetler.
 
-## 7. Bu test sırasında yapılmaması gerekenler
+Bu smoke testi tüm oyun mekaniklerini, gerçek internet koşullarını veya production yükünü doğrulamaz.
 
-- Supabase üzerinde migration çalıştırma. Mevcut projede `0001–0015` migration'ları uygulanmış durumda. `0014` yalnızca izole sentetik site içeriği ekledi; `0015` özel AGARZ tablolarını RLS ile koruyor.
-- `scripts/apply-supabase-migrations.ps1` betiğini çalıştırma. Migration sürüm karşılaştırmasında `.sql` uzantısı uyumsuzluğu tespit edildi; betik düzeltilmeden kullanılmamalı.
-- `docker compose down -v`, veritabanı sıfırlama veya tablo silme komutu çalıştırma.
-- `C:\Projeler\agarz` klasöründe branch değiştirme veya dosya temizleme işlemi yapma.
-- `.env` dosyasını paylaşma.
+## 8. Bu testte yapılmaması gerekenler
 
-Test sırasında hata alırsan hangi adımda olduğunu ve terminaldeki hata metnini gönder. `.env`, parola, JWT, cookie veya bağlantı dizesi içeren satırları paylaşma.
+- Supabase veritabanında migration çalıştırma, tablo silme veya veritabanını sıfırlama.
+- Yerel test için gerekli olmayan canlı ödeme işlemi başlatma.
+- docker compose down -v komutunu çalıştırma; bu komut yerel veri hacimlerini silebilir.
+- Mevcut C:\Projeler\agarz çalışma klasöründe dal değiştirme veya dosya temizleme işlemi yapma.
+- .env dosyasını veya gizli değerleri paylaşma.
+
+Test bitince uygulamayı Ctrl+C ile durdurabilir, yerel Redis servisini veriyi silmeden kapatabilirsin:
+
+~~~powershell
+docker compose stop redis
+~~~
+
+Bir hata bildirirken hangi adımda olduğunu ve gizli bilgileri çıkarılmış hata metnini paylaş.

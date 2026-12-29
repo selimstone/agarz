@@ -1,185 +1,207 @@
 # AGARZ
 
-AGARZ; özgün kod ve marka varlıklarıyla geliştirilen, gerçek zamanlı ve sunucu-otoriteli hücre tabanlı çok oyunculu bir web oyunudur. Proje; Lobby, FFA oyun sunucusu, oyuncu hesapları, profiller, Skin Galerisi, sıralama ve rol tabanlı yönetim panelini tek bir uygulamada birleştirir.
+AGARZ, özgün kod ve marka varlıklarıyla geliştirilen, gerçek zamanlı ve sunucu otoriteli hücre tabanlı çok oyunculu bir web oyunudur. Web uygulaması, Lobby, FFA oyun sunucusu, oyuncu hesapları, profiller, Skin Galerisi, sıralamalar ve rol tabanlı yönetim araçları aynı monorepo içinde geliştirilir.
 
-> **Proje durumu:** GitHub Actions CI kontrolleri başarılıdır.
+> **Geliştirme notu:** CI; biçim denetimi, tür kontrolü, testler, PostgreSQL migration doğrulaması ve workspace derlemelerini kapsar. CI başarısı tek başına canlı ortamın veya gerçek çok oyunculu ağ koşullarının doğrulandığı anlamına gelmez.
 
-### FFA oyun sunucusu
+## Öne çıkan sistemler
 
-- WebSocket üzerinden gerçek zamanlı, sunucu-otoriteli oyun odaları.
-- Hareket, hücre bölünmesi, kütle fırlatma, yem, virüs, rakip tüketme ve yeniden doğma akışları.
-- Oda ve sunucu durumunun sağlık uç noktası üzerinden raporlanması.
-- Yeni oyuncu ve izleyici bağlantılarının sunucu tarafında doğrulanması.
-- Redis ile geçici durum ve oda sahipliği koordinasyonu.
-- Birden fazla sunucu örneği için ayrı örnek kimliği ve oda listesi tanımlayabilen yapı.
+- **FFA oyun sunucusu:** WebSocket tabanlı, sunucu otoriteli oda ve maç simülasyonu.
+- **Oyun mekaniği:** Hücre hareketi, bölünme, kütle fırlatma, yem, virüs, rakip tüketme ve yeniden doğma.
+- **Web ve hesap sistemi:** Lobby, hesap/oturum akışları, oyuncu profilleri ve oyuncu sayfaları.
+- **Topluluk özellikleri:** Team, Clan, sohbet, sıralamalar, maç kayıtları ve Replay.
+- **Yönetim:** Rol tabanlı yönetim paneli, moderasyon, duyurular, oyun/oda ayarları ve denetim kayıtları.
+- **Veri altyapısı:** Paylaşılan PostgreSQL şeması, Drizzle ORM ve isteğe bağlı Redis tabanlı oda koordinasyonu.
 
 ## Teknoloji altyapısı
 
-| Katman                 | Teknoloji                       |
-| ---------------------- | ------------------------------- |
-| Web uygulaması         | Next.js, React, TypeScript      |
-| Oyun sunucusu          | Node.js, TypeScript, WebSocket  |
-| Oyun çekirdeği         | Paylaşılan TypeScript paketleri |
-| Veritabanı             | PostgreSQL, Drizzle ORM         |
-| Oturum ve koordinasyon | Redis                           |
-| Kimlik doğrulama       | AGARZ hesap/oturum API'leri     |
-| E-posta                | Resend entegrasyonu             |
-| Paket yönetimi         | pnpm workspaces                 |
-| Yerel servisler        | Docker Compose                  |
+| Katman | Teknolojiler |
+| --- | --- |
+| Web uygulaması | Next.js 16, React 19, TypeScript |
+| Oyun sunucusu | Node.js, TypeScript, WebSocket |
+| Oyun çekirdeği | Paylaşılan TypeScript workspace paketleri |
+| İstemci | Canvas tabanlı oyun görünümü |
+| Veritabanı | PostgreSQL, Drizzle ORM |
+| Oda koordinasyonu | Redis |
+| Kimlik ve oturum | AGARZ hesap/oturum API'leri |
+| E-posta | Resend |
+| Ödeme | İsteğe bağlı iyzico Checkout Form entegrasyonu |
+| Paket yönetimi | pnpm workspaces |
+| Yerel servisler | Docker Compose |
 
 ## Depo yapısı
 
-```text
+~~~text
 apps/
-  web/              Next.js web uygulaması, Lobby, oyun istemcisi, API ve admin arayüzü
-  game-server/      Sunucu-otoriteli WebSocket oyun sunucusu
+  web/                 Next.js web uygulaması, sayfalar, API ve yönetim paneli
+  game-server/         WebSocket tabanlı oyun sunucusu
 
 packages/
-  game-core/        Oyun kuralları ve simülasyon
-  protocol/         İstemci/sunucu mesaj ve protokol tanımları
-  database/         PostgreSQL şeması, sorgular ve yönetim komutları
+  game-core/           Oyun kuralları ve simülasyon mantığı
+  protocol/            İstemci/sunucu mesaj şemaları
+  database/            PostgreSQL şeması, bağlantı ve veri erişim katmanı
 
 docs/
-  ARCHITECTURE.md   Mimari kararlar
-  RESEARCH.md       Araştırma ve kaynak notları
-  ROADMAP.md        Proje yol haritası
-  LOCAL_TESTING.md  Windows yerel test rehberi
-```
+  ARCHITECTURE.md              Sistem mimarisi
+  FFA_ENGINE_RESEARCH.md       FFA araştırma notları
+  FFA_SUPABASE_PLAYTEST.md     Supabase ile FFA test rehberi
+  LOCAL_TESTING.md             Windows yerel kurulum ve test rehberi
+  RESEARCH.md                  AGARZ web sitesi araştırma notları
+  ROADMAP.md                   Yol haritası ve doğrulama ölçütleri
+  SUPABASE_DATABASE.md         Veritabanı ve güvenlik notları
+  ffa-client-integration-audit.md  FFA istemci entegrasyonu ve Safe Zone denetimi
+~~~
+
+## Hızlı başlangıç
+
+### Gereksinimler
+
+- Node.js 22 veya üzeri
+- pnpm 9.15.0
+- Docker Desktop (yerel PostgreSQL ve Redis kullanacaksan)
+- Git ve GitHub erişimi
 
 ### 1. Depoyu klonla
 
-```powershell
+Bu depo özeldir; klonlama yapabilmek için GitHub hesabının depoya erişim yetkisi olmalıdır.
+
+~~~powershell
 New-Item -ItemType Directory -Force -Path C:\Projeler | Out-Null
 git clone https://github.com/selimstone/agarz.git C:\Projeler\agarz
 cd C:\Projeler\agarz
-```
+~~~
 
 ### 2. pnpm sürümünü hazırla
 
-```powershell
+~~~powershell
 npm install --global pnpm@9.15.0
 pnpm --version
-```
+~~~
 
-Çıktının 9.15.0 olduğunu doğrula.
+Komut çıktısının 9.15.0 olduğunu doğrula.
 
-```powershell
+### 3. Ortam dosyasını oluştur
+
+~~~powershell
+Copy-Item .env.example .env
+notepad .env
+~~~
+
+.env dosyasında en azından veritabanı bağlantısını, oyun bileti imzalama anahtarını ve yerel servis adreslerini kendi ortamına göre yapılandır. Yerel Docker PostgreSQL kullanacaksan örnek değerler:
+
+~~~dotenv
+DATABASE_URL=postgresql://agarz:agarz_dev@localhost:5432/agarz
+DIRECT_URL=postgresql://agarz:agarz_dev@localhost:5432/agarz
+REDIS_URL=redis://localhost:6379
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_GAME_WS_URL=ws://localhost:4000
+GAME_TICKET_SECRET=BURAYA_RASTGELE_GIZLI_DEGER
+~~~
+
+Gizli değer üretmek için:
+
+~~~powershell
 node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
-```
+~~~
 
-Üretilen değeri yalnızca .env dosyasına koy. Gizli anahtarları GitHub'a veya herkese açık mesajlara gönderme.
+Gerçek anahtarları, parolaları ve bağlantı dizelerini Git'e ekleme veya başkalarıyla paylaşma.
 
-### 3. Bağımlılıkları kur
+### 4. Yerel servisleri başlat
 
-```powershell
-pnpm install --no-frozen-lockfile
-pnpm --filter @agarz/database build
-```
+Yerel PostgreSQL ve Redis kullanacaksan:
 
-### 4. Redis ve veritabanı bağlantısını hazırla
-
-Supabase PostgreSQL kullanıyorsan ve yalnızca Redis'i yerelde çalıştırmak istiyorsan:
-
-```powershell
-docker compose up -d redis
-docker compose ps
-```
-
-Yerel PostgreSQL de kullanacaksan .env içindeki DATABASE_URL değerini yerel Docker veritabanına göre yapılandır ve iki servisi başlat:
-
-```powershell
+~~~powershell
 docker compose up -d postgres redis
 docker compose ps
-```
+~~~
 
-## Uygulamayı çalıştırma
+İlk kurulumda veritabanı migration'larını uygulaman gerekir. Sıra, mevcut ortam ve migration geçmişi önemlidir. Uygulamadan önce [veritabanı rehberini](docs/SUPABASE_DATABASE.md) ve [yerel test rehberini](docs/LOCAL_TESTING.md) oku. Canlı veya ortak Supabase veritabanında bu yerel kurulum adımlarını deneme.
 
-PostgreSQL bağlantısı web ve oyun sunucusunun veritabanı işlemleri için gereklidir. Redis, oyun sunucusu ve gerçek zamanlı oyun akışları için gereklidir; yalnızca web sayfalarını, sıralamaları, klanları, profilleri veya admin panelini görüntülemek için oyun sunucusunu başlatman gerekmez.
+### 5. Bağımlılıkları kur ve uygulamayı başlat
 
-### Yalnızca Web uygulaması
-
-Kök dizindeki `.env` dosyasını kullanarak yalnızca Next.js uygulamasını başlatır. Oyun sunucusunu başlatmaz:
-
-```powershell
-cd C:\Projeler\agarz\apps\web
+~~~powershell
+pnpm install --no-frozen-lockfile
 pnpm dev
-```
+~~~
 
-Web sayfaları ve veritabanına bağlı içerikler PostgreSQL'den yüklenmeye devam eder. Oyun sunucusu kapalıysa admin üst çubuğunda **Server aktif değil. FFA'lar çalışmıyor.** durumu gösterilir. Oyun bileti/maç başlatma akışları için Game Server ve Redis gerekir.
+Kök dizindeki dev komutu önce veritabanı workspace paketini derler; ardından web uygulamasıyla oyun sunucusunu birlikte başlatır.
 
-### Yalnızca Game Server
-
-Kök dizindeki `.env` dosyasını yükler, database workspace paketini derler ve yalnızca WebSocket oyun sunucusunu başlatır:
-
-```powershell
-cd C:\Projeler\agarz\apps\game-server
-pnpm dev
-```
-
-Sağlık uç noktası: http://localhost:4000/health
-
-### Web ve Game Server birlikte
-
-İki uygulamayı da başlatmak için depo köküne dön:
-
-```powershell
-cd C:\Projeler\agarz
-pnpm dev
-```
-
-Bu komut database workspace paketini bir kez derler ve Web ile Game Server uygulamalarını paralel başlatır. Her iki uygulama da aynı kök `.env` dosyasını kullanır. Terminal penceresini açık tut.
-
-| Servis                        | Adres                        |
-| ----------------------------- | ---------------------------- |
-| AGARZ Lobby                   | http://localhost:3000        |
-| Yönetim paneli                | http://localhost:3000/admin  |
+| Servis | Yerel adres |
+| --- | --- |
+| AGARZ web uygulaması | http://localhost:3000 |
+| Oyun | http://localhost:3000/play |
+| Hesap | http://localhost:3000/account |
+| Yönetim paneli | http://localhost:3000/admin |
 | Oyun sunucusu sağlık kontrolü | http://localhost:4000/health |
 
-Oyun sunucusunu kontrol etmek için ikinci bir PowerShell penceresinde:
+Oyun sunucusunun durumunu kontrol etmek için ayrı bir PowerShell penceresinde:
 
-```powershell
+~~~powershell
 Invoke-RestMethod http://localhost:4000/health | ConvertTo-Json -Depth 6
-```
+~~~
 
-Yanıtta sunucu durumu, FFA erişimi ve oda bilgileri görünmelidir. Oyuncu ve izleyici sayıları boş bir sunucuda sıfır olabilir.
+### Yalnızca tek bir servisi başlatma
 
-### İlk Owner hesabı
+Web uygulaması:
 
-1. .env içindeki ADMIN_OWNER_EMAIL alanına kendi test Owner e-posta adresini yaz.
-2. Resend ayarlarını tamamla ve gönderen adresi doğrula.
-3. Lobby üzerinden bu e-posta adresiyle hesap oluştur; e-posta doğrulamasını tamamla.
-4. Depo kökünde şu komutu çalıştır:
+~~~powershell
+cd C:\Projeler\agarz\apps\web
+pnpm dev
+~~~
 
-```powershell
-pnpm admin:bootstrap
-```
+Oyun sunucusu:
 
-5. Başarılı işlemden sonra /admin adresini aç ve Owner yetkisini doğrula.
+~~~powershell
+cd C:\Projeler\agarz\apps\game-server
+pnpm dev
+~~~
 
-Bootstrap komutu yalnızca sistemde henüz Owner rolü bulunmuyorsa ilk Owner rolünü atar. Var olan Owner rolünü başka hesaba taşımaz.
+Her iki uygulama da depo kökündeki .env dosyasını kullanır.
 
-## Test ve doğrulama
+## Kod kontrolleri
 
-Komutlar depo kökünde çalıştırılır:
+Komutları depo kökünde çalıştır:
 
-```powershell
-pnpm --filter @agarz/database build
+~~~powershell
+pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
-```
+~~~
 
-## Bilinen sınırlar
+GitHub Actions CI da bu kontrolleri çalıştırır; ayrıca SQL migration dosyalarını PostgreSQL üzerinde doğrular.
 
-- E-posta doğrulama ve parola kurtarma için Resend hesabının yapılandırılması gerekir. RESEND_API_KEY ve AUTH_EMAIL_FROM olmadan gerçek e-posta teslimatı doğrulanamaz.
-- FFA yönetim anahtarı yeni bağlantı girişlerini kontrol eder; oyun sunucusu sürecini kapatmaz ve açık oturumları zorla sonlandırmaz.
-- Lobby seçenekleri oyun görünümü ve kullanıcı arayüzü tercihlerini yönetir.
+## İlk Owner hesabı
 
-## Güvenlik ve veri
+İlk yönetici hesabını oluşturmak için:
 
-- Gerçek sırlar .env dosyasında tutulur; .env repository'ye commit edilmemelidir.
-- Veritabanı parolası, oyun bileti imzalama anahtarı ve e-posta sağlayıcı anahtarı istemci tarafına aktarılmamalıdır.
-- Skor, oyun durumu, Gold ve yönetici rolü gibi kritik bilgiler için istemci güvenilir kaynak kabul edilmez.
-- Yönetim yetkileri API tarafında doğrulanır.
-- Veritabanı ve Redis bağlantı noktalarını production ortamında internete doğrudan açma.
-- Production dağıtımı öncesinde ortam değişkenlerini, TLS/WebSocket adreslerini, CORS/origin izinlerini, Redis erişimini ve veritabanı yedeklerini ayrıca doğrula.
+1. .env içindeki ADMIN_OWNER_EMAIL değerini kendi test e-posta adresinle ayarla.
+2. Yeni hesap kaydı için Resend anahtarını ve doğrulanmış gönderen adresini yapılandır.
+3. Web uygulamasında bu e-posta adresiyle hesap oluştur ve e-posta doğrulamasını tamamla.
+4. Depo kökünde aşağıdaki komutu çalıştır:
+
+~~~powershell
+pnpm admin:bootstrap
+~~~
+
+Komut, sistemde henüz Owner rolü yoksa belirtilen hesaba ilk Owner rolünü verir. Var olan Owner rolünü başka hesaba taşımaz.
+
+## Güvenlik
+
+- Gerçek sırları yalnızca yerel .env dosyasında veya güvenli dağıtım ortamı değişkenlerinde sakla.
+- DATABASE_URL, Supabase sunucu anahtarları, GAME_TICKET_SECRET, GAME_SERVER_ADMIN_TOKEN ve Resend/iyzico anahtarlarını tarayıcıya aktarma.
+- .env dosyasını, oturum çerezlerini, JWT'leri veya veritabanı bağlantı dizelerini GitHub'a yükleme.
+- Skor, oyun durumu, Gold bakiyesi ve yönetici rolü gibi kritik verilerde istemciyi güvenilir kaynak kabul etme.
+- PostgreSQL ve Redis portlarını production ortamında internete doğrudan açma.
+- Canlıya çıkmadan önce HTTPS/WSS, origin/CORS izinleri, veritabanı yedekleri, Redis erişimi ve sağlayıcı callback adreslerini doğrula.
+
+## Ayrıntılı belgeler
+
+- [Mimari](docs/ARCHITECTURE.md)
+- [Windows yerel kurulum ve test](docs/LOCAL_TESTING.md)
+- [Supabase veritabanı ve güvenlik](docs/SUPABASE_DATABASE.md)
+- [Supabase ile FFA oynanış testi](docs/FFA_SUPABASE_PLAYTEST.md)
+- [Proje yol haritası](docs/ROADMAP.md)
+- [AGARZ web araştırması](docs/RESEARCH.md)
+- [FFA motor araştırması](docs/FFA_ENGINE_RESEARCH.md)
+- [FFA istemci entegrasyonu ve Safe Zone](docs/ffa-client-integration-audit.md)

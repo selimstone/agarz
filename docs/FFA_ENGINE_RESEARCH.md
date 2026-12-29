@@ -1,68 +1,68 @@
-# AGARZ FFA Engine Research Notes
+# AGARZ FFA Motoru — Araştırma Notları
 
-This document records the external references reviewed while rebuilding AGARZ's FFA simulation. They are used for architectural and gameplay research only; AGARZ's implementation is adapted to its own TypeScript game-core, WebSocket protocol, room model, database and account system.
+Bu belge, AGARZ FFA simülasyonu geliştirilirken incelenen dış kaynakları ve bunların hangi amaçla kullanıldığını kaydeder. Kaynaklar mimari ve oynanış araştırması içindir. AGARZ uygulaması kendi TypeScript oyun çekirdeği, WebSocket protokolü, oda modeli, veritabanı ve hesap sistemi üzerinde geliştirilir.
 
-## AGARZ gameplay reference
+## 1. AGARZ oynanış kaynakları
 
-- Video supplied for this task: https://www.youtube.com/watch?v=ll43cmdhkyY
-- The video page could not be retrieved or independently inspected in the current research environment. No feature or mechanic in this implementation is claimed to have been verified from that video. A direct visual review is still required before final gameplay parity sign-off.
-- Official how-to-play: https://agarz.com/tr/howtoplay and https://agarz.com/en/howtoplay
-- Official game entry/reference: https://ws.agarz.com/en
-- Official updates: https://agarz.com/en/lastupdates
+- Bu çalışma için paylaşılan video: https://www.youtube.com/watch?v=ll43cmdhkyY
+- Araştırma ortamında video sayfasına erişilemedi ve içerik bağımsız olarak incelenemedi. Bu nedenle videodaki herhangi bir özellik, bu belgeye dayanarak doğrulanmış kabul edilmemelidir. Animasyon, HUD yerleşimi ve zamanlama ayrıntıları için videonun ayrıca görsel olarak incelenmesi gerekir.
+- Resmî nasıl oynanır sayfaları: https://agarz.com/tr/howtoplay ve https://agarz.com/en/howtoplay
+- Resmî oyun giriş sayfası: https://ws.agarz.com/en
+- Resmî güncellemeler: https://agarz.com/en/lastupdates
 
-The accessible official instructions confirm these AGARZ-specific behaviors:
+Erişilebilen resmî yazılı yönergelerde şu davranışlar belirtilmiştir:
 
-- Mouse movement, Space split, W single eject, E continuous eject, and the game-entry page also lists R as an eject control.
-- Green virus/farming interactions are part of the intended gameplay.
-- A and S spend Gold for score boosts.
-- The round winner is the highest scorer when the timer ends; the winner is announced across all rooms and shown above the next round's leaderboard.
-- Logged-in players accumulate Gold.
-- Team and clan chat use the `-t` and `-c` message prefixes.
-- The record is room-scoped; the most recent winner announcement is global across rooms.
+- Fare ile hareket, Space ile bölünme, W ile tek seferlik kütle fırlatma; E basılı tutulduğunda sürekli fırlatma. Oyun giriş sayfasında R tuşu da bir fırlatma kontrolü olarak listelenir.
+- Yeşil virüs ve besleme etkileşimleri oynanışın parçasıdır.
+- A ve S tuşları Gold harcayarak skor artırımı sağlar.
+- Süreli turun kazananı, süre bittiğinde en yüksek skora sahip oyuncudur. Kazanan tüm odalara duyurulur ve sonraki turun liderlik tablosunun üzerinde gösterilir.
+- Giriş yapmış oyuncular Gold biriktirebilir.
+- Team sohbeti için -t, Clan sohbeti için -c öneki kullanılır.
+- Rekor oda bazındadır; son kazanan duyurusu odalar arasında ortaktır.
 
-These official pages are the current written behavior reference. The video still needs direct visual review for animation, HUD placement and timing details.
+Bu maddeler erişilebilir resmî yönergelerde yazılı olarak bulunan bilgilerdir. Video incelenmeden animasyon ve görsel eşleşme tamamlandı kabul edilmemelidir.
 
-## AGARZ-specific GitHub search
+## 2. AGARZ odaklı GitHub araştırması
 
 ### richirm/agarz
 
-- Repository: https://github.com/richirm/agarz
-- License: MIT (Copyright 2016 richirm; retain the license notice if code is copied or substantial portions are distributed).
-- Repository description: browser-side feature additions for agarz.com.
-- Reviewed files: `src/app/agarz.main.js`, `agarz.decode.js`, `agarz.user.js`, package metadata and changelog.
-- This is a legacy browser/userscript enhancement project, not an FFA server implementation. Its package has no test suite, and its last source push is from 2016.
-- It was reviewed as historical AGARZ-specific client context only. No code was copied and it is not treated as an authoritative description of the current server.
+- Depo: https://github.com/richirm/agarz
+- Lisans: MIT. Kod kopyalanır veya önemli bölümleri dağıtılırsa 2016 tarihli telif ve lisans bildirimi korunmalıdır.
+- Depo tanımı: agarz.com için tarayıcı taraflı özellik eklemeleri.
+- İncelenen alanlar: src/app/agarz.main.js, agarz.decode.js, agarz.user.js, paket bilgileri ve değişiklik günlüğü.
+- Bu proje eski bir tarayıcı/userscript eklentisidir; FFA oyun sunucusu uygulaması değildir. Test paketi bulunmaz ve kaynak kodunun son değişiklikleri 2016 dönemindendir.
+- Yalnızca tarihsel istemci bağlamı için incelenmiştir. Kod kopyalanmamıştır ve güncel AGARZ sunucusunun yetkili açıklaması olarak kabul edilmez.
 
-No verifiable, current AGARZ-owned FFA server repository was found in the public GitHub search results reviewed for this task. The other repositories below are generic Agar.io server implementations and are used only as architectural/gameplay references.
+Araştırma sırasında güncel ve doğrulanabilir, AGARZ'a ait açık bir FFA sunucu deposu bulunamamıştır. Aşağıdaki genel Agar.io sunucu projeleri yalnızca mimari ve oyun mekaniği karşılaştırması için incelenmiştir.
 
-## Public source-code references
+## 3. Genel açık kaynak referansları
 
 ### h4ks-com/h4kmally-server
 
-- Repository: https://github.com/h4ks-com/h4kmally-server
-- License: MIT (repository LICENSE file; copyright notice must be retained if code is copied or substantial portions are distributed).
-- Reviewed areas: game engine, cell movement, collision resolution, spatial grid, eject movement, virus feeding and virus splitting.
-- Useful design references: server-authoritative simulation, velocity decay, mass-based eating, ejected-mass ownership, virus feed counters and projectile lifecycle.
-- AGARZ did not copy source files or port Go implementation code. The FFA changes are authored for AGARZ's existing TypeScript model and protocol.
+- Depo: https://github.com/h4ks-com/h4kmally-server
+- Lisans: MIT. Kod kopyalanır veya önemli bölümleri dağıtılırsa depo lisansındaki telif bildirimi korunmalıdır.
+- İncelenen alanlar: oyun motoru, hücre hareketi, çarpışma çözümü, uzamsal grid, fırlatılan kütlenin hareketi, virüs besleme ve virüs bölünmesi.
+- Yararlı tasarım başlıkları: sunucu otoriteli simülasyon, hız sönümlenmesi, kütleye dayalı tüketim, fırlatılan kütlenin sahipliği, virüs besleme sayaçları ve mermi yaşam döngüsü.
+- Go uygulama kodu AGARZ'a kopyalanmamış veya taşınmamıştır. FFA değişiklikleri AGARZ'ın TypeScript modeli ve protokolü için yazılır.
 
 ### kcfdaniel/open-agar.io
 
-- Repository: https://github.com/kcfdaniel/open-agar.io
-- License: MIT (repository metadata and README).
-- Useful design references: server owns game logic, client renders canvas state, mass affects movement speed, and multiplayer chat.
-- No source files were copied.
+- Depo: https://github.com/kcfdaniel/open-agar.io
+- Lisans: MIT.
+- Yararlı tasarım başlıkları: oyun mantığının sunucuda tutulması, istemcinin Canvas durumunu çizmesi, kütleye bağlı hareket hızı ve çok oyunculu sohbet.
+- Kaynak dosyaları kopyalanmamıştır.
 
 ### OgarProject/Ogar
 
-- Repository: https://github.com/OgarProject/Ogar
-- License: Apache License 2.0 (LICENSE.md).
-- Status: archived by its owner in November 2020.
-- Useful design references: legacy Node.js Agar.io server structure, FFA mode and server-side entity/game-mode separation.
-- No source files were copied.
+- Depo: https://github.com/OgarProject/Ogar
+- Lisans: Apache License 2.0.
+- Durum: Depo sahibi tarafından Kasım 2020'de arşivlenmiştir.
+- Yararlı tasarım başlıkları: eski Node.js Agar.io sunucu yapısı, FFA modu ve sunucu taraflı varlık/oyun modu ayrımı.
+- Kaynak dosyaları kopyalanmamıştır.
 
-## Integration and attribution policy
+## 4. Entegrasyon ve atıf ilkeleri
 
-- Do not copy third-party implementation code into AGARZ without a separate license review and the required notices.
-- Keep third-party names, URLs and license details in this file when references materially inform future implementation.
-- AGARZ-specific code must preserve the current WebSocket ticket authentication, room leases, Redis coordination, Drizzle database schema, account IDs, wallet ledger and moderation checks.
-- Gameplay parity with Agarz.com must be confirmed through direct browser testing; generic Agar.io clones are not proof of Agarz-specific behavior.
+- Üçüncü taraf kodu AGARZ'a eklemeden önce lisansı ayrı olarak incele; gerekli telif ve lisans bildirimlerini koru.
+- Gelecekteki geliştirmeleri etkileyen dış referansların adını, adresini ve lisansını bu belgede tut.
+- AGARZ'ın mevcut WebSocket bilet doğrulaması, oda sahipliği, Redis koordinasyonu, Drizzle şeması, hesap kimlikleri, cüzdan hareket defteri ve moderasyon kontrolleri korunmalıdır.
+- Agarz.com ile oynanış benzerliği, doğrudan tarayıcı testiyle doğrulanmalıdır. Genel Agar.io klonları AGARZ'a özgü davranışların kanıtı değildir.

@@ -1,35 +1,43 @@
-# FFA Client Mechanics Audit and Safe Zone Integration
+# FFA İstemci Mekanikleri Denetimi ve Safe Zone Entegrasyonu
 
-## Scope
+## 1. Kapsam
 
-The reference `main.js` is a browser client bundle. It helps identify client rendering, input handling, and message shapes; it does not contain the authoritative original server implementation or prove server-only gameplay rules. AGARZ implements compatible behavior independently and keeps the game server authoritative.
+Referans olarak incelenen main.js, tarayıcı istemci paketidir. İstemcinin çizim biçimini, girdi işleme yaklaşımını ve mesaj şekillerini anlamaya yardımcı olur; ancak özgün ve otoriter oyun sunucusunun kodu değildir. Sunucu tarafında gerçekleşen oyun kurallarını tek başına kanıtlamaz.
 
-## Existing AGARZ systems retained
+AGARZ, uyumlu davranışları bağımsız biçimde uygular ve oyun sonucunun otoritesini oyun sunucusunda tutar.
 
-- FFA room lifecycle and match rotation
-- Player cells, mass, split/eject, food, viruses, death and respawn
-- Camera smoothing, snapshot interpolation, canvas rendering and HUD
-- Mini map, player coordinates, leaderboard and match records
-- Chat, teams, clans, skins, Gold boosts and winner rewards
-- Spectator mode, followed-player camera and replay capture
-- Announcements, room administration and server ownership
+## 2. Korunan AGARZ sistemleri
 
-## Added Safe Zone flow
+- FFA oda yaşam döngüsü ve maç döngüsü
+- Oyuncu hücreleri, kütle, bölünme/kütle fırlatma, yem, virüs, ölüm ve yeniden doğma
+- Kamera yumuşatma, snapshot ara değerleme, Canvas çizimi ve HUD
+- Minimap, oyuncu koordinatları, liderlik tablosu ve maç kayıtları
+- Sohbet, Team, Clan, skin, Gold artırımları ve kazanan ödülleri
+- İzleyici modu, takip edilen oyuncu kamerası ve Replay kaydı
+- Duyurular, oda yönetimi ve sunucu sahipliği
 
-Safe Zone is configured only through `app_settings.key = game_system`, under `value.rooms.<roomId>`, and only through the Owner-authorized `/admin/system` API. No new settings table is introduced. It is disabled by default, with zero damage, to preserve existing room behavior.
+## 3. Safe Zone akışı
 
-The game server derives one to four deterministic arena zones from the match schedule, interpolates each zone's shrink phases, publishes current and target geometry in live snapshots and replay frames, and applies mass drain only when a cell is outside every active zone. The browser only renders the supplied geometry.
+Safe Zone ayarları yalnızca app_settings tablosundaki game_system anahtarı ve value.rooms.<roomId> alanı üzerinden saklanır. Ayarlar, Owner yetkisi doğrulanan /admin/system API'si aracılığıyla yönetilir. Yeni bir ayar tablosu oluşturulmaz.
 
-## Runtime settings
+Mevcut oda davranışını değiştirmemek için özellik varsayılan olarak kapalıdır ve başlangıç hasarı sıfırdır.
 
-- `safeZoneEnabled`: enable or disable the zone
-- `safeZoneCount`: select one to four deterministic arena zones
-- `safeZoneStartDelaySeconds`: delay after match start
-- `safeZoneShrinkIntervalSeconds`: duration of each shrink phase
-- `safeZoneShrinkFactor`: radius multiplier per phase
-- `safeZoneMinimumRadius`: minimum radius
-- `safeZoneDamagePerSecond`: server-side mass drain outside the zone; zero is visual-only
+Oyun sunucusu maç takvimine göre bir ila dört deterministik arena bölgesi oluşturur. Her bölgenin küçülme aşamalarını hesaplar; güncel ve hedef geometriyi canlı snapshot'lara ve Replay karelerine ekler. Hücre, aktif bölgelerin tümünün dışında kaldığında kütle azaltımı sunucu tarafında uygulanır. Tarayıcı yalnızca sunucunun gönderdiği geometriyi görüntüler.
 
-## Limits of reference recovery
+## 4. Çalışma zamanı ayarları
 
-The deobfuscated browser client is not the original game server. It cannot establish original random placement, exact damage formulas, or multi-zone generation rules. The browser reference does not establish the original zone-placement algorithm. This implementation therefore uses deterministic layouts for one to four zones, configurable through the existing room settings, without claiming to reproduce the original server's placement logic.
+| Ayar | Açıklama |
+| --- | --- |
+| safeZoneEnabled | Safe Zone özelliğini açar veya kapatır. |
+| safeZoneCount | Bir ile dört arasında deterministik bölge sayısını seçer. |
+| safeZoneStartDelaySeconds | Maç başladıktan sonra Safe Zone'un başlamasına kadar beklenecek süre. |
+| safeZoneShrinkIntervalSeconds | Her küçülme aşamasının süresi. |
+| safeZoneShrinkFactor | Her aşamada yarıçapa uygulanacak çarpan. |
+| safeZoneMinimumRadius | Bölgenin inebileceği en küçük yarıçap. |
+| safeZoneDamagePerSecond | Bölge dışında kalan hücreye saniyede uygulanacak sunucu taraflı kütle azaltımı. Sıfır olması yalnızca görsel mod anlamına gelir. |
+
+## 5. Referansın sınırları
+
+Çözümlenmiş tarayıcı istemcisi özgün oyun sunucusu değildir. Özgün rastgele yerleşimi, kesin hasar formüllerini veya çoklu bölge oluşturma kurallarını kanıtlayamaz. Tarayıcı referansı, ilk Safe Zone yerleştirme algoritmasını da açıklamaz.
+
+Bu nedenle AGARZ uygulaması, mevcut oda ayarları üzerinden yapılandırılabilen bir ila dört deterministik bölge kullanır. Bu yaklaşım özgün sunucunun yerleşim algoritmasını bire bir yeniden ürettiği iddiasında bulunmaz.

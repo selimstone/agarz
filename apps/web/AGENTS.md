@@ -1,3 +1,5 @@
+<!-- Türkçe not: Bu dosya Next.js CLI tarafından otomatik olarak yönetilir. Aşağıdaki bölümler geliştirme aracının talimatlarıdır; Next.js sürümü güncellendiğinde yeniden oluşturulabilir. Otomatik bölümlerin içeriğini elle değiştirmeyin. -->
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
