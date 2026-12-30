@@ -128,10 +128,10 @@ const PAGE_NAMES: Record<string, string> = {
 function roleLabel(role: string) {
   return (
     {
-      owner: "Ana yönetici",
+      owner: "Kurucu",
       administrator: "Yönetici",
       moderator: "Moderatör",
-      support: "Destek",
+      support: "Destek ekibi",
     }[role] ?? role
   );
 }
@@ -241,7 +241,7 @@ export default function AdminWorkspaceShell({
       ? "Sistem erişimi doğrulandı"
       : serverStatus === "online"
         ? "Oyun sunucusu çevrimiçi"
-        : "Server aktif değil. FFA'lar çalışmıyor.";
+        : "Oyun sunucusu aktif değil. FFA odaları çalışmıyor.";
 
   return (
     <div className="ac-app-shell">
@@ -256,7 +256,7 @@ export default function AdminWorkspaceShell({
           <span className="ac-brand-mark">A</span>
           <span className="ac-brand-word">
             <strong>AGARZ</strong>
-            <small>CONTROL ROOM</small>
+            <small>YÖNETİM PANELİ</small>
           </span>
         </Link>
 
