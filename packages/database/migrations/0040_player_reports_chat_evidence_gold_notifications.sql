@@ -13,6 +13,12 @@ ALTER TABLE public.reports
 CREATE UNIQUE INDEX IF NOT EXISTS reports_reporter_idempotency_uidx
   ON public.reports (reporter_user_id, idempotency_key)
   WHERE idempotency_key IS NOT NULL;
+CREATE INDEX IF NOT EXISTS reports_target_user_id_idx
+  ON public.reports (target_user_id)
+  WHERE target_user_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS reports_reviewed_by_user_id_idx
+  ON public.reports (reviewed_by_user_id)
+  WHERE reviewed_by_user_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS public.chat_messages (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -46,6 +52,8 @@ CREATE TABLE IF NOT EXISTS public.report_gold_penalties (
 );
 CREATE INDEX IF NOT EXISTS report_gold_penalties_target_created_idx
   ON public.report_gold_penalties (target_user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS report_gold_penalties_actor_user_id_idx
+  ON public.report_gold_penalties (actor_user_id);
 
 CREATE TABLE IF NOT EXISTS public.report_gold_penalty_refunds (
   report_id uuid PRIMARY KEY REFERENCES public.report_gold_penalties(report_id) ON DELETE RESTRICT,
@@ -60,6 +68,8 @@ CREATE TABLE IF NOT EXISTS public.report_gold_penalty_refunds (
 );
 CREATE INDEX IF NOT EXISTS report_gold_penalty_refunds_target_created_idx
   ON public.report_gold_penalty_refunds (target_user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS report_gold_penalty_refunds_actor_user_id_idx
+  ON public.report_gold_penalty_refunds (actor_user_id);
 
 CREATE TABLE IF NOT EXISTS public.player_notifications (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
