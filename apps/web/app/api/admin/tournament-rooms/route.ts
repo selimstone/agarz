@@ -319,7 +319,18 @@ export async function PATCH(request: NextRequest) {
       action: z.literal("close"),
       roomId: z.string().regex(/^tournament-[1-9]\d*$/),
     }).strict(),
-  ]);
+  ]).superRefine((value, context) => {
+    if (
+      value.action === "update" &&
+      value.entryLockSeconds > value.durationMinutes * 60
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["entryLockSeconds"],
+        message: "Giriş kilidi turnuva süresinden uzun olamaz.",
+      });
+    }
+  });
   const parsed = schema.safeParse(await readJsonBody(request, 8_192));
   if (!parsed.success)
     return NextResponse.json({ error: "Turnuva odası işlemi geçersiz." }, { status: 400 });
