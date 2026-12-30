@@ -85,6 +85,9 @@ type AdminReport = {
   ageSeconds: number;
   resolutionSeconds: number | null;
   matchId: string | null;
+  roomId: string | null;
+  evidenceUrl: string | null;
+  appeal: { message: string; createdAt: string } | null;
   workflow: {
     assignedToUserId: string | null;
     assignedToName: string | null;
