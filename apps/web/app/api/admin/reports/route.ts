@@ -9,6 +9,7 @@ import {
   playerProfiles,
   reports,
   reportGoldPenalties,
+  reportGoldPenaltyRefunds,
   walletBalances,
   users,
 } from "@agarz/database/schema";
@@ -104,7 +105,7 @@ export async function GET(request: NextRequest) {
           .filter((id): id is string => Boolean(id)),
       ),
     ];
-    const [muteRows, workflowRows, adminRows, historyRows, reportEvents, walletRows, penaltyRows] = await Promise.all([
+    const [muteRows, workflowRows, adminRows, historyRows, reportEvents, walletRows, penaltyRows, refundRows] = await Promise.all([
       targetIds.length
         ? db
             .select({
@@ -196,6 +197,12 @@ export async function GET(request: NextRequest) {
             .from(reportGoldPenalties)
             .where(inArray(reportGoldPenalties.reportId, rows.map((row) => row.id)))
         : Promise.resolve([]),
+      rows.length
+        ? db
+            .select()
+            .from(reportGoldPenaltyRefunds)
+            .where(inArray(reportGoldPenaltyRefunds.reportId, rows.map((row) => row.id)))
+        : Promise.resolve([]),
     ]);
 
     const activeMutes = new Map<string, Date | null>();
@@ -209,6 +216,7 @@ export async function GET(request: NextRequest) {
     );
     const goldByUser = new Map(walletRows.map((row) => [row.userId, row.gold]));
     const penaltyByReport = new Map(penaltyRows.map((row) => [row.reportId, row]));
+    const refundByReport = new Map(refundRows.map((row) => [row.reportId, row]));
     const assignees = new Map<
       string,
       { id: string; publicName: string | null; email: string; roles: string[] }
@@ -400,6 +408,7 @@ export async function GET(request: NextRequest) {
               ? (goldByUser.get(row.targetUserId) ?? 0)
               : null,
             goldPenalty: penaltyByReport.get(row.id) ?? null,
+            goldPenaltyRefund: refundByReport.get(row.id) ?? null,
             activityHistory: (activityHistoryByReport.get(row.id) ?? []).sort(
               (left, right) => right.createdAt.getTime() - left.createdAt.getTime(),
             ),
