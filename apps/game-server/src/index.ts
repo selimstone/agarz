@@ -218,6 +218,10 @@ const roomLeaseMs = 15_000;
 const eventLoopDelayHistogram = monitorEventLoopDelay({ resolution: 20 });
 eventLoopDelayHistogram.enable();
 const tickDurationSamplesMs: number[] = [];
+let snapshotMessagesSent = 0;
+let snapshotBytesSent = 0;
+let reconnectCount = 0;
+let gameErrorMessagesSent = 0;
 let previousTelemetryCpuUsage = process.cpuUsage();
 let previousTelemetryCpuAt = Date.now();
 
@@ -1635,7 +1639,20 @@ function send(socket: WebSocket, payload: unknown): void {
     socket.readyState === WebSocket.OPEN &&
     socket.bufferedAmount < 1_000_000
   ) {
-    socket.send(JSON.stringify(payload));
+    const serialized = JSON.stringify(payload);
+    if (payload && typeof payload === "object" && "type" in payload) {
+      const type = (payload as { type?: unknown }).type;
+      if (type === "snapshot") {
+        snapshotMessagesSent += 1;
+        snapshotBytesSent += Buffer.byteLength(serialized);
+      } else if (
+        typeof type === "string" &&
+        (type === "error" || type.endsWith(":error"))
+      ) {
+        gameErrorMessagesSent += 1;
+      }
+    }
+    socket.send(serialized);
   }
 }
 
@@ -1727,9 +1744,32 @@ async function handleInternalAdminRequest(
     } catch {
       databaseLatencyMs = null;
     }
+    let redisLatencyMs: number | null = null;
+    if (redisClient && redisReady) {
+      try {
+        const redisStarted = performance.now();
+        await redisClient.ping();
+        redisLatencyMs = Number((performance.now() - redisStarted).toFixed(2));
+      } catch {
+        redisReady = false;
+      }
+    }
     const loopMeanMs = eventLoopDelayHistogram.mean / 1_000_000;
+    const telemetryRooms = localRooms.map((room) => ({
+      roomId: room.id,
+      players: room.world.players.size,
+      observers: room.observers.size,
+      maxPlayers: room.settings.maxPlayers,
+      status: !room.settings.enabled
+        ? "disabled"
+        : room.world.players.size + room.observers.size > 0
+          ? "active"
+          : "idle",
+    }));
     writeJson(response, 200, {
       checkedAt: checkedAt.toISOString(),
+      instanceId: gameServerInstanceId,
+      startedAt: new Date(checkedAt.getTime() - process.uptime() * 1_000).toISOString(),
       process: {
         uptimeSeconds: Math.floor(process.uptime()),
         pid: process.pid,
@@ -1756,6 +1796,18 @@ async function handleInternalAdminRequest(
         ),
         redisEnabled: Boolean(redisClient),
         redisReady: redisClient ? redisReady : null,
+        redisLatencyMs,
+      },
+      roomStats: telemetryRooms,
+      traffic: {
+        snapshotMessagesSent,
+        snapshotBytesSent,
+      },
+      connections: {
+        websocketReconnections: reconnectCount,
+      },
+      errors: {
+        gameErrorMessagesSent,
       },
       tick: {
         targetMs: Number(tickMs.toFixed(2)),
@@ -2194,8 +2246,6 @@ const server = createServer(async (request, response) => {
       (redisReady && (ownedRooms.size > 0 || configuredRooms.size === 0));
     writeJson(response, healthReady ? 200 : 503, {
       status: healthReady ? "ok" : "degraded",
-      uptimeSeconds: Math.floor(process.uptime()),
-      startedAt: new Date(Date.now() - process.uptime() * 1000).toISOString(),
       rooms: rooms.size,
       players: playerCount,
       ffaEnabled: runtimeSettings.ffaEnabled,
@@ -2253,20 +2303,6 @@ const server = createServer(async (request, response) => {
             observerEntryOpen: tournamentAccess?.observerEntryOpen ?? null,
           };
         }),
-      settings: {
-        maintenanceMode: runtimeSettings.maintenanceMode,
-        chatEnabled: runtimeSettings.chatEnabled,
-        ffaEnabled: runtimeSettings.ffaEnabled,
-        maxPlayersPerRoom,
-        matchDurationMinutes: runtimeSettings.matchDurationMinutes,
-      },
-      redis: redisReady
-        ? "ok"
-        : process.env.REDIS_URL
-          ? "unavailable"
-          : "not-configured",
-      instanceId: gameServerInstanceId,
-      ownedRooms: [...ownedRooms.keys()],
     });
     return;
   }
@@ -2742,6 +2778,7 @@ wss.on("connection", (socket, request) => {
             socket.close(1008, "Player is already connected");
             return;
           }
+          reconnectCount += 1;
           const timerKey = reconnectKey(ticketRoom, subject);
           const graceTimer = disconnectedPlayerTimers.get(timerKey);
           if (graceTimer) clearTimeout(graceTimer);
