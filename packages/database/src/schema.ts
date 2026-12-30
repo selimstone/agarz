@@ -71,6 +71,20 @@ export const tournamentGameStatusEnum = pgEnum("tournament_game_status", [
   "pending",
   "completed",
 ]);
+export const recordReviewStatusEnum = pgEnum("record_review_status", [
+  "pending",
+  "verified",
+  "void",
+]);
+export const adminAlertSeverityEnum = pgEnum("admin_alert_severity", [
+  "critical",
+  "warning",
+  "info",
+]);
+export const adminAlertStatusEnum = pgEnum("admin_alert_status", [
+  "active",
+  "resolved",
+]);
 
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -514,6 +528,10 @@ export const playerRecords = pgTable(
     recordTitle: varchar("record_title", { length: 48 })
       .notNull()
       .default("Rekor"),
+    reviewStatus: recordReviewStatusEnum("review_status").notNull().default("verified"),
+    reviewNote: varchar("review_note", { length: 500 }),
+    reviewedByUserId: uuid("reviewed_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     skinImageUrl: varchar("skin_image_url", { length: 2_048 }),
     skinIsPublic: boolean("skin_is_public").notNull().default(false),
     createdAt: createdAt(),
@@ -521,6 +539,7 @@ export const playerRecords = pgTable(
   (table) => [
     index("player_records_user_score_idx").on(table.userId, table.score),
     index("player_records_room_created_idx").on(table.roomId, table.createdAt),
+    index("player_records_review_created_idx").on(table.reviewStatus, table.createdAt),
   ],
 );
 
@@ -710,6 +729,39 @@ export const reports = pgTable(
   },
   (table) => [
     index("reports_status_created_idx").on(table.status, table.createdAt),
+  ],
+);
+
+export const adminReportWorkflow = pgTable("admin_report_workflow", {
+  reportId: uuid("report_id").primaryKey().references(() => reports.id, { onDelete: "cascade" }),
+  assignedToUserId: uuid("assigned_to_user_id").references(() => users.id, { onDelete: "set null" }),
+  priority: varchar("priority", { length: 16 }).notNull().default("normal"),
+  internalNote: varchar("internal_note", { length: 4_000 }),
+  updatedByUserId: uuid("updated_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: updatedAt(),
+});
+
+export const adminAlerts = pgTable(
+  "admin_alerts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    alertKey: varchar("alert_key", { length: 160 }).notNull().unique(),
+    category: varchar("category", { length: 48 }).notNull(),
+    severity: adminAlertSeverityEnum("severity").notNull(),
+    title: varchar("title", { length: 160 }).notNull(),
+    message: varchar("message", { length: 1_000 }).notNull(),
+    targetType: varchar("target_type", { length: 64 }),
+    targetId: varchar("target_id", { length: 120 }),
+    status: adminAlertStatusEnum("status").notNull().default("active"),
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index("admin_alerts_status_last_seen_idx").on(table.status, table.lastSeenAt),
+    index("admin_alerts_category_created_idx").on(table.category, table.createdAt),
   ],
 );
 
