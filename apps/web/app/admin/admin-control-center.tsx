@@ -69,6 +69,14 @@ type AdminUser = {
   roles: string[];
 };
 
+type ChatEvidenceMessage = {
+  senderUserId: string | null;
+  senderMembershipNumber: number | null;
+  senderName: string;
+  message: string;
+  sentAt: string;
+};
+
 type AdminReport = {
   id: string;
   reporterUserId: string;
@@ -77,7 +85,35 @@ type AdminReport = {
   details: string;
   status: "open" | "reviewing" | "resolved" | "dismissed";
   reporterName: string;
+  reporterMembershipNumber: number | null;
   targetName: string | null;
+  targetMembershipNumber: number | null;
+  targetGoldBalance: number | null;
+  goldPenalty: {
+    amount: number;
+    balanceBefore: number;
+    balanceAfter: number;
+    reason: string;
+    createdAt: string;
+    actorUserId: string;
+  } | null;
+  evidenceSnapshot: {
+    timezone: string;
+    localDate: string;
+    availability: string;
+    messageCount: number;
+    note: string | null;
+    channels: {
+      general: ChatEvidenceMessage[];
+      team: ChatEvidenceMessage[];
+      clan: ChatEvidenceMessage[];
+    };
+  } | null;
+  evidenceCapturedAt: string | null;
+  reviewedAt: string | null;
+  closedWithoutReview: boolean;
+  closeReason: string | null;
+  closeNote: string | null;
   chatMuted: boolean;
   chatMuteExpiresAt: string | null;
   createdAt: string;
@@ -217,7 +253,7 @@ const reportLabels: Record<AdminReport["status"], string> = {
   open: "Açık",
   reviewing: "İnceleniyor",
   resolved: "Çözüldü",
-  dismissed: "Reddedildi",
+  dismissed: "Kapatıldı",
 };
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
@@ -250,6 +286,7 @@ function date(value: string | null | undefined) {
     : parsed.toLocaleString("tr-TR", {
         dateStyle: "medium",
         timeStyle: "short",
+        timeZone: "Europe/Istanbul",
       });
 }
 
@@ -294,7 +331,13 @@ function actionLabel(action: string) {
     "wallet.gold_adjusted": "Gold bakiyesi düzenlendi",
     "admin.role.grant": "Yönetici rolü verildi",
     "admin.role.revoke": "Yönetici rolü kaldırıldı",
-    "report.status_changed": "Rapor durumu güncellendi",
+    "report.status_changed": "Şikâyet durumu değiştirildi",
+    "report.resolved": "Şikâyet çözüldü",
+    "report.closed": "Şikâyet kapatıldı",
+    "report.closed_unreviewed": "Şikâyet incelenmeden kapatıldı",
+    "report.closed_no_violation": "Kural ihlali bulunmadığı için kapatıldı",
+    "report.evidence.reviewed": "Şikâyet delilleri incelendi",
+    "gold.penalty.applied": "Gold cezası uygulandı",
     "skin.approved": "Skin onaylandı",
     "skin.rejected": "Skin reddedildi",
     "skin.catalog.upload": "Skin kataloğa yüklendi",
@@ -650,8 +693,9 @@ export default function AdminControlCenter({ section }: { section: Section }) {
   const [temporaryHours, setTemporaryHours] = useState("24");
 
   const [reports, setReports] = useState<AdminReport[]>([]);
-  const [reportFilter, setReportFilter] = useState("open");
+  const [reportFilter, setReportFilter] = useState("active");
   const [canResolveReports, setCanResolveReports] = useState(false);
+  const [canApplyGoldPenalty, setCanApplyGoldPenalty] = useState(false);
   const [reportAssignees, setReportAssignees] = useState<AdminReportAssignee[]>([]);
   const [reportWorkflowDrafts, setReportWorkflowDrafts] = useState<
     Record<
@@ -717,7 +761,7 @@ export default function AdminControlCenter({ section }: { section: Section }) {
     const data = await api<{
       reports: AdminReport[];
       assignees: AdminReportAssignee[];
-      permissions?: { canModerate?: boolean };
+      permissions?: { canModerate?: boolean; canApplyGoldPenalty?: boolean };
     }>("/api/admin/reports" + suffix);
     setReports(data.reports ?? []);
     setReportAssignees(data.assignees ?? []);
@@ -733,6 +777,7 @@ export default function AdminControlCenter({ section }: { section: Section }) {
       return next;
     });
     setCanResolveReports(Boolean(data.permissions?.canModerate));
+    setCanApplyGoldPenalty(Boolean(data.permissions?.canApplyGoldPenalty));
   }, []);
 
   const loadSkins = useCallback(async () => {
@@ -1002,9 +1047,63 @@ export default function AdminControlCenter({ section }: { section: Section }) {
   ) {
     await runAction("report:" + report.id, async () => {
       await api("/api/admin/reports/" + report.id, json("PATCH", { status }));
-      setResult("Rapor durumu güncellendi.");
+      setResult(status === "resolved" ? "Şikâyet çözüldü." : "Şikâyet incelemeye alındı.");
       await loadReports(reportFilter);
       await loadOverview();
+    });
+  }
+
+  async function closeReport(
+    report: AdminReport,
+    reviewed: boolean,
+    closeReason: string,
+    closeNote: string,
+  ) {
+    await runAction("report:" + report.id, async () => {
+      await api(
+        "/api/admin/reports/" + report.id,
+        json("PATCH", {
+          status: "dismissed",
+          reviewed,
+          closeReason,
+          closeNote: closeNote.trim() || undefined,
+        }),
+      );
+      setResult(
+        reviewed
+          ? "Şikâyet gerekçesiyle kapatıldı."
+          : "Şikâyet incelenmeden kapatıldı ve gerekçesi kaydedildi.",
+      );
+      await loadReports(reportFilter);
+      await loadOverview();
+      await loadActivity(0);
+    });
+  }
+
+  async function applyReportGoldPenalty(
+    report: AdminReport,
+    amount: number,
+    reason: string,
+  ) {
+    await runAction("report-penalty:" + report.id, async () => {
+      await api(
+        "/api/admin/reports/" + report.id + "/gold-penalty",
+        json("POST", { amount, reason }),
+      );
+      setResult(number(amount) + " Gold cezası uygulandı ve oyuncuya bildirim gönderildi.");
+      await loadReports(reportFilter);
+      await loadActivity(0);
+      await loadOverview();
+    });
+  }
+
+  async function recordEvidenceReview(report: AdminReport) {
+    await runAction("report-evidence:" + report.id, async () => {
+      await api(
+        "/api/admin/reports/" + report.id + "/evidence-reviewed",
+        json("POST", {}),
+      );
+      setResult("Şikâyet delillerinin incelendiği kaydedildi.");
     });
   }
 
@@ -1162,8 +1261,12 @@ export default function AdminControlCenter({ section }: { section: Section }) {
               filter={reportFilter}
               setFilter={setReportFilter}
               canResolve={canResolveReports}
+              canApplyGoldPenalty={canApplyGoldPenalty}
               busy={busy}
               onStatus={updateReport}
+              onClose={closeReport}
+              onGoldPenalty={applyReportGoldPenalty}
+              onEvidenceViewed={recordEvidenceReview}
               onChat={(report) => setModal({ kind: "chat", report })}
               assignees={reportAssignees}
               workflowDrafts={reportWorkflowDrafts}
