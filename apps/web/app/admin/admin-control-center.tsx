@@ -2058,14 +2058,6 @@ function ReportsSection(props: {
                   ) : null}
                 {props.canApplyGoldPenalty &&
                   report.targetUserId &&
-                  !report.goldPenalty &&
-                  !report.reviewedAt &&
-                  report.status !== "resolved" &&
-                  report.status !== "dismissed" ? (
-                    
-                  ) : null}
-                {props.canApplyGoldPenalty &&
-                  report.targetUserId &&
                   report.reviewedAt &&
                   !report.goldPenalty &&
                   report.status !== "resolved" &&
