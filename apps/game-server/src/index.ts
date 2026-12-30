@@ -1607,6 +1607,16 @@ function getRoom(id: string): RoomState {
   const existing = rooms.get(id);
   if (existing) return existing;
   const created = createRoom(id);
+  const tournamentSettings = tournamentRoomRuntimeSettings.get(id);
+  if (
+    isPersistentTournamentRoom(id) &&
+    tournamentSettings?.status === "running" &&
+    tournamentSettings.startedAt
+  ) {
+    const scheduledStart = new Date(tournamentSettings.startedAt);
+    if (Number.isFinite(scheduledStart.getTime()))
+      created.matchStartedAt = scheduledStart;
+  }
   rooms.set(id, created);
   void loadRoomHighlights(created);
   if (!isPersistentTournamentRoom(id) || getTournamentRoomAccess(id)?.status === "running")
