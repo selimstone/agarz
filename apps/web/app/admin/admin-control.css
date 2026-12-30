@@ -4682,3 +4682,69 @@
   .aa-ranked-row small { grid-column: 2; }
   .aa-tracking-banner { padding: 14px; }
 }
+
+
+/* Refined secure admin login */
+.ac-login-toolbar > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ac-login-lock {
+  color: var(--ac-muted) !important;
+  letter-spacing: 0.08em !important;
+}
+.ac-login-password {
+  position: relative;
+  display: block;
+}
+.ac-login-password input {
+  width: 100%;
+  padding-right: 44px;
+}
+.ac-login-password button {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ac-muted);
+  cursor: pointer;
+}
+.ac-login-password button:hover {
+  background: var(--ac-panel-hover);
+  color: var(--ac-text);
+}
+.ac-login-card button[type="submit"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+}
+.ac-login-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 19px;
+  color: var(--ac-muted);
+  font-size: 11px;
+  text-decoration: none;
+}
+.ac-login-back:hover {
+  color: var(--ac-text);
+}
+.ac-login-footnote {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ac-border);
+  color: var(--ac-muted);
+  font-size: 9px;
+  line-height: 1.5;
+}
