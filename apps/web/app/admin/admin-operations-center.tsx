@@ -311,8 +311,6 @@ export default function AdminOperationsCenter({
     Record<
       string,
       {
-        reviewStatus: string;
-        reviewNote: string;
         userId: string;
         recordTitle: string;
       }
@@ -500,8 +498,6 @@ export default function AdminOperationsCenter({
   }
   async function saveRecord(record: RecordItem) {
     const draft = recordDrafts[record.id] ?? {
-      reviewStatus: record.reviewStatus,
-      reviewNote: record.reviewNote ?? "",
       userId: record.userId ?? "",
       recordTitle: record.recordTitle ?? record.playerName,
     };
@@ -511,22 +507,16 @@ export default function AdminOperationsCenter({
         await api("/api/admin/records/" + record.id, {
           method: "PATCH",
           body: JSON.stringify({
-            action: "review",
-            reviewStatus: draft.reviewStatus,
-            reviewNote: draft.reviewNote.trim() || null,
-            ...(draft.userId !== (record.userId ?? "")
-              ? { userId: draft.userId.trim() || null }
-              : {}),
+            action: "owner-transfer",
+            userId: draft.userId,
           }),
         });
       },
-      "Rekor durumu/sahibi güncellendi. Galibiyet geçmişi korunur.",
+      "Rekor sahipliği devredildi. Maç ve skor geçmişi korundu.",
     );
   }
   async function saveHallOfFameName(record: RecordItem) {
     const draft = recordDrafts[record.id] ?? {
-      reviewStatus: record.reviewStatus,
-      reviewNote: record.reviewNote ?? "",
       userId: record.userId ?? "",
       recordTitle: record.recordTitle ?? record.playerName,
     };
@@ -1189,8 +1179,6 @@ export default function AdminOperationsCenter({
           </div>
           {records.map((record) => {
             const draft = recordDrafts[record.id] ?? {
-              reviewStatus: record.reviewStatus,
-              reviewNote: record.reviewNote ?? "",
               userId: record.userId ?? "",
               recordTitle: record.recordTitle ?? record.playerName,
             };
