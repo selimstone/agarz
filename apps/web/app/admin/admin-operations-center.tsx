@@ -295,6 +295,7 @@ export default function AdminOperationsCenter({
   const [records, setRecords] = useState<RecordItem[]>([]);
   const [sessions, setSessions] = useState<AdminSession[]>([]);
   const [events, setEvents] = useState<SecurityEvent[]>([]);
+  const [adminProfiles, setAdminProfiles] = useState<AdminSecurityProfile[]>([]);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [currentUserId, setCurrentUserId] = useState("");
   const [detail, setDetail] = useState<TournamentDetail | null>(null);
