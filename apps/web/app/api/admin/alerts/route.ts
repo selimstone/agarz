@@ -65,9 +65,9 @@ function alertReferenceLabel(value: string | null) {
   if (!value) return null;
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))
     return "Kayıt #" + value.slice(0, 8).toUpperCase();
-  const server = value.match(/^server-(\\d+)$/i);
+  const server = value.match(/^server-(\d+)$/i);
   if (server) return "Sunucu " + server[1];
-  const room = value.match(/^(ffa|safe-zone)-(\\d+)$/i);
+  const room = value.match(/^(ffa|safe-zone)-(\d+)$/i);
   if (room)
     return (room[1].toLowerCase() === "ffa" ? "FFA " : "Güvenli Alan ") + room[2];
   return "Kayıt referansı";
