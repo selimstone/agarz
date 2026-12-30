@@ -34,10 +34,53 @@ export function getIstanbulDayWindow(at: Date) {
   return { localDate, start, end };
 }
 
-export function groupChatEvidence<T extends { channel: string }>(rows: T[]) {
+export function groupChatEvidence<
+  T extends {
+    channel: string;
+    senderUserId?: string | null;
+    teamId?: string | null;
+    clanTag?: string | null;
+  },
+>(rows: T[], reporterUserId: string, targetUserId: string) {
+  const reporterTeamIds = new Set(
+    rows
+      .filter((row) => row.senderUserId === reporterUserId && row.channel === "team")
+      .map((row) => row.teamId)
+      .filter((value): value is string => Boolean(value)),
+  );
+  const targetTeamIds = new Set(
+    rows
+      .filter((row) => row.senderUserId === targetUserId && row.channel === "team")
+      .map((row) => row.teamId)
+      .filter((value): value is string => Boolean(value)),
+  );
+  const sharedTeamIds = new Set(
+    [...reporterTeamIds].filter((teamId) => targetTeamIds.has(teamId)),
+  );
+
+  const reporterClanTags = new Set(
+    rows
+      .filter((row) => row.senderUserId === reporterUserId && row.channel === "clan")
+      .map((row) => row.clanTag)
+      .filter((value): value is string => Boolean(value)),
+  );
+  const targetClanTags = new Set(
+    rows
+      .filter((row) => row.senderUserId === targetUserId && row.channel === "clan")
+      .map((row) => row.clanTag)
+      .filter((value): value is string => Boolean(value)),
+  );
+  const sharedClanTags = new Set(
+    [...reporterClanTags].filter((clanTag) => targetClanTags.has(clanTag)),
+  );
+
   return {
     general: rows.filter((row) => row.channel === "general"),
-    team: rows.filter((row) => row.channel === "team"),
-    clan: rows.filter((row) => row.channel === "clan"),
+    team: rows.filter(
+      (row) => row.channel === "team" && row.teamId && sharedTeamIds.has(row.teamId),
+    ),
+    clan: rows.filter(
+      (row) => row.channel === "clan" && row.clanTag && sharedClanTags.has(row.clanTag),
+    ),
   };
 }
