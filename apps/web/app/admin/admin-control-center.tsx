@@ -772,7 +772,7 @@ function auditTargetIdLabel(value: string | null) {
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
     return "Kayıt #" + value.slice(0, 8).toUpperCase();
   }
-  if (/^(ffa|safe-zone|tournament)-[1-9]\\d*$/i.test(value)) return adminRoomLabel(value);
+  if (/^(ffa|safe-zone|tournament)-[1-9]\d*$/i.test(value)) return adminRoomLabel(value);
   return auditValueLabels[value] ?? "Kayıt referansı";
 }
 
@@ -811,8 +811,8 @@ function localizeAuditData(
     ) {
       return auditValueLabels[value] ?? "Diğer değer";
     }
-    if (/^ffa-([1-9]\\d{0,2})$/i.test(value)) return "FFA " + value.split("-")[1];
-    if (/^safe-zone-([1-9]\\d{0,2})$/i.test(value)) {
+    if (/^ffa-([1-9]\d{0,2})$/i.test(value)) return "FFA " + value.split("-")[1];
+    if (/^safe-zone-([1-9]\d{0,2})$/i.test(value)) {
       return "Güvenli Alan " + value.split("-")[2];
     }
     return auditValueLabels[value] ?? value;
