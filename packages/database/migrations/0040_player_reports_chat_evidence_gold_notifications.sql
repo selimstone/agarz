@@ -48,7 +48,7 @@ CREATE INDEX IF NOT EXISTS report_gold_penalties_target_created_idx
   ON public.report_gold_penalties (target_user_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS public.report_gold_penalty_refunds (
-  report_id uuid PRIMARY KEY REFERENCES public.reports(id) ON DELETE RESTRICT,
+  report_id uuid PRIMARY KEY REFERENCES public.report_gold_penalties(report_id) ON DELETE RESTRICT,
   target_user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
   actor_user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
   ledger_id uuid NOT NULL UNIQUE REFERENCES public.wallet_ledger(id) ON DELETE RESTRICT,
