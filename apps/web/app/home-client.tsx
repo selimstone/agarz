@@ -774,6 +774,7 @@ export default function HomePage() {
               <Link href="/tr/howtoplay">Nasıl Oynanır</Link>
               <Link href="/tr/lastupdates">Son Güncellemeler</Link>
               <Link href="/tr/isimara">İsim Ara</Link>
+              {account ? <Link href="/tr/my-reports">Raporlarım</Link> : null}
             </nav>
 
             <section className="agarz-reference-login">
