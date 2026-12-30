@@ -20,9 +20,16 @@ const updateSchema = z
   })
   .strict();
 
+const UPDATES_PER_VERSION = 9;
+
 function versionForPublishedCount(publishedCount: number) {
-  const patch = Math.max(0, Math.floor(publishedCount) - 1);
-  return "0.1." + patch;
+  const releaseNumber = Math.max(
+    1,
+    Math.ceil(Math.max(0, publishedCount) / UPDATES_PER_VERSION),
+  );
+  const major = Math.floor((releaseNumber - 1) / 1_000_000);
+  const minor = ((releaseNumber - 1) % 1_000_000) + 1;
+  return "v" + major + "." + minor + ".0";
 }
 
 async function getPublishedCount() {
