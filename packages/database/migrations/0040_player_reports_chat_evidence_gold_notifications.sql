@@ -144,11 +144,38 @@ CREATE OR REPLACE FUNCTION public.prevent_report_penalty_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = ''
-AS $$
+AS $
 BEGIN
   RAISE EXCEPTION 'Report Gold penalty records are immutable';
 END;
-$$;
+$;
+CREATE OR REPLACE FUNCTION public.prevent_report_penalty_ledger_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $
+BEGIN
+  IF OLD.metadata->>'source' IN ('report_gold_penalty', 'report_gold_penalty_refund') THEN
+    IF TG_OP = 'DELETE' THEN
+      RAISE EXCEPTION 'Report Gold ledger records are immutable';
+    END IF;
+    IF (to_jsonb(NEW) - 'actor_user_id') IS DISTINCT FROM
+       (to_jsonb(OLD) - 'actor_user_id')
+       OR (
+         OLD.actor_user_id IS DISTINCT FROM NEW.actor_user_id
+         AND NEW.actor_user_id IS NOT NULL
+       ) THEN
+      RAISE EXCEPTION 'Report Gold ledger records are immutable';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$;
+DROP TRIGGER IF EXISTS report_gold_ledger_immutable ON public.wallet_ledger;
+CREATE TRIGGER report_gold_ledger_immutable
+  BEFORE UPDATE OR DELETE ON public.wallet_ledger
+  FOR EACH ROW EXECUTE FUNCTION public.prevent_report_penalty_ledger_mutation();
+
 DROP TRIGGER IF EXISTS report_gold_penalties_immutable ON public.report_gold_penalties;
 CREATE TRIGGER report_gold_penalties_immutable
   BEFORE UPDATE OR DELETE ON public.report_gold_penalties
