@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { SignJWT } from "jose";
 import { consumeApiRateLimit, db, getSession } from "@agarz/database";
 import {
+  appSettings,
   nameOwnerships,
   playerProfiles,
   skins,
@@ -26,7 +27,7 @@ const requestSchema = z
       .max(24)
       .regex(/^[\p{L}\p{N}_ .-]+$/u)
       .default("Guest"),
-    room: z.string().regex(/^(?:ffa|safe-zone)-[1-9]\d{0,2}$/),
+    room: z.string().regex(/^(?:(?:ffa|safe-zone)-[1-9]\d{0,2}|tournament-[1-9]\d*)$/),
     mode: z.enum(["player", "observer"]).default("player"),
     skinId: z.string().uuid().optional(),
     sessionId: z.string().uuid().optional(),
@@ -95,6 +96,39 @@ export async function POST(request: NextRequest) {
     tournamentGameId,
   } = parsedBody.data;
   const requestedName = guestName.normalize("NFKC").trim();
+  const isManagedTournamentRoom = /^tournament-[1-9]\d*$/.test(room);
+  if (isManagedTournamentRoom) {
+    const [settingsRow] = await db
+      .select({ value: appSettings.value })
+      .from(appSettings)
+      .where(eq(appSettings.key, "tournament_rooms"))
+      .limit(1);
+    const roomMap = settingsRow?.value?.rooms;
+    const roomSettings =
+      roomMap && typeof roomMap === "object" && !Array.isArray(roomMap)
+        ? (roomMap as Record<string, unknown>)[room]
+        : null;
+    const tournamentRoom =
+      roomSettings && typeof roomSettings === "object"
+        ? (roomSettings as Record<string, unknown>)
+        : null;
+    const endsAt =
+      typeof tournamentRoom?.endsAt === "string"
+        ? Date.parse(tournamentRoom.endsAt)
+        : Number.NaN;
+    if (
+      tournamentRoom?.status !== "running" ||
+      !Number.isFinite(endsAt) ||
+      endsAt <= Date.now()
+    ) {
+      return NextResponse.json(
+        { error: "Bu turnuva odası henüz başlamadı veya süresi doldu." },
+        { status: 409 },
+      );
+    }
+    // Entry-lock enforcement happens in game-server, where a reconnecting
+    // player can be distinguished from a new entrant. Spectators stay allowed.
+  }
   const nameKey = requestedName.toLowerCase();
   const name = requestedName;
   const sessionToken = request.cookies.get("agarz_session")?.value;
@@ -250,20 +284,22 @@ export async function POST(request: NextRequest) {
           { status: 503 },
         );
       }
-      if (health.ffaEnabled === false) {
-        return NextResponse.json(
-          { error: "FFA sunucusu yönetim tarafından geçici olarak kapatıldı." },
-          { status: 503 },
-        );
+      if (!isManagedTournamentRoom) {
+        if (health.ffaEnabled === false) {
+          return NextResponse.json(
+            { error: "FFA sunucusu yönetim tarafından geçici olarak kapatıldı." },
+            { status: 503 },
+          );
+        }
+        if (!health.availableRooms?.includes(room)) {
+          return NextResponse.json(
+            { error: "Seçilen FFA odası şu anda kullanılabilir değil." },
+            { status: 503 },
+          );
+        }
+        // Observing an available FFA room does not require connected players.
+        // The game server creates the room world when the observer connects.
       }
-      if (!health.availableRooms?.includes(room)) {
-        return NextResponse.json(
-          { error: "Seçilen FFA odası şu anda kullanılabilir değil." },
-          { status: 503 },
-        );
-      }
-      // Observing an available FFA room does not require connected players.
-      // The game server creates the room world when the observer connects.
     } catch (error) {
       console.error("Game server health check failed", error);
       return NextResponse.json(
