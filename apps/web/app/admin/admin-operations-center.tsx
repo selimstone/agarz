@@ -196,7 +196,7 @@ const TABS: Array<{ id: TabId; label: string; icon: typeof Trophy }> = [
   { id: "tournaments", label: "Turnuvalar", icon: Trophy },
   { id: "analytics", label: "Oyun analitiği", icon: Activity },
   { id: "servers", label: "Sunucu izleme", icon: Server },
-  { id: "reports", label: "Rapor iş akışı", icon: Flag },
+  { id: "reports", label: "Şikâyet atamaları", icon: Flag },
   { id: "records", label: "Rekor inceleme", icon: Award },
   { id: "security", label: "Yönetici güvenliği", icon: ShieldCheck },
   { id: "alerts", label: "Uyarı merkezi", icon: Bell },
@@ -1040,8 +1040,8 @@ export default function AdminOperationsCenter({
             <div>
               <h2>Gelişmiş sunucu izleme</h2>
               <p>
-                CPU, bellek, event-loop gecikmesi, 30 Hz oyun tick'i, WebSocket
-                ve DB/Redis sağlığı.
+                İşlemci, bellek, oyun döngüsü gecikmesi, anlık bağlantılar
+                ve veritabanı/önbellek sağlığı.
               </p>
             </div>
           </div>
@@ -1069,12 +1069,12 @@ export default function AdminOperationsCenter({
                   <div className="op-stat-grid compact">
                     <Stat
                       icon={<Cpu size={17} />}
-                      label="CPU kullanımı"
+                      label="İşlemci kullanımı"
                       value={(server.process?.cpuPercent ?? 0).toFixed(1) + "%"}
                     />
                     <Stat
                       icon={<Gauge size={17} />}
-                      label="RAM / RSS"
+                      label="Bellek kullanımı"
                       value={bytes(server.process?.memory?.rssBytes)}
                       detail={
                         "Heap " + bytes(server.process?.memory?.heapUsedBytes)
@@ -1082,20 +1082,20 @@ export default function AdminOperationsCenter({
                     />
                     <Stat
                       icon={<Activity size={17} />}
-                      label="Tick p95"
+                      label="Oyun döngüsü · %95"
                       value={(server.tick?.p95Ms ?? 0).toFixed(2) + " ms"}
                       detail={
-                        "p99 " + (server.tick?.p99Ms ?? 0).toFixed(2) + " ms"
+                        "En yüksek %1 dilim: " + (server.tick?.p99Ms ?? 0).toFixed(2) + " ms"
                       }
                     />
                     <Stat
                       icon={<Clock3 size={17} />}
-                      label="Event loop p99"
+                      label="Olay döngüsü · %99"
                       value={
                         (server.eventLoopDelay?.p99Ms ?? 0).toFixed(2) + " ms"
                       }
                       detail={
-                        "p95 " +
+                        "En yüksek %5 dilim: " +
                         (server.eventLoopDelay?.p95Ms ?? 0).toFixed(2) +
                         " ms"
                       }
@@ -1106,7 +1106,7 @@ export default function AdminOperationsCenter({
                       value={number(server.runtime?.players)}
                       detail={
                         number(server.runtime?.websocketConnections) +
-                        " WebSocket"
+                        " anlık bağlantı"
                       }
                     />
                     <Stat
@@ -1118,13 +1118,13 @@ export default function AdminOperationsCenter({
                   </div>
                   <div className="op-health-row">
                     <span>
-                      <Database size={15} /> DB{" "}
+                      <Database size={15} /> Veritabanı{" "}
                       {server.database?.ok
                         ? (server.database.latencyMs ?? 0) + " ms"
                         : "erişilemiyor"}
                     </span>
                     <span>
-                      Redis{" "}
+                      Önbellek{" "}
                       {server.runtime?.redisEnabled
                         ? server.runtime.redisReady
                           ? "hazır"
@@ -1148,8 +1148,8 @@ export default function AdminOperationsCenter({
             <div>
               <h2>Oyuncu şikâyetleri</h2>
               <p>
-                Yalnızca atanmış yetkilinin görebildiği raporlar burada
-                görüntülenir. Atama seçildiği anda kaydedilir.
+                Şikâyetlerin yetkili atamasını buradan yapabilirsin.
+                Atama seçildiği anda kaydedilir.
               </p>
             </div>
             <span className="op-count">{reports.length} açık şikâyet</span>
