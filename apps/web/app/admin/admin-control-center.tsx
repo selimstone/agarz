@@ -1869,6 +1869,33 @@ function ReportsSection(props: {
                 ) : (
                   <small>Henüz moderatör atanmamış</small>
                 )}
+                {report.matchId || report.evidenceUrl ? (
+                  <div className="ac-report-history">
+                    <strong>Kanıt ve maç kaydı</strong>
+                    {report.matchId ? (
+                      <a
+                        href={"/tr/replays?matchId=" + encodeURIComponent(report.matchId)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        İlgili maçı replay üzerinden izle
+                        {report.roomId ? " · " + report.roomId.toUpperCase() : ""}
+                      </a>
+                    ) : null}
+                    {report.evidenceUrl ? (
+                      <a href={report.evidenceUrl} target="_blank" rel="noreferrer">
+                        Oyuncunun gönderdiği kanıt bağlantısı
+                      </a>
+                    ) : null}
+                  </div>
+                ) : null}
+                {report.appeal ? (
+                  <div className="ac-report-history">
+                    <strong>Oyuncu karara itiraz etti</strong>
+                    <small>{report.appeal.message}</small>
+                    <small>{date(report.appeal.createdAt)}</small>
+                  </div>
+                ) : null}
                 {report.targetHistory.length ? (
                   <div className="ac-report-history">
                     <strong>Hedef oyuncunun önceki raporları</strong>
