@@ -764,7 +764,10 @@ export default function HomePage() {
         </div>
       </header>
 
-      <PlayerNotifications enabled={Boolean(account && sessionReady)} />
+      <PlayerNotifications
+        key={account?.id ?? "guest"}
+        userId={sessionReady ? account?.id ?? null : null}
+      />
 
       <section className="agarz-reference-stage">
         <div className="agarz-reference-grid">
