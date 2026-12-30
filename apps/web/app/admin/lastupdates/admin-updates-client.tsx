@@ -15,8 +15,8 @@ type Update = {
 export default function AdminUpdatesClient() {
   const [rows, setRows] = useState<Update[]>([]);
   const [canDelete, setCanDelete] = useState(false);
+  const [nextVersion, setNextVersion] = useState("v0.1.0");
   const [title, setTitle] = useState("");
-  const [version, setVersion] = useState("");
   const [content, setContent] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -30,6 +30,9 @@ export default function AdminUpdatesClient() {
     if (!response.ok)
       throw new Error(data?.error ?? "Güncellemeler alınamadı.");
     setRows(data.updates ?? []);
+    setNextVersion(
+      typeof data.nextVersion === "string" ? data.nextVersion : "v0.1.0",
+    );
     setCanDelete(Boolean(data.permissions?.canDelete));
   }, []);
 
@@ -52,7 +55,6 @@ export default function AdminUpdatesClient() {
         body: JSON.stringify({
           ...(editingId ? { id: editingId } : {}),
           title,
-          version: version.trim() || null,
           content,
           isPublished: true,
         }),
@@ -61,7 +63,6 @@ export default function AdminUpdatesClient() {
       if (!response.ok)
         throw new Error(data?.error ?? "Güncelleme kaydedilemedi.");
       setTitle("");
-      setVersion("");
       setContent("");
       setEditingId(null);
       await refresh();
@@ -133,7 +134,6 @@ export default function AdminUpdatesClient() {
               onClick={() => {
                 setEditingId(null);
                 setTitle("");
-                setVersion("");
                 setContent("");
               }}
               disabled={busy}
@@ -154,15 +154,13 @@ export default function AdminUpdatesClient() {
               required
             />
           </label>
-          <label className="ac-field">
-            Sürüm (isteğe bağlı)
-            <input
-              value={version}
-              onChange={(event) => setVersion(event.target.value)}
-              maxLength={32}
-              placeholder="Örn. v2.5.0"
-            />
-          </label>
+          <div className="ac-field">
+            <span>Otomatik sürüm numarası</span>
+            <div className="ac-version-preview">
+              <strong>{nextVersion}</strong>
+              <small>Yayınladığında bu sürüm otomatik atanır. Elle değiştirilemez.</small>
+            </div>
+          </div>
           <label className="ac-field">
             Sürüm notu içeriği
             <textarea
@@ -236,7 +234,6 @@ export default function AdminUpdatesClient() {
                   onClick={() => {
                     setEditingId(row.id);
                     setTitle(row.title);
-                    setVersion(row.version ?? "");
                     setContent(row.content);
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
