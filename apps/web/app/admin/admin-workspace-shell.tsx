@@ -9,6 +9,7 @@ import AdminAnnouncementsClient from "./announcements/admin-announcements-client
 import AdminUpdatesClient from "./lastupdates/admin-updates-client";
 import AdminSeo from "./admin-seo";
 import AdminServers from "./admin-servers";
+import TournamentRoomManager from "./tournament-room-manager";
 import SkinLibraryClient from "./skins/library/skin-library-client";
 import {
   Activity,
@@ -30,6 +31,7 @@ import {
   Shield,
   ShieldCheck,
   Sun,
+  Trophy,
   Users,
   X,
 } from "lucide-react";
@@ -108,6 +110,12 @@ const NAVIGATION: Array<{ label: string; items: Item[] }> = [
         roles: OWNER,
       },
       {
+        href: "/admin/tournament-rooms",
+        label: "Turnuva Odaları",
+        icon: Trophy,
+        roles: OWNER,
+      },
+      {
         href: "/admin/servers",
         label: "Sunucu Sağlığı",
         icon: Server,
@@ -160,6 +168,7 @@ const PAGE_NAMES: Record<string, string> = {
   "/admin/skins/library": "Yüklenmiş Skinler",
   "/admin/servers": "Sunucu Sağlığı",
   "/admin/operations": "Operasyon Merkezi",
+  "/admin/tournament-rooms": "Turnuva Odaları",
   "/admin/settings": "Oyun Ayarları",
   "/admin/announcements": "Duyurular",
   "/admin/lastupdates": "Güncellemeler",
@@ -444,6 +453,8 @@ export default function AdminWorkspaceShell({
               <AdminSettingsWorkspace
                 canAccessGeneral={roles.includes("owner")}
               />
+            ) : selectedPath === "/admin/tournament-rooms" ? (
+              <TournamentRoomManager />
             ) : selectedPath === "/admin/servers" ? (
               <AdminServers />
             ) : selectedPath === "/admin/announcements" ? (
