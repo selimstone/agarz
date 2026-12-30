@@ -4756,3 +4756,85 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+.ac-ip-rules {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.ac-ip-rules > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px;
+  border: 1px solid var(--ac-border-soft);
+  border-radius: 9px;
+  background: var(--ac-panel-raised);
+}
+.ac-ip-rules strong {
+  color: var(--ac-text);
+  font-size: 11px;
+}
+.ac-ip-rules span,
+.ac-ip-note {
+  color: var(--ac-dim);
+  font-size: 9px;
+  line-height: 1.5;
+}
+.ac-ip-note {
+  margin: 12px 0 0;
+}
+.ac-ip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.ac-ip-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px;
+  border: 1px solid var(--ac-border-soft);
+  border-radius: 10px;
+  background: var(--ac-panel-raised);
+}
+.ac-ip-card-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 9px;
+}
+.ac-ip-card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ac-ip-card-heading > strong {
+  color: var(--ac-text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.ac-ip-card-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 15px;
+}
+.ac-ip-card-details span {
+  color: var(--ac-dim);
+  font-size: 8px;
+}
+.ac-ip-card-details b {
+  color: var(--ac-muted);
+  font-weight: 650;
+}
+@media (max-width: 720px) {
+  .ac-ip-rules {
+    grid-template-columns: 1fr;
+  }
+  .ac-ip-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
