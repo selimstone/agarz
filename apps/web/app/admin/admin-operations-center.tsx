@@ -1055,14 +1055,16 @@ export default function AdminOperationsCenter({
             <article className="op-card" key={server.url + index}>
               <div className="op-card-top">
                 <div>
-                  <div className="op-card-kicker">{server.url}</div>
+                  <div className="op-card-kicker">Sunucu bağlantısı #{index + 1}</div>
                   <h3>Oyun sunucusu {index + 1}</h3>
                 </div>
                 <Status value={server.ok ? "online" : "offline"} />
               </div>
               {!server.ok ? (
                 <p className="op-muted">
-                  {server.error ?? "Telemetri alınamadı."}
+                  {server.error === "Telemetry unavailable"
+                    ? "Sunucuya erişilemiyor. Bağlantı ve yapılandırma ayarlarını kontrol et."
+                    : server.error ?? "Canlı izleme verisi alınamadı."}
                 </p>
               ) : (
                 <>
@@ -1077,7 +1079,7 @@ export default function AdminOperationsCenter({
                       label="Bellek kullanımı"
                       value={bytes(server.process?.memory?.rssBytes)}
                       detail={
-                        "Heap " + bytes(server.process?.memory?.heapUsedBytes)
+                        "Yığın belleği: " + bytes(server.process?.memory?.heapUsedBytes)
                       }
                     />
                     <Stat
