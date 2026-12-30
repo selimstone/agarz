@@ -222,12 +222,14 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    const currentHourStart = Math.floor(now.getTime() / HOUR_MS) * HOUR_MS;
     const hourly24 = Array.from({ length: 24 }, (_, index) => {
       const bucketStart = new Date(
-        Math.floor(last24h.getTime() / HOUR_MS) * HOUR_MS +
-          index * HOUR_MS,
+        currentHourStart - (23 - index) * HOUR_MS,
       );
-      const bucketEnd = new Date(bucketStart.getTime() + HOUR_MS);
+      const bucketEnd = new Date(
+        Math.min(bucketStart.getTime() + HOUR_MS, now.getTime()),
+      );
       const players = new Set(
         startRows
           .filter(
