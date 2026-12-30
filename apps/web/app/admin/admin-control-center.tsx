@@ -715,6 +715,7 @@ const auditFieldLabels: Record<string, string> = {
   moderationStatus: "Onay durumu",
   membershipNumber: "Hesap numarası",
   operation: "İşlem türü",
+  outcome: "İşlem sonucu",
   priceGold: "Gold fiyatı",
   profileCode: "Profil kodu",
   publicName: "Oyuncu adı",
