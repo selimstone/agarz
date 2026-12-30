@@ -376,15 +376,15 @@ export default function SkinLibraryClient() {
                 <div className="ac-skin-library-meta">
                   <span>
                     {skin.source === "admin_catalog"
-                      ? "Genel katalog"
-                      : "Oyuncu yüklemesi"}
+                      ? "Ortak katalog"
+                      : "Oyuncunun yüklediği"}
                   </span>
                   <span>{skin.ownerName ?? "Silinmiş hesap"}</span>
                   <span>
                     {skin.moderationStatus === "approved"
                       ? "Onaylandı"
                       : skin.moderationStatus === "pending"
-                        ? "Bekliyor"
+                        ? "Onay bekliyor"
                         : "Reddedildi"}
                   </span>
                 </div>
