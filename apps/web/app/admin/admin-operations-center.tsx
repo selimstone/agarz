@@ -150,6 +150,7 @@ type AdminSecurityProfile = {
   roles: string[];
   lastActivityAt: string | null;
   inactiveDays: number | null;
+  isActive: boolean;
 };
 type AlertItem = {
   id: string;
@@ -1390,54 +1391,25 @@ export default function AdminOperationsCenter({
             <span className="op-count">{sessions.length} aktif oturum</span>
           </div>
           <div className="op-card">
-            <h3>Aktif yönetici oturumları</h3>
-            {sessions.map((session) => (
-              <div className="op-session-row" key={session.id}>
+            <h3>Yönetici hesapları · canlı durum</h3>
+            <p className="op-muted">Her yönetici tek satırda gösterilir. Son 5 dakika içinde geçerli oturumu bulunan hesap aktif, diğerleri pasif sayılır.</p>
+            {adminProfiles.map((admin) => (
+              <div className="op-session-row" key={admin.userId}>
                 <div>
-                  <strong>
-                    {session.publicName ?? session.email ?? session.userId}
-                  </strong>
-                  <small>
-                    {session.roles.join(" · ")} · Son aktivite{" "}
-                    {date(session.lastSeenAt)}
-                  </small>
-                  <small>{session.userAgent ?? "İstemci bilgisi yok"}</small>
+                  <strong>{admin.publicName ?? admin.email ?? admin.userId}</strong>
+                  <small>{admin.roles.join(" · ")}</small>
+                  <small>{admin.lastActivityAt ? "Son aktivite " + date(admin.lastActivityAt) : "Henüz aktivite yok"}</small>
                 </div>
                 <div className="op-session-actions">
-                  <Status value="active" />
-                  {session.userId === currentUserId ? (
-                    <span className="op-muted">Bu oturum</span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="op-button danger tiny"
-                      disabled={busy === "session-" + session.id}
-                      onClick={() =>
-                        void runAction(
-                          "session-" + session.id,
-                          async () => {
-                            await api(
-                              "/api/admin/security/sessions/" + session.id,
-                              { method: "DELETE" },
-                            );
-                          },
-                          "Yönetici oturumu sonlandırıldı.",
-                        )
-                      }
-                    >
-                      Oturumu kapat
-                    </button>
-                  )}
+                  <Status value={admin.isActive ? "active" : "offline"} />
                 </div>
               </div>
             ))}
-            {!sessions.length ? (
-              <p className="op-muted">Aktif yönetici oturumu bulunamadı.</p>
-            ) : null}
+            {!adminProfiles.length ? <p className="op-muted">Yönetici hesabı bulunamadı.</p> : null}
           </div>
           <div className="op-card">
             <h3>Son kimlik doğrulama olayları</h3>
-            {events.map((event) => (
+            {events.slice(0, 15).map((event) => (
               <div className="op-list-row" key={event.id}>
                 <span>
                   {event.publicName ?? event.email ?? "Yönetici"} ·{" "}
@@ -1453,34 +1425,6 @@ export default function AdminOperationsCenter({
               <p className="op-muted">
                 Henüz kimlik doğrulama olayı kaydedilmedi.
               </p>
-            ) : null}
-          </div>
-          <div className="op-card">
-            <h3>Yönetici hesap etkinliği</h3>
-            <p className="op-muted">
-              Son yönetici aktivitesine göre 30 günden uzun süredir işlem yapmayan hesaplar işaretlenir.
-            </p>
-            {adminProfiles.map((admin) => (
-              <div className="op-list-row" key={admin.userId}>
-                <span>
-                  <strong>{admin.publicName ?? admin.email ?? admin.userId}</strong>
-                  {" · "}{admin.roles.join(" / ")}
-                </span>
-                <small>
-                  {admin.lastActivityAt
-                    ? "Son işlem " + date(admin.lastActivityAt)
-                    : "Henüz işlem kaydı yok"}
-                  {admin.inactiveDays !== null
-                    ? " · " + admin.inactiveDays + " gündür pasif"
-                    : ""}
-                  {admin.inactiveDays !== null && admin.inactiveDays >= 30
-                    ? " · İnceleme gerekli"
-                    : ""}
-                </small>
-              </div>
-            ))}
-            {!adminProfiles.length ? (
-              <p className="op-muted">Yönetici hesabı bulunamadı.</p>
             ) : null}
           </div>
         </section>
