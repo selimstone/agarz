@@ -4673,3 +4673,25 @@
   color: var(--ac-red, #ee8992);
   font-size: 12px;
 }
+
+
+.ac-version-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid rgba(117, 149, 245, 0.24);
+  border-radius: 10px;
+  background: rgba(117, 149, 245, 0.08);
+}
+.ac-version-preview strong {
+  color: #9db5ff;
+  font-size: 16px;
+  letter-spacing: 0.02em;
+}
+.ac-version-preview small {
+  color: #9aa9c0;
+  font-size: 12px;
+}
