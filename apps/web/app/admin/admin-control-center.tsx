@@ -199,6 +199,7 @@ type ActivityEntry = {
   beforeState: Record<string, unknown> | null;
   afterState: Record<string, unknown> | null;
   metadata: Record<string, unknown>;
+  referenceLabels: Record<string, string>;
   createdAt: string;
 };
 
@@ -2522,7 +2523,7 @@ function AuditSection(props: {
         </div>
         <div className="ac-audit-list">
           {props.entries.map((entry) => {
-            const referenceLabels: Record<string, string> = {};
+            const referenceLabels: Record<string, string> = { ...entry.referenceLabels };
             if (entry.actorUserId && entry.actorName) {
               referenceLabels[entry.actorUserId] = entry.actorName;
             }
