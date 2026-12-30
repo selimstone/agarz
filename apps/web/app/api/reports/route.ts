@@ -13,6 +13,7 @@ import {
   matches,
   reports,
   playerProfiles,
+  users,
 } from "@agarz/database/schema";
 import {
   getRequestUser,
@@ -197,6 +198,40 @@ export async function POST(request: NextRequest) {
     };
 
     const result = await db.transaction(async (tx) => {
+      // Serialize report submissions from the same reporter so concurrent
+      // requests cannot create two active reports for the same target.
+      await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, user.id))
+        .for("update");
+
+      if (targetUserId) {
+        const [activeReport] = await tx
+          .select({
+            id: reports.id,
+            status: reports.status,
+            createdAt: reports.createdAt,
+          })
+          .from(reports)
+          .where(
+            and(
+              eq(reports.reporterUserId, user.id),
+              eq(reports.targetUserId, targetUserId),
+              inArray(reports.status, ["open", "reviewing"]),
+            ),
+          )
+          .limit(1);
+
+        if (activeReport) {
+          return {
+            report: activeReport,
+            duplicate: true,
+            activeDuplicate: true,
+          };
+        }
+      }
+
       const [created] = await tx
         .insert(reports)
         .values({
@@ -255,13 +290,24 @@ export async function POST(request: NextRequest) {
           },
         });
       }
-      return { report, duplicate: !created };
+      return { report, duplicate: !created, activeDuplicate: false };
     });
     if (!result)
       return NextResponse.json(
         { error: "Rapor kaydedilemedi." },
         { status: 500 },
       );
+    if (result.activeDuplicate) {
+      return NextResponse.json(
+        {
+          error:
+            "Bu oyuncu için zaten açık bir şikâyetin var. Şikâyet kapandıktan sonra yeniden şikâyet edebilirsin.",
+          existingReportId: result.report.id,
+        },
+        { status: 409, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
     return NextResponse.json(
       { report: result.report, duplicate: result.duplicate },
       { status: 201, headers: { "Cache-Control": "no-store" } },
