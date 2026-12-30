@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, asc, desc, eq, gte, inArray, lt } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import { z } from "zod";
 import {
   consumeApiRateLimit,
@@ -147,7 +147,7 @@ export async function POST(request: NextRequest) {
     const capturedAt = new Date();
     const { localDate, start: dayStart, end: dayEnd } =
       getIstanbulDayWindow(capturedAt);
-    const evidenceRows = targetUserId
+    const evidenceRowsNewestFirst = targetUserId
       ? await db
           .select({
             senderUserId: chatMessages.senderUserId,
@@ -169,9 +169,10 @@ export async function POST(request: NextRequest) {
               lt(chatMessages.sentAt, capturedAt),
             ),
           )
-          .orderBy(asc(chatMessages.sentAt))
+          .orderBy(desc(chatMessages.sentAt))
           .limit(1_000)
       : [];
+    const evidenceRows = evidenceRowsNewestFirst.reverse();
     const channels = groupChatEvidence(evidenceRows);
     const evidenceSnapshot = {
       timezone: "Europe/Istanbul",
