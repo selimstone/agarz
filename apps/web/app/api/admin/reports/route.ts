@@ -47,6 +47,7 @@ export async function GET(request: NextRequest) {
         evidenceSnapshot: reports.evidenceSnapshot,
         evidenceCapturedAt: reports.evidenceCapturedAt,
         reviewedAt: reports.reviewedAt,
+        reviewedByUserId: reports.reviewedByUserId,
         closedWithoutReview: reports.closedWithoutReview,
         closeReason: reports.closeReason,
         closeNote: reports.closeNote,
@@ -65,7 +66,7 @@ export async function GET(request: NextRequest) {
     const userIds = [
       ...new Set(
         rows.flatMap((row) =>
-          [row.reporterUserId, row.targetUserId, row.resolvedByUserId].filter((id): id is string =>
+          [row.reporterUserId, row.targetUserId, row.resolvedByUserId, row.reviewedByUserId].filter((id): id is string =>
             Boolean(id),
           ),
         ),
@@ -324,6 +325,12 @@ export async function GET(request: NextRequest) {
             },
             reporterName: names.get(row.reporterUserId) ?? "Silinmiş hesap",
             reporterMembershipNumber: membershipNumbers.get(row.reporterUserId) ?? null,
+            reviewedByName: row.reviewedByUserId
+              ? (names.get(row.reviewedByUserId) ?? "Silinmiş hesap")
+              : null,
+            reviewedByMembershipNumber: row.reviewedByUserId
+              ? (membershipNumbers.get(row.reviewedByUserId) ?? null)
+              : null,
             resolvedByName: row.resolvedByUserId
               ? (names.get(row.resolvedByUserId) ?? "Silinmiş hesap")
               : null,
