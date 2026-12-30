@@ -198,6 +198,16 @@ export default function AdminWorkspaceShell({
     setSelectedPath(pathname);
   }, [pathname]);
 
+  useEffect(() => {
+    if (
+      overview?.roles.includes("support") &&
+      !overview.roles.some((role) => ["owner", "administrator", "moderator"].includes(role)) &&
+      pathname === "/admin"
+    ) {
+      setSelectedPath("/admin/reports");
+    }
+  }, [overview, pathname]);
+
   async function logout() {
     setRefreshing(true);
     try {
