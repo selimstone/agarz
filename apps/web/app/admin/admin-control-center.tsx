@@ -380,6 +380,16 @@ function canManageUser(actorRoles: string[], targetRoles: string[]) {
   return actorPower > targetPower;
 }
 
+function walletEntryLabel(entryType: string) {
+  const labels: Record<string, string> = {
+    credit: "Gold eklendi",
+    debit: "Gold harcandı",
+    transfer: "Gold aktarıldı",
+    adjustment: "Bakiye düzeltildi",
+  };
+  return labels[entryType] ?? "Diğer cüzdan işlemi";
+}
+
 function actionLabel(action: string) {
   const labels: Record<string, string> = {
     "user.ban": "Oyuncu hesabı yasaklandı",
@@ -1908,7 +1918,7 @@ function UsersSection(props: {
                 )}
                 <button
                   className="ac-button ac-button-icon"
-                  title="Ban geçmişi"
+                  title="Yasaklama geçmişi"
                   type="button"
                   onClick={() => props.onBanHistory(user)}
                 >
@@ -2705,7 +2715,7 @@ function UserActionModal(props: {
         {props.modal.kind === "ban" && (
           <form className="ac-modal-form" onSubmit={props.onBan}>
             <label>
-              Ban türü
+              Yasaklama türü
               <select
                 value={props.banMode}
                 onChange={(event) =>
@@ -2980,7 +2990,7 @@ function UserActionModal(props: {
             {props.wallet?.history.map((entry) => (
               <article key={entry.id}>
                 <div>
-                  <strong>{entry.entryType}</strong>
+                  <strong>{walletEntryLabel(entry.entryType)}</strong>
                   <small>{entry.reason}</small>
                 </div>
                 <div className="ac-wallet-amount">
