@@ -17,6 +17,7 @@ export default function PlayerNotifications({
 }) {
   const [items, setItems] = useState<PlayerNotification[]>([]);
   const [busyId, setBusyId] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!enabled) {
@@ -46,6 +47,7 @@ export default function PlayerNotifications({
   async function close(id: string) {
     if (busyId) return;
     setBusyId(id);
+    setError("");
     try {
       const response = await fetch("/api/notifications/" + encodeURIComponent(id), {
         method: "PATCH",
@@ -54,6 +56,8 @@ export default function PlayerNotifications({
       });
       if (!response.ok) throw new Error("Bildirim kapatılamadı.");
       setItems((current) => current.filter((item) => item.id !== id));
+    } catch {
+      setError("Bildirim kapatılamadı. Yeniden deneyebilirsin.");
     } finally {
       setBusyId("");
     }
@@ -70,6 +74,7 @@ export default function PlayerNotifications({
         gap: 10,
       }}
     >
+      {error ? <p role="alert">{error}</p> : null}
       {items.map((item) => (
         <article
           key={item.id}
