@@ -88,7 +88,7 @@ export default function AdminIpControls() {
     <main className="ac-page">
       <div className="ac-page-heading">
         <div>
-          <span className="ac-eyebrow">KURUC U GÜVENLİĞİ</span>
+          <span className="ac-eyebrow">KURUCU GÜVENLİĞİ</span>
           <h1>IP engelleri</h1>
           <p>
             Yönetici girişindeki hatalı denemeleri ve geçici veya kalıcı IP
