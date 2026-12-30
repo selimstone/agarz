@@ -187,7 +187,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await clearAdminIpFailures(address);
     const session = await createSession(
       account.id,
       request.headers.get("user-agent"),
@@ -204,6 +203,8 @@ export async function POST(request: NextRequest) {
         userAgent: request.headers.get("user-agent")?.slice(0, 300) ?? null,
       },
     });
+
+    await clearAdminIpFailures(address);
 
     const response = NextResponse.json(
       { user: account, roles },
