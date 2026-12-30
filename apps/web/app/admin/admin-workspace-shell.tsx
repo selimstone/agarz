@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "@/lib/localized-link";
 import { usePathname } from "next/navigation";
 import AdminControlCenter from "./admin-control-center";
@@ -237,11 +237,13 @@ export default function AdminWorkspaceShell({
   const [refreshing, setRefreshing] = useState(false);
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const overviewRequestInFlight = useRef(false);
 
   const isLogin = pathname === "/admin/giris";
 
   const loadOverview = useCallback(async () => {
-    if (isLogin) return;
+    if (isLogin || overviewRequestInFlight.current) return;
+    overviewRequestInFlight.current = true;
     setRefreshing(true);
     try {
       const response = await fetch("/api/admin/overview", {
@@ -260,6 +262,7 @@ export default function AdminWorkspaceShell({
           : "Yönetim oturumu doğrulanamadı.",
       );
     } finally {
+      overviewRequestInFlight.current = false;
       setLoading(false);
       setRefreshing(false);
     }
