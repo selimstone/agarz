@@ -556,33 +556,7 @@ function actionLabel(action: string) {
     : action;
   if (labels[action] || labels[normalizedAction])
     return labels[action] ?? labels[normalizedAction]!;
-  const words: Record<string, string> = {
-    admin: "Yönetici", user: "Kullanıcı", player: "Oyuncu", game: "Oyun",
-    profile: "Profil", record: "Rekor", tournament: "Turnuva", room: "Oda",
-    announcement: "Duyuru", report: "Rapor", wallet: "Cüzdan", gold: "Gold",
-    skin: "Skin", clan: "Klan", team: "Takım", member: "Üye", role: "Rol",
-    session: "Oturum", account: "Hesap", match: "Maç", settings: "Ayarlar",
-    create: "oluşturuldu", created: "oluşturuldu", update: "güncellendi",
-    updated: "güncellendi", edit: "düzenlendi", edited: "düzenlendi",
-    delete: "silindi", deleted: "silindi", remove: "kaldırıldı",
-    removed: "kaldırıldı", grant: "yetkisi verildi", revoke: "yetkisi kaldırıldı",
-    approved: "onaylandı", rejected: "reddedildi", activated: "etkinleştirildi",
-    deactivated: "devre dışı bırakıldı", started: "başlatıldı", start: "başlatıldı",
-    ended: "sonlandırıldı", closed: "kapatıldı", joined: "katıldı",
-    join: "katıldı", leave: "ayrıldı", transferred: "devredildi",
-    transfer: "devredildi", adjusted: "düzenlendi", changed: "değiştirildi",
-    changed_status: "durumu değiştirildi", login: "giriş yaptı",
-    logout: "çıkış yaptı", failed: "başarısız", purchase: "satın alındı",
-    purchased: "satın alındı", upload: "yüklendi", uploaded: "yüklendi",
-    rename: "yeniden adlandırıldı", renamed: "yeniden adlandırıldı",
-  };
-  const humanized = action
-    .replace(/^admin\./, "")
-    .split(/[._\s-]+/)
-    .filter(Boolean)
-    .map((part) => words[part] ?? part)
-    .join(" ");
-  return humanized ? "İşlem: " + humanized : "Sistem işlemi kaydedildi";
+  return "Diğer sistem işlemi";
 }
 
 const auditTargetLabels: Record<string, string> = {
@@ -830,19 +804,19 @@ function auditTargetIdLabel(value: string | null) {
   return auditValueLabels[value] ?? value.replace(/[._-]+/g, " ");
 }
 
-function localizeAuditData(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(localizeAuditData);
+function localizeAuditData(value: unknown, referenceLabels: Record<string, string> = {}): unknown {
+  if (Array.isArray(value)) return value.map((item) => localizeAuditData(item, referenceLabels));
   if (value && typeof value === "object") {
     return Object.fromEntries(
       Object.entries(value as Record<string, unknown>).map(([key, entry]) => [
         auditFieldLabels[key] ?? key.replace(/([A-Z])/g, " $1"),
-        localizeAuditData(entry),
+        localizeAuditData(entry, referenceLabels),
       ]),
     );
   }
   if (typeof value === "string") {
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
-      return "Kayıt #" + value.slice(0, 8).toUpperCase();
+      return referenceLabels[value] ?? "Kayıt #" + value.slice(0, 8).toUpperCase();
     }
     if (/^ffa-[1-9]\\d{0,2}$/.test(value)) return value.toUpperCase();
     const safeZone = value.match(/^safe-zone-([1-9]\\d{0,2})$/);
@@ -852,8 +826,11 @@ function localizeAuditData(value: unknown): unknown {
   return value;
 }
 
-function auditJson(value: unknown) {
-  return JSON.stringify(localizeAuditData(value), null, 2);
+function auditJson(
+  value: unknown,
+  referenceLabels: Record<string, string> = {},
+) {
+  return JSON.stringify(localizeAuditData(value, referenceLabels), null, 2);
 }
 
 export default function AdminControlCenter({ section }: { section: Section }) {
@@ -2545,7 +2522,15 @@ function AuditSection(props: {
           <span className="ac-count">{props.entries.length} kayıt</span>
         </div>
         <div className="ac-audit-list">
-          {props.entries.map((entry) => (
+          {props.entries.map((entry) => {
+            const referenceLabels: Record<string, string> = {};
+            if (entry.actorUserId && entry.actorName) {
+              referenceLabels[entry.actorUserId] = entry.actorName;
+            }
+            if (entry.subjectUserId && entry.subjectName) {
+              referenceLabels[entry.subjectUserId] = entry.subjectName;
+            }
+            return (
             <article className="ac-audit-row" key={entry.id}>
               <span
                 className={
@@ -2602,13 +2587,13 @@ function AuditSection(props: {
                     <summary>İşlem ayrıntıları</summary>
                     <div className="ac-audit-json">
                       {entry.beforeState && (
-                        <pre>Önce: {auditJson(entry.beforeState)}</pre>
+                        <pre>Önce: {auditJson(entry.beforeState, referenceLabels)}</pre>
                       )}
                       {entry.afterState && (
-                        <pre>Sonra: {auditJson(entry.afterState)}</pre>
+                        <pre>Sonra: {auditJson(entry.afterState, referenceLabels)}</pre>
                       )}
                       {Object.keys(entry.metadata ?? {}).length > 0 && (
-                        <pre>Ek bilgi: {auditJson(entry.metadata)}</pre>
+                        <pre>Ek bilgi: {auditJson(entry.metadata, referenceLabels)}</pre>
                       )}
                     </div>
                   </details>
@@ -2616,7 +2601,8 @@ function AuditSection(props: {
               </div>
               <time>{date(entry.createdAt)}</time>
             </article>
-          ))}
+            );
+          })}
           {!props.entries.length && (
             <div className="ac-empty-state">
               <History size={25} />
