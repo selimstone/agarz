@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { CheckCircle2, Clock3, Plus, RefreshCw, Trophy, X } from "lucide-react";
 import "./tournament-room-manager.css";
+import { adminRoomLabel } from "@/lib/admin-display";
 
 type TournamentRoom = {
   id: string;
@@ -311,7 +312,7 @@ export default function TournamentRoomManager() {
                       <Trophy size={17} />
                     </span>
                     <div>
-                      <small>{room.id.toUpperCase()}</small>
+                      <small>{adminRoomLabel(room.id)}</small>
                       <h3>{room.name}</h3>
                     </div>
                   </div>
@@ -485,7 +486,7 @@ export default function TournamentRoomManager() {
                 <span className="trm-eyebrow">TURNUVA BAŞLATMA</span>
                 <h2>
                   {rooms.find((room) => room.id === startDraft.roomId)?.name ??
-                    startDraft.roomId}
+                    adminRoomLabel(startDraft.roomId)}
                 </h2>
               </div>
               <button
