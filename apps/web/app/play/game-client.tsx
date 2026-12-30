@@ -51,6 +51,7 @@ type PlayerAnnouncement = {
 };
 type Snapshot = {
   type: "snapshot";
+  matchId?: string | null;
   lastWinner?: RoomHighlight | null;
   lastWinners?: RoomHighlight[];
   roomRecord?: RoomHighlight | null;
@@ -566,6 +567,7 @@ export default function GameClient({
   } | null>(null);
   const [reportCategory, setReportCategory] = useState("cheating");
   const [reportDetails, setReportDetails] = useState("");
+  const [reportEvidenceUrl, setReportEvidenceUrl] = useState("");
   const [reportSending, setReportSending] = useState(false);
   const [reportNotice, setReportNotice] = useState("");
 
@@ -1383,12 +1385,22 @@ export default function GameClient({
           ...(reportTarget.accountId
             ? { targetUserId: reportTarget.accountId }
             : {}),
+          ...(snapshotRef.current.matchId
+            ? {
+                matchId: snapshotRef.current.matchId,
+                roomId: room,
+              }
+            : {}),
+          ...(reportEvidenceUrl.trim()
+            ? { evidenceUrl: reportEvidenceUrl.trim() }
+            : {}),
         }),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Rapor gönderilemedi.");
       setReportNotice("Raporun moderasyon ekibine iletildi.");
       setReportDetails("");
+      setReportEvidenceUrl("");
       window.setTimeout(() => setReportTarget(null), 1_300);
     } catch (error) {
       setReportNotice(
@@ -2722,6 +2734,15 @@ export default function GameClient({
                 value={reportDetails}
                 onChange={(event) => setReportDetails(event.target.value)}
                 placeholder="Describe what happened."
+              />
+              <label htmlFor="report-evidence-url">Evidence link (optional)</label>
+              <input
+                id="report-evidence-url"
+                type="url"
+                maxLength={2048}
+                value={reportEvidenceUrl}
+                onChange={(event) => setReportEvidenceUrl(event.target.value)}
+                placeholder="https://..."
               />
               <p className="game-report-notice" role="status">
                 {reportNotice}
