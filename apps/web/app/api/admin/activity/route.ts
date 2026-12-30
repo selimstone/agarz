@@ -382,6 +382,10 @@ export async function GET(request: NextRequest) {
             tournament: "Turnuva kaydı",
             admin_alert: "Yönetim uyarısı",
             game_announcement: "Oyun duyurusu",
+            admin_alerts: "Yönetim uyarıları",
+            game_system: "Oyun sistemi",
+            settings: "Oyun ayarları",
+            tournament_room: "Turnuva odası",
           };
           const targetLabel = entry.targetId
             ? referenceLabels.get(entry.targetId) ??
