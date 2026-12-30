@@ -15,7 +15,7 @@ type Update = {
 export default function AdminUpdatesClient() {
   const [rows, setRows] = useState<Update[]>([]);
   const [canDelete, setCanDelete] = useState(false);
-  const [nextVersion, setNextVersion] = useState("v0.1.0");
+  const [nextVersion, setNextVersion] = useState("0.1.0");
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -31,7 +31,7 @@ export default function AdminUpdatesClient() {
       throw new Error(data?.error ?? "Güncellemeler alınamadı.");
     setRows(data.updates ?? []);
     setNextVersion(
-      typeof data.nextVersion === "string" ? data.nextVersion : "v0.1.0",
+      typeof data.nextVersion === "string" ? data.nextVersion : "0.1.0",
     );
     setCanDelete(Boolean(data.permissions?.canDelete));
   }, []);
@@ -158,7 +158,7 @@ export default function AdminUpdatesClient() {
             <span>Otomatik sürüm numarası</span>
             <div className="ac-version-preview">
               <strong>{nextVersion}</strong>
-              <small>Her 9 yayın aynı sürümü kullanır. Sürüm otomatik atanır ve elle değiştirilemez.</small>
+              <small>Her yayın bir sonraki yama sürümünü alır. Sürüm otomatik atanır ve elle değiştirilemez.</small>
             </div>
           </div>
           <label className="ac-field">
