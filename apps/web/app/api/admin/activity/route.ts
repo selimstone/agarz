@@ -137,9 +137,16 @@ export async function GET(request: NextRequest) {
           const subject = subjectId
             ? referencedUsers.find((profile) => profile.userId === subjectId)
             : undefined;
+          const entryReferenceIds = new Set<string>();
+          if (entry.actorUserId) entryReferenceIds.add(entry.actorUserId);
+          if (subjectId) entryReferenceIds.add(subjectId);
+          collectUserReferences(entry.beforeState, "", entryReferenceIds);
+          collectUserReferences(entry.afterState, "", entryReferenceIds);
+          collectUserReferences(entry.metadata, "", entryReferenceIds);
           const entryReferenceLabels: Record<string, string> = {};
-          for (const [userId, label] of referenceLabels) {
-            entryReferenceLabels[userId] = label;
+          for (const userId of entryReferenceIds) {
+            const label = referenceLabels.get(userId);
+            if (label) entryReferenceLabels[userId] = label;
           }
           return {
             ...entry,
