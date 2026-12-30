@@ -433,8 +433,8 @@ function actionLabel(action: string) {
     rename: "yeniden adlandırıldı", renamed: "yeniden adlandırıldı",
   };
   const humanized = action
-    .replace(/^admin\\./, "")
-    .split(/[._\\s-]+/)
+    .replace(/^admin\./, "")
+    .split(/[._\s-]+/)
     .filter(Boolean)
     .map((part) => words[part] ?? part)
     .join(" ");
