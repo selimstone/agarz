@@ -2425,8 +2425,8 @@ function ReportsSection(props: {
                         required
                       >
                         <option value="wrong_report">Yanlışlıkla oluşturulmuş şikâyet</option>
-                        <option value="no_violation">Kural ihlali bulunmadı</option>
-                        <option value="insufficient_evidence">Yetersiz delil</option>
+                        <option value="no_violation" disabled={!closeReviewed}>Kural ihlali bulunmadı</option>
+                        <option value="insufficient_evidence" disabled={!closeReviewed}>Yetersiz delil</option>
                         <option value="duplicate">Mükerrer şikâyet</option>
                         <option value="other">Diğer</option>
                       </select>
