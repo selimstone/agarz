@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, count, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import {
   appSettings,
@@ -64,6 +64,7 @@ export async function GET(_request: NextRequest) {
       .where(
         and(
           eq(playerRecords.rank, 1),
+          ne(playerRecords.reviewStatus, "void"),
           inArray(playerRecords.roomId, roomIds),
           eq(playerProfiles.isPublic, true),
           isNotNull(playerRecords.userId),

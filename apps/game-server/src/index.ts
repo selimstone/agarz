@@ -1,4 +1,5 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
+import { monitorEventLoopDelay } from "node:perf_hooks";
 import { createServer } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
 import { createClient } from "redis";
@@ -178,6 +179,18 @@ const gameServerInstanceId =
 const gameServerPublicUrl =
   process.env.GAME_SERVER_PUBLIC_URL ?? `ws://localhost:${port}`;
 const roomLeaseMs = 15_000;
+const eventLoopDelayHistogram = monitorEventLoopDelay({ resolution: 20 });
+eventLoopDelayHistogram.enable();
+const tickDurationSamplesMs: number[] = [];
+let previousTelemetryCpuUsage = process.cpuUsage();
+let previousTelemetryCpuAt = Date.now();
+
+function percentile(values: number[], percentileValue: number): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil(percentileValue * sorted.length) - 1));
+  return Number((sorted[index] ?? 0).toFixed(2));
+}
 
 type MatchParticipant = {
   userId: string | null;
@@ -1530,6 +1543,72 @@ async function handleInternalAdminRequest(
   if (!pathname.startsWith("/admin/")) return false;
   if (!internalAdminAuthorized(request)) {
     writeJson(response, 401, { error: "Unauthorized" });
+    return true;
+  }
+
+  if (pathname === "/admin/telemetry" && request.method === "GET") {
+    const checkedAt = new Date();
+    const cpuNow = process.cpuUsage();
+    const cpuDelta = {
+      user: Math.max(0, cpuNow.user - previousTelemetryCpuUsage.user),
+      system: Math.max(0, cpuNow.system - previousTelemetryCpuUsage.system),
+    };
+    const elapsedMs = Math.max(1, checkedAt.getTime() - previousTelemetryCpuAt);
+    previousTelemetryCpuUsage = cpuNow;
+    previousTelemetryCpuAt = checkedAt.getTime();
+    const memory = process.memoryUsage();
+    const localRooms = [...rooms.values()];
+    const players = localRooms.reduce((total, room) => total + room.world.players.size, 0);
+    const sockets = localRooms.reduce((total, room) => total + room.sockets.size + room.observers.size, 0);
+    const tickSamples = [...tickDurationSamplesMs];
+    let databaseLatencyMs: number | null = null;
+    let databaseOk = false;
+    try {
+      const dbStarted = performance.now();
+      await db.execute(sql`SELECT 1`);
+      databaseLatencyMs = Number((performance.now() - dbStarted).toFixed(2));
+      databaseOk = true;
+    } catch {
+      databaseLatencyMs = null;
+    }
+    const loopMeanMs = eventLoopDelayHistogram.mean / 1_000_000;
+    writeJson(response, 200, {
+      checkedAt: checkedAt.toISOString(),
+      process: {
+        uptimeSeconds: Math.floor(process.uptime()),
+        pid: process.pid,
+        cpuPercent: Number((((cpuDelta.user + cpuDelta.system) / (elapsedMs * 1_000)) * 100).toFixed(2)),
+        memory: {
+          rssBytes: memory.rss,
+          heapUsedBytes: memory.heapUsed,
+          heapTotalBytes: memory.heapTotal,
+          externalBytes: memory.external,
+        },
+      },
+      runtime: {
+        rooms: localRooms.length,
+        players,
+        websocketConnections: sockets,
+        observers: localRooms.reduce((total, room) => total + room.observers.size, 0),
+        redisEnabled: Boolean(redisClient),
+        redisReady: redisClient ? redisReady : null,
+      },
+      tick: {
+        targetMs: Number(tickMs.toFixed(2)),
+        samples: tickSamples.length,
+        p50Ms: percentile(tickSamples, 0.5),
+        p95Ms: percentile(tickSamples, 0.95),
+        p99Ms: percentile(tickSamples, 0.99),
+        maxMs: Number(Math.max(0, ...tickSamples).toFixed(2)),
+      },
+      eventLoopDelay: {
+        meanMs: Number.isFinite(loopMeanMs) ? Number(loopMeanMs.toFixed(2)) : null,
+        p95Ms: Number((eventLoopDelayHistogram.percentile(95) / 1_000_000).toFixed(2)),
+        p99Ms: Number((eventLoopDelayHistogram.percentile(99) / 1_000_000).toFixed(2)),
+        maxMs: Number((eventLoopDelayHistogram.max / 1_000_000).toFixed(2)),
+      },
+      database: { ok: databaseOk, latencyMs: databaseLatencyMs },
+    });
     return true;
   }
 
@@ -3155,6 +3234,8 @@ setInterval(() => {
 const tickMs = 1_000 / 30;
 let previous = performance.now();
 setInterval(() => {
+  const tickStartedAt = performance.now();
+  try {
   const now = performance.now();
   const delta = Math.min(now - previous, 50);
   previous = now;
@@ -3298,6 +3379,10 @@ setInterval(() => {
     };
     for (const socket of room.sockets.values()) send(socket, snapshot);
     for (const socket of room.observers.values()) send(socket, snapshot);
+  }
+  } finally {
+    tickDurationSamplesMs.push(Number((performance.now() - tickStartedAt).toFixed(2)));
+    if (tickDurationSamplesMs.length > 900) tickDurationSamplesMs.shift();
   }
 }, tickMs);
 

@@ -102,6 +102,12 @@ const NAVIGATION: Array<{ label: string; items: Item[] }> = [
     label: "OYUN OPERASYONU",
     items: [
       {
+        href: "/admin/operations",
+        label: "Operasyon Merkezi",
+        icon: Activity,
+        roles: OWNER,
+      },
+      {
         href: "/admin/servers",
         label: "Sunucu Sağlığı",
         icon: Server,
@@ -153,6 +159,7 @@ const PAGE_NAMES: Record<string, string> = {
   "/admin/skins": "Skin Moderasyonu",
   "/admin/skins/library": "Yüklenmiş Skinler",
   "/admin/servers": "Sunucu Sağlığı",
+  "/admin/operations": "Operasyon Merkezi",
   "/admin/settings": "Oyun Ayarları",
   "/admin/announcements": "Duyurular",
   "/admin/lastupdates": "Güncellemeler",
