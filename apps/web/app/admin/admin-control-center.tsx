@@ -2123,7 +2123,6 @@ function ReportsSection(props: {
   onAssigneeChange: (report: AdminReport, assignedToUserId: string | null) => void;
 }) {
   const [closingReportId, setClosingReportId] = useState("");
-  const [closeReviewed, setCloseReviewed] = useState(true);
   const [closeReason, setCloseReason] = useState("no_violation");
   const [closeNote, setCloseNote] = useState("");
 
@@ -2343,7 +2342,7 @@ function ReportsSection(props: {
                     className="ac-report-history"
                     onSubmit={(event) => {
                       event.preventDefault();
-                      props.onClose(report, closeReviewed, closeReason, closeNote);
+                      props.onClose(report, true, closeReason, closeNote);
                       setClosingReportId("");
                     }}
                   >
