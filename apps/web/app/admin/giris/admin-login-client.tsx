@@ -29,6 +29,7 @@ export default function AdminLoginClient() {
 
       const check = await fetch("/api/admin/overview", {
         cache: "no-store",
+        headers: { Accept: "application/json" },
       });
       const checkData = await check.json().catch(() => null);
 
