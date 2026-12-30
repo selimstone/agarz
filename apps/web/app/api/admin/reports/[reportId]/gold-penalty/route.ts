@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@agarz/database";
 import {
-  accountActivityLogs,
   adminAuditLog,
   playerNotifications,
   reportGoldPenalties,
@@ -173,23 +172,6 @@ export async function POST(
           ledgerId: ledger.id,
         },
       });
-      await tx.insert(accountActivityLogs).values({
-        actorUserId: access.user.id,
-        subjectUserId: report.targetUserId,
-        action: "gold.penalty.applied",
-        targetType: "report",
-        targetId: reportId,
-        source: "admin_report",
-        beforeState: { gold: wallet.gold },
-        afterState: {
-          amount: parsed.data.amount,
-          balanceBefore: wallet.gold,
-          balanceAfter: updated.gold,
-          reason: parsed.data.reason.trim(),
-          ledgerId: ledger.id,
-        },
-      });
-
       return {
         error: null as null,
         amount: parsed.data.amount,
