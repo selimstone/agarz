@@ -11,16 +11,16 @@ type PlayerNotification = {
 };
 
 export default function PlayerNotifications({
-  enabled,
+  userId,
 }: {
-  enabled: boolean;
+  userId: string | null;
 }) {
   const [items, setItems] = useState<PlayerNotification[]>([]);
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!enabled) {
+    if (!userId) {
       setItems([]);
       return;
     }
@@ -42,7 +42,7 @@ export default function PlayerNotifications({
     return () => {
       active = false;
     };
-  }, [enabled]);
+  }, [userId]);
 
   async function close(id: string) {
     if (busyId) return;
