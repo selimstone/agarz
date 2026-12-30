@@ -732,10 +732,23 @@ export const reports = pgTable(
       onDelete: "set null",
     }),
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    evidenceSnapshot: jsonb("evidence_snapshot")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    evidenceCapturedAt: timestamp("evidence_captured_at", { withTimezone: true }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    closedWithoutReview: boolean("closed_without_review").notNull().default(false),
+    closeReason: varchar("close_reason", { length: 160 }),
+    closeNote: varchar("close_note", { length: 2_000 }),
+    idempotencyKey: varchar("idempotency_key", { length: 64 }),
     createdAt: createdAt(),
   },
   (table) => [
     index("reports_status_created_idx").on(table.status, table.createdAt),
+    uniqueIndex("reports_reporter_idempotency_uidx")
+      .on(table.reporterUserId, table.idempotencyKey)
+      .where(sql`${table.idempotencyKey} IS NOT NULL`),
   ],
 );
 
@@ -992,4 +1005,100 @@ export const apiRateLimits = pgTable(
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   },
   (table) => [index("api_rate_limits_expiry_idx").on(table.expiresAt)],
+);
+
+
+export const chatMessages = pgTable(
+  "chat_messages",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    messageId: uuid("message_id").notNull().unique(),
+    senderUserId: uuid("sender_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    senderMembershipNumber: bigint("sender_membership_number", { mode: "number" }),
+    senderName: varchar("sender_name", { length: 24 }).notNull(),
+    channel: varchar("channel", { length: 16 }).notNull(),
+    roomId: varchar("room_id", { length: 80 }).notNull(),
+    teamId: varchar("team_id", { length: 80 }),
+    clanTag: varchar("clan_tag", { length: 16 }),
+    message: varchar("message", { length: 600 }).notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check(
+      "chat_messages_channel_valid",
+      sql`${table.channel} IN ('general', 'team', 'clan')`,
+    ),
+    index("chat_messages_sender_sent_idx").on(table.senderUserId, table.sentAt),
+    index("chat_messages_room_channel_sent_idx").on(
+      table.roomId,
+      table.channel,
+      table.sentAt,
+    ),
+  ],
+);
+
+export const reportGoldPenalties = pgTable(
+  "report_gold_penalties",
+  {
+    reportId: uuid("report_id")
+      .primaryKey()
+      .references(() => reports.id, { onDelete: "restrict" }),
+    targetUserId: uuid("target_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    actorUserId: uuid("actor_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    ledgerId: uuid("ledger_id")
+      .notNull()
+      .unique()
+      .references(() => walletLedger.id, { onDelete: "restrict" }),
+    amount: bigint("amount", { mode: "number" }).notNull(),
+    balanceBefore: bigint("balance_before", { mode: "number" }).notNull(),
+    balanceAfter: bigint("balance_after", { mode: "number" }).notNull(),
+    reason: varchar("reason", { length: 500 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check("report_gold_penalties_amount_positive", sql`${table.amount} > 0`),
+    check(
+      "report_gold_penalties_balance_nonnegative",
+      sql`${table.balanceBefore} >= 0 AND ${table.balanceAfter} >= 0 AND ${table.balanceAfter} = ${table.balanceBefore} - ${table.amount}`,
+    ),
+    index("report_gold_penalties_target_created_idx").on(
+      table.targetUserId,
+      table.createdAt,
+    ),
+  ],
+);
+
+export const playerNotifications = pgTable(
+  "player_notifications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: varchar("type", { length: 48 }).notNull(),
+    title: varchar("title", { length: 160 }).notNull(),
+    message: varchar("message", { length: 1_000 }).notNull(),
+    sourceRef: varchar("source_ref", { length: 160 }).notNull().unique(),
+    metadata: jsonb("metadata")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    shownAt: timestamp("shown_at", { withTimezone: true }),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("player_notifications_user_created_idx").on(
+      table.userId,
+      table.createdAt,
+    ),
+  ],
 );
