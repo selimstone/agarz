@@ -1929,7 +1929,7 @@ function ReportsSection(props: {
   onGoldPenaltyRefund: (report: AdminReport, reason: string) => void;
   assignees: AdminReportAssignee[];
   onAssigneeChange: (report: AdminReport, assignedToUserId: string | null) => void;
-}}) {
+}) {
   const [closingReportId, setClosingReportId] = useState("");
   const [closeReviewed, setCloseReviewed] = useState(true);
   const [closeReason, setCloseReason] = useState("no_violation");
@@ -2062,7 +2062,7 @@ function ReportsSection(props: {
                   !report.reviewedAt &&
                   report.status !== "resolved" &&
                   report.status !== "dismissed" ? (
-                    <small>Gold cezası uygulamadan önce sohbet delillerini açıp incelemelisin.</small>
+                    
                   ) : null}
                 {props.canApplyGoldPenalty &&
                   report.targetUserId &&
