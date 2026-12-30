@@ -10,10 +10,12 @@ import AdminAnnouncementsClient from "./announcements/admin-announcements-client
 import AdminUpdatesClient from "./lastupdates/admin-updates-client";
 import AdminSeo from "./admin-seo";
 import AdminServers from "./admin-servers";
+import AdminSystemClient from "./system/admin-system-client";
 import TournamentRoomManager from "./tournament-room-manager";
 import SkinLibraryClient from "./skins/library/skin-library-client";
 import {
   Activity,
+  Award,
   Bell,
   ChevronRight,
   ClipboardList,
@@ -102,11 +104,11 @@ const NAVIGATION: Array<{ label: string; items: Item[] }> = [
     ],
   },
   {
-    label: "OYUN OPERASYONU",
+    label: "OYUN YÖNETİMİ",
     items: [
       {
         href: "/admin/operations",
-        label: "Operasyon Merkezi",
+        label: "FFA Kontrol Merkezi",
         icon: Activity,
         roles: OWNER,
       },
@@ -120,6 +122,12 @@ const NAVIGATION: Array<{ label: string; items: Item[] }> = [
         href: "/admin/servers",
         label: "Sunucu Sağlığı",
         icon: Server,
+        roles: OWNER,
+      },
+      {
+        href: "/admin/analytics",
+        label: "Oyun Analitiği",
+        icon: Activity,
         roles: OWNER,
       },
       {
@@ -152,6 +160,24 @@ const NAVIGATION: Array<{ label: string; items: Item[] }> = [
     label: "DENETİM",
     items: [
       {
+        href: "/admin/records",
+        label: "Rekor İnceleme",
+        icon: Award,
+        roles: OWNER,
+      },
+      {
+        href: "/admin/alerts",
+        label: "Sistem Uyarıları",
+        icon: Bell,
+        roles: OWNER,
+      },
+      {
+        href: "/admin/security",
+        label: "Yönetici Güvenliği",
+        icon: ShieldCheck,
+        roles: OWNER,
+      },
+      {
         href: "/admin/audit",
         label: "İşlem Kayıtları",
         icon: ClipboardList,
@@ -168,7 +194,11 @@ const PAGE_NAMES: Record<string, string> = {
   "/admin/skins": "Skin Moderasyonu",
   "/admin/skins/library": "Yüklenmiş Skinler",
   "/admin/servers": "Sunucu Sağlığı",
-  "/admin/operations": "Operasyon Merkezi",
+  "/admin/operations": "FFA Kontrol Merkezi",
+  "/admin/analytics": "Oyun Analitiği",
+  "/admin/records": "Rekor İnceleme",
+  "/admin/alerts": "Sistem Uyarıları",
+  "/admin/security": "Yönetici Güvenliği",
   "/admin/tournament-rooms": "Turnuva Odaları",
   "/admin/settings": "Oyun Ayarları",
   "/admin/announcements": "Duyurular",
@@ -455,7 +485,15 @@ export default function AdminWorkspaceShell({
                 canAccessGeneral={roles.includes("owner")}
               />
             ) : selectedPath === "/admin/operations" ? (
-              <AdminOperationsCenter />
+              <AdminSystemClient />
+            ) : selectedPath === "/admin/analytics" ? (
+              <AdminOperationsCenter key={selectedPath} initialTab="analytics" showTabs={false} />
+            ) : selectedPath === "/admin/records" ? (
+              <AdminOperationsCenter key={selectedPath} initialTab="records" showTabs={false} />
+            ) : selectedPath === "/admin/alerts" ? (
+              <AdminOperationsCenter key={selectedPath} initialTab="alerts" showTabs={false} />
+            ) : selectedPath === "/admin/security" ? (
+              <AdminOperationsCenter key={selectedPath} initialTab="security" showTabs={false} />
             ) : selectedPath === "/admin/tournament-rooms" ? (
               <TournamentRoomManager />
             ) : selectedPath === "/admin/servers" ? (
