@@ -2661,11 +2661,14 @@ wss.on("connection", (socket, request) => {
         const selectedRoom = getRoom(ticketRoom);
         const world = selectedRoom.world;
         const existingPlayer = world.players.get(subject);
+        const existingTournamentParticipant =
+          managedTournamentRoom && selectedRoom.participants.has(subject);
         if (
           managedTournamentRoom &&
           !observerRequested &&
           !tournamentAccess?.playerEntryOpen &&
-          !existingPlayer
+          !existingPlayer &&
+          !existingTournamentParticipant
         ) {
           send(socket, {
             type: "error",
