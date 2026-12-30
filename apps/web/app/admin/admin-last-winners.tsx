@@ -61,15 +61,15 @@ export default function AdminLastWinners({ canEdit }: { canEdit: boolean }) {
       <div className="op-section-head"><div><h2>Aktif oda listesi</h2><p>Bir odayı düzenlemek için yanındaki düğmeye bas.</p></div><span className="op-count">{rooms.length} oda</span></div>
       <div style={{ display: "grid", gap: 0, borderTop: "1px solid var(--ac-border, rgba(143, 160, 190, 0.18))" }}>
       {rooms.map((room) => <article key={room.roomId} style={{ minWidth: 0, padding: "9px 0", borderBottom: "1px solid var(--ac-border, rgba(143, 160, 190, 0.18))" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(76px, 0.65fr) minmax(130px, 1.5fr) auto auto auto", alignItems: "center", gap: 12, minHeight: 34 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, minHeight: 34 }}>
           <strong style={{ color: "var(--ac-accent, #8ba5ff)", fontSize: 11 }}>{room.roomId.toUpperCase()}</strong>
-          <span style={{ overflow: "hidden", fontSize: 12, textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{room.playerName || "Henüz kazanan yok"}</span>
+          <span style={{ flex: "1 1 160px", minWidth: 0, overflow: "hidden", fontSize: 12, textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{room.playerName || "Henüz kazanan yok"}</span>
           <span className={"op-status " + (room.source === "manual" ? "warn" : room.source === "match" ? "good" : "neutral")}>{room.source === "manual" ? "Manuel" : room.source === "match" ? "Son maç" : "Kayıt yok"}</span>
           {room.score !== null ? <small style={{ color: "var(--ac-muted, #99a5b9)", fontSize: 10, whiteSpace: "nowrap" }}>{room.score.toLocaleString("tr-TR")} puan</small> : null}
           {canEdit ? <button type="button" className="op-button secondary tiny" aria-expanded={expandedRoomId === room.roomId} onClick={() => setExpandedRoomId((current) => current === room.roomId ? null : room.roomId)}>{expandedRoomId === room.roomId ? "Kapat" : "Düzenle"}</button> : null}
         </div>
-        {canEdit && expandedRoomId === room.roomId ? <div style={{ display: "flex", alignItems: "flex-end", gap: 10, maxWidth: 620, padding: "12px 0 3px 88px" }}>
-          <label>Son kazanan görünen adı<input maxLength={24} value={drafts[room.roomId] ?? ""} placeholder="Oyuncu adı" onChange={(event) => setDrafts((current) => ({ ...current, [room.roomId]: event.target.value }))}/></label>
+        {canEdit && expandedRoomId === room.roomId ? <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: 10, maxWidth: 620, padding: "12px 0 3px 0" }}>
+          <label style={{ flex: "1 1 220px" }}>Son kazanan görünen adı<input maxLength={24} value={drafts[room.roomId] ?? ""} placeholder="Oyuncu adı" onChange={(event) => setDrafts((current) => ({ ...current, [room.roomId]: event.target.value }))}/></label>
           <button type="button" className="op-button primary" disabled={busy === room.roomId || !(drafts[room.roomId] ?? "").trim() || (drafts[room.roomId] ?? "").trim() === room.playerName} onClick={() => void save(room)}>{busy === room.roomId ? "Kaydediliyor…" : "Kaydet"}</button>
         </div> : null}
       </article>)}
