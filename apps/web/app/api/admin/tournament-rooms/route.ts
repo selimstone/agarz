@@ -215,6 +215,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Turnuva odası adı geçersiz." }, { status: 400 });
 
   try {
+    await ensureDefaults();
     const result = await db.transaction(async (tx) => {
       await tx.execute(
         sql`SELECT pg_advisory_xact_lock(hashtext('agarz:tournament-rooms:v1'))`,
@@ -439,7 +440,9 @@ export async function PATCH(request: NextRequest) {
       message:
         parsed.data.action === "start" && serverAction && !serverAction.ok
           ? "Turnuva ayarlandı ancak maç saati game-server'a iletilemedi. Sunucu bağlantısını kontrol et."
-          : "Turnuva odası güncellendi.",
+          : parsed.data.action === "start" && !reload.configured
+            ? "Turnuva başlatıldı. Oyun sunucusu yapılandırmayı otomatik yenileyecek."
+            : "Turnuva odası güncellendi.",
     });
   } catch (error) {
     console.error("Tournament room update failed", error);
