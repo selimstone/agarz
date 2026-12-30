@@ -124,4 +124,45 @@ CREATE TRIGGER report_gold_penalties_immutable
   BEFORE UPDATE OR DELETE ON public.report_gold_penalties
   FOR EACH ROW EXECUTE FUNCTION public.prevent_report_penalty_mutation();
 
+CREATE OR REPLACE FUNCTION public.prevent_chat_message_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'Chat evidence records are immutable';
+  END IF;
+  -- Account deletion may null the optional sender FK; message content and
+  -- all evidence metadata remain immutable.
+  IF (to_jsonb(NEW) - 'sender_user_id') IS DISTINCT FROM
+     (to_jsonb(OLD) - 'sender_user_id') THEN
+    RAISE EXCEPTION 'Chat evidence records are immutable';
+  END IF;
+  RETURN NEW;
+END;
+$;
+DROP TRIGGER IF EXISTS chat_messages_immutable ON public.chat_messages;
+CREATE TRIGGER chat_messages_immutable
+  BEFORE UPDATE OR DELETE ON public.chat_messages
+  FOR EACH ROW EXECUTE FUNCTION public.prevent_chat_message_mutation();
+
+CREATE OR REPLACE FUNCTION public.prevent_notification_content_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['shown_at', 'read_at', 'closed_at']) IS DISTINCT FROM
+     (to_jsonb(OLD) - ARRAY['shown_at', 'read_at', 'closed_at']) THEN
+    RAISE EXCEPTION 'Player notification content is immutable';
+  END IF;
+  RETURN NEW;
+END;
+$;
+DROP TRIGGER IF EXISTS player_notifications_content_immutable ON public.player_notifications;
+CREATE TRIGGER player_notifications_content_immutable
+  BEFORE UPDATE ON public.player_notifications
+  FOR EACH ROW EXECUTE FUNCTION public.prevent_notification_content_mutation();
+
 COMMIT;
