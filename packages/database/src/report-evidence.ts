@@ -12,26 +12,69 @@ export type ReportChatMessage = {
   clanTag?: string | null;
 };
 
-export function getIstanbulDayWindow(at: Date) {
-  if (Number.isNaN(at.getTime())) {
-    throw new Error("A valid timestamp is required.");
-  }
-
+function localDateInZone(at: Date, timeZone: string) {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Istanbul",
+    timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   }).formatToParts(at);
   const part = (type: string) =>
     parts.find((item) => item.type === type)?.value ?? "";
-  const localDate = part("year") + "-" + part("month") + "-" + part("day");
+  return part("year") + "-" + part("month") + "-" + part("day");
+}
 
-  // Europe/Istanbul currently uses UTC+03:00 throughout the year.
-  const start = new Date(localDate + "T00:00:00+03:00");
-  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+function zonedMidnight(localDate: string, timeZone: string) {
+  const [year, month, day] = localDate.split("-").map(Number);
+  const targetUtc = Date.UTC(year, month - 1, day);
+  let candidate = targetUtc;
 
-  return { localDate, start, end };
+  // Resolve the zone offset at the requested local midnight instead of
+  // assuming a fixed UTC offset. This also handles future DST rule changes.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date(candidate));
+    const part = (type: string) =>
+      Number(parts.find((item) => item.type === type)?.value ?? 0);
+    const representedUtc = Date.UTC(
+      part("year"),
+      part("month") - 1,
+      part("day"),
+      part("hour"),
+      part("minute"),
+      part("second"),
+    );
+    candidate = targetUtc - (representedUtc - candidate);
+  }
+
+  return new Date(candidate);
+}
+
+export function getIstanbulDayWindow(at: Date) {
+  if (Number.isNaN(at.getTime())) {
+    throw new Error("A valid timestamp is required.");
+  }
+
+  const timeZone = "Europe/Istanbul";
+  const localDate = localDateInZone(at, timeZone);
+  const [year, month, day] = localDate.split("-").map(Number);
+  const nextLocalDate = new Date(Date.UTC(year, month - 1, day + 1))
+    .toISOString()
+    .slice(0, 10);
+
+  return {
+    localDate,
+    start: zonedMidnight(localDate, timeZone),
+    end: zonedMidnight(nextLocalDate, timeZone),
+  };
 }
 
 export function groupChatEvidence<
