@@ -9,7 +9,7 @@ import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const roomPattern = /^(?:ffa|safe-zone)-[1-9]\\d{0,2}$/;
+const roomPattern = /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/;
 const schema = z.object({
   roomId: z.string().regex(roomPattern),
   playerName: z.string().trim().min(1).max(24),
