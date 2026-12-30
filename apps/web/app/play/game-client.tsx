@@ -2094,9 +2094,11 @@ export default function GameClient({
         sendAction({ type: "goldBoost", tier: "large" });
     };
     const onKeyUp = (event: KeyboardEvent) => {
-      if (!event || typeof event.key !== "string" || event.key.length === 0) return;
-      const key = String(event?.key ?? "").toLowerCase();
-      if (!key) return;
+      if (!event) return;
+      const code = typeof event.code === "string" ? event.code : "";
+      const fallbackKey = code.startsWith("Key") ? code.slice(3) : "";
+      const key = String(event?.key ?? fallbackKey).toLowerCase();
+      if (!key && !code) return;
       if (key === "e" && ejectTimer) {
         window.clearInterval(ejectTimer);
         ejectTimer = 0;
