@@ -211,7 +211,7 @@ export default function AdminWorkspaceShell({
   async function logout() {
     setRefreshing(true);
     try {
-      const response = await fetch("/api/auth/logout", { method: "POST" });
+      const response = await fetch("/api/admin/auth/logout", { method: "POST" });
       if (!response.ok) throw new Error("Oturum kapatılamadı.");
       window.location.assign("/tr/admin/giris");
     } catch (error) {
