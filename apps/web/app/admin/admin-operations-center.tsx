@@ -352,7 +352,7 @@ function displayReference(value: string | null | undefined) {
     return (room[1].toLowerCase() === "ffa" ? "FFA " : "Güvenli Alan ") + room[2];
   const server = value.match(/^server-(\d+)$/i);
   if (server) return "Sunucu " + server[1];
-  return value.replace(/[._-]+/g, " ");
+  return "Kayıt referansı";
 }
 function Stat({
   icon,
