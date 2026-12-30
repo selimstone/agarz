@@ -16,7 +16,7 @@ export default function AdminLoginClient() {
     setMessage("");
 
     try {
-      const login = await fetch("/api/auth/login", {
+      const login = await fetch("/api/admin/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim(), password }),
@@ -34,7 +34,7 @@ export default function AdminLoginClient() {
       const checkData = await check.json().catch(() => null);
 
       if (!check.ok) {
-        await fetch("/api/auth/logout", { method: "POST" });
+        await fetch("/api/admin/auth/logout", { method: "POST" });
         throw new Error(
           checkData?.error ?? "Bu hesapta yönetici yetkisi bulunmuyor.",
         );
