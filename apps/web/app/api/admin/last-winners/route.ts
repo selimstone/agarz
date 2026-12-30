@@ -35,10 +35,13 @@ export async function GET(request: NextRequest) {
         .where(and(eq(playerRecords.roomId, roomId), eq(playerRecords.rank, 1), gt(matches.endedAt, new Date(0))))
         .orderBy(desc(matches.endedAt)).limit(1);
       const override = (overrides as Record<string, { playerName?: unknown; updatedAt?: unknown }>)[roomId];
+      const overrideTime = typeof override?.updatedAt === "string" ? Date.parse(override.updatedAt) : Number.NaN;
+      const overrideIsCurrent = typeof override?.playerName === "string" &&
+        (!row?.endedAt || !Number.isFinite(overrideTime) || overrideTime >= row.endedAt.getTime());
       return {
         roomId,
-        playerName: typeof override?.playerName === "string" ? override.playerName : row?.playerName ?? "",
-        source: typeof override?.playerName === "string" ? "manual" : row ? "match" : "empty",
+        playerName: overrideIsCurrent ? override.playerName as string : row?.playerName ?? "",
+        source: overrideIsCurrent ? "manual" : row ? "match" : "empty",
         score: row?.score ?? null,
         endedAt: row?.endedAt?.toISOString() ?? null,
         updatedAt: typeof override?.updatedAt === "string" ? override.updatedAt : null,
