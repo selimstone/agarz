@@ -10483,3 +10483,131 @@ html[data-theme] .agarz-clan-public-management .agarz-clan-members article small
   .agarz-my-reports-heading { align-items: flex-start; flex-direction: column; }
   .agarz-my-report { padding: 15px; }
 }
+
+
+/* My Reports page: match the AGARZ dark support surfaces. */
+.agarz-my-reports {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  padding: clamp(32px, 5vw, 48px) max(16px, calc((100vw - 1040px) / 2)) 72px;
+  color: #e7edf8;
+  background:
+    radial-gradient(900px 460px at 12% -8%, rgba(71, 105, 184, .2), transparent 68%),
+    linear-gradient(180deg, #0c1422 0%, #090f19 100%);
+}
+.agarz-my-reports-heading h1,
+.agarz-my-report h2,
+.agarz-my-report strong {
+  color: #eef3ff;
+}
+.agarz-my-report p,
+.agarz-my-reports-heading p {
+  color: #b8c4d8;
+}
+.agarz-my-reports-empty {
+  padding: 24px;
+  border: 1px solid rgba(148, 163, 184, .18);
+  border-radius: 16px;
+  background: rgba(14, 22, 36, .72);
+  color: #cbd5e1;
+}
+@media (max-width: 640px) {
+  .agarz-my-reports {
+    padding: 28px 16px 48px;
+  }
+  .agarz-my-reports-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+
+.agarz-my-report-assignee {
+  display: grid;
+  gap: 4px;
+  margin: 16px 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(120, 149, 218, .2);
+  border-radius: 12px;
+  background: rgba(84, 111, 178, .1);
+}
+.agarz-my-report-assignee > span,
+.agarz-my-report-assignee small {
+  color: #91a4c5;
+  font-size: 12px;
+}
+.agarz-my-report-assignee strong {
+  color: #e9efff;
+  font-size: 14px;
+}
+
+.agarz-player-notification-backdrop {
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(3, 8, 17, .78);
+  backdrop-filter: blur(9px);
+}
+.agarz-player-notification-dialog {
+  width: min(100%, 480px);
+  padding: 26px;
+  border: 1px solid rgba(220, 177, 83, .42);
+  border-radius: 20px;
+  background:
+    radial-gradient(520px 220px at 8% 0%, rgba(213, 168, 74, .14), transparent 72%),
+    linear-gradient(165deg, #182235 0%, #0e1726 100%);
+  color: #edf2fb;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, .58);
+}
+.agarz-player-notification-eyebrow {
+  color: #e2b65f;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.agarz-player-notification-dialog h2 {
+  margin: 10px 0;
+  color: #fff5dd;
+  font-size: 22px;
+}
+.agarz-player-notification-dialog > p {
+  margin: 0;
+  color: #d0d9e9;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+.agarz-player-notification-count {
+  display: block;
+  margin-top: 14px;
+  color: #9eacc2;
+}
+.agarz-player-notification-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 22px;
+}
+.agarz-player-notification-actions button {
+  min-width: 112px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid rgba(238, 193, 99, .58);
+  border-radius: 11px;
+  background: linear-gradient(135deg, #e0b85f, #b98532);
+  color: #18120a;
+  font-weight: 800;
+  cursor: pointer;
+}
+.agarz-player-notification-actions button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+.agarz-player-notification-error {
+  color: #ffaaaa !important;
+  font-size: 13px;
+}

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "@/lib/localized-link";
+import { adminRoomLabel } from "@/lib/admin-display";
 import {
   Activity,
   ArrowUpRight,
@@ -45,6 +46,7 @@ type Overview = {
     reason: string | null;
     actorName: string | null;
     actorEmail: string | null;
+    actorMembershipNumber: number | null;
     targetName: string | null;
     targetEmail: string | null;
     targetMembershipNumber: number | null;
@@ -69,6 +71,14 @@ type AdminUser = {
   roles: string[];
 };
 
+type ChatEvidenceMessage = {
+  senderUserId: string | null;
+  senderMembershipNumber: number | null;
+  senderName: string;
+  message: string;
+  sentAt: string;
+};
+
 type AdminReport = {
   id: string;
   reporterUserId: string;
@@ -77,7 +87,57 @@ type AdminReport = {
   details: string;
   status: "open" | "reviewing" | "resolved" | "dismissed";
   reporterName: string;
+  reporterMembershipNumber: number | null;
   targetName: string | null;
+  targetMembershipNumber: number | null;
+  targetGoldBalance: number | null;
+  activityHistory: Array<{
+    action: string;
+    actorName: string;
+    actorMembershipNumber: number | null;
+    reason: string | null;
+    createdAt: string;
+  }>;
+  goldPenaltyRefund: {
+    amount: number;
+    balanceBefore: number;
+    balanceAfter: number;
+    reason: string;
+    createdAt: string;
+    actorUserId: string;
+  } | null;
+  goldPenalty: {
+    amount: number;
+    balanceBefore: number;
+    balanceAfter: number;
+    reason: string;
+    createdAt: string;
+    actorUserId: string;
+  } | null;
+  evidenceSnapshot: {
+    timezone: string;
+    localDate: string;
+    availability: string;
+    messageCount: number;
+    truncated: boolean;
+    note: string | null;
+    privacyScope: string;
+    channels: {
+      general: ChatEvidenceMessage[];
+      team: ChatEvidenceMessage[];
+      clan: ChatEvidenceMessage[];
+    };
+  } | null;
+  evidenceCapturedAt: string | null;
+  resolvedAt: string | null;
+  resolvedByName: string | null;
+  resolvedByMembershipNumber: number | null;
+  reviewedAt: string | null;
+  reviewedByName: string | null;
+  reviewedByMembershipNumber: number | null;
+  closedWithoutReview: boolean;
+  closeReason: string | null;
+  closeNote: string | null;
   chatMuted: boolean;
   chatMuteExpiresAt: string | null;
   createdAt: string;
@@ -126,6 +186,7 @@ type ActivityEntry = {
   actorUserId: string | null;
   actorEmail: string | null;
   actorName: string | null;
+  actorMembershipNumber: number | null;
   subjectUserId: string | null;
   subjectName: string | null;
   subjectEmail: string | null;
@@ -133,11 +194,13 @@ type ActivityEntry = {
   action: string;
   targetType: string | null;
   targetId: string | null;
+  targetLabel: string | null;
   outcome: "success" | "failed";
   source: string | null;
   beforeState: Record<string, unknown> | null;
   afterState: Record<string, unknown> | null;
   metadata: Record<string, unknown>;
+  referenceLabels: Record<string, string>;
   createdAt: string;
 };
 
@@ -207,17 +270,25 @@ const sectionCopy: Record<
 };
 
 const roleLabels: Record<string, string> = {
-  owner: "Ana yönetici",
+  owner: "Kurucu",
   administrator: "Yönetici",
   moderator: "Moderatör",
-  support: "Destek",
+  support: "Destek ekibi",
+};
+
+const reportCategoryLabels: Record<string, string> = {
+  cheating: "Hile",
+  harassment: "Oyuncuyu rahatsız etme",
+  "inappropriate-name": "Uygunsuz oyuncu adı",
+  bug: "Oyun hatası",
+  other: "Diğer",
 };
 
 const reportLabels: Record<AdminReport["status"], string> = {
   open: "Açık",
   reviewing: "İnceleniyor",
   resolved: "Çözüldü",
-  dismissed: "Reddedildi",
+  dismissed: "Kapatıldı",
 };
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
@@ -250,6 +321,7 @@ function date(value: string | null | undefined) {
     : parsed.toLocaleString("tr-TR", {
         dateStyle: "medium",
         timeStyle: "short",
+        timeZone: "Europe/Istanbul",
       });
 }
 
@@ -285,102 +357,104 @@ function canManageUser(actorRoles: string[], targetRoles: string[]) {
   return actorPower > targetPower;
 }
 
+function walletEntryLabel(entryType: string) {
+  const labels: Record<string, string> = {
+    credit: "Gold eklendi",
+    debit: "Gold harcandı",
+    transfer: "Gold aktarıldı",
+    adjustment: "Bakiye düzeltildi",
+  };
+  return labels[entryType] ?? "Diğer cüzdan işlemi";
+}
+
 function actionLabel(action: string) {
   const labels: Record<string, string> = {
-    "user.ban": "Kullanıcı yasaklandı",
-    "user.unban": "Kullanıcı yasağı kaldırıldı",
-    "user.chat_muted": "Kullanıcının sohbeti susturuldu",
-    "user.chat_unmuted": "Kullanıcının sohbet yasağı kaldırıldı",
-    "wallet.gold_adjusted": "Gold bakiyesi düzenlendi",
-    "admin.role.grant": "Yönetici rolü verildi",
-    "admin.role.revoke": "Yönetici rolü kaldırıldı",
-    "report.status_changed": "Rapor durumu güncellendi",
-    "skin.approved": "Skin onaylandı",
-    "skin.rejected": "Skin reddedildi",
-    "skin.catalog.upload": "Skin kataloğa yüklendi",
-    "skin.catalog.renamed": "Skin adı değiştirildi",
-    "skin.catalog.price_updated": "Skin satış fiyatı güncellendi",
-    "skin.catalog.deactivated": "Skin geçici olarak kaldırıldı",
-    "skin.catalog.activated": "Skin yeniden etkinleştirildi",
-    "skin.catalog.deleted": "Skin kalıcı olarak silindi",
-    "game announcement created": "Duyuru oluşturuldu",
-    "admin role grant": "Admin rolü verildi",
-    "game.announcement.created": "Duyuru oluşturuldu",
-    "game.announcement.updated": "Duyuru güncellendi",
-    "game.announcement.deleted": "Duyuru silindi",
-    "game.ffa.settings.updated": "FFA oda ayarları güncellendi",
-    "game.global_settings.updated": "Genel oyun ayarları güncellendi",
-    "settings.game_updated": "Oyun ayarları güncellendi",
-    "member.profile_code_changed": "Profil bağlantı kodu değiştirildi",
-    "member.profile_and_membership_updated":
-      "Profil kodu ve üyelik numarası değiştirildi",
-    "admin.member.profile_and_membership_updated":
-      "Profil kodu ve üyelik numarası değiştirildi",
-    "member.membership_number_updated": "Hesap numarası değiştirildi",
-    "admin.member.membership_number_updated": "Hesap numarası değiştirildi",
+    "user.ban": "Oyuncu hesabı yasaklandı",
+    "user.unban": "Oyuncu hesabının yasağı kaldırıldı",
+    "user.chat_muted": "Oyuncunun sohbeti susturuldu",
+    "user.chat_unmuted": "Oyuncunun sohbet yasağı kaldırıldı",
+    "admin.role.grant": "Yönetici yetkisi verildi",
+    "admin.role.revoke": "Yönetici yetkisi kaldırıldı",
+    "admin.session.terminated": "Yönetici oturumu sonlandırıldı",
+    "admin_test_account.create": "Yönetici test hesabı oluşturuldu",
+    "temporary_account.create": "Geçici test hesabı oluşturuldu",
+    "temporary_account.disable": "Geçici test hesabı kapatıldı",
     "auth.login": "Hesaba giriş yapıldı",
     "auth.logout": "Hesaptan çıkış yapıldı",
+    "auth.login.failed": "Başarısız giriş denemesi",
+    "auth.login.denied": "Yönetici yetkisi bulunmayan giriş denemesi",
     "account.create": "Hesap oluşturuldu",
+    "profile.update": "Profil bilgileri güncellendi",
+    "profile.avatar.update": "Profil fotoğrafı güncellendi",
+    "profile.avatar.remove": "Profil fotoğrafı kaldırıldı",
+    "member.profile_code_changed": "Profil bağlantı kodu değiştirildi",
+    "member.membership_number_updated": "Hesap numarası değiştirildi",
+    "member.profile_and_membership_updated": "Profil kodu ve üyelik numarası güncellendi",
     "wallet.gold.credit": "Gold eklendi",
     "wallet.gold.debit": "Gold harcandı",
-    "admin.game.ffa.settings.updated": "FFA oda ayarları güncellendi",
-    "admin.game.global_settings.updated": "Genel oyun ayarları güncellendi",
-    "admin.game.announcement.created": "Oyun duyurusu oluşturuldu",
-    "admin.game.announcement.updated": "Oyun duyurusu güncellendi",
-    "admin.game.announcement.deleted": "Oyun duyurusu silindi",
-    "admin.admin.role.grant": "Yönetici rolü verildi",
-    "admin.admin.role.revoke": "Yönetici rolü kaldırıldı",
-    "admin.game.score.adjusted": "Oyuncu skoru yönetici tarafından düzenlendi",
-    "admin.game.gold.adjusted":
-      "Oyuncunun Gold bakiyesi yönetici tarafından düzenlendi",
-    "admin.game.match.admin_ended": "Maç yönetici tarafından bitirildi",
-    "admin.game.match.admin_started": "Maç yönetici tarafından başlatıldı",
-    "admin.settings.seo_updated": "SEO ayarları güncellendi",
-    "admin.member.profile_code_changed": "Profil bağlantı kodu değiştirildi",
-    "admin.wallet.gold_adjusted":
-      "Gold bakiyesi yönetici tarafından düzenlendi",
-    "admin.temporary_account.create": "Geçici test hesabı oluşturuldu",
-    "admin.temporary_account.disable": "Geçici hesap kapatıldı",
-    "temporary_account.disable": "Geçici hesap kapatıldı",
-    "skin.rename": "Skin adı değiştirildi",
-    "skin.delete": "Skin silindi",
+    "wallet.gold.adjustment": "Gold bakiyesi düzeltildi",
+    "wallet.gold_adjusted": "Gold bakiyesi yönetici tarafından düzenlendi",
+    "wallet.bonus_gold.credit": "Bonus Gold eklendi",
+    "wallet.bonus_gold.debit": "Bonus Gold harcandı",
+    "wallet.bonus_gold.adjustment": "Bonus Gold bakiyesi düzeltildi",
     "skin.equip": "Skin kuşanıldı",
     "skin.unequip": "Skin çıkarıldı",
     "skin.purchase": "Skin satın alındı",
     "skin.upload": "Skin yüklendi",
-    "profile.update": "Profil bilgileri güncellendi",
-    "profile.avatar.update": "Profil fotoğrafı güncellendi",
-    "profile.avatar.remove": "Profil fotoğrafı kaldırıldı",
-    "record.title.update": "Rekor başlığı güncellendi",
-    "record.review_updated": "Eski rekor inceleme işlemi",
-    "record.owner_transferred": "Rekor sahipliği devredildi",
-    "record.hall_of_fame_name_updated": "Rekor adı güncellendi",
-    "game.last_winner_name.updated": "Son kazanan adı düzeltildi",
-    "game.tournament_room.created": "Turnuva odası oluşturuldu",
-    "game.tournament_room.updated": "Turnuva odası ayarları güncellendi",
-    "game.tournament_room.started": "Turnuva odası başlatıldı",
-    "game.tournament_room.closed": "Turnuva odası kapatıldı",
-    "game.tournament_room.deleted": "Turnuva odası silindi",
-    "admin.session.terminated": "Yönetici oturumu sonlandırıldı",
-    "admin.alert.resolved": "Sistem uyarısı çözüldü",
-    "admin.alert.reopened": "Sistem uyarısı yeniden açıldı",
-    "admin.report.workflow_updated": "Rapor iş akışı güncellendi",
-    "admin.record.review_updated": "Rekor incelemesi güncellendi",
+    "skin.rename": "Skin adı değiştirildi",
+    "skin.delete": "Skin silindi",
+    "skin.approved": "Skin onaylandı",
+    "skin.rejected": "Skin reddedildi",
+    "skin.catalog.upload": "Skin kataloğa yüklendi",
+    "skin.catalog.renamed": "Katalogdaki skinin adı değiştirildi",
+    "skin.catalog.price_updated": "Skin satış fiyatı güncellendi",
+    "skin.catalog.deactivated": "Skin geçici olarak kaldırıldı",
+    "skin.catalog.activated": "Skin yeniden etkinleştirildi",
+    "skin.catalog.deleted": "Skin kalıcı olarak silindi",
     "name.purchase": "Oyuncu adı satın alındı",
-    "name.activate": "Oyuncu adı etkinleştirildi",
+    "name.activate": "Kayıtlı oyuncu adı etkinleştirildi",
     "name.delete": "Kayıtlı oyuncu adı silindi",
-    muted: "Sohbet susturuldu",
-    unmuted: "Sohbet susturması kaldırıldı",
-    "report.create": "Rapor oluşturuldu",
-    "team.create": "Takım oluşturuldu",
-    "team.join": "Takıma katılındı",
-    "team.leave": "Takımdan ayrılındı",
+    "name.reorder": "Kayıtlı oyuncu adlarının sırası değiştirildi",
+    "record.title.update": "Rekor başlığı güncellendi",
+    "record.review_updated": "Rekor incelemesi güncellendi",
+    "record.owner_transferred": "Rekor sahipliği devredildi",
+    "record.hall_of_fame_name_updated": "Onur tablosundaki rekor adı güncellendi",
+    "game.last_winner_name.updated": "Son kazanan adı güncellendi",
+    "game.ffa.settings.updated": "FFA oda ayarları güncellendi",
+    "game.global_settings.updated": "Genel oyun ayarları güncellendi",
+    "settings.game_updated": "Oyun ayarları güncellendi",
+    "settings.seo_updated": "Arama motoru ayarları güncellendi",
+    "game.announcement.created": "Oyun duyurusu oluşturuldu",
+    "game.announcement.updated": "Oyun duyurusu güncellendi",
+    "game.announcement.deleted": "Oyun duyurusu silindi",
+    "game.match.admin_started": "Maç yönetici tarafından başlatıldı",
+    "game.match.admin_ended": "Maç yönetici tarafından bitirildi",
+    "game.player_session_started": "Oyuncu oyuna giriş yaptı",
+    "game.player_session_ended": "Oyuncu oyun oturumunu sonlandırdı",
+    "report.create": "Şikâyet oluşturuldu",
+    "report.status_changed": "Şikâyet durumu değiştirildi",
+    "report.resolved": "Şikâyet çözüldü",
+    "report.closed": "Şikâyet kapatıldı",
+    "report.closed_unreviewed": "Şikâyet incelenmeden kapatıldı",
+    "report.closed_no_violation": "Kural ihlali bulunmadığı için kapatıldı",
+    "report.evidence.reviewed": "Şikâyet kanıtları incelendi",
+    "report.workflow_updated": "Şikâyet ataması güncellendi",
+    "gold.penalty.applied": "Gold cezası uygulandı",
+    "gold.penalty.refunded": "Gold cezası iade edildi",
+    "notification.created": "Oyuncu bildirimi oluşturuldu",
+    "alerts.scan_completed": "Sistem uyarıları tarandı",
+    "alert.created": "Sistem uyarısı oluşturuldu",
+    "alert.resolved": "Sistem uyarısı çözüldü",
+    "alert.reopened": "Sistem uyarısı yeniden açıldı",
+    "tournament.default_created": "Varsayılan turnuva oluşturuldu",
+    "tournament_room.created": "Turnuva odası oluşturuldu",
+    "tournament_room.start": "Turnuva odası başlatıldı",
+    "tournament_room.close": "Turnuva odası kapatıldı",
+    "tournament_room.deleted": "Turnuva odası silindi",
+    "tournament_room.delete_requested": "Turnuva odası silme isteği oluşturuldu",
     "clan.create": "Klan oluşturuldu",
     "clan.update": "Klan bilgileri güncellendi",
-    "clan.updated": "Klan yönetim ayarları güncellendi",
     "clan.disband": "Klan dağıtıldı",
-    "clan.disbanded": "Klan yönetici tarafından dağıtıldı",
-    "clan.image.update": "Klan görseli güncellendi",
     "clan.join_request": "Klana katılım isteği gönderildi",
     "clan.join.accept": "Klan katılım isteği kabul edildi",
     "clan.join.reject": "Klan katılım isteği reddedildi",
@@ -391,53 +465,32 @@ function actionLabel(action: string) {
     "clan.member.role.update": "Klan üyesinin rolü güncellendi",
     "clan.member.remove": "Oyuncu klandan çıkarıldı",
     "clan.leadership.transfer": "Klan liderliği devredildi",
-    "settings.seo_updated": "SEO ayarları güncellendi",
+    "team.create": "Takım oluşturuldu",
+    "team.join": "Takıma katılındı",
+    "team.leave": "Takımdan ayrılındı",
+    "muted": "Sohbet susturuldu",
+    "unmuted": "Sohbet susturması kaldırıldı",
   };
-  // admin_audit_log events are mirrored as "admin." + action in the
-  // account activity stream. Also keep compatibility with older unprefixed rows.
+
   const normalizedAction = action.startsWith("admin.")
     ? action.slice("admin.".length)
     : action;
-  if (labels[action] || labels[normalizedAction])
-    return labels[action] ?? labels[normalizedAction]!;
-  const words: Record<string, string> = {
-    admin: "Yönetici", user: "Kullanıcı", player: "Oyuncu", game: "Oyun",
-    profile: "Profil", record: "Rekor", tournament: "Turnuva", room: "Oda",
-    announcement: "Duyuru", report: "Rapor", wallet: "Cüzdan", gold: "Gold",
-    skin: "Skin", clan: "Klan", team: "Takım", member: "Üye", role: "Rol",
-    session: "Oturum", account: "Hesap", match: "Maç", settings: "Ayarlar",
-    create: "oluşturuldu", created: "oluşturuldu", update: "güncellendi",
-    updated: "güncellendi", edit: "düzenlendi", edited: "düzenlendi",
-    delete: "silindi", deleted: "silindi", remove: "kaldırıldı",
-    removed: "kaldırıldı", grant: "yetkisi verildi", revoke: "yetkisi kaldırıldı",
-    approved: "onaylandı", rejected: "reddedildi", activated: "etkinleştirildi",
-    deactivated: "devre dışı bırakıldı", started: "başlatıldı", start: "başlatıldı",
-    ended: "sonlandırıldı", closed: "kapatıldı", joined: "katıldı",
-    join: "katıldı", leave: "ayrıldı", transferred: "devredildi",
-    transfer: "devredildi", adjusted: "düzenlendi", changed: "değiştirildi",
-    changed_status: "durumu değiştirildi", login: "giriş yaptı",
-    logout: "çıkış yaptı", failed: "başarısız", purchase: "satın alındı",
-    purchased: "satın alındı", upload: "yüklendi", uploaded: "yüklendi",
-    rename: "yeniden adlandırıldı", renamed: "yeniden adlandırıldı",
-  };
-  const humanized = action
-    .replace(/^admin\./, "")
-    .split(/[._\s-]+/)
-    .filter(Boolean)
-    .map((part) => words[part] ?? part)
-    .join(" ");
-  return humanized ? "İşlem: " + humanized : "Sistem işlemi kaydedildi";
+  return (
+    labels[action] ??
+    labels[normalizedAction] ??
+    "Diğer sistem işlemi"
+  );
 }
 
 const auditTargetLabels: Record<string, string> = {
-  user: "Kullanıcı hesabı",
+  user: "Oyuncu hesabı",
   player: "Oyuncu",
   match: "Maç",
   game_system: "Oyun sistemi",
   player_profile: "Oyuncu profili",
   player_record: "Oyuncu rekoru",
   skin: "Skin",
-  report: "Rapor",
+  report: "Şikâyet",
   clan: "Klan",
   session: "Oturum",
   settings: "Ayarlar",
@@ -449,148 +502,290 @@ const auditTargetLabels: Record<string, string> = {
   name: "Oyuncu adı",
   profile: "Profil",
   admin_audit_log: "Yönetici işlem kaydı",
+  admin_alert: "Yönetim uyarısı",
+  admin_alerts: "Yönetim uyarıları",
+  game_announcement: "Oyun duyurusu",
+  game_server: "Oyun sunucusu",
+  game_room: "Oyun odası",
+  tournament_room: "Turnuva odası",
+  player_name: "Oyuncu adı kaydı",
+  wallet_ledger: "Cüzdan hareketi",
+  admin_session: "Yönetici oturumu",
 };
 
 const auditSourceLabels: Record<string, string> = {
+  wallet_ledger: "Cüzdan hareketleri",
   admin_audit_log: "Yönetici işlem kayıtları",
+  admin_login: "Yönetici giriş ekranı",
+  admin_logout: "Yönetici çıkış işlemi",
   admin_system: "Oyun yönetimi",
-  admin_users: "Kullanıcı yönetimi",
+  admin_users: "Oyuncu yönetimi",
   admin_settings: "Yönetim ayarları",
-  game_system: "Oyun sistemi",
-  session: "Oturum",
-  home_profile: "Oyuncu profili",
+  admin_analytics: "Yönetim istatistikleri",
+  admin_security: "Yönetici güvenliği",
+  web_login: "Oyuncu giriş ekranı",
+  web_logout: "Oyuncu çıkış işlemi",
+  web_register: "Oyuncu kayıt ekranı",
+  home_profile: "Oyuncu profil sayfası",
   profile: "Oyuncu profili",
-  wallet: "Gold cüzdanı",
-  game_server: "Oyun sunucusu",
-  website: "Web sitesi",
-  web_login: "Giriş ekranı",
-  web_logout: "Çıkış işlemi",
-  web_register: "Kayıt ekranı",
   clan_management: "Klan yönetimi",
-  admin_catalog: "Yönetici skin kataloğu",
-  report_api: "Rapor sistemi",
   private_skins: "Özel skin yönetimi",
-  user_upload: "Kullanıcı yüklemesi",
+  game_server: "Oyun sunucusu",
+  report_api: "Şikâyet sistemi",
+  admin_catalog: "Yönetici skin kataloğu",
+  user_upload: "Oyuncu yüklemesi",
   team_api: "Takım sistemi",
   official_catalog: "Resmî skin mağazası",
   official_skin_catalog: "Resmî skin kataloğu",
+  website: "Web sitesi",
+  wallet: "Gold cüzdanı",
+  session: "Oturum",
+  game_system: "Oyun sistemi",
 };
 
 const auditValueLabels: Record<string, string> = {
-  "all-ffa-rooms": "Tüm FFA ve Safe Zone odaları",
-  admin_audit_log: "Yönetici işlem kayıtları",
-  game_system: "Oyun sistemi",
-  session: "Oturum",
-  game: "Oyun ayarları",
+  "all-ffa-rooms": "Tüm FFA ve Güvenli Alan odaları",
   success: "Başarılı",
   failed: "Başarısız",
-  credit: "Gold ekleme",
-  debit: "Gold düşme",
-  adjustment: "Düzenleme",
+  credit: "Eklendi",
+  debit: "Harcandı",
+  adjustment: "Bakiye düzeltmesi",
+  transfer: "Aktarım",
   bonus_gold: "Bonus Gold",
   gold: "Gold",
   enabled: "Etkin",
   disabled: "Devre dışı",
-  active: "Etkin",
-  inactive: "Etkin değil",
+  active: "Aktif",
+  inactive: "Pasif",
   open: "Açık",
   closed: "Kapalı",
   reviewing: "İnceleniyor",
   resolved: "Çözüldü",
-  dismissed: "Reddedildi",
+  dismissed: "Kapatıldı",
+  wrong_report: "Yanlışlıkla oluşturulmuş şikâyet",
+  no_violation: "Kural ihlali bulunmadı",
+  insufficient_evidence: "Yetersiz kanıt",
+  duplicate: "Mükerrer kayıt",
+  other: "Diğer",
   accepted: "Kabul edildi",
   rejected: "Reddedildi",
   cancelled: "İptal edildi",
-  leader: "Lider",
-  officer: "Yetkili",
+  leader: "Klan lideri",
+  officer: "Klan yetkilisi",
   member: "Üye",
   public: "Herkese açık",
   private: "Gizli",
   approved: "Onaylandı",
-  pending: "Beklemede",
-  owner: "Ana yönetici",
+  verified: "Doğrulandı",
+  paid: "Ödendi",
+  general: "Genel sohbet",
+  team: "Team sohbeti",
+  clan: "Clan sohbeti",
+  pending: "Bekliyor",
+  owner: "Kurucu",
   administrator: "Yönetici",
   moderator: "Moderatör",
-  support: "Destek",
+  support: "Destek ekibi",
+  auth: "Oturum",
+  login: "Giriş",
+  logout: "Çıkış",
+  normal: "Normal",
+  low: "Düşük",
+  high: "Yüksek",
+  urgent: "Acil",
+  expired: "Süresi doldu",
+  registration: "Kayıt alınıyor",
+  running: "Devam ediyor",
+  completed: "Tamamlandı",
+  void: "Geçersiz",
+  suspended: "Askıya alındı",
+  deleted: "Silinmiş",
+  critical: "Kritik",
+  warning: "Uyarı",
+  info: "Bilgi",
+  online: "Çevrimiçi",
+  offline: "Çevrimdışı",
+  degraded: "Sorunlu",
+  manual: "Elle düzenlendi",
+  match: "Maç sonucu",
+  empty: "Kayıt yok",
+  cheating: "Hile",
+  harassment: "Oyuncuyu rahatsız etme",
+  "inappropriate-name": "Uygunsuz oyuncu adı",
+  bug: "Oyun hatası",
+  report_resolved: "Şikâyet sonucu",
+  gold_penalty: "Gold cezası",
+  gold_penalty_refund: "Gold cezası iadesi",
+  player_notification: "Oyuncu bildirimi",
+  user_upload: "Oyuncu yüklemesi",
+  admin_catalog: "Ortak katalog",
+  system: "Sistem",
+  server: "Oyun sunucusu",
+  performance: "Performans",
+  database: "Veritabanı",
+  redis: "Önbellek bağlantısı",
+  system_state: "Sistem durumu",
+  unknown: "Bilinmiyor",
 };
 
 const auditFieldLabels: Record<string, string> = {
-  roomId: "Oyun modu",
-  gold: "Gold bakiyesi",
-  bonusGold: "Bonus Gold bakiyesi",
-  goldDelta: "Gold değişimi",
-  score: "Skor",
-  scoreDelta: "Skor değişimi",
-  amount: "Miktar",
-  operation: "İşlem türü",
-  source: "İşlem kaynağı",
-  role: "Yetki",
-  status: "Durum",
-  reason: "Gerekçe",
-  profileCode: "Profil kodu",
-  membershipNumber: "Hesap numarası",
-  publicName: "Oyuncu adı",
-  recordTitle: "Rekor ismi",
-  enabled: "Etkin",
-  durationMinutes: "Maç süresi (dakika)",
-  maxPlayers: "Maksimum oyuncu",
-  startingMass: "Başlangıç kütlesi",
-  winnerRewardGold: "Birincilik Gold ödülü",
-  safeZoneCount: "Safe Zone sayısı",
-  userId: "Kullanıcı kimliği",
-  actorUserId: "İşlemi yapan hesap kimliği",
-  targetType: "Hedef türü",
-  targetId: "Hedef kimliği",
-  matchId: "Maç kimliği",
-  skinId: "Skin kimliği",
-  skinName: "Skin adı",
-  clanId: "Klan kimliği",
-  clanName: "Klan adı",
-  tag: "Klan etiketi",
-  email: "E-posta",
-  createdAt: "Oluşturulma tarihi",
-  updatedAt: "Güncellenme tarihi",
-  expiresAt: "Bitiş tarihi",
-  currency: "Para birimi",
-  entryType: "Kayıt türü",
-  action: "İşlem",
-  maintenanceMode: "Bakım modu",
+  alertKey: "Uyarı kodu",
+  alertKeys: "Uyarı kodları",
+  announcementId: "Duyuru kaydı",
+  avatarUrl: "Profil görseli",
+  capacity: "Oyuncu kapasitesi",
   chatEnabled: "Sohbet etkin",
-  ffaEnabled: "FFA etkin",
-  maxPlayersPerRoom: "Oda oyuncu limiti",
-  matchDurationMinutes: "Maç süresi (dakika)",
-  foodTargetCount: "Hedef yem sayısı",
-  virusTargetCount: "Hedef virüs sayısı",
-  goldBoostSmallCost: "Küçük Gold takviyesi maliyeti",
-  goldBoostSmallMass: "Küçük Gold takviyesi kütlesi",
-  goldBoostLargeCost: "Büyük Gold takviyesi maliyeti",
-  goldBoostLargeMass: "Büyük Gold takviyesi kütlesi",
-  safeZoneEnabled: "Safe Zone etkin",
-  safeZoneStartDelaySeconds: "Safe Zone başlangıç gecikmesi (saniye)",
-  safeZoneShrinkIntervalSeconds: "Safe Zone daralma aralığı (saniye)",
-  safeZoneShrinkFactor: "Safe Zone daralma oranı",
-  safeZoneMinimumRadius: "Safe Zone en küçük yarıçapı",
-  safeZoneDamagePerSecond: "Saniyelik Safe Zone hasarı",
-  isPublic: "Profil herkese açık",
-  isTemporary: "Geçici hesap",
+  reason: "Gerekçe",
+  role: "Yetki",
+  updatedAt: "Güncellenme tarihi",
+  category: "Kategori",
+  chargedGold: "Kesilen Gold",
+  deleted: "Silinme durumu",
+  detectedCount: "Tespit sayısı",
+  durationMinutes: "Maç süresi (dakika)",
+  durationSeconds: "Süre (saniye)",
+  endedAt: "Bitiş zamanı",
+  endsAt: "Bitiş zamanı",
+  entryLockSeconds: "Giriş kilidi süresi (saniye)",
+  entryType: "Hareket türü",
+  equippedSkinId: "Kuşanılan skin kaydı",
+  evidenceLocalDate: "Kanıt tarihi",
+  evidenceMessageCount: "Kanıt mesajı sayısı",
+  evidenceUrl: "Kanıt bağlantısı",
+  invitationId: "Davet kaydı",
+  invitationStatus: "Davet durumu",
+  invitedByUserId: "Daveti gönderen hesap",
+  invitedMembershipNumber: "Davet edilen oyuncu numarası",
+  invitedName: "Davet edilen oyuncu adı",
+  nextMatchId: "Sonraki maç kaydı",
+  name: "Ad",
+  override: "Yönetici müdahalesi",
+  playerCount: "Oyuncu sayısı",
+  playerName: "Oyuncu adı",
+  previousName: "Önceki oyuncu adı",
+  referenceId: "İşlem referansı",
+  roomId: "Oyun odası",
+  rooms: "Oda ayarları",
+  roles: "Yetkiler",
+  reviewNote: "İnceleme notu",
+  reviewStatus: "İnceleme durumu",
+  seededTestAccount: "Hazır test hesabı",
+  severity: "Önem seviyesi",
+  sortOrder: "Sıralama",
+  startedAt: "Başlangıç zamanı",
   temporaryExpiresAt: "Geçici hesap bitişi",
-  title: "Başlık",
-  message: "Mesaj",
-  subText: "Alt metin",
-  description: "Açıklama",
-  visibility: "Görünürlük",
-  moderationStatus: "Onay durumu",
-  priceGold: "Gold fiyatı",
-  imageUrl: "Görsel adresi",
-  recordDisplayName: "Rekor görünen adı",
+  type: "Kayıt türü",
+  userAgent: "Tarayıcı ve cihaz bilgisi",
+  walletLedgerId: "Cüzdan hareketi kaydı",
+  adminAuditLogId: "Yönetici işlem kaydı",
+  membership: "Üyelik bilgisi",
+  amount: "Miktar",
+  balanceAfter: "Sonraki bakiye",
+  balanceBefore: "Önceki bakiye",
   bio: "Hakkında",
-  clanNumber: "Klan numarası",
-  clanTag: "Klan etiketi",
-  targetUserId: "İşlem hedefi hesap kimliği",
-  subjectUserId: "İşlem yapılan hesap kimliği",
+  bonusGold: "Bonus Gold bakiyesi",
+  bonus_gold: "Bonus Gold",
   beforeState: "Önceki bilgiler",
   afterState: "Güncel bilgiler",
+  closedWithoutReview: "İncelemeden kapatıldı",
+  closeNote: "Kapatılma açıklaması",
+  closeReason: "Kapatılma gerekçesi",
+  clanId: "Klan kaydı",
+  clanName: "Klan adı",
+  clanNumber: "Klan numarası",
+  clanTag: "Klan etiketi",
+  createdAt: "Oluşturulma tarihi",
+  currency: "Para birimi",
+  description: "Açıklama",
+  email: "E-posta",
+  enabled: "Etkin",
+  entryTypeLabel: "Hareket türü",
+  expiresAt: "Bitiş tarihi",
+  ffaEnabled: "FFA etkin",
+  foodTargetCount: "Hedef yem sayısı",
+  gold: "Gold bakiyesi",
+  goldBoostLargeCost: "Büyük Gold takviyesi maliyeti",
+  goldBoostLargeMass: "Büyük Gold takviyesi kütlesi",
+  goldBoostSmallCost: "Küçük Gold takviyesi maliyeti",
+  goldBoostSmallMass: "Küçük Gold takviyesi kütlesi",
+  goldDelta: "Gold değişimi",
+  id: "Kayıt numarası",
+  imageUrl: "Görsel adresi",
+  invitationStatusLabel: "Davet durumu",
+  isPublic: "Profil herkese açık",
+  isTemporary: "Geçici hesap",
+  maintenanceMode: "Bakım modu",
+  matchDurationMinutes: "Maç süresi (dakika)",
+  matchId: "Maç kaydı",
+  maxPlayers: "En fazla oyuncu sayısı",
+  maxPlayersPerRoom: "Oda oyuncu sınırı",
+  message: "Mesaj",
   metadata: "Ek bilgiler",
+  moderationStatus: "Onay durumu",
+  membershipNumber: "Hesap numarası",
+  operation: "İşlem türü",
+  outcome: "İşlem sonucu",
+  priceGold: "Gold fiyatı",
+  profileCode: "Profil kodu",
+  publicName: "Oyuncu adı",
+  recordDisplayName: "Rekor görünen adı",
+  recordTitle: "Rekor adı",
+  reportId: "Şikâyet kaydı",
+  requestId: "İstek kaydı",
+  reviewed: "İncelendi",
+  reviewedAt: "İnceleme zamanı",
+  reviewedByUserId: "İnceleyen yetkili",
+  resolvedByUserId: "Sonuçlandıran yetkili",
+  safeZoneCount: "Güvenli Alan sayısı",
+  safeZoneDamagePerSecond: "Güvenli Alan saniyelik hasarı",
+  safeZoneEnabled: "Güvenli Alan etkin",
+  safeZoneMinimumRadius: "Güvenli Alan en küçük yarıçapı",
+  safeZoneShrinkFactor: "Güvenli Alan daralma oranı",
+  safeZoneShrinkIntervalSeconds: "Güvenli Alan daralma aralığı (saniye)",
+  safeZoneStartDelaySeconds: "Güvenli Alan başlangıç gecikmesi (saniye)",
+  score: "Skor",
+  scoreDelta: "Skor değişimi",
+  skinId: "Skin kaydı",
+  skinName: "Skin adı",
+  skinPurchaseId: "Skin satın alma kaydı",
+  source: "İşlem kaynağı",
+  status: "Durum",
+  subText: "Alt metin",
+  subjectUserId: "İşlem yapılan hesap",
+  tag: "Klan etiketi",
+  targetId: "İşlem hedefi",
+  targetMembershipNumber: "Hedef oyuncu numarası",
+  targetType: "Hedef türü",
+  targetUserId: "Hedef oyuncu hesabı",
+  title: "Başlık",
+  tournamentId: "Turnuva kaydı",
+  userId: "Oyuncu hesabı",
+  visibility: "Görünürlük",
+  winnerRewardGold: "Birincilik Gold ödülü",
+  actorUserId: "İşlemi yapan hesap",
+  action: "İşlem",
+  ledgerId: "Cüzdan hareketi kaydı",
+  sessionId: "Oturum kaydı",
+  gameId: "Maç kaydı",
+  notificationId: "Bildirim kaydı",
+  profileUrl: "Profil bağlantısı",
+  teamId: "Takım kaydı",
+  senderUserId: "Mesajı gönderen oyuncu",
+  senderMembershipNumber: "Mesajı gönderen oyuncu numarası",
+  senderName: "Mesajı gönderen oyuncu adı",
+  reporterUserId: "Şikâyeti bildiren oyuncu",
+  attemptedEmail: "Giriş denemesinde kullanılan e-posta",
+  sourceRef: "Bildirim kaynak kaydı",
+  publishedAt: "Yayınlanma tarihi",
+  isPublished: "Yayında",
+  version: "Sürüm",
+  publishedCount: "Yayınlanan güncelleme sayısı",
+  releaseCount: "Sürümdeki güncelleme sayısı",
+  timezone: "Saat dilimi",
+  localDate: "Yerel tarih",
+  privacyScope: "Gizlilik kapsamı",
+  messageCount: "Mesaj sayısı",
+  truncated: "Kayıt sınırına ulaşıldı",
 };
 
 function auditTargetLabel(value: string | null) {
@@ -603,32 +798,126 @@ function auditSourceLabel(value: string | null) {
   return auditSourceLabels[value] ?? "Diğer sistem kaynağı";
 }
 
-function auditTargetIdLabel(value: string | null) {
+function auditTargetIdLabel(value: string | null, targetType?: string | null) {
   if (!value) return "";
-  return auditValueLabels[value] ?? value;
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
+    const references: Record<string, string> = {
+      user: "Oyuncu hesabı",
+      player: "Oyuncu profili",
+      report: "Şikâyet kaydı",
+      match: "Maç kaydı",
+      player_record: "Oyuncu rekoru",
+      skin: "Skin kaydı",
+      clan: "Klan kaydı",
+      tournament: "Turnuva kaydı",
+      tournament_room: "Turnuva odası",
+      admin_alert: "Yönetim uyarısı",
+      admin_session: "Yönetici oturumu",
+      game_announcement: "Oyun duyurusu",
+      wallet_ledger: "Cüzdan hareketi",
+      admin_alerts: "Yönetim uyarıları",
+      admin_audit_log: "Yönetici işlem kaydı",
+      game_system: "Oyun sistemi",
+      player_profile: "Oyuncu profili",
+      session: "Oturum kaydı",
+      settings: "Ayar kaydı",
+      account: "Hesap kaydı",
+      wallet: "Cüzdan kaydı",
+      team: "Takım kaydı",
+      announcement: "Duyuru kaydı",
+      name: "Oyuncu adı kaydı",
+      profile: "Profil kaydı",
+      player_name: "Oyuncu adı kaydı",
+      game_room: "Oyun odası",
+    };
+    return references[targetType ?? ""] ?? "İlgili kayıt";
+  }
+  if (/^(ffa|safe-zone|tournament)-[1-9]\d*$/i.test(value)) return adminRoomLabel(value);
+  return auditValueLabels[value] ?? "Kayıt referansı";
 }
 
-function localizeAuditData(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(localizeAuditData);
+function localizeAuditData(
+  value: unknown,
+  referenceLabels: Record<string, string> = {},
+  fieldName = "",
+): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) =>
+      localizeAuditData(item, referenceLabels, fieldName),
+    );
+  }
   if (value && typeof value === "object") {
     return Object.fromEntries(
       Object.entries(value as Record<string, unknown>).map(([key, entry]) => [
-        auditFieldLabels[key] ?? key.replace(/([A-Z])/g, " $1"),
-        localizeAuditData(entry),
+        auditFieldLabels[key] ?? "Diğer bilgi",
+        localizeAuditData(entry, referenceLabels, key),
       ]),
     );
   }
   if (typeof value === "string") {
-    if (/^ffa-[1-9]\\d{0,2}$/.test(value)) return value.toUpperCase();
-    const safeZone = value.match(/^safe-zone-([1-9]\\d{0,2})$/);
-    if (safeZone) return "Safe Zone " + safeZone[1];
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
+      const fieldReferences: Record<string, string> = {
+        userId: "Oyuncu hesabı",
+        actorUserId: "İşlemi yapan hesap",
+        subjectUserId: "İşlem yapılan hesap",
+        targetUserId: "Hedef oyuncu hesabı",
+        reporterUserId: "Şikâyeti bildiren oyuncu",
+        reviewedByUserId: "İnceleyen yetkili",
+        resolvedByUserId: "Sonuçlandıran yetkili",
+        invitedByUserId: "Daveti gönderen oyuncu",
+        announcementId: "Duyuru kaydı",
+        equippedSkinId: "Kuşanılan skin",
+        skinId: "Skin kaydı",
+        skinPurchaseId: "Skin satın alma kaydı",
+        invitationId: "Klan daveti",
+        nextMatchId: "Sonraki maç",
+        matchId: "Maç kaydı",
+        gameId: "Maç kaydı",
+        clanId: "Klan kaydı",
+        tournamentId: "Turnuva kaydı",
+        reportId: "Şikâyet kaydı",
+        requestId: "İstek kaydı",
+        ledgerId: "Cüzdan hareketi",
+        walletLedgerId: "Cüzdan hareketi",
+        adminAuditLogId: "Yönetici işlem kaydı",
+        sessionId: "Oturum kaydı",
+        notificationId: "Bildirim kaydı",
+        teamId: "Takım kaydı",
+        id: "İlgili kayıt",
+        targetId: "İlgili kayıt",
+      };
+      return referenceLabels[value] ?? fieldReferences[fieldName] ?? "İlgili kayıt";
+    }
+    if (fieldName === "action") return actionLabel(value);
+    if (fieldName === "source") return auditSourceLabel(value);
+    if (fieldName === "targetType") return auditTargetLabel(value);
+    if (fieldName === "roomId" || fieldName === "rooms") return adminRoomLabel(value);
+    if (fieldName === "userAgent") return "Tarayıcı ve cihaz bilgisi kaydedildi";
+    if (fieldName === "category") {
+      return auditValueLabels[value] ?? "Diğer kategori";
+    }
+    if (
+      ["status", "reviewStatus", "moderationStatus", "role", "roles", "visibility", "severity", "entryType", "currency", "invitationStatus", "operation", "type", "alertKey", "alertKeys"].includes(fieldName)
+    ) {
+      return auditValueLabels[value] ?? "Diğer değer";
+    }
+    if (/^ffa-([1-9]\d{0,2})$/i.test(value)) return "FFA " + value.split("-")[1];
+    if (/^safe-zone-([1-9]\d{0,2})$/i.test(value)) {
+      return "Güvenli Alan " + value.split("-")[2];
+    }
+    if (/^[a-z][a-z0-9]*(?:[._][a-z0-9_-]+)+$/i.test(value)) {
+      return auditValueLabels[value] ?? "Diğer sistem değeri";
+    }
     return auditValueLabels[value] ?? value;
   }
   return value;
 }
 
-function auditJson(value: unknown) {
-  return JSON.stringify(localizeAuditData(value), null, 2);
+function auditJson(
+  value: unknown,
+  referenceLabels: Record<string, string> = {},
+) {
+  return JSON.stringify(localizeAuditData(value, referenceLabels), null, 2);
 }
 
 export default function AdminControlCenter({ section }: { section: Section }) {
@@ -650,16 +939,14 @@ export default function AdminControlCenter({ section }: { section: Section }) {
   const [temporaryHours, setTemporaryHours] = useState("24");
 
   const [reports, setReports] = useState<AdminReport[]>([]);
-  const [reportFilter, setReportFilter] = useState("open");
+  const [reportFilter, setReportFilter] = useState("active");
   const [canResolveReports, setCanResolveReports] = useState(false);
+  const [canApplyGoldPenalty, setCanApplyGoldPenalty] = useState(false);
+  const [currentReportAdmin, setCurrentReportAdmin] = useState<{
+    publicName: string | null;
+    membershipNumber: number | null;
+  } | null>(null);
   const [reportAssignees, setReportAssignees] = useState<AdminReportAssignee[]>([]);
-  const [reportWorkflowDrafts, setReportWorkflowDrafts] = useState<
-    Record<
-      string,
-      { assignedToUserId: string; priority: string; internalNote: string }
-    >
-  >({});
-
   const [skins, setSkins] = useState<PendingSkin[]>([]);
   const [canModerateSkins, setCanModerateSkins] = useState(false);
   const [canUploadCatalogSkins, setCanUploadCatalogSkins] = useState(false);
@@ -717,22 +1004,14 @@ export default function AdminControlCenter({ section }: { section: Section }) {
     const data = await api<{
       reports: AdminReport[];
       assignees: AdminReportAssignee[];
-      permissions?: { canModerate?: boolean };
+      permissions?: { canModerate?: boolean; canApplyGoldPenalty?: boolean };
+      currentAdmin?: { publicName: string | null; membershipNumber: number | null };
     }>("/api/admin/reports" + suffix);
     setReports(data.reports ?? []);
     setReportAssignees(data.assignees ?? []);
-    setReportWorkflowDrafts((current) => {
-      const next = { ...current };
-      for (const report of data.reports ?? []) {
-        next[report.id] ??= {
-          assignedToUserId: report.workflow.assignedToUserId ?? "",
-          priority: report.workflow.priority ?? "normal",
-          internalNote: report.workflow.internalNote ?? "",
-        };
-      }
-      return next;
-    });
     setCanResolveReports(Boolean(data.permissions?.canModerate));
+    setCanApplyGoldPenalty(Boolean(data.permissions?.canApplyGoldPenalty));
+    setCurrentReportAdmin(data.currentAdmin ?? null);
   }, []);
 
   const loadSkins = useCallback(async () => {
@@ -1002,28 +1281,97 @@ export default function AdminControlCenter({ section }: { section: Section }) {
   ) {
     await runAction("report:" + report.id, async () => {
       await api("/api/admin/reports/" + report.id, json("PATCH", { status }));
-      setResult("Rapor durumu güncellendi.");
+      setResult(status === "resolved" ? "Şikâyet çözüldü." : "Şikâyet incelemeye alındı.");
       await loadReports(reportFilter);
       await loadOverview();
     });
   }
 
-  async function updateReportWorkflow(report: AdminReport) {
-    const draft = reportWorkflowDrafts[report.id] ?? {
-      assignedToUserId: report.workflow.assignedToUserId ?? "",
-      priority: report.workflow.priority ?? "normal",
-      internalNote: report.workflow.internalNote ?? "",
-    };
+  async function closeReport(
+    report: AdminReport,
+    reviewed: boolean,
+    closeReason: string,
+    closeNote: string,
+  ) {
+    await runAction("report:" + report.id, async () => {
+      await api(
+        "/api/admin/reports/" + report.id,
+        json("PATCH", {
+          status: "dismissed",
+          reviewed,
+          closeReason,
+          closeNote: closeNote.trim() || undefined,
+        }),
+      );
+      setResult(
+        reviewed
+          ? "Şikâyet gerekçesiyle kapatıldı."
+          : "Şikâyet incelenmeden kapatıldı ve gerekçesi kaydedildi.",
+      );
+      await loadReports(reportFilter);
+      await loadOverview();
+      await loadActivity(0);
+    });
+  }
+
+  async function applyReportGoldPenalty(
+    report: AdminReport,
+    amount: number,
+    reason: string,
+  ) {
+    if (
+      !window.confirm(
+        (report.targetMembershipNumber
+          ? "Oyuncu #" + report.targetMembershipNumber
+          : "Hedef oyuncu") +
+          " hesabından " + number(amount) + " Gold kesilsin mi? Bu şikâyette ikinci kez ceza uygulanamaz.",
+      )
+    ) return;
+    await runAction("report-penalty:" + report.id, async () => {
+      await api(
+        "/api/admin/reports/" + report.id + "/gold-penalty",
+        json("POST", { amount, reason }),
+      );
+      setResult(number(amount) + " Gold cezası uygulandı ve oyuncuya bildirim gönderildi.");
+      await loadReports(reportFilter);
+      await loadActivity(0);
+      await loadOverview();
+    });
+  }
+
+  async function refundReportGoldPenalty(
+    report: AdminReport,
+    reason: string,
+  ) {
+    if (
+      !window.confirm(
+        "Bu şikâyet kapsamında kesilen " +
+          number(report.goldPenalty?.amount ?? 0) +
+          " Gold oyuncuya iade edilsin mi? Eski ceza kaydı silinmeyecek.",
+      )
+    ) return;
+    await runAction("report-refund:" + report.id, async () => {
+      await api(
+        "/api/admin/reports/" + report.id + "/gold-penalty/refund",
+        json("POST", { reason }),
+      );
+      setResult("Gold cezası iade edildi; düzeltme ve oyuncu bildirimi kaydedildi.");
+      await loadReports(reportFilter);
+      await loadActivity(0);
+      await loadOverview();
+    });
+  }
+
+  async function updateReportAssignee(
+    report: AdminReport,
+    assignedToUserId: string | null,
+  ) {
     await runAction("report-workflow:" + report.id, async () => {
       await api(
         "/api/admin/reports/" + report.id + "/workflow",
-        json("PATCH", {
-          assignedToUserId: draft.assignedToUserId || null,
-          priority: draft.priority,
-          internalNote: draft.internalNote.trim() || null,
-        }),
+        json("PATCH", { assignedToUserId }),
       );
-      setResult("Rapor ataması, önceliği ve iç notu kaydedildi.");
+      setResult("Moderatör ataması güncellendi.");
       await loadReports(reportFilter);
     });
   }
@@ -1162,13 +1510,15 @@ export default function AdminControlCenter({ section }: { section: Section }) {
               filter={reportFilter}
               setFilter={setReportFilter}
               canResolve={canResolveReports}
+              canApplyGoldPenalty={canApplyGoldPenalty}
+              currentAdmin={currentReportAdmin}
               busy={busy}
               onStatus={updateReport}
-              onChat={(report) => setModal({ kind: "chat", report })}
+              onClose={closeReport}
+              onGoldPenalty={applyReportGoldPenalty}
+              onGoldPenaltyRefund={refundReportGoldPenalty}
               assignees={reportAssignees}
-              workflowDrafts={reportWorkflowDrafts}
-              setWorkflowDrafts={setReportWorkflowDrafts}
-              onWorkflowSave={updateReportWorkflow}
+              onAssigneeChange={updateReportAssignee}
             />
           )}
           {section === "skins" && (
@@ -1403,7 +1753,7 @@ function OverviewSection({ overview }: { overview: Overview | null }) {
           <div className="ac-role-list">
             {overview.roles.map((role) => (
               <span className="ac-role-chip" key={role}>
-                {roleLabels[role] ?? role}
+                {roleLabels[role] ?? "Diğer yetki"}
               </span>
             ))}
           </div>
@@ -1710,7 +2060,7 @@ function UsersSection(props: {
                 )}
                 <button
                   className="ac-button ac-button-icon"
-                  title="Ban geçmişi"
+                  title="Yasaklama geçmişi"
                   type="button"
                   onClick={() => props.onBanHistory(user)}
                 >
@@ -1762,27 +2112,21 @@ function ReportsSection(props: {
   filter: string;
   setFilter: (value: string) => void;
   canResolve: boolean;
+  canApplyGoldPenalty: boolean;
+  currentAdmin: { publicName: string | null; membershipNumber: number | null } | null;
   busy: string;
   onStatus: (report: AdminReport, status: AdminReport["status"]) => void;
-  onChat: (report: AdminReport) => void;
+  onClose: (report: AdminReport, reviewed: boolean, reason: string, note: string) => void;
+  onGoldPenalty: (report: AdminReport, amount: number, reason: string) => void;
+  onGoldPenaltyRefund: (report: AdminReport, reason: string) => void;
   assignees: AdminReportAssignee[];
-  workflowDrafts: Record<
-    string,
-    { assignedToUserId: string; priority: string; internalNote: string }
-  >;
-  setWorkflowDrafts: (
-    updater: (
-      current: Record<
-        string,
-        { assignedToUserId: string; priority: string; internalNote: string }
-      >,
-    ) => Record<
-      string,
-      { assignedToUserId: string; priority: string; internalNote: string }
-    >,
-  ) => void;
-  onWorkflowSave: (report: AdminReport) => void;
+  onAssigneeChange: (report: AdminReport, assignedToUserId: string | null) => void;
 }) {
+  const [closingReportId, setClosingReportId] = useState("");
+  const [closeReviewed, setCloseReviewed] = useState(true);
+  const [closeReason, setCloseReason] = useState("no_violation");
+  const [closeNote, setCloseNote] = useState("");
+
   return (
     <section className="ac-panel">
       <div className="ac-panel-heading">
@@ -1792,7 +2136,7 @@ function ReportsSection(props: {
             Oyuncu bildirimleri{" "}
             <span className="ac-inline-count">{props.reports.length}</span>
           </h2>
-          <p>Atama, tekrar analizi, iç not, kanıt ve çözüm süresi aynı rapor kaydında tutulur.</p>
+          <p>Oyuncu bildirimlerini incele ve gerekli moderasyon kararını ver.</p>
         </div>
         <label className="ac-filter-label">
           Durum
@@ -1800,21 +2144,17 @@ function ReportsSection(props: {
             value={props.filter}
             onChange={(event) => props.setFilter(event.target.value)}
           >
-            <option value="open">Açık</option>
+            <option value="active">Aktif şikâyetler</option>
+            <option value="open">Bekliyor</option>
             <option value="reviewing">İnceleniyor</option>
             <option value="resolved">Çözüldü</option>
-            <option value="dismissed">Reddedildi</option>
-            <option value="all">Tümü</option>
+            <option value="dismissed">Kapatıldı</option>
+            <option value="all">Tüm geçmiş</option>
           </select>
         </label>
       </div>
       <div className="ac-report-list">
         {props.reports.map((report) => {
-          const draft = props.workflowDrafts[report.id] ?? {
-            assignedToUserId: report.workflow.assignedToUserId ?? "",
-            priority: report.workflow.priority ?? "normal",
-            internalNote: report.workflow.internalNote ?? "",
-          };
           return (
             <article className="ac-report-card" key={report.id}>
               <div className="ac-report-leading">
@@ -1824,7 +2164,7 @@ function ReportsSection(props: {
               </div>
               <div className="ac-report-main">
                 <div className="ac-report-meta">
-                  <strong>{report.category}</strong>
+                  <strong>{reportCategoryLabels[report.category] ?? "Diğer"}</strong>
                   <span
                     className={
                       "ac-state-pill " +
@@ -1842,28 +2182,138 @@ function ReportsSection(props: {
                   <time>{date(report.createdAt)}</time>
                 </div>
                 <p>{report.details}</p>
+                {report.evidenceSnapshot ? (
+                  <div className="ac-report-history ac-report-evidence">
+                    <strong>
+                      Sohbet delilleri · {number(report.evidenceSnapshot.messageCount)} mesaj
+                      {" · " + report.evidenceSnapshot.localDate}
+                    </strong>
+                    <small>
+                      Genel, Team ve Clan sohbetleri; konuşmaya katılan herkesin oyuncu koduyla listelenir.
+                    </small>
+                    {report.evidenceSnapshot.truncated ? (
+                      <small className="ac-muted-warning">
+                        Delil yoğunluğu nedeniyle en son 3.000 mesaj kaydedildi.
+                      </small>
+                    ) : null}
+                    {report.evidenceSnapshot.note ? (
+                      <small>{report.evidenceSnapshot.note}</small>
+                    ) : null}
+                    {(["general", "team", "clan"] as const).map((channel) => {
+                      const messages = report.evidenceSnapshot?.channels[channel] ?? [];
+                      const channelName =
+                        channel === "general"
+                          ? "Genel sohbet"
+                          : channel === "team"
+                            ? "Team sohbeti"
+                            : "Clan sohbeti";
+                      return (
+                        <div className="ac-report-evidence-channel" key={channel}>
+                          <strong>{channelName} · {messages.length} mesaj</strong>
+                          {messages.length ? (
+                            messages.map((message, index) => (
+                              <div
+                                className="ac-report-evidence-message"
+                                key={message.sentAt + ":" + String(message.senderMembershipNumber ?? "x") + ":" + index}
+                              >
+                                <div className="ac-report-evidence-sender">
+                                  <strong>
+                                    {message.senderMembershipNumber
+                                      ? "#" + number(message.senderMembershipNumber)
+                                      : "Oyuncu kodu yok"}
+                                    {" · " + message.senderName}
+                                  </strong>
+                                  <time>{date(message.sentAt)}</time>
+                                </div>
+                                <p>{message.message}</p>
+                              </div>
+                            ))
+                          ) : (
+                            <small>Bu kanalda kayıtlı mesaj yok.</small>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
                 <small>
-                  Bildiren: <b>{report.reporterName}</b>
-                  {report.targetName
-                    ? " · Hedef: " + report.targetName
-                    : " · Hedef oyuncu yok"}
                 </small>
-                <small>
-                  {report.duplicateCount > 1
-                    ? "Aynı oyuncu/kategori için " + report.duplicateCount + " rapor var"
-                    : "Tekil rapor"}
-                  {" · "}
-                  {report.resolutionSeconds !== null
-                    ? "Çözüm süresi: " + Math.round(report.resolutionSeconds / 60) + " dk"
-                    : "Bekleme: " + Math.round(report.ageSeconds / 60) + " dk"}
-                  {" · "}
-                  Öncelik: {draft.priority}
-                </small>
-                {report.workflow.assignedToName ? (
-                  <small>Atanan: {report.workflow.assignedToName}</small>
-                ) : (
-                  <small>Henüz moderatör atanmamış</small>
-                )}
+                {report.closedWithoutReview || report.closeReason ? (
+                  <div className="ac-report-history">
+                    <strong>Kapatılma bilgisi</strong>
+                    <small>
+                      {report.closedWithoutReview ? "İncelenmeden kapatıldı" : "İncelendikten sonra kapatıldı"}
+                      {report.closeReason ? " · " + ({
+                        wrong_report: "Yanlışlıkla oluşturulmuş şikâyet",
+                        no_violation: "Kural ihlali bulunmadı",
+                        insufficient_evidence: "Yetersiz delil",
+                        duplicate: "Mükerrer şikâyet",
+                        other: "Diğer",
+                      }[report.closeReason] ?? report.closeReason) : ""}
+                    </small>
+                    {report.closeNote ? <small>{report.closeNote}</small> : null}
+                    {report.resolvedByMembershipNumber || report.resolvedByName ? (
+                      <small>
+                        İşlemi yapan: {report.resolvedByMembershipNumber ?? report.resolvedByName}
+                        {report.resolvedAt ? " · " + date(report.resolvedAt) : ""}
+                      </small>
+                    ) : null}
+                    {report.reviewedByMembershipNumber || report.reviewedByName ? (
+                      <small>
+                        İnceleyen yetkili: {report.reviewedByMembershipNumber ?? report.reviewedByName}
+                        {report.reviewedAt ? " · " + date(report.reviewedAt) : ""}
+                      </small>
+                    ) : report.reviewedAt ? (
+                      <small>İnceleme: {date(report.reviewedAt)}</small>
+                    ) : null}
+                  </div>
+                ) : null}
+                {report.goldPenalty ? (
+                  <div className="ac-report-history">
+                    <strong>Gold cezası uygulandı</strong>
+                    <small>
+                      {number(report.goldPenalty.amount)} Gold ·
+                      Önceki bakiye: {number(report.goldPenalty.balanceBefore)} ·
+                      Yeni bakiye: {number(report.goldPenalty.balanceAfter)}
+                    </small>
+                    <small>Gerekçe: {report.goldPenalty.reason}</small>
+                    <small>İşlem tarihi: {date(report.goldPenalty.createdAt)}</small>
+                  </div>
+                ) : null}
+                {report.goldPenaltyRefund ? (
+                  <div className="ac-report-history">
+                    <strong>Gold cezası iade edildi</strong>
+                    <small>
+                      {number(report.goldPenaltyRefund.amount)} Gold ·
+                      Önceki bakiye: {number(report.goldPenaltyRefund.balanceBefore)} ·
+                      Yeni bakiye: {number(report.goldPenaltyRefund.balanceAfter)}
+                    </small>
+                    <small>İade gerekçesi: {report.goldPenaltyRefund.reason}</small>
+                    <small>İade tarihi: {date(report.goldPenaltyRefund.createdAt)}</small>
+                  </div>
+                ) : null}
+                {props.canApplyGoldPenalty &&
+                  report.goldPenalty &&
+                  !report.goldPenaltyRefund ? (
+                    <ReportPenaltyRefundForm
+                      currentAdmin={props.currentAdmin}
+                      busy={props.busy === "report-refund:" + report.id}
+                      onSubmit={(reason) => props.onGoldPenaltyRefund(report, reason)}
+                    />
+                  ) : null}
+                {props.canApplyGoldPenalty &&
+                  report.targetUserId &&
+                  !report.goldPenalty &&
+                  report.status !== "resolved" &&
+                  report.status !== "dismissed" ? (
+                    <ReportPenaltyForm
+                      report={report}
+                      currentAdmin={props.currentAdmin}
+                      busy={props.busy === "report-penalty:" + report.id}
+                      onSubmit={(amount, reason) => props.onGoldPenalty(report, amount, reason)}
+                    />
+                  ) : null}
+
                 {report.matchId || report.evidenceUrl ? (
                   <div className="ac-report-history">
                     <strong>Kanıt ve maç kaydı</strong>
@@ -1891,122 +2341,35 @@ function ReportsSection(props: {
                     <small>{date(report.appeal.createdAt)}</small>
                   </div>
                 ) : null}
-                {report.targetHistory.length ? (
-                  <div className="ac-report-history">
-                    <strong>Hedef oyuncunun önceki raporları</strong>
-                    {report.targetHistory.slice(0, 4).map((history) => (
-                      <small key={history.id}>
-                        {history.category} · {reportLabels[history.status as AdminReport["status"]] ?? history.status} · {date(history.createdAt)}
-                      </small>
-                    ))}
-                  </div>
-                ) : null}
                 {report.chatMuted && (
                   <small className="ac-muted-warning">
                     Sohbet yasağı aktif · Bitiş: {date(report.chatMuteExpiresAt)}
                   </small>
                 )}
-                {report.workflow.internalNote ? (
-                  <div className="ac-report-history">
-                    <strong>Admin iç notu</strong>
-                    <small>{report.workflow.internalNote}</small>
-                  </div>
-                ) : null}
               </div>
               <div className="ac-report-actions">
                 <label className="ac-filter-label">
                   Atanan moderatör
                   <select
-                    value={draft.assignedToUserId}
+                    disabled={Boolean(props.busy)}
+                    value={report.workflow.assignedToUserId ?? ""}
                     onChange={(event) =>
-                      props.setWorkflowDrafts((current) => ({
-                        ...current,
-                        [report.id]: {
-                          ...draft,
-                          assignedToUserId: event.target.value,
-                        },
-                      }))
+                      props.onAssigneeChange(report, event.target.value || null)
                     }
                   >
                     <option value="">Atama yok</option>
                     {props.assignees.map((assignee) => (
                       <option key={assignee.id} value={assignee.id}>
                         {(assignee.publicName ?? assignee.email) +
-                          " · " + assignee.roles.join(", ")}
+                          " · " + assignee.roles.map((role) => roleLabels[role] ?? "Diğer yetki").join(", ")}
                       </option>
                     ))}
                   </select>
                 </label>
-                <label className="ac-filter-label">
-                  Öncelik
-                  <select
-                    value={draft.priority}
-                    onChange={(event) =>
-                      props.setWorkflowDrafts((current) => ({
-                        ...current,
-                        [report.id]: {
-                          ...draft,
-                          priority: event.target.value,
-                        },
-                      }))
-                    }
-                  >
-                    <option value="low">Düşük</option>
-                    <option value="normal">Normal</option>
-                    <option value="high">Yüksek</option>
-                    <option value="urgent">Acil</option>
-                  </select>
-                </label>
-                <label className="ac-filter-label">
-                  Admin iç notu
-                  <textarea
-                    rows={3}
-                    value={draft.internalNote}
-                    onChange={(event) =>
-                      props.setWorkflowDrafts((current) => ({
-                        ...current,
-                        [report.id]: {
-                          ...draft,
-                          internalNote: event.target.value,
-                        },
-                      }))
-                    }
-                  />
-                </label>
-                <button
-                  className="ac-button ac-button-secondary"
-                  type="button"
-                  disabled={props.busy === "report-workflow:" + report.id}
-                  onClick={() => props.onWorkflowSave(report)}
-                >
-                  İş akışını kaydet
-                </button>
-                {props.canResolve && report.targetUserId && (
-                  <button
-                    className="ac-button ac-button-secondary"
-                    type="button"
-                    onClick={() => props.onChat(report)}
-                    disabled={Boolean(props.busy)}
-                  >
-                    {report.chatMuted
-                      ? "Sohbet yasağını kaldır"
-                      : "Sohbeti yönet"}
-                  </button>
-                )}
                 {props.canResolve &&
                   report.status !== "resolved" &&
                   report.status !== "dismissed" && (
                     <>
-                      {report.status === "open" && (
-                        <button
-                          className="ac-button ac-button-quiet"
-                          type="button"
-                          disabled={props.busy === "report:" + report.id}
-                          onClick={() => props.onStatus(report, "reviewing")}
-                        >
-                          İncelemeye al
-                        </button>
-                      )}
                       <button
                         className="ac-button ac-button-quiet"
                         type="button"
@@ -2018,13 +2381,73 @@ function ReportsSection(props: {
                       <button
                         className="ac-button ac-button-quiet is-danger"
                         type="button"
-                        disabled={props.busy === "report:" + report.id}
-                        onClick={() => props.onStatus(report, "dismissed")}
+                        disabled={Boolean(props.busy)}
+                        onClick={() => {
+                          setClosingReportId(report.id);
+                          setCloseReviewed(true);
+                          setCloseReason("no_violation");
+                          setCloseNote("");
+                        }}
                       >
-                        Reddet
+                        Kapat
                       </button>
+
                     </>
                   )}
+                {closingReportId === report.id && (
+                  <form
+                    className="ac-report-history"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      props.onClose(report, closeReviewed, closeReason, closeNote);
+                      setClosingReportId("");
+                    }}
+                  >
+                    <strong>
+                      Şikâyeti kapat
+                    </strong>
+                    <label className="ac-filter-label">
+                      Kapatılma gerekçesi
+                      <select
+                        value={closeReason}
+                        onChange={(event) => setCloseReason(event.target.value)}
+                        required
+                      >
+                        <option value="wrong_report">Yanlışlıkla oluşturulmuş şikâyet</option>
+                        <option value="no_violation" disabled={!closeReviewed}>Kural ihlali bulunmadı</option>
+                        <option value="insufficient_evidence" disabled={!closeReviewed}>Yetersiz delil</option>
+                        <option value="duplicate">Mükerrer şikâyet</option>
+                        <option value="other">Diğer</option>
+                      </select>
+                    </label>
+                    <label className="ac-filter-label">
+                      Ek açıklama {closeReason === "other" ? "(zorunlu)" : "(isteğe bağlı)"}
+                      <textarea
+                        rows={3}
+                        value={closeNote}
+                        onChange={(event) => setCloseNote(event.target.value)}
+                        maxLength={2000}
+                        required={closeReason === "other"}
+                      />
+                    </label>
+                    <div className="ac-report-actions">
+                      <button
+                        className="ac-button ac-button-secondary"
+                        type="button"
+                        onClick={() => setClosingReportId("")}
+                      >
+                        Vazgeç
+                      </button>
+                      <button
+                        className="ac-button ac-button-primary"
+                        type="submit"
+                        disabled={Boolean(props.busy) || (closeReason === "other" && closeNote.trim().length < 5)}
+                      >
+                        Kapatmayı Onayla
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
             </article>
           );
@@ -2038,6 +2461,109 @@ function ReportsSection(props: {
         )}
       </div>
     </section>
+  );
+}
+
+
+function ReportPenaltyRefundForm(props: {
+  currentAdmin: { publicName: string | null; membershipNumber: number | null } | null;
+  busy: boolean;
+  onSubmit: (reason: string) => void;
+}) {
+  const [reason, setReason] = useState("");
+  return (
+    <form
+      className="ac-report-history"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (reason.trim().length < 5) return;
+        props.onSubmit(reason.trim());
+      }}
+    >
+      <strong>Gold cezasını iade et</strong>
+      <small>
+        İşlemi yapan yetkili: {props.currentAdmin?.membershipNumber ?? props.currentAdmin?.publicName ?? "Oturum açmış yetkili"}
+      </small>
+      <label className="ac-filter-label">
+        İade gerekçesi
+        <textarea
+          rows={2}
+          minLength={5}
+          maxLength={500}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          required
+        />
+      </label>
+      <button
+        className="ac-button ac-button-secondary"
+        type="submit"
+        disabled={props.busy || reason.trim().length < 5}
+      >
+        {props.busy ? "İade ediliyor..." : "Gold Cezasını İade Et"}
+      </button>
+    </form>
+  );
+}
+
+function ReportPenaltyForm(props: {
+  report: AdminReport;
+  currentAdmin: { publicName: string | null; membershipNumber: number | null } | null;
+  busy: boolean;
+  onSubmit: (amount: number, reason: string) => void;
+}) {
+  const [amount, setAmount] = useState("100");
+  const [reason, setReason] = useState("");
+  const balance = props.report.targetGoldBalance ?? 0;
+  const numericAmount = Number(amount);
+  return (
+    <form
+      className="ac-report-history"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!Number.isSafeInteger(numericAmount) || numericAmount < 1 || numericAmount > balance || reason.trim().length < 5) return;
+        props.onSubmit(numericAmount, reason.trim());
+      }}
+    >
+      <strong>Gold cezası</strong>
+      <small>
+        Hedef oyuncu: {props.report.targetMembershipNumber ?? props.report.targetName ?? "—"}
+        {" · "}Mevcut bakiye: {number(balance)} Gold
+      </small>
+      <small>
+        İşlemi yapan yetkili: {props.currentAdmin?.membershipNumber ?? props.currentAdmin?.publicName ?? "Oturum açmış yetkili"}
+      </small>
+      <label className="ac-filter-label">
+        Kesilecek Gold
+        <input
+          type="number"
+          min={1}
+          max={Math.min(balance, 1_000_000)}
+          step={1}
+          value={amount}
+          onChange={(event) => setAmount(event.target.value)}
+          required
+        />
+      </label>
+      <label className="ac-filter-label">
+        Ceza gerekçesi
+        <textarea
+          rows={2}
+          minLength={5}
+          maxLength={500}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          required
+        />
+      </label>
+      <button
+        className="ac-button ac-button-secondary is-danger"
+        type="submit"
+        disabled={props.busy || !Number.isSafeInteger(numericAmount) || numericAmount < 1 || numericAmount > balance || reason.trim().length < 5}
+      >
+        {props.busy ? "Ceza uygulanıyor..." : "Gold Cezasını Uygula"}
+      </button>
+    </form>
   );
 }
 
@@ -2137,7 +2663,15 @@ function AuditSection(props: {
           <span className="ac-count">{props.entries.length} kayıt</span>
         </div>
         <div className="ac-audit-list">
-          {props.entries.map((entry) => (
+          {props.entries.map((entry) => {
+            const referenceLabels: Record<string, string> = { ...entry.referenceLabels };
+            if (entry.actorUserId && entry.actorName) {
+              referenceLabels[entry.actorUserId] = entry.actorName;
+            }
+            if (entry.subjectUserId && entry.subjectName) {
+              referenceLabels[entry.subjectUserId] = entry.subjectName;
+            }
+            return (
             <article className="ac-audit-row" key={entry.id}>
               <span
                 className={
@@ -2155,6 +2689,7 @@ function AuditSection(props: {
                 <strong>{actionLabel(entry.action)}</strong>
                 <span>
                   {entry.actorName ?? entry.actorEmail ?? "Silinmiş hesap"}
+                  {entry.actorMembershipNumber ? " (#" + number(entry.actorMembershipNumber) + ")" : ""}
                   {entry.targetType
                     ? " → " + auditTargetLabel(entry.targetType)
                     : ""}
@@ -2168,7 +2703,7 @@ function AuditSection(props: {
                               number(entry.subjectMembershipNumber) +
                               ")"
                             : "")
-                        : auditTargetIdLabel(entry.targetId))
+                        : (entry.targetLabel ?? auditTargetIdLabel(entry.targetId, entry.targetType)))
                     : ""}
                 </span>
                 <small>
@@ -2183,7 +2718,7 @@ function AuditSection(props: {
                               number(entry.subjectMembershipNumber) +
                               ")"
                             : "")
-                        : (entry.subjectEmail ?? entry.subjectUserId))
+                        : (entry.subjectEmail ?? auditTargetIdLabel(entry.subjectUserId)))
                     : ""}
                 </small>
                 {(entry.beforeState ||
@@ -2193,13 +2728,13 @@ function AuditSection(props: {
                     <summary>İşlem ayrıntıları</summary>
                     <div className="ac-audit-json">
                       {entry.beforeState && (
-                        <pre>Önce: {auditJson(entry.beforeState)}</pre>
+                        <pre>Önce: {auditJson(entry.beforeState, referenceLabels)}</pre>
                       )}
                       {entry.afterState && (
-                        <pre>Sonra: {auditJson(entry.afterState)}</pre>
+                        <pre>Sonra: {auditJson(entry.afterState, referenceLabels)}</pre>
                       )}
                       {Object.keys(entry.metadata ?? {}).length > 0 && (
-                        <pre>Ek bilgi: {auditJson(entry.metadata)}</pre>
+                        <pre>Ek bilgi: {auditJson(entry.metadata, referenceLabels)}</pre>
                       )}
                     </div>
                   </details>
@@ -2207,7 +2742,8 @@ function AuditSection(props: {
               </div>
               <time>{date(entry.createdAt)}</time>
             </article>
-          ))}
+            );
+          })}
           {!props.entries.length && (
             <div className="ac-empty-state">
               <History size={25} />
@@ -2255,6 +2791,7 @@ function AuditSection(props: {
                   <strong>{actionLabel(entry.action)}</strong>
                   <span>
                     {entry.actorName ?? entry.actorEmail ?? "Silinmiş hesap"}
+                    {entry.actorMembershipNumber ? " (#" + number(entry.actorMembershipNumber) + ")" : ""}
                     {" → " + auditTargetLabel(entry.targetType)}
                     {" · " +
                       (entry.targetName
@@ -2374,7 +2911,7 @@ function UserActionModal(props: {
         {props.modal.kind === "ban" && (
           <form className="ac-modal-form" onSubmit={props.onBan}>
             <label>
-              Ban türü
+              Yasaklama türü
               <select
                 value={props.banMode}
                 onChange={(event) =>
@@ -2649,7 +3186,7 @@ function UserActionModal(props: {
             {props.wallet?.history.map((entry) => (
               <article key={entry.id}>
                 <div>
-                  <strong>{entry.entryType}</strong>
+                  <strong>{walletEntryLabel(entry.entryType)}</strong>
                   <small>{entry.reason}</small>
                 </div>
                 <div className="ac-wallet-amount">

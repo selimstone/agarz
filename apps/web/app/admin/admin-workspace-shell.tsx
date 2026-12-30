@@ -101,6 +101,7 @@ const NAVIGATION: Array<{ label: string; items: Item[] }> = [
       { href: "/admin/last-winners", label: "Onur Tablosu Yönetimi", icon: Trophy, roles: MODERATOR_SUPPORT },
       { href: "/admin/alerts", label: "Sistem Uyarıları", icon: Bell, roles: OWNER },
       { href: "/admin/security", label: "Yönetici Güvenliği", icon: ShieldCheck, roles: OWNER_ADMIN },
+      { href: "/admin/ip-controls", label: "IP Engelleri", icon: Shield, roles: OWNER },
       { href: "/admin/audit", label: "İşlem Kayıtları", icon: ClipboardList, roles: OWNER_ADMIN },
     ],
   },
@@ -118,6 +119,7 @@ const PAGE_NAMES: Record<string, string> = {
   "/admin/last-winners": "Onur Tablosu Yönetimi",
   "/admin/alerts": "Sistem Uyarıları",
   "/admin/security": "Yönetici Güvenliği",
+  "/admin/ip-controls": "IP Engelleri",
   "/admin/tournament-rooms": "Turnuva Odaları",
   "/admin/announcements": "Duyurular",
   "/admin/lastupdates": "Güncellemeler",
@@ -128,10 +130,10 @@ const PAGE_NAMES: Record<string, string> = {
 function roleLabel(role: string) {
   return (
     {
-      owner: "Ana yönetici",
+      owner: "Kurucu",
       administrator: "Yönetici",
       moderator: "Moderatör",
-      support: "Destek",
+      support: "Destek ekibi",
     }[role] ?? role
   );
 }
@@ -156,7 +158,7 @@ export default function AdminWorkspaceShell({
   const [notice, setNotice] = useState("");
   const overviewRequestInFlight = useRef(false);
 
-  const isLogin = pathname === "/admin/giris";
+  const isLogin = pathname.replace(/\/+$/, "") === "/admin/giris";
 
   const loadOverview = useCallback(async () => {
     if (isLogin || overviewRequestInFlight.current) return;
@@ -211,7 +213,7 @@ export default function AdminWorkspaceShell({
   async function logout() {
     setRefreshing(true);
     try {
-      const response = await fetch("/api/auth/logout", { method: "POST" });
+      const response = await fetch("/api/admin/auth/logout", { method: "POST" });
       if (!response.ok) throw new Error("Oturum kapatılamadı.");
       window.location.assign("/tr/admin/giris");
     } catch (error) {
@@ -241,7 +243,7 @@ export default function AdminWorkspaceShell({
       ? "Sistem erişimi doğrulandı"
       : serverStatus === "online"
         ? "Oyun sunucusu çevrimiçi"
-        : "Server aktif değil. FFA'lar çalışmıyor.";
+        : "Oyun sunucusu aktif değil. FFA odaları çalışmıyor.";
 
   return (
     <div className="ac-app-shell">
@@ -256,7 +258,7 @@ export default function AdminWorkspaceShell({
           <span className="ac-brand-mark">A</span>
           <span className="ac-brand-word">
             <strong>AGARZ</strong>
-            <small>CONTROL ROOM</small>
+            <small>YÖNETİM PANELİ</small>
           </span>
         </Link>
 

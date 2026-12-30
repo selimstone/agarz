@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, desc, eq, gt, inArray, isNull, or } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import {
   accountActivityLogs,
+  adminAuditLog,
   adminReportWorkflow,
   adminRoles,
   chatMutes,
   playerProfiles,
   reports,
+  reportGoldPenalties,
+  reportGoldPenaltyRefunds,
+  walletBalances,
   users,
 } from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
@@ -26,10 +30,10 @@ export async function GET(request: NextRequest) {
 
   try {
     const status = request.nextUrl.searchParams.get("status");
-    const validStatus = ["open", "reviewing", "resolved", "dismissed"].includes(
+    const validStatus = ["active", "open", "reviewing", "resolved", "dismissed"].includes(
       status ?? "",
     )
-      ? (status as "open" | "reviewing" | "resolved" | "dismissed")
+      ? (status as "active" | "open" | "reviewing" | "resolved" | "dismissed")
       : null;
     const rows = await db
       .select({
@@ -42,16 +46,33 @@ export async function GET(request: NextRequest) {
         resolvedByUserId: reports.resolvedByUserId,
         resolvedAt: reports.resolvedAt,
         createdAt: reports.createdAt,
+        evidenceSnapshot: reports.evidenceSnapshot,
+        evidenceCapturedAt: reports.evidenceCapturedAt,
+        reviewedAt: reports.reviewedAt,
+        reviewedByUserId: reports.reviewedByUserId,
+        closedWithoutReview: reports.closedWithoutReview,
+        closeReason: reports.closeReason,
+        closeNote: reports.closeNote,
       })
       .from(reports)
-      .where(validStatus ? eq(reports.status, validStatus) : undefined)
+      .where(
+        and(
+          sql`${reports.evidenceSnapshot}->>'availability' = 'captured'`,
+          sql`COALESCE((${reports.evidenceSnapshot}->>'messageCount')::int, 0) > 0`,
+          validStatus === "active"
+            ? inArray(reports.status, ["open", "reviewing"])
+            : validStatus
+              ? eq(reports.status, validStatus)
+              : undefined,
+        ),
+      )
       .orderBy(desc(reports.createdAt))
       .limit(100);
 
     const userIds = [
       ...new Set(
         rows.flatMap((row) =>
-          [row.reporterUserId, row.targetUserId].filter((id): id is string =>
+          [row.reporterUserId, row.targetUserId, row.resolvedByUserId, row.reviewedByUserId].filter((id): id is string =>
             Boolean(id),
           ),
         ),
@@ -62,6 +83,7 @@ export async function GET(request: NextRequest) {
           .select({
             userId: playerProfiles.userId,
             publicName: playerProfiles.publicName,
+            membershipNumber: playerProfiles.membershipNumber,
           })
           .from(playerProfiles)
           .where(inArray(playerProfiles.userId, userIds))
@@ -69,6 +91,17 @@ export async function GET(request: NextRequest) {
     const names = new Map(
       profiles.map((profile) => [profile.userId, profile.publicName]),
     );
+    const membershipNumbers = new Map(
+      profiles.map((profile) => [profile.userId, profile.membershipNumber]),
+    );
+    const [currentAdminProfile] = await db
+      .select({
+        publicName: playerProfiles.publicName,
+        membershipNumber: playerProfiles.membershipNumber,
+      })
+      .from(playerProfiles)
+      .where(eq(playerProfiles.userId, access.user.id))
+      .limit(1);
 
     const targetIds = [
       ...new Set(
@@ -77,7 +110,7 @@ export async function GET(request: NextRequest) {
           .filter((id): id is string => Boolean(id)),
       ),
     ];
-    const [muteRows, workflowRows, adminRows, historyRows, reportEvents] = await Promise.all([
+    const [muteRows, workflowRows, adminRows, historyRows, accountActivityEvents, adminAuditEvents, walletRows, penaltyRows, refundRows] = await Promise.all([
       targetIds.length
         ? db
             .select({
@@ -114,6 +147,7 @@ export async function GET(request: NextRequest) {
           role: adminRoles.role,
           email: users.email,
           publicName: playerProfiles.publicName,
+          membershipNumber: playerProfiles.membershipNumber,
         })
         .from(adminRoles)
         .innerJoin(users, eq(users.id, adminRoles.userId))
@@ -138,21 +172,87 @@ export async function GET(request: NextRequest) {
         ? db
             .select({
               targetId: accountActivityLogs.targetId,
+              actorUserId: accountActivityLogs.actorUserId,
               action: accountActivityLogs.action,
               afterState: accountActivityLogs.afterState,
+              metadata: accountActivityLogs.metadata,
+              reason: sql<string | null>`NULL`.as("reason"),
               createdAt: accountActivityLogs.createdAt,
             })
             .from(accountActivityLogs)
             .where(
               and(
                 eq(accountActivityLogs.targetType, "report"),
-                inArray(accountActivityLogs.action, ["report.create", "report.appeal"]),
                 inArray(accountActivityLogs.targetId, rows.map((row) => row.id)),
               ),
             )
             .orderBy(desc(accountActivityLogs.createdAt))
         : Promise.resolve([]),
+      rows.length
+        ? db
+            .select({
+              targetId: adminAuditLog.targetId,
+              actorUserId: adminAuditLog.actorUserId,
+              action: adminAuditLog.action,
+              afterState: adminAuditLog.afterState,
+              metadata: adminAuditLog.afterState,
+              reason: adminAuditLog.reason,
+              createdAt: adminAuditLog.createdAt,
+            })
+            .from(adminAuditLog)
+            .where(
+              and(
+                eq(adminAuditLog.targetType, "report"),
+                inArray(adminAuditLog.targetId, rows.map((row) => row.id)),
+              ),
+            )
+            .orderBy(desc(adminAuditLog.createdAt))
+        : Promise.resolve([]),
+      targetIds.length
+        ? db
+            .select({
+              userId: walletBalances.userId,
+              gold: walletBalances.gold,
+            })
+            .from(walletBalances)
+            .where(inArray(walletBalances.userId, targetIds))
+        : Promise.resolve([]),
+      rows.length
+        ? db
+            .select()
+            .from(reportGoldPenalties)
+            .where(inArray(reportGoldPenalties.reportId, rows.map((row) => row.id)))
+        : Promise.resolve([]),
+      rows.length
+        ? db
+            .select()
+            .from(reportGoldPenaltyRefunds)
+            .where(inArray(reportGoldPenaltyRefunds.reportId, rows.map((row) => row.id)))
+        : Promise.resolve([]),
     ]);
+
+    const reportEvents = [...accountActivityEvents, ...adminAuditEvents];
+    const eventActorIds = [
+      ...new Set(
+        reportEvents
+          .map((event) => event.actorUserId)
+          .filter((id): id is string => id !== null && !names.has(id)),
+      ),
+    ];
+    if (eventActorIds.length) {
+      const eventActorProfiles = await db
+        .select({
+          userId: playerProfiles.userId,
+          publicName: playerProfiles.publicName,
+          membershipNumber: playerProfiles.membershipNumber,
+        })
+        .from(playerProfiles)
+        .where(inArray(playerProfiles.userId, eventActorIds));
+      for (const profile of eventActorProfiles) {
+        names.set(profile.userId, profile.publicName);
+        membershipNumbers.set(profile.userId, profile.membershipNumber);
+      }
+    }
 
     const activeMutes = new Map<string, Date | null>();
     for (const mute of muteRows) {
@@ -163,6 +263,9 @@ export async function GET(request: NextRequest) {
     const workflowByReport = new Map(
       workflowRows.map((row) => [row.reportId, row]),
     );
+    const goldByUser = new Map(walletRows.map((row) => [row.userId, row.gold]));
+    const penaltyByReport = new Map(penaltyRows.map((row) => [row.reportId, row]));
+    const refundByReport = new Map(refundRows.map((row) => [row.reportId, row]));
     const assignees = new Map<
       string,
       { id: string; publicName: string | null; email: string; roles: string[] }
@@ -188,6 +291,51 @@ export async function GET(request: NextRequest) {
         item.publicName ?? item.email,
       ]),
     );
+    const adminMembershipNumbers = new Map(
+      adminRows.map((item) => [item.userId, item.membershipNumber]),
+    );
+    const activityHistoryByReport = new Map<
+      string,
+      Array<{
+        action: string;
+        actorName: string;
+        actorMembershipNumber: number | null;
+        reason: string | null;
+        createdAt: Date;
+      }>
+    >();
+    for (const event of reportEvents) {
+      if (!event.targetId) continue;
+      const metadata = event.metadata ?? {};
+      const afterState = event.afterState ?? {};
+      const reason =
+        typeof event.reason === "string"
+          ? event.reason
+          : typeof metadata.reason === "string"
+          ? metadata.reason
+          : typeof afterState.reason === "string"
+            ? afterState.reason
+            : event.action === "report.create"
+              ? "Oyuncu şikâyet oluşturdu."
+              : null;
+      const current = activityHistoryByReport.get(event.targetId) ?? [];
+      current.push({
+        action: event.action,
+        actorName: event.actorUserId
+          ? (names.get(event.actorUserId) ??
+            assigneeNames.get(event.actorUserId) ??
+            "Silinmiş hesap")
+          : "Sistem",
+        actorMembershipNumber: event.actorUserId
+          ? (membershipNumbers.get(event.actorUserId) ??
+            adminMembershipNumbers.get(event.actorUserId) ??
+            null)
+          : null,
+        reason,
+        createdAt: event.createdAt,
+      });
+      activityHistoryByReport.set(event.targetId, current);
+    }
 
     const historyByTarget = new Map<
       string,
@@ -288,9 +436,33 @@ export async function GET(request: NextRequest) {
                 : null,
             },
             reporterName: names.get(row.reporterUserId) ?? "Silinmiş hesap",
+            reporterMembershipNumber: membershipNumbers.get(row.reporterUserId) ?? null,
+            reviewedByName: row.reviewedByUserId
+              ? (names.get(row.reviewedByUserId) ?? "Silinmiş hesap")
+              : null,
+            reviewedByMembershipNumber: row.reviewedByUserId
+              ? (membershipNumbers.get(row.reviewedByUserId) ?? null)
+              : null,
+            resolvedByName: row.resolvedByUserId
+              ? (names.get(row.resolvedByUserId) ?? "Silinmiş hesap")
+              : null,
+            resolvedByMembershipNumber: row.resolvedByUserId
+              ? (membershipNumbers.get(row.resolvedByUserId) ?? null)
+              : null,
             targetName: row.targetUserId
               ? (names.get(row.targetUserId) ?? "Silinmiş hesap")
               : null,
+            targetMembershipNumber: row.targetUserId
+              ? (membershipNumbers.get(row.targetUserId) ?? null)
+              : null,
+            targetGoldBalance: row.targetUserId
+              ? (goldByUser.get(row.targetUserId) ?? 0)
+              : null,
+            goldPenalty: penaltyByReport.get(row.id) ?? null,
+            goldPenaltyRefund: refundByReport.get(row.id) ?? null,
+            activityHistory: (activityHistoryByReport.get(row.id) ?? []).sort(
+              (left, right) => right.createdAt.getTime() - left.createdAt.getTime(),
+            ),
             chatMuted: row.targetUserId
               ? activeMutes.has(row.targetUserId)
               : false,
@@ -314,6 +486,13 @@ export async function GET(request: NextRequest) {
           canModerate: access.roles.some((role) =>
             ["owner", "administrator", "moderator"].includes(role),
           ),
+          canApplyGoldPenalty: access.roles.some((role) =>
+            ["owner", "administrator"].includes(role),
+          ),
+        },
+        currentAdmin: currentAdminProfile ?? {
+          publicName: null,
+          membershipNumber: null,
         },
       },
       { headers: { "Cache-Control": "no-store" } },

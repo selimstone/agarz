@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Activity, Clock3, RefreshCw, TrendingUp, Users } from "lucide-react";
+import { adminRoomLabel } from "@/lib/admin-display";
 
 type Point = { label: string; value: number };
 type RoomPoint = { roomId: string; sessions: number; uniquePlayers: number };
@@ -151,7 +152,7 @@ function RetentionCard({
     <article className="ac-stat-card aa-retention-card">
       <span className="ac-stat-icon amber"><TrendingUp size={18} /></span>
       <div>
-        <small>{label} retention</small>
+        <small>{label} geri dönüş oranı</small>
         <strong>{value.available ? percent(value.rate) : "Veri bekleniyor"}</strong>
         <small>
           {value.available
@@ -200,7 +201,7 @@ export default function AdminAnalytics() {
           <span className="ac-eyebrow">OYUNCU DAVRANIŞI VE BÜYÜME</span>
           <h1>Oyun Analitiği</h1>
           <p>
-            DAU/WAU/MAU, oyuncu oturumları, retention, oda tercihleri ve maç
+            Günlük/haftalık/aylık etkin oyuncular, oturumlar, geri dönüş oranları, oda tercihleri ve maç
             yoğunluğu gerçek oyun sunucusu aktivitelerinden hesaplanır.
           </p>
         </div>
@@ -238,10 +239,10 @@ export default function AdminAnalytics() {
           </div>
 
           <section className="ac-stat-grid aa-metric-grid">
-            <MetricCard label="DAU · Son 24 saat" value={number(data.metrics.dau)} detail="Gerçek oyuna katılan hesaplar" icon={<Users size={18} />} />
-            <MetricCard label="WAU · Son 7 gün" value={number(data.metrics.wau)} detail="Gerçek oyuna katılan hesaplar" icon={<Users size={18} />} />
-            <MetricCard label="MAU · Son 30 gün" value={number(data.metrics.mau)} detail="Gerçek oyuna katılan hesaplar" icon={<Users size={18} />} />
-            <MetricCard label="Eşzamanlı oyuncu" value={number(data.metrics.concurrentPlayers)} detail="Canlı game-server telemetrisi" icon={<Activity size={18} />} />
+            <MetricCard label="Günlük etkin oyuncu · Son 24 saat" value={number(data.metrics.dau)} detail="Gerçek oyuna katılan hesaplar" icon={<Users size={18} />} />
+            <MetricCard label="Haftalık etkin oyuncu · Son 7 gün" value={number(data.metrics.wau)} detail="Gerçek oyuna katılan hesaplar" icon={<Users size={18} />} />
+            <MetricCard label="Aylık etkin oyuncu · Son 30 gün" value={number(data.metrics.mau)} detail="Gerçek oyuna katılan hesaplar" icon={<Users size={18} />} />
+            <MetricCard label="Eşzamanlı oyuncu" value={number(data.metrics.concurrentPlayers)} detail="Oyun sunucusundan alınan canlı izleme verisi" icon={<Activity size={18} />} />
             <MetricCard label="Ortalama oyuncu oturumu" value={duration(data.metrics.averageSessionSeconds)} detail="Tamamlanan gerçek oyuncu oturumları" icon={<Clock3 size={18} />} />
             <MetricCard label="Oyuna dönen oyuncu" value={number(data.metrics.returningPlayers)} detail="İlk oyun aktivitesi 30 günden eski, son 30 günde aktif" icon={<TrendingUp size={18} />} />
             <MetricCard label="Yeni kayıt · 24 saat" value={number(data.metrics.newUsers24h)} detail="Yeni oluşturulan hesaplar" icon={<Users size={18} />} />
@@ -252,14 +253,14 @@ export default function AdminAnalytics() {
             <div className="ac-panel-heading">
               <div>
                 <span className="ac-eyebrow">OYUNCU TUTMA</span>
-                <h2>D1 / D7 / D30 retention</h2>
+                <h2>1, 7 ve 30 günlük geri dönüş oranı</h2>
                 <p>İlk gerçek oyun gününden sonraki tam günlerde yeniden oyuna giren kullanıcılar.</p>
               </div>
             </div>
             <div className="ac-stat-grid aa-retention-grid">
-              <RetentionCard label="D1" value={data.metrics.retention.d1} explanation="En az 1 günlük olgun kohort gerekli." />
-              <RetentionCard label="D7" value={data.metrics.retention.d7} explanation="En az 7 günlük olgun kohort gerekli." />
-              <RetentionCard label="D30" value={data.metrics.retention.d30} explanation="En az 30 günlük olgun kohort gerekli." />
+              <RetentionCard label="1. gün" value={data.metrics.retention.d1} explanation="En az bir günlük takip süresi tamamlanmış oyuncu grubu gerekli." />
+              <RetentionCard label="7. gün" value={data.metrics.retention.d7} explanation="En az yedi günlük takip süresi tamamlanmış oyuncu grubu gerekli." />
+              <RetentionCard label="30. gün" value={data.metrics.retention.d30} explanation="En az otuz günlük takip süresi tamamlanmış oyuncu grubu gerekli." />
             </div>
           </section>
 
@@ -282,7 +283,7 @@ export default function AdminAnalytics() {
                   {data.charts.popularRooms.map((room, index) => (
                     <div className="aa-ranked-row" key={room.roomId}>
                       <span>{index + 1}</span>
-                      <strong>{room.roomId.toUpperCase()}</strong>
+                      <strong>{adminRoomLabel(room.roomId)}</strong>
                       <small>{number(room.uniquePlayers)} oyuncu</small>
                       <b>{number(room.sessions)} oturum</b>
                     </div>

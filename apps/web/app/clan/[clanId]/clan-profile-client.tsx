@@ -38,6 +38,7 @@ type ClanData = {
     isLeader: boolean;
     viewerRole: "leader" | "officer" | "member" | null;
     viewerMembershipNumber: number | null;
+    canViewMembers: boolean;
   };
   members: Array<{ publicName: string; membershipNumber: number | null }>;
   records: ClanRecord[];
@@ -172,21 +173,22 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
   </section>
 )}
 
-            {data.clan.viewerRole && data.clan.viewerMembershipNumber ? (
-              <section className="agarz-clan-public-management">
-                <ClansManagementClient
-                  membershipNumber={String(data.clan.viewerMembershipNumber)}
-                  embedded
-                  hideClanIdentity
-                />
-              </section>
-            ) : (
-              <section className="agarz-clan-public-section">
+            {data.clan.canViewMembers ? (
+              data.clan.viewerRole && data.clan.viewerMembershipNumber ? (
+                <section className="agarz-clan-public-management">
+                  <ClansManagementClient
+                    membershipNumber={String(data.clan.viewerMembershipNumber)}
+                    embedded
+                    hideClanIdentity
+                  />
+                </section>
+              ) : (
+                <section className="agarz-clan-public-section">
                 <div className="agarz-clan-public-section-heading">
                   <div>
                     <h2>Klan Üyeleri</h2>
                   </div>
-                  <small>{data.members.length} / 50 üye</small>
+                  <small>{data.clan.memberCount} / 50 üye</small>
                 </div>
                 {data.members.length ? (
                   <div className="agarz-clan-public-member-list">
@@ -215,6 +217,19 @@ export default function ClanProfileClient({ clanId }: { clanId: string }) {
                     Henüz klan üyesi bulunmuyor.
                   </p>
                 )}
+              </section>
+              )
+            ) : (
+              <section className="agarz-clan-public-section">
+                <div className="agarz-clan-public-section-heading">
+                  <div>
+                    <h2>Klan Üyeleri</h2>
+                  </div>
+                  <small>{data.clan.memberCount} / 50 üye</small>
+                </div>
+                <p className="agarz-clan-public-muted">
+                  Üye listesini yalnızca bu klanın üyeleri görebilir.
+                </p>
               </section>
             )}
 

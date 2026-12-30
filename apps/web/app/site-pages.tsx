@@ -397,6 +397,9 @@ export default function SitePage({ kind }: { kind: PageKind }) {
             <div className="pq6-update-list">
               {updates.map((update) => (
                 <article className="site-update" key={update.id}>
+                  {update.version ? (
+                    <span className="site-update-version">{update.version}</span>
+                  ) : null}
                   <h2 className="site-update-title">{update.title}</h2>
 
                   <p className="site-update-description">{update.content}</p>

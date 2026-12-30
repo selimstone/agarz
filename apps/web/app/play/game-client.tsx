@@ -1979,7 +1979,18 @@ export default function GameClient({
       if (ranked.length) followRank(ranked.length - 1);
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" || event.code === "Escape") {
+      if (!event) return;
+      const code = typeof event.code === "string" ? event.code : "";
+      const fallbackKey = code.startsWith("Key")
+        ? code.slice(3)
+        : code.startsWith("Digit")
+          ? code.slice(5)
+          : code === "Space"
+            ? " "
+            : "";
+      const key = String(event?.key ?? fallbackKey).toLowerCase();
+      if (!key && !code) return;
+      if (key === "escape" || code === "Escape") {
         event.preventDefault();
         event.stopPropagation();
         if (event.repeat) return;
@@ -2011,22 +2022,21 @@ export default function GameClient({
         return;
       if (menuOpen) return;
       if (spectator) {
-        if (event.key === "1") followRank(0);
-        if (event.key === "2") followRank(1);
-        if (event.key.toLowerCase() === "q") followLast();
+        if (key === "1") followRank(0);
+        if (key === "2") followRank(1);
+        if (key === "q") followLast();
         return;
       }
-      if (event.key === "Enter" && showChat) {
+      if (key === "enter" && showChat) {
         event.preventDefault();
         setChatOpen(true);
         window.requestAnimationFrame(() => chatInputRef.current?.focus());
         return;
       }
-      if (event.code === "Space" && !event.repeat) {
+      if ((code === "Space" || key === " ") && !event.repeat) {
         event.preventDefault();
         sendAction({ type: "split" });
       }
-      const key = event.key.toLowerCase();
       if (key === "z" && !event.repeat) {
         setMacro(true);
         setStatus("Makro modu açıldı.");
@@ -2082,7 +2092,11 @@ export default function GameClient({
         sendAction({ type: "goldBoost", tier: "large" });
     };
     const onKeyUp = (event: KeyboardEvent) => {
-      const key = event.key.toLowerCase();
+      if (!event) return;
+      const code = typeof event.code === "string" ? event.code : "";
+      const fallbackKey = code.startsWith("Key") ? code.slice(3) : "";
+      const key = String(event?.key ?? fallbackKey).toLowerCase();
+      if (!key && !code) return;
       if (key === "e" && ejectTimer) {
         window.clearInterval(ejectTimer);
         ejectTimer = 0;

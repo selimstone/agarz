@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, Trophy } from "lucide-react";
+import { adminRoomLabel } from "@/lib/admin-display";
 import "./admin-operations.css";
 
 type Room = { roomId: string; playerName: string; source: "manual" | "match" | "empty"; score: number | null; endedAt: string | null; updatedAt: string | null };
@@ -44,14 +45,14 @@ export default function AdminLastWinners({ canEdit }: { canEdit: boolean }) {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "İsim kaydedilemedi.");
-      setMessage(room.roomId.toUpperCase() + " son kazanan adı güncellendi.");
+      setMessage(adminRoomLabel(room.roomId) + " son kazanan adı güncellendi.");
       await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "İsim kaydedilemedi."); }
     finally { setBusy(""); }
   }
 
   return <main className="op-page">
-    <header className="op-heading"><div><div className="op-eyebrow">AGARZ / ADMINISTRATION</div><h1>Onur Tablosu Yönetimi</h1><p>Yalnızca yapılandırılmış FFA ve Safe Zone odalarının son kazanan adları. Geçmiş maçlar burada listelenmez.</p></div>
+    <header className="op-heading"><div><div className="op-eyebrow">AGARZ / YÖNETİM</div><h1>Onur Tablosu Yönetimi</h1><p>Yalnızca yapılandırılmış FFA ve Güvenli Alan odalarının son kazanan adları. Geçmiş maçlar burada listelenmez.</p></div>
       <button type="button" className="op-button secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={16}/> Yenile</button>
     </header>
     {message ? <div className="op-notice">{message}</div> : null}
@@ -62,9 +63,9 @@ export default function AdminLastWinners({ canEdit }: { canEdit: boolean }) {
       <div style={{ display: "grid", gap: 0, borderTop: "1px solid var(--ac-border, rgba(143, 160, 190, 0.18))" }}>
       {rooms.map((room) => <article key={room.roomId} style={{ minWidth: 0, padding: "9px 0", borderBottom: "1px solid var(--ac-border, rgba(143, 160, 190, 0.18))" }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, minHeight: 34 }}>
-          <strong style={{ color: "var(--ac-accent, #8ba5ff)", fontSize: 11 }}>{room.roomId.toUpperCase()}</strong>
+          <strong style={{ color: "var(--ac-accent, #8ba5ff)", fontSize: 11 }}>{adminRoomLabel(room.roomId)}</strong>
           <span style={{ flex: "1 1 160px", minWidth: 0, overflow: "hidden", fontSize: 12, textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{room.playerName || "Henüz kazanan yok"}</span>
-          <span className={"op-status " + (room.source === "manual" ? "warn" : room.source === "match" ? "good" : "neutral")}>{room.source === "manual" ? "Manuel" : room.source === "match" ? "Son maç" : "Kayıt yok"}</span>
+          <span className={"op-status " + (room.source === "manual" ? "warn" : room.source === "match" ? "good" : "neutral")}>{room.source === "manual" ? "Elle düzenlendi" : room.source === "match" ? "Son maç" : "Kayıt yok"}</span>
           {room.score !== null ? <small style={{ color: "var(--ac-muted, #99a5b9)", fontSize: 10, whiteSpace: "nowrap" }}>{room.score.toLocaleString("tr-TR")} puan</small> : null}
           {canEdit ? <button type="button" className="op-button secondary tiny" aria-expanded={expandedRoomId === room.roomId} onClick={() => setExpandedRoomId((current) => current === room.roomId ? null : room.roomId)}>{expandedRoomId === room.roomId ? "Kapat" : "Düzenle"}</button> : null}
         </div>
@@ -74,7 +75,7 @@ export default function AdminLastWinners({ canEdit }: { canEdit: boolean }) {
         </div> : null}
       </article>)}
       </div>
-      {!rooms.length && !loading ? <div className="op-empty"><Trophy size={18}/> Yapılandırılmış FFA veya Safe Zone odası bulunamadı.</div> : null}
+      {!rooms.length && !loading ? <div className="op-empty"><Trophy size={18}/> Yapılandırılmış FFA veya Güvenli Alan odası bulunamadı.</div> : null}
     </section>
   </main>;
 }

@@ -12,8 +12,40 @@ export const dynamic = "force-dynamic";
 const updateSchema = z
   .object({
     status: z.enum(["reviewing", "resolved", "dismissed"]),
+    reviewed: z.boolean().optional(),
+    closeReason: z
+      .enum(["wrong_report", "no_violation", "insufficient_evidence", "duplicate", "other"])
+      .optional(),
+    closeNote: z.string().trim().max(2_000).optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((value, context) => {
+    if (value.status === "dismissed" && !value.closeReason) {
+      context.addIssue({
+        code: "custom",
+        path: ["closeReason"],
+        message: "Şikâyeti kapatmak için gerekçe seçmelisin.",
+      });
+    }
+    if (value.status === "dismissed" && value.closeReason === "other" && !value.closeNote?.trim()) {
+      context.addIssue({
+        code: "custom",
+        path: ["closeNote"],
+        message: "Diğer gerekçesi için açıklama zorunludur.",
+      });
+    }
+    if (
+      value.status === "dismissed" &&
+      value.reviewed === false &&
+      !["wrong_report", "duplicate", "other"].includes(value.closeReason ?? "")
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["closeReason"],
+        message: "İncelemeden kapatırken yalnızca yanlış şikâyet, mükerrer veya diğer gerekçesi seçilebilir.",
+      });
+    }
+  });
 
 export async function PATCH(
   request: NextRequest,
@@ -50,46 +82,118 @@ export async function PATCH(
           status: reports.status,
           category: reports.category,
           targetUserId: reports.targetUserId,
+          reviewedAt: reports.reviewedAt,
         })
         .from(reports)
         .where(eq(reports.id, reportId))
+        .for("update")
         .limit(1);
-      if (!before) return null;
+      if (!before) return { error: "not-found" as const };
+      if (before.status === "resolved" || before.status === "dismissed")
+        return { error: "already-closed" as const };
 
-      const closedAt = parsed.data.status === "reviewing" ? null : new Date();
+      const now = new Date();
+      const isClosed = parsed.data.status === "resolved" || parsed.data.status === "dismissed";
+      const reviewed =
+        parsed.data.status === "dismissed"
+          ? (parsed.data.reviewed ?? Boolean(before.reviewedAt))
+          : Boolean(before.reviewedAt);
+      const wantsReviewedClosure =
+        parsed.data.status === "resolved" ||
+        (parsed.data.status === "dismissed" && reviewed);
+      if (wantsReviewedClosure && !before.reviewedAt)
+        return { error: "not-reviewed" as const };
+      if (
+        parsed.data.status === "dismissed" &&
+        !reviewed &&
+        before.reviewedAt
+      )
+        return { error: "already-reviewed" as const };
+      const closeReason = parsed.data.status === "dismissed"
+        ? parsed.data.closeReason ?? null
+        : null;
+      const closeNote = parsed.data.status === "dismissed"
+        ? parsed.data.closeNote?.trim() || null
+        : null;
+      const closedWithoutReview = parsed.data.status === "dismissed" && !reviewed;
       const [updated] = await tx
         .update(reports)
         .set({
           status: parsed.data.status,
-          resolvedByUserId: closedAt ? access.user.id : null,
-          resolvedAt: closedAt,
+          resolvedByUserId: isClosed ? access.user.id : null,
+          resolvedAt: isClosed ? now : null,
+          reviewedAt: before.reviewedAt,
+          closedWithoutReview,
+          closeReason,
+          closeNote,
         })
         .where(eq(reports.id, reportId))
         .returning({
           id: reports.id,
           status: reports.status,
           resolvedAt: reports.resolvedAt,
+          reviewedAt: reports.reviewedAt,
+          closedWithoutReview: reports.closedWithoutReview,
+          closeReason: reports.closeReason,
+          closeNote: reports.closeNote,
         });
+
+      const reasonLabels: Record<string, string> = {
+        wrong_report: "Yanlışlıkla oluşturulmuş şikâyet",
+        no_violation: "Herhangi bir kural ihlali tespit edilmedi",
+        insufficient_evidence: "Deliller yetersiz",
+        duplicate: "Mükerrer şikâyet",
+        other: "Diğer",
+      };
+      const action = parsed.data.status === "reviewing"
+        ? "report.status_changed"
+        : parsed.data.status === "resolved"
+          ? "report.resolved"
+          : closedWithoutReview
+            ? "report.closed_unreviewed"
+            : closeReason === "no_violation"
+              ? "report.closed_no_violation"
+              : "report.closed";
+      const auditReason = parsed.data.status === "dismissed"
+        ? (reasonLabels[closeReason ?? ""] ?? "Şikâyet kapatıldı") +
+          (closeNote ? ": " + closeNote : "") +
+          (closedWithoutReview ? " (inceleme yapılmadan)" : "")
+        : parsed.data.status === "resolved"
+          ? "Şikâyet incelendi ve çözüldü."
+          : "Şikâyet incelemeye alındı.";
 
       await tx.insert(adminAuditLog).values({
         actorUserId: access.user.id,
-        action: "report.status_changed",
+        action,
         targetType: "report",
         targetId: reportId,
-        reason: "Rapor durumu " + parsed.data.status + " olarak güncellendi.",
+        reason: auditReason,
         beforeState: {
           status: before.status,
           category: before.category,
           targetUserId: before.targetUserId,
         },
-        afterState: { status: parsed.data.status },
+        afterState: {
+          status: parsed.data.status,
+          reviewed,
+          closedWithoutReview,
+          closeReason,
+          closeNote,
+          targetUserId: before.targetUserId,
+        },
       });
-      return updated ?? null;
+      return { error: null as null, report: updated ?? null };
     });
 
-    if (!result)
+    if (result.error === "not-found")
       return NextResponse.json({ error: "Rapor bulunamadı." }, { status: 404 });
-    return NextResponse.json({ success: true, report: result });
+    if (result.error === "already-closed")
+      return NextResponse.json({ error: "Bu şikâyet zaten sonuçlandırılmış veya kapatılmış." }, { status: 409 });
+    if (result.error === "not-reviewed")
+      return NextResponse.json({ error: "Bu işlemi tamamlamadan önce sohbet delillerini açıp incelemelisin. İncelemeden kapatmak için ayrı seçeneği kullan." }, { status: 409 });
+    if (result.error === "already-reviewed")
+      return NextResponse.json({ error: "Deliller daha önce incelenmiş. Bu kaydı Çözülmeden Kapat seçeneğiyle sonuçlandır." }, { status: 409 });
+    return NextResponse.json({ success: true, report: result.report });
   } catch (error) {
     console.error("Admin report update failed", error);
     return NextResponse.json(

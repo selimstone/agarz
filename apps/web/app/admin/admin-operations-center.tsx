@@ -95,9 +95,14 @@ type Report = {
   createdAt: string;
   workflow: {
     assignedToUserId: string | null;
-    priority: string;
-    internalNote: string | null;
+    assignedToName?: string | null;
   };
+};
+type ReportAssignee = {
+  id: string;
+  publicName: string | null;
+  email: string;
+  roles: string[];
 };
 type RecordItem = {
   id: string;
@@ -137,6 +142,7 @@ type AdminSession = {
 type SecurityEvent = {
   id: string;
   action: string;
+  actionLabel?: string;
   outcome: string;
   createdAt: string;
   email: string | null;
@@ -148,6 +154,7 @@ type AdminSecurityProfile = {
   userId: string;
   email: string | null;
   publicName: string | null;
+  membershipNumber?: number | null;
   roles: string[];
   lastActivityAt: string | null;
   inactiveDays: number | null;
@@ -156,12 +163,15 @@ type AdminSecurityProfile = {
 type AlertItem = {
   id: string;
   category: string;
+  categoryLabel?: string;
   severity: string;
   title: string;
   message: string;
   status: string;
   targetType: string | null;
+  targetTypeLabel?: string | null;
   targetId: string | null;
+  targetIdLabel?: string | null;
   firstSeenAt: string;
   lastSeenAt: string;
   resolvedAt: string | null;
@@ -169,6 +179,7 @@ type AlertItem = {
     id: string;
     action: string;
     actorUserId: string | null;
+    actionLabel?: string;
     reason: string | null;
     createdAt: string;
   }>;
@@ -185,9 +196,9 @@ const TABS: Array<{ id: TabId; label: string; icon: typeof Trophy }> = [
   { id: "tournaments", label: "Turnuvalar", icon: Trophy },
   { id: "analytics", label: "Oyun analitiği", icon: Activity },
   { id: "servers", label: "Sunucu izleme", icon: Server },
-  { id: "reports", label: "Rapor iş akışı", icon: Flag },
+  { id: "reports", label: "Şikâyet atamaları", icon: Flag },
   { id: "records", label: "Rekor inceleme", icon: Award },
-  { id: "security", label: "Admin güvenliği", icon: ShieldCheck },
+  { id: "security", label: "Yönetici güvenliği", icon: ShieldCheck },
   { id: "alerts", label: "Uyarı merkezi", icon: Bell },
 ];
 
@@ -235,30 +246,113 @@ function Status({ value }: { value: string }) {
     online: "Çevrimiçi",
     offline: "Çevrimdışı",
     degraded: "Sorunlu",
-    registration: "Kayıt açık",
+    registration: "Kayıt alınıyor",
     running: "Devam ediyor",
     completed: "Tamamlandı",
-    cancelled: "İptal",
+    cancelled: "İptal edildi",
     pending: "Bekliyor",
-    verified: "Onaylı",
+    verified: "Doğrulandı",
     void: "Geçersiz",
     active: "Aktif",
     inactive: "Pasif",
     resolved: "Çözüldü",
+    dismissed: "Kapatıldı",
+    reviewing: "İnceleniyor",
+    open: "Açık",
     critical: "Kritik",
     warning: "Uyarı",
     info: "Bilgi",
+    owner: "Kurucu",
+    administrator: "Yönetici",
+    moderator: "Moderatör",
+    support: "Destek ekibi",
+    leader: "Klan lideri",
+    officer: "Klan yetkilisi",
+    member: "Üye",
+    approved: "Onaylandı",
+    rejected: "Reddedildi",
+    public: "Herkese açık",
+    private: "Gizli",
+    suspended: "Askıya alındı",
+    deleted: "Silinmiş",
+    credit: "Eklendi",
+    debit: "Harcandı",
+    transfer: "Aktarıldı",
+    adjustment: "Düzeltme",
+    gold: "Gold",
+    bonus_gold: "Bonus Gold",
+    server: "Sunucu",
+    performance: "Performans",
+    database: "Veritabanı",
+    redis: "Önbellek bağlantısı",
+    system_state: "Sistem durumu",
   };
-  const kind = ["online", "verified", "completed", "resolved"].includes(value)
+  const kind = ["online", "verified", "completed", "resolved", "approved", "active"].includes(value)
     ? "good"
-    : ["offline", "critical", "void", "cancelled"].includes(value)
+    : ["offline", "critical", "void", "cancelled", "rejected", "deleted", "suspended"].includes(value)
       ? "bad"
-      : ["degraded", "warning", "pending", "registration", "running"].includes(
-            value,
-          )
+      : ["degraded", "warning", "pending", "registration", "running", "reviewing", "open"].includes(value)
         ? "warn"
         : "neutral";
-  return <span className={"op-status " + kind}>{labels[value] ?? value}</span>;
+  return (
+    <span className={"op-status " + kind}>
+      {labels[value] ?? "Diğer durum"}
+    </span>
+  );
+}
+
+const securityEventLabels: Record<string, string> = {
+  "auth.login": "Hesaba giriş yapıldı",
+  "auth.logout": "Hesaptan çıkış yapıldı",
+  "auth.login.failed": "Başarısız giriş denemesi",
+};
+
+const reportCategoryNames: Record<string, string> = {
+  cheating: "Hile",
+  harassment: "Oyuncuyu rahatsız etme",
+  "inappropriate-name": "Uygunsuz oyuncu adı",
+  bug: "Oyun hatası",
+  other: "Diğer",
+};
+
+const adminRoleNames: Record<string, string> = {
+  owner: "Kurucu",
+  administrator: "Yönetici",
+  moderator: "Moderatör",
+  support: "Destek ekibi",
+};
+
+const alertCategoryNames: Record<string, string> = {
+  server: "Oyun sunucusu",
+  performance: "Performans",
+  database: "Veritabanı",
+  redis: "Önbellek bağlantısı",
+  reports: "Oyuncu şikâyetleri",
+  system_state: "Sistem durumu",
+};
+
+const alertTargetNames: Record<string, string> = {
+  user: "Oyuncu hesabı",
+  player: "Oyuncu",
+  report: "Şikâyet",
+  game_server: "Oyun sunucusu",
+  game_system: "Oyun sistemi",
+  match: "Maç",
+  admin_alert: "Yönetim uyarısı",
+  tournament_room: "Turnuva odası",
+  tournament: "Turnuva",
+};
+
+function displayReference(value: string | null | undefined) {
+  if (!value) return "";
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))
+    return "İlgili kayıt";
+  const room = value.match(/^(ffa|safe-zone)-(\d+)$/i);
+  if (room)
+    return (room[1].toLowerCase() === "ffa" ? "FFA " : "Güvenli Alan ") + room[2];
+  const server = value.match(/^server-(\d+)$/i);
+  if (server) return "Sunucu " + server[1];
+  return "Kayıt referansı";
 }
 function Stat({
   icon,
@@ -302,12 +396,7 @@ export default function AdminOperationsCenter({
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [currentUserId, setCurrentUserId] = useState("");
   const [detail, setDetail] = useState<TournamentDetail | null>(null);
-  const [reportDrafts, setReportDrafts] = useState<
-    Record<
-      string,
-      { assignedToUserId: string; priority: string; internalNote: string }
-    >
-  >({});
+  const [reportAssignees, setReportAssignees] = useState<ReportAssignee[]>([]);
   const [recordDrafts, setRecordDrafts] = useState<
     Record<
       string,
@@ -375,13 +464,14 @@ export default function AdminOperationsCenter({
         const [analytics, tournaments, reports, records] = await Promise.all([
           api<{ analytics: Analytics; telemetry: { servers: Telemetry[] } }>("/api/admin/operations"),
           api<{ tournaments: Tournament[] }>("/api/admin/tournaments"),
-          api<{ reports: Report[] }>("/api/admin/reports"),
+          api<{ reports: Report[]; assignees: ReportAssignee[] }>("/api/admin/reports"),
           api<{ records: RecordItem[] }>("/api/admin/records"),
         ]);
         setAnalytics(analytics.analytics);
         setTelemetry(analytics.telemetry.servers ?? []);
         setTournaments(tournaments.tournaments ?? []);
         setReports(reports.reports ?? []);
+        setReportAssignees(reports.assignees ?? []);
         setRecords(records.records ?? []);
       }
     } catch (cause) {
@@ -450,7 +540,7 @@ export default function AdminOperationsCenter({
         });
         await openTournament(id);
       },
-      "Turnuva başlatıldı. İlk tur odaları game-server tarafından yönetilecek.",
+      "Turnuva başlatıldı. İlk tur odalarını oyun sunucusu yönetecek.",
     );
   }
   async function saveWinner(
@@ -476,25 +566,19 @@ export default function AdminOperationsCenter({
       "Maç sonucu kaydedildi.",
     );
   }
-  async function saveReport(report: Report) {
-    const draft = reportDrafts[report.id] ?? {
-      assignedToUserId: report.workflow.assignedToUserId ?? "",
-      priority: report.workflow.priority ?? "normal",
-      internalNote: report.workflow.internalNote ?? "",
-    };
+  async function saveReport(
+    report: Report,
+    assignedToUserId: string | null,
+  ) {
     await runAction(
       "report-" + report.id,
       async () => {
         await api("/api/admin/reports/" + report.id + "/workflow", {
           method: "PATCH",
-          body: JSON.stringify({
-            assignedToUserId: draft.assignedToUserId.trim() || null,
-            priority: draft.priority,
-            internalNote: draft.internalNote.trim() || null,
-          }),
+          body: JSON.stringify({ assignedToUserId }),
         });
       },
-      "Rapor iş akışı kaydedildi.",
+      "Moderatör ataması güncellendi.",
     );
   }
   async function saveRecord(record: RecordItem) {
@@ -540,7 +624,7 @@ export default function AdminOperationsCenter({
     <main className="op-page">
       <header className="op-heading">
         <div>
-          <div className="op-eyebrow">AGARZ / ADMINISTRATION</div>
+          <div className="op-eyebrow">AGARZ / YÖNETİM</div>
           <h1>{{
             tournaments: "Turnuva Yönetimi",
             analytics: "Oyun Analitiği",
@@ -551,7 +635,7 @@ export default function AdminOperationsCenter({
             alerts: "Sistem Uyarıları",
           }[tab]}</h1>
           <p>{{
-            tournaments: "Turnuva organizasyonları ve bracket işlemleri.",
+            tournaments: "Turnuva organizasyonu ve eşleşme tablosu işlemleri.",
             analytics: "Oyuncu aktivitesi, maç hacmi ve büyüme metrikleri.",
             servers: "Bu görünüm Sunucu Sağlığı sayfasına taşındı.",
             reports: "Mevcut rapor akışının atama ve öncelik kontrolleri.",
@@ -618,11 +702,11 @@ export default function AdminOperationsCenter({
           <div className="op-callout">
             <Trophy size={18} />
             <div>
-              <strong>Game-server entegrasyonu</strong>
+              <strong>Oyun sunucusu bağlantısı</strong>
               <p>
-                Turnuva maçları mevcut oyun sunucusunda kendilerine ait turnuva
+                Turnuva maçları oyun sunucusunda kendilerine ait turnuva
                 odalarında çalışır. Oyuncu bileti, sunucu sahipliği ve maç
-                bitişinde bracket ilerlemesi mevcut game-server akışında kalır.
+                bitiminde eşleşme tablosunun ilerlemesi oyun sunucusu tarafından yönetilir.
               </p>
             </div>
           </div>
@@ -662,7 +746,7 @@ export default function AdminOperationsCenter({
                   <span>
                     <Clock3 size={14} /> {date(item.startsAt ?? item.createdAt)}
                   </span>
-                  <span>{item.id.slice(0, 8)}</span>
+                  <span>{item.isDefaultTournament ? "Varsayılan turnuva" : "Turnuva kaydı"}</span>
                 </div>
                 <div className="op-actions">
                   <button
@@ -678,7 +762,7 @@ export default function AdminOperationsCenter({
                       )
                     }
                   >
-                    Bracket / ayrıntı
+                    Eşleşme tablosu / ayrıntılar
                   </button>
                   {item.status === "registration" ? (
                     <button
@@ -718,7 +802,7 @@ export default function AdminOperationsCenter({
             <div className="op-card op-detail">
               <div className="op-section-head">
                 <div>
-                  <div className="op-card-kicker">TURNUVA BRACKET'I</div>
+                  <div className="op-card-kicker">TURNUVA EŞLEŞME TABLOSU</div>
                   <h3>{detail.tournament.name}</h3>
                   <p>
                     {number(detail.entrants.length)} katılımcı ·{" "}
@@ -743,7 +827,6 @@ export default function AdminOperationsCenter({
                         {entrant.seed ? "#" + entrant.seed : "—"}{" "}
                         {entrant.playerName}
                       </span>
-                      <small>{entrant.userId.slice(0, 8)}</small>
                     </div>
                   ))}
                 </div>
@@ -803,7 +886,7 @@ export default function AdminOperationsCenter({
                     ))
                   ) : (
                     <p className="op-muted">
-                      Bracket henüz oluşturulmadı. Yeterli oyuncu kayıt olduktan
+                      Eşleşme tablosu henüz oluşturulmadı. Yeterli oyuncu kayıt olduktan
                       sonra turnuvayı başlat.
                     </p>
                   )}
@@ -957,14 +1040,14 @@ export default function AdminOperationsCenter({
             <div>
               <h2>Gelişmiş sunucu izleme</h2>
               <p>
-                CPU, bellek, event-loop gecikmesi, 30 Hz oyun tick'i, WebSocket
-                ve DB/Redis sağlığı.
+                İşlemci, bellek, oyun döngüsü gecikmesi, anlık bağlantılar
+                ve veritabanı/önbellek sağlığı.
               </p>
             </div>
           </div>
           {!telemetry.length ? (
             <div className="op-empty">
-              Game-server telemetrisi yapılandırılmamış veya sunucuya
+              Oyun sunucusu canlı izleme verisi yapılandırılmamış veya sunucuya
               erişilemiyor.
             </div>
           ) : null}
@@ -972,47 +1055,49 @@ export default function AdminOperationsCenter({
             <article className="op-card" key={server.url + index}>
               <div className="op-card-top">
                 <div>
-                  <div className="op-card-kicker">{server.url}</div>
-                  <h3>Game-server {index + 1}</h3>
+                  <div className="op-card-kicker">Sunucu bağlantısı #{index + 1}</div>
+                  <h3>Oyun sunucusu {index + 1}</h3>
                 </div>
                 <Status value={server.ok ? "online" : "offline"} />
               </div>
               {!server.ok ? (
                 <p className="op-muted">
-                  {server.error ?? "Telemetri alınamadı."}
+                  {server.error === "Telemetry unavailable"
+                    ? "Sunucuya erişilemiyor. Bağlantı ve yapılandırma ayarlarını kontrol et."
+                    : server.error ?? "Canlı izleme verisi alınamadı."}
                 </p>
               ) : (
                 <>
                   <div className="op-stat-grid compact">
                     <Stat
                       icon={<Cpu size={17} />}
-                      label="CPU kullanımı"
+                      label="İşlemci kullanımı"
                       value={(server.process?.cpuPercent ?? 0).toFixed(1) + "%"}
                     />
                     <Stat
                       icon={<Gauge size={17} />}
-                      label="RAM / RSS"
+                      label="Bellek kullanımı"
                       value={bytes(server.process?.memory?.rssBytes)}
                       detail={
-                        "Heap " + bytes(server.process?.memory?.heapUsedBytes)
+                        "Yığın belleği: " + bytes(server.process?.memory?.heapUsedBytes)
                       }
                     />
                     <Stat
                       icon={<Activity size={17} />}
-                      label="Tick p95"
+                      label="Oyun döngüsü gecikmesi · %95"
                       value={(server.tick?.p95Ms ?? 0).toFixed(2) + " ms"}
                       detail={
-                        "p99 " + (server.tick?.p99Ms ?? 0).toFixed(2) + " ms"
+                        "En yüksek %1 dilim: " + (server.tick?.p99Ms ?? 0).toFixed(2) + " ms"
                       }
                     />
                     <Stat
                       icon={<Clock3 size={17} />}
-                      label="Event loop p99"
+                      label="Olay döngüsü · %99"
                       value={
                         (server.eventLoopDelay?.p99Ms ?? 0).toFixed(2) + " ms"
                       }
                       detail={
-                        "p95 " +
+                        "En yüksek %5 dilim: " +
                         (server.eventLoopDelay?.p95Ms ?? 0).toFixed(2) +
                         " ms"
                       }
@@ -1023,7 +1108,7 @@ export default function AdminOperationsCenter({
                       value={number(server.runtime?.players)}
                       detail={
                         number(server.runtime?.websocketConnections) +
-                        " WebSocket"
+                        " anlık bağlantı"
                       }
                     />
                     <Stat
@@ -1035,13 +1120,13 @@ export default function AdminOperationsCenter({
                   </div>
                   <div className="op-health-row">
                     <span>
-                      <Database size={15} /> DB{" "}
+                      <Database size={15} /> Veritabanı{" "}
                       {server.database?.ok
                         ? (server.database.latencyMs ?? 0) + " ms"
                         : "erişilemiyor"}
                     </span>
                     <span>
-                      Redis{" "}
+                      Önbellek{" "}
                       {server.runtime?.redisEnabled
                         ? server.runtime.redisReady
                           ? "hazır"
@@ -1063,108 +1148,56 @@ export default function AdminOperationsCenter({
         <section className="op-section">
           <div className="op-section-head">
             <div>
-              <h2>Gelişmiş rapor iş akışı</h2>
+              <h2>Oyuncu şikâyetleri</h2>
               <p>
-                Moderatör atama, öncelik ve gizli iç not. Bu notlar raporu açan
-                oyuncuya gösterilmez.
+                Şikâyetlerin yetkili atamasını buradan yapabilirsin.
+                Atama seçildiği anda kaydedilir.
               </p>
             </div>
-            <span className="op-count">{reports.length} rapor</span>
+            <span className="op-count">{reports.length} açık şikâyet</span>
           </div>
-          {reports.map((report) => {
-            const draft = reportDrafts[report.id] ?? {
-              assignedToUserId: report.workflow.assignedToUserId ?? "",
-              priority: report.workflow.priority ?? "normal",
-              internalNote: report.workflow.internalNote ?? "",
-            };
-            return (
-              <article className="op-card op-report-card" key={report.id}>
-                <div className="op-card-top">
-                  <div>
-                    <div className="op-card-kicker">
-                      {report.category} · {date(report.createdAt)}
-                    </div>
-                    <h3>
-                      {report.reporterName} →{" "}
-                      {report.targetName ?? "Hedef belirtilmemiş"}
-                    </h3>
+          {reports.map((report) => (
+            <article className="op-card op-report-card" key={report.id}>
+              <div className="op-card-top">
+                <div>
+                  <div className="op-card-kicker">
+                    {reportCategoryNames[report.category] ?? "Diğer"} · {date(report.createdAt)}
                   </div>
-                  <Status value={report.status} />
                 </div>
-                <p>{report.details}</p>
-                <div className="op-form-grid">
-                  <label>
-                    Atanan admin kullanıcı UUID
-                    <input
-                      value={draft.assignedToUserId}
-                      placeholder="Admin kullanıcı kimliği"
-                      onChange={(event) =>
-                        setReportDrafts((prev) => ({
-                          ...prev,
-                          [report.id]: {
-                            ...draft,
-                            assignedToUserId: event.target.value,
-                          },
-                        }))
-                      }
-                    />
-                  </label>
-                  <label>
-                    Öncelik
-                    <select
-                      value={draft.priority}
-                      onChange={(event) =>
-                        setReportDrafts((prev) => ({
-                          ...prev,
-                          [report.id]: {
-                            ...draft,
-                            priority: event.target.value,
-                          },
-                        }))
-                      }
-                    >
-                      <option value="low">Düşük</option>
-                      <option value="normal">Normal</option>
-                      <option value="high">Yüksek</option>
-                      <option value="urgent">Acil</option>
-                    </select>
-                  </label>
-                </div>
-                <label className="op-full-label">
-                  Yalnızca adminlerin görebildiği iç not
-                  <textarea
-                    rows={2}
-                    value={draft.internalNote}
-                    onChange={(event) =>
-                      setReportDrafts((prev) => ({
-                        ...prev,
-                        [report.id]: {
-                          ...draft,
-                          internalNote: event.target.value,
-                        },
-                      }))
-                    }
-                  />
-                </label>
-                <div className="op-actions">
-                  <button
-                    type="button"
-                    className="op-button primary"
+                <Status value={report.status} />
+              </div>
+              <p>{report.details}</p>
+              <div className="op-form-grid">
+                <label>
+                  Atanan moderatör
+                  <select
+                    value={report.workflow.assignedToUserId ?? ""}
                     disabled={busy === "report-" + report.id}
-                    onClick={() => void saveReport(report)}
+                    onChange={(event) =>
+                      void saveReport(report, event.target.value || null)
+                    }
                   >
-                    İş akışını kaydet
-                  </button>
-                  <small>
-                    Atama, öncelik ve not değişiklikleri denetim kaydına
-                    yazılır.
-                  </small>
+                    <option value="">Atama yok</option>
+                    {reportAssignees.map((assignee) => (
+                      <option key={assignee.id} value={assignee.id}>
+                        {(assignee.publicName ?? assignee.email) +
+                          " · " +
+                          assignee.roles
+                            .map((role) => adminRoleNames[role] ?? "Yetkili")
+                            .join(", ")}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div>
+                  <small>Atanan yetkili</small>
+                  <strong>{report.workflow.assignedToName ?? "—"}</strong>
                 </div>
-              </article>
-            );
-          })}
+              </div>
+            </article>
+          ))}
           {!reports.length ? (
-            <div className="op-empty">İşlem bekleyen rapor bulunamadı.</div>
+            <div className="op-empty">Atanmış açık şikâyet bulunamadı.</div>
           ) : null}
         </section>
       ) : null}
@@ -1186,7 +1219,7 @@ export default function AdminOperationsCenter({
               <article className="op-card op-record-card" key={record.id}>
                 <div className="op-card-top">
                   <div>
-                    <div className="op-card-kicker">{record.roomId.toUpperCase()}</div>
+                    <div className="op-card-kicker">{displayReference(record.roomId)}</div>
                     <h3>{record.recordTitle || record.publicName || record.playerName}</h3>
                     <p className="op-muted">Rekor sahibi: {record.publicName ?? record.playerName} · {number(record.score)} puan</p>
                   </div>
@@ -1221,9 +1254,9 @@ export default function AdminOperationsCenter({
         <section className="op-section">
           <div className="op-section-head">
             <div>
-              <h2>Admin güvenlik merkezi</h2>
+              <h2>Yönetici güvenlik merkezi</h2>
               <p>
-                Aktif admin oturumları ve giriş/çıkış geçmişi. Kendi aktif
+                Aktif yönetici oturumları ve giriş/çıkış geçmişi. Kendi aktif
                 oturumun bu ekrandan sonlandırılamaz.
               </p>
             </div>
@@ -1235,8 +1268,8 @@ export default function AdminOperationsCenter({
             {adminProfiles.map((admin) => (
               <div className="op-session-row" key={admin.userId}>
                 <div>
-                  <strong>{admin.publicName ?? admin.email ?? admin.userId}</strong>
-                  <small>{admin.roles.join(" · ")}</small>
+                  <strong>{admin.publicName ?? (admin.membershipNumber ? "Oyuncu #" + number(admin.membershipNumber) : admin.email ?? "Yönetici hesabı")}</strong>
+                  <small>{admin.roles.map((role) => adminRoleNames[role] ?? "Yetkili").join(" · ")}</small>
                   <small>{admin.lastActivityAt ? "Son aktivite " + date(admin.lastActivityAt) : "Henüz aktivite yok"}</small>
                 </div>
                 <div className="op-session-actions">
@@ -1252,7 +1285,7 @@ export default function AdminOperationsCenter({
               <div className="op-list-row" key={event.id}>
                 <span>
                   {event.publicName ?? event.email ?? "Yönetici"} ·{" "}
-                  {event.action} ·{" "}
+                  {event.actionLabel ?? securityEventLabels[event.action] ?? "Hesap güvenlik işlemi"} ·{" "}
                   {event.outcome === "failed" ? "başarısız" : "başarılı"}
                   {event.attemptedEmail ? " · " + event.attemptedEmail : ""}
                   {event.suspicious ? " · ŞÜPHELİ TEKRAR" : ""}
@@ -1317,9 +1350,9 @@ export default function AdminOperationsCenter({
                 </div>
                 <p>{alert.message}</p>
                 <small>
-                  {alert.category}
-                  {alert.targetType ? " · " + alert.targetType : ""}
-                  {alert.targetId ? " · " + alert.targetId : ""}
+                  {alert.categoryLabel ?? alertCategoryNames[alert.category] ?? "Diğer uyarı"}
+                  {alert.targetType ? " · " + (alert.targetTypeLabel ?? alertTargetNames[alert.targetType] ?? "İlgili kayıt") : ""}
+                  {alert.targetIdLabel ? " · " + alert.targetIdLabel : alert.targetId ? " · " + displayReference(alert.targetId) : ""}
                   {" · "}İlk görülme {date(alert.firstSeenAt)} · Son görülme {date(alert.lastSeenAt)}
                   {alert.resolvedAt ? " · Çözülme " + date(alert.resolvedAt) : ""}
                 </small>
@@ -1328,7 +1361,7 @@ export default function AdminOperationsCenter({
                     <summary>İşlem geçmişi ({alert.history.length})</summary>
                     {alert.history.map((item) => (
                       <div className="op-list-row" key={item.id}>
-                        <span>{item.action} · {item.reason ?? "Açıklama yok"}</span>
+                        <span>{item.actionLabel ?? "Uyarı işlemi"} · {item.reason ?? "Açıklama yok"}</span>
                         <small>{date(item.createdAt)}</small>
                       </div>
                     ))}

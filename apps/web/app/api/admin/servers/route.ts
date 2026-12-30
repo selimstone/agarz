@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
               latencyMs,
               ...(result.ok
                 ? data
-                : { error: "Sunucudan güvenli telemetry yanıtı alınamadı." }),
+                : { error: "Oyun sunucusundan güvenli canlı izleme verisi alınamadı." }),
               process: result.ok ? processData : null,
               runtime: result.ok ? runtimeData : null,
               database: result.ok ? databaseData : null,
@@ -83,7 +83,7 @@ export async function GET(request: NextRequest) {
       checkedAt: new Date().toISOString(),
       configurationMessage: configured
         ? null
-        : "GAME_SERVER_ADMIN_TOKEN ve GAME_SERVER_ADMIN_URL(S) yapılandırılmalı.",
+        : "Oyun sunucusu yönetim bağlantısı yapılandırılmalı.",
     },
     { headers: { "Cache-Control": "no-store" } },
   );

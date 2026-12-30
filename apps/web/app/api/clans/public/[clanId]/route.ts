@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { getRequestUser } from "@/lib/auth-session";
 import {
@@ -151,7 +151,11 @@ export async function GET(
           playerProfiles,
           eq(playerProfiles.userId, playerRecords.userId),
         )
-        .where(and(eq(clanMembers.clanId, clan.id), eq(playerRecords.rank, 1)))
+        .where(and(
+          eq(clanMembers.clanId, clan.id),
+          eq(playerRecords.rank, 1),
+          gte(playerRecords.createdAt, clanMembers.joinedAt),
+        ))
         .orderBy(desc(playerRecords.createdAt), desc(playerRecords.id))
         .limit(15),
       db
@@ -213,6 +217,7 @@ export async function GET(
           tag: clan.tag,
           memberCount: members.length,
           wins: winsCount?.value ?? 0,
+          canViewMembers: leaderMembership.length > 0,
           imageUrl: clan.clanImagePath
             ? await signClanImageUrl(clan.clanImagePath)
             : clan.approvedSkinUrl
@@ -224,12 +229,12 @@ export async function GET(
           viewerRole: leaderMembership[0]?.role ?? null,
           viewerMembershipNumber: leaderMembership[0]?.membershipNumber ?? null,
         },
-        members: members.map((member) => ({
+        members: leaderMembership.length ? members.map((member) => ({
           publicName: member.isPublic
             ? member.latestPlayerName || member.publicName
             : "Gizli oyuncu",
           membershipNumber: member.isPublic ? member.membershipNumber : null,
-        })),
+        })) : [],
 records: records.map((record) => ({
   id: record.id,
   roomId: record.roomId,

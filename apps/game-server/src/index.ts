@@ -1,15 +1,18 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { createServer } from "node:http";
+import { isIP } from "node:net";
 import { WebSocket, WebSocketServer } from "ws";
 import { createClient } from "redis";
 import { jwtVerify } from "jose";
 import { db, isAccountAllowedToPlay } from "@agarz/database";
 import {
   accountActivityLogs,
+  adminLoginIpControls,
   adminAuditLog,
   appSettings,
   chatMutes,
+  chatMessages,
   clanMembers,
   clans,
   gameScoreAdjustments,
@@ -2410,18 +2413,57 @@ const server = createServer(async (request, response) => {
 const wss = new WebSocketServer({
   server,
   maxPayload: 2_048,
-  verifyClient: ({ origin }, done) => {
-    const requestOrigin = origin?.trim() ?? "";
-    if (!requestOrigin && process.env.NODE_ENV !== "production") {
-      done(true);
-    } else if (requestOrigin && allowedOrigins.has(requestOrigin)) {
-      done(true);
-    } else {
+  verifyClient: ({ origin, req }, done) => {
+    void (async () => {
+      try {
+      const headerValue = (
+        value: string | string[] | undefined,
+      ): string | null => {
+        if (Array.isArray(value)) return value.at(-1)?.trim() || null;
+        return value?.trim() || null;
+      };
+      const rawIp =
+        headerValue(req.headers["x-real-ip"]) ??
+        headerValue(req.headers["cf-connecting-ip"]) ??
+        headerValue(req.headers["x-forwarded-for"])?.split(",").at(-1)?.trim() ??
+        req.socket.remoteAddress ??
+        "";
+      const ipAddress = rawIp.toLowerCase().startsWith("::ffff:")
+        ? rawIp.slice(7)
+        : rawIp;
+      if (!isIP(ipAddress)) {
+        done(false, 503, "Client IP could not be verified");
+        return;
+      }
+
+      const [ipControl] = await db
+        .select({ bannedAt: adminLoginIpControls.bannedAt })
+        .from(adminLoginIpControls)
+        .where(eq(adminLoginIpControls.ipAddress, ipAddress))
+        .limit(1);
+      if (ipControl?.bannedAt) {
+        done(false, 403, "This IP address is permanently blocked");
+        return;
+      }
+
+      const requestOrigin = origin?.trim() ?? "";
+      if (!requestOrigin && process.env.NODE_ENV !== "production") {
+        done(true);
+      } else if (requestOrigin && allowedOrigins.has(requestOrigin)) {
+        done(true);
+      } else {
+        process.stderr.write(
+          `WebSocket handshake rejected: origin=${requestOrigin || "<missing>"}; allowed=${[...allowedOrigins].join(", ") || "<none>"}\\n`,
+        );
+        done(false, 403, "Origin not allowed");
+      }
+    } catch (error) {
       process.stderr.write(
-        `WebSocket handshake rejected: origin=${requestOrigin || "<missing>"}; allowed=${[...allowedOrigins].join(", ") || "<none>"}\\n`,
+        `WebSocket IP restriction check failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
       );
-      done(false, 403, "Origin not allowed");
-    }
+      done(false, 503, "Connection access check unavailable");
+      }
+    })();
   },
 });
 
@@ -3507,6 +3549,28 @@ wss.on("connection", (socket, request) => {
           sentAt: now,
         };
         const chatRoomId = room.id;
+        // Chat history did not exist in the previous schema. Persist new
+        // authenticated-player messages so future reports can freeze evidence.
+        if (player.accountId) {
+          try {
+            await db.insert(chatMessages).values({
+              messageId: chatEvent.id,
+              senderUserId: player.accountId,
+              senderMembershipNumber: player.membershipNumber ?? null,
+              senderName: player.name,
+              channel: data.channel === "everyone" ? "general" : data.channel,
+              roomId: chatRoomId,
+              teamId: player.teamId ?? null,
+              clanTag: player.clanTag ?? null,
+              message,
+              sentAt: new Date(now),
+            });
+          } catch (error) {
+            process.stderr.write(
+              `Chat history persistence failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+            );
+          }
+        }
         if (redisClient && redisReady) {
           void redisClient
             .publish(`agarz:room:${chatRoomId}:chat`, JSON.stringify(chatEvent))

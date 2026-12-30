@@ -14,3 +14,4 @@ export {
 } from "./auth.js";
 export { consumeApiRateLimit } from "./rate-limit.js";
 export { isAccountAllowedToPlay } from "./auth.js";
+export { getIstanbulDayWindow, groupChatEvidence } from "./report-evidence.js";

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db, getSession } from "@agarz/database";
 import { adminRoles } from "@agarz/database/schema";
+import { ADMIN_SESSION_COOKIE } from "@/lib/auth-session";
 
 export async function requireAdminPageAccess(
   allowedRoles: readonly string[] = [
@@ -13,7 +14,7 @@ export async function requireAdminPageAccess(
   ],
 ) {
   const cookieStore = await cookies();
-  const token = cookieStore.get("agarz_session")?.value;
+  const token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
   if (!token) redirect("/admin/giris");
 
   let user: Awaited<ReturnType<typeof getSession>>;

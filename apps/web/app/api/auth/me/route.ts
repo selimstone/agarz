@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("Session lookup failed", error);
     return NextResponse.json(
-      { error: "Session lookup failed" },
+      { error: "Oturum bilgileri alınamadı." },
       { status: 500 },
     );
   }
