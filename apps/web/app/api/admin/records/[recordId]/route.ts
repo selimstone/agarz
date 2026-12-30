@@ -12,10 +12,8 @@ export const dynamic = "force-dynamic";
 const schema = z.discriminatedUnion("action", [
   z
     .object({
-      action: z.literal("review"),
-      reviewStatus: z.enum(["pending", "verified", "void"]),
-      reviewNote: z.string().trim().max(500).nullable().optional(),
-      userId: z.string().uuid().nullable().optional(),
+      action: z.literal("owner-transfer"),
+      userId: z.string().uuid(),
     })
     .strict(),
   z
@@ -90,44 +88,28 @@ export async function PATCH(
         return { error: null as null, record: after };
       }
 
-      if (parsed.data.userId) {
-        const [user] = await tx
-          .select({ id: users.id })
-          .from(users)
-          .where(eq(users.id, parsed.data.userId))
-          .limit(1);
-        if (!user) return { error: "user" as const };
-      }
+      const [user] = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, parsed.data.userId))
+        .limit(1);
+      if (!user) return { error: "user" as const };
 
       const [after] = await tx
         .update(playerRecords)
-        .set({
-          reviewStatus: parsed.data.reviewStatus,
-          reviewNote:
-            parsed.data.reviewNote !== undefined
-              ? parsed.data.reviewNote
-              : before.reviewNote,
-          reviewedByUserId: access.user.id,
-          reviewedAt: new Date(),
-          ...(parsed.data.userId !== undefined
-            ? { userId: parsed.data.userId }
-            : {}),
-        })
+        .set({ userId: parsed.data.userId })
         .where(eq(playerRecords.id, recordId))
         .returning();
 
       await tx.insert(adminAuditLog).values({
         actorUserId: access.user.id,
-        action: "record.review_updated",
+        action: "record.owner_transferred",
         targetType: "player_record",
         targetId: recordId,
-        reason:
-          parsed.data.reviewNote?.trim() ||
-          "Rekor doğrulama durumu veya sahibi güncellendi.",
+        reason: "Rekor sahipliği yönetici tarafından devredildi.",
         beforeState: {
           userId: before.userId,
-          reviewStatus: before.reviewStatus,
-          reviewNote: before.reviewNote,
+          playerName: before.playerName,
           score: before.score,
           roomId: before.roomId,
           matchId: before.matchId,
@@ -135,8 +117,7 @@ export async function PATCH(
         afterState: after
           ? {
               userId: after.userId,
-              reviewStatus: after.reviewStatus,
-              reviewNote: after.reviewNote,
+              playerName: after.playerName,
               score: after.score,
               roomId: after.roomId,
               matchId: after.matchId,
