@@ -18,24 +18,23 @@ test("Istanbul day window keeps the previous local date before midnight", () => 
   assert.equal(window.end.toISOString(), "2026-12-30T21:00:00.000Z");
 });
 
-test("chat evidence includes one-sided messages only from groups shared by both players", () => {
+test("chat evidence includes one-sided reporter messages from groups shared by both players", () => {
   const rows = [
     { channel: "general", senderUserId: "reporter", id: 1 },
+    // Only the reporter wrote in this shared Team and Clan channel.
     { channel: "team", senderUserId: "reporter", teamId: "team-a", id: 2 },
-    { channel: "team", senderUserId: "target", teamId: "team-a", id: 3 },
-    { channel: "team", senderUserId: "reporter", teamId: "team-b", id: 4 },
-    { channel: "clan", senderUserId: "reporter", clanTag: "RED", id: 5 },
-    { channel: "clan", senderUserId: "target", clanTag: "RED", id: 6 },
-    { channel: "clan", senderUserId: "reporter", clanTag: "BLUE", id: 7 },
-    { channel: "general", senderUserId: "target", id: 8 },
+    { channel: "team", senderUserId: "reporter", teamId: "team-b", id: 3 },
+    { channel: "clan", senderUserId: "reporter", clanTag: "RED", id: 4 },
+    { channel: "clan", senderUserId: "reporter", clanTag: "BLUE", id: 5 },
+    { channel: "general", senderUserId: "target", id: 6 },
   ];
 
-  // Group membership comes from team_members / clan_members, not from whether
-  // both people happened to send a message in that channel on the report day.
+  // Team/Clan privacy is based on membership fetched at report time, not on
+  // whether both people happened to send a message in that channel that day.
   const grouped = groupChatEvidence(rows, ["team-a"], ["RED"]);
-  assert.deepEqual(grouped.general.map((row) => row.id), [1, 8]);
-  assert.deepEqual(grouped.team.map((row) => row.id), [2, 3]);
-  assert.deepEqual(grouped.clan.map((row) => row.id), [5, 6]);
+  assert.deepEqual(grouped.general.map((row) => row.id), [1, 6]);
+  assert.deepEqual(grouped.team.map((row) => row.id), [2]);
+  assert.deepEqual(grouped.clan.map((row) => row.id), [4]);
 });
 
 test("private channel messages are not exposed when the players do not share a group", () => {
