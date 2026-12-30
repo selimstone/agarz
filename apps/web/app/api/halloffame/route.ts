@@ -71,7 +71,7 @@ export async function GET(request: Request) {
       .limit(1);
     const winnerOverrides =
       winnerOverrideRow?.value && typeof winnerOverrideRow.value === "object"
-        ? (winnerOverrideRow.value as Record<string, { playerName?: unknown }>)
+        ? (winnerOverrideRow.value as Record<string, { playerName?: unknown; updatedAt?: unknown }>)
         : {};
     const servers = await Promise.all(
       rooms.map(async (roomId) => {
@@ -80,6 +80,7 @@ export async function GET(request: Request) {
             userId: playerRecords.userId,
             playerName: playerRecords.playerName,
             score: playerRecords.score,
+            createdAt: playerRecords.createdAt,
             membershipNumber: playerProfiles.membershipNumber,
             isPublic: playerProfiles.isPublic,
           })
@@ -132,7 +133,10 @@ export async function GET(request: Request) {
           lastWinner: winner
             ? {
                 playerName:
-                  typeof winnerOverrides[roomId]?.playerName === "string"
+                  typeof winnerOverrides[roomId]?.playerName === "string" &&
+                  (typeof winnerOverrides[roomId]?.updatedAt !== "string" ||
+                    !Number.isFinite(Date.parse(winnerOverrides[roomId].updatedAt as string)) ||
+                    Date.parse(winnerOverrides[roomId].updatedAt as string) >= winner.createdAt.getTime())
                     ? winnerOverrides[roomId].playerName as string
                     : winner.userId && winner.isPublic === false
                       ? "Gizli oyuncu"
