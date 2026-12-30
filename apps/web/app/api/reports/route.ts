@@ -447,7 +447,13 @@ export async function GET(request: NextRequest) {
               role: adminRoles.role,
             })
             .from(adminRoles)
-            .where(inArray(adminRoles.userId, assignedIds)),
+            .innerJoin(users, eq(users.id, adminRoles.userId))
+            .where(
+              and(
+                inArray(adminRoles.userId, assignedIds),
+                eq(users.status, "active"),
+              ),
+            ),
         ])
       : [[], []];
 
