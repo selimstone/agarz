@@ -193,7 +193,7 @@ export async function GET(request: NextRequest) {
           };
         }),
         admins: [...admins.values()].sort(
-          (a, b) => (b.inactiveDays ?? -1) - (a.inactiveDays ?? -1),
+          (a, b) => Number(b.isActive) - Number(a.isActive) || (b.inactiveDays ?? -1) - (a.inactiveDays ?? -1),
         ),
         currentUserId: access.user.id,
       },
