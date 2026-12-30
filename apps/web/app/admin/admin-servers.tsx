@@ -3,14 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   Activity,
-  Cpu,
   Database,
-  Gauge,
-  HardDrive,
   Network,
   RefreshCw,
   Server,
-  ShieldCheck,
   Users,
   Wifi,
 } from "lucide-react";
