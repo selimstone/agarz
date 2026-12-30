@@ -1182,7 +1182,6 @@ export default function AdminOperationsCenter({
               userId: record.userId ?? "",
               recordTitle: record.recordTitle ?? record.playerName,
             };
-            const currentOwnerInOptions = recordPlayerOptions.some((player) => player.id === record.userId);
             return (
               <article className="op-card op-record-card" key={record.id}>
                 <div className="op-card-top">
