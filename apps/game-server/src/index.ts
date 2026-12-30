@@ -3659,6 +3659,7 @@ setInterval(() => {
         type: "snapshot",
         tick: world.tick,
         roomId: room.id,
+        matchId: room.matchId,
         world: { width: world.width, height: world.height },
         lastWinner: roomWinnerHistory.lastWinner,
         roomRecord: room.roomRecord,
