@@ -70,7 +70,7 @@ function alertReferenceLabel(value: string | null) {
   const room = value.match(/^(ffa|safe-zone)-(\\d+)$/i);
   if (room)
     return (room[1].toLowerCase() === "ffa" ? "FFA " : "Güvenli Alan ") + room[2];
-  return value.replace(/[._-]+/g, " ");
+  return "Kayıt referansı";
 }
 
 function objectValue(value: unknown): Record<string, unknown> {
