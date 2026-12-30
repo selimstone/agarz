@@ -256,6 +256,7 @@ export default function AdminWorkspaceShell({
     try {
       const response = await fetch("/api/admin/overview", {
         cache: "no-store",
+        signal: AbortSignal.timeout(8_000),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) {
