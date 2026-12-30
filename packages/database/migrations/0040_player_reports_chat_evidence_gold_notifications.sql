@@ -47,6 +47,20 @@ CREATE TABLE IF NOT EXISTS public.report_gold_penalties (
 CREATE INDEX IF NOT EXISTS report_gold_penalties_target_created_idx
   ON public.report_gold_penalties (target_user_id, created_at DESC);
 
+CREATE TABLE IF NOT EXISTS public.report_gold_penalty_refunds (
+  report_id uuid PRIMARY KEY REFERENCES public.reports(id) ON DELETE RESTRICT,
+  target_user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
+  actor_user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
+  ledger_id uuid NOT NULL UNIQUE REFERENCES public.wallet_ledger(id) ON DELETE RESTRICT,
+  amount bigint NOT NULL CHECK (amount > 0),
+  balance_before bigint NOT NULL CHECK (balance_before >= 0),
+  balance_after bigint NOT NULL CHECK (balance_after = balance_before + amount),
+  reason varchar(500) NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS report_gold_penalty_refunds_target_created_idx
+  ON public.report_gold_penalty_refunds (target_user_id, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS public.player_notifications (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
@@ -65,16 +79,17 @@ CREATE INDEX IF NOT EXISTS player_notifications_user_created_idx
 
 ALTER TABLE public.chat_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.report_gold_penalties ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.report_gold_penalty_refunds ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.player_notifications ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON TABLE public.chat_messages, public.report_gold_penalties, public.player_notifications FROM PUBLIC;
+REVOKE ALL ON TABLE public.chat_messages, public.report_gold_penalties, public.report_gold_penalty_refunds, public.player_notifications FROM PUBLIC;
 DO $roles$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
-    EXECUTE 'REVOKE ALL ON TABLE public.chat_messages, public.report_gold_penalties, public.player_notifications FROM anon';
+    EXECUTE 'REVOKE ALL ON TABLE public.chat_messages, public.report_gold_penalties, public.report_gold_penalty_refunds, public.player_notifications FROM anon';
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
-    EXECUTE 'REVOKE ALL ON TABLE public.chat_messages, public.report_gold_penalties, public.player_notifications FROM authenticated';
+    EXECUTE 'REVOKE ALL ON TABLE public.chat_messages, public.report_gold_penalties, public.report_gold_penalty_refunds, public.player_notifications FROM authenticated';
   END IF;
 END
 $roles$;
@@ -137,6 +152,11 @@ $$;
 DROP TRIGGER IF EXISTS report_gold_penalties_immutable ON public.report_gold_penalties;
 CREATE TRIGGER report_gold_penalties_immutable
   BEFORE UPDATE OR DELETE ON public.report_gold_penalties
+  FOR EACH ROW EXECUTE FUNCTION public.prevent_report_penalty_mutation();
+
+DROP TRIGGER IF EXISTS report_gold_penalty_refunds_immutable ON public.report_gold_penalty_refunds;
+CREATE TRIGGER report_gold_penalty_refunds_immutable
+  BEFORE UPDATE OR DELETE ON public.report_gold_penalty_refunds
   FOR EACH ROW EXECUTE FUNCTION public.prevent_report_penalty_mutation();
 
 CREATE OR REPLACE FUNCTION public.prevent_chat_message_mutation()
