@@ -13,7 +13,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const access = await requireAdmin(request, ["owner"]);
+  const access = await requireAdmin(request, ["owner", "moderator"]);
   if (!access.ok) return access.response;
 
   try {
