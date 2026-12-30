@@ -686,6 +686,16 @@ export default function HomePage() {
           ]),
         ].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
       : defaultRoomOptions;
+  const roomEntryNotice =
+    isTournamentRoom && selectedTournamentRoom?.tournamentStatus !== "running"
+      ? "Bu turnuva odası admin tarafından başlatılmayı bekliyor."
+      : isTournamentRoom &&
+          selectedTournamentRoom?.playerEntryOpen === false &&
+          selectedTournamentRoom?.observerEntryOpen === true
+        ? "Turnuvanın son " +
+          (selectedTournamentRoom.entryLockSeconds ?? 90) +
+          " saniyesinde yeni oyuncu girişi kapalı; izleyici olarak katılabilirsin."
+        : "";
 
   const handleGameExit = useCallback(
     (gameState: { name: string; room: string; skinId: string | null }) => {
@@ -853,7 +863,7 @@ export default function HomePage() {
               favoriteSkinIds={favoriteSkinIds}
               onToggleSkinFavorite={toggleFavoriteSkin}
               skinLoading={skinLoading}
-              notice={notice}
+              notice={notice || roomEntryNotice}
               playDisabled={playDisabled}
               watchDisabled={watchDisabled}
               onPlay={() => void enterGame("player")}
