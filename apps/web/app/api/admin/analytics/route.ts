@@ -207,17 +207,19 @@ export async function GET(request: NextRequest) {
       byDay.add(row.userId);
       dayUsers.set(day, byDay);
 
-      const roomId =
-        typeof row.metadata.roomId === "string" ? row.metadata.roomId : "unknown";
-      const room = roomSessions.get(roomId) ?? {
-        sessions: 0,
-        users: new Set<string>(),
-      };
-      room.sessions += 1;
-      room.users.add(row.userId);
-      roomSessions.set(roomId, room);
-      hourSessions[istanbulHour(row.createdAt)] =
-        (hourSessions[istanbulHour(row.createdAt)] ?? 0) + 1;
+      if (row.createdAt >= last30d) {
+        const roomId =
+          typeof row.metadata.roomId === "string" ? row.metadata.roomId : "unknown";
+        const room = roomSessions.get(roomId) ?? {
+          sessions: 0,
+          users: new Set<string>(),
+        };
+        room.sessions += 1;
+        room.users.add(row.userId);
+        roomSessions.set(roomId, room);
+        hourSessions[istanbulHour(row.createdAt)] =
+          (hourSessions[istanbulHour(row.createdAt)] ?? 0) + 1;
+      }
     }
 
     const hourly24 = Array.from({ length: 24 }, (_, index) => {
@@ -280,7 +282,7 @@ export async function GET(request: NextRequest) {
       );
       for (const [userId, firstAt] of firstActivityByUser) {
         const firstDay = istanbulDayKey(firstAt);
-        if (firstDay > maturedCutoff) continue;
+        if (firstAt < last60d || firstDay > maturedCutoff) continue;
         eligible += 1;
         const expectedReturnDay = addDayKey(firstDay, offset);
         if (userDays.get(userId)?.has(expectedReturnDay)) returned += 1;
@@ -313,23 +315,29 @@ export async function GET(request: NextRequest) {
     );
 
     const matchCountsByDay = new Map<string, number>();
-    const matchCountsByHour = new Map<number, number>();
+    const matchCountsByHourBucket = new Map<number, number>();
     for (const match of matchRows) {
       if (!match.startedAt) continue;
       const day = istanbulDayKey(match.startedAt);
       matchCountsByDay.set(day, (matchCountsByDay.get(day) ?? 0) + 1);
-      const hour = istanbulHour(match.startedAt);
-      matchCountsByHour.set(hour, (matchCountsByHour.get(hour) ?? 0) + 1);
+      if (match.startedAt >= last24h) {
+        const bucket = Math.floor(match.startedAt.getTime() / HOUR_MS);
+        matchCountsByHourBucket.set(
+          bucket,
+          (matchCountsByHourBucket.get(bucket) ?? 0) + 1,
+        );
+      }
     }
     const dailyMatches30 = Array.from({ length: 30 }, (_, index) => {
       const day = addDayKey(todayKey, index - 29);
       return { label: dayLabel(day), value: matchCountsByDay.get(day) ?? 0 };
     });
+    const firstMatchHourBucket = Math.floor(last24h.getTime() / HOUR_MS);
     const hourlyMatches24 = Array.from({ length: 24 }, (_, index) => {
-      const hour = (istanbulHour(now) - 23 + index + 24) % 24;
+      const bucket = firstMatchHourBucket + index;
       return {
-        label: hour.toString().padStart(2, "0") + ":00",
-        value: matchCountsByHour.get(hour) ?? 0,
+        label: hourLabel(new Date(bucket * HOUR_MS)),
+        value: matchCountsByHourBucket.get(bucket) ?? 0,
       };
     });
 
@@ -378,14 +386,14 @@ export async function GET(request: NextRequest) {
         },
         metrics: {
           totalUsers: totalUsers?.value ?? 0,
-          dau,
-          wau,
-          mau,
+          dau: trackingAvailable ? dau : null,
+          wau: trackingAvailable ? wau : null,
+          mau: trackingAvailable ? mau : null,
           concurrentPlayers,
           averageSessionSeconds,
           newUsers24h: newUsers24h?.value ?? 0,
           newUsers30d: dailyNewUsers,
-          returningPlayers,
+          returningPlayers: trackingAvailable ? returningPlayers : null,
           retention: {
             d1: retentionFor(1),
             d7: retentionFor(7),
@@ -395,7 +403,7 @@ export async function GET(request: NextRequest) {
             newUsers: dailyNewUsers,
             reached: firstMatchUsers,
             rate:
-              dailyNewUsers > 0
+              trackingAvailable && dailyNewUsers > 0
                 ? Number(((firstMatchUsers / dailyNewUsers) * 100).toFixed(1))
                 : null,
           },
