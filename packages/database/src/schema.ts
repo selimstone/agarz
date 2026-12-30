@@ -1083,7 +1083,7 @@ export const reportGoldPenaltyRefunds = pgTable(
   {
     reportId: uuid("report_id")
       .primaryKey()
-      .references(() => reports.id, { onDelete: "restrict" }),
+      .references(() => reportGoldPenalties.reportId, { onDelete: "restrict" }),
     targetUserId: uuid("target_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
