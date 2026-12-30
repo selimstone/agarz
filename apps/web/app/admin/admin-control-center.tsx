@@ -426,6 +426,25 @@ function actionLabel(action: string) {
     "account.create": "Hesap oluşturuldu",
     "wallet.gold.credit": "Gold eklendi",
     "wallet.gold.debit": "Gold harcandı",
+    "wallet.bonus_gold.credit": "Bonus Gold eklendi",
+    "wallet.bonus_gold.debit": "Bonus Gold harcandı",
+    "wallet.bonus_gold.adjustment": "Bonus Gold bakiyesi düzeltildi",
+    "wallet.gold.adjustment": "Gold bakiyesi düzeltildi",
+    "name.reorder": "Kayıtlı oyuncu adlarının sırası değiştirildi",
+    "admin.report.evidence.reviewed": "Şikâyet kanıtları incelendi",
+    "admin.report.resolved": "Şikâyet sonuçlandırıldı",
+    "admin.tournament_room.deleted": "Turnuva odası silindi",
+    "admin.tournament_room.delete_requested": "Turnuva odası silme isteği oluşturuldu",
+    "admin.tournament_room.close": "Turnuva odası kapatıldı",
+    "admin.tournament_room.start": "Turnuva odası başlatıldı",
+    "admin.tournament_room.created": "Turnuva odası oluşturuldu",
+    "admin.tournament.default_created": "Varsayılan turnuva oluşturuldu",
+    "admin.game.last_winner_name.updated": "Son kazanan adı güncellendi",
+    "admin.admin_test_account.create": "Yönetici test hesabı oluşturuldu",
+    "admin.admin.role.grant": "Yönetici yetkisi verildi",
+    "admin.alerts.scan_completed": "Sistem uyarıları tarandı",
+    "admin.alert.created": "Sistem uyarısı oluşturuldu",
+    "admin.wallet.gold_adjusted": "Gold bakiyesi yönetici tarafından düzeltildi",
     "admin.game.ffa.settings.updated": "FFA oda ayarları güncellendi",
     "admin.game.global_settings.updated": "Genel oyun ayarları güncellendi",
     "admin.game.announcement.created": "Oyun duyurusu oluşturuldu",
@@ -595,6 +614,12 @@ const auditTargetLabels: Record<string, string> = {
   player_profile: "Oyuncu profili",
   wallet_ledger: "Cüzdan hareketi",
   admin_session: "Yönetici oturumu",
+  admin_alerts: "Yönetim uyarıları",
+  admin_alert: "Yönetim uyarısı",
+  game_room: "Oyun odası",
+  game_announcement: "Oyun duyurusu",
+  player_name: "Oyuncu adı kaydı",
+  wallet_ledger: "Cüzdan hareketi",
 };
 
 const auditSourceLabels: Record<string, string> = {
@@ -625,6 +650,15 @@ const auditSourceLabels: Record<string, string> = {
   admin_logout: "Yönetici çıkış işlemi",
   admin_analytics: "Yönetim istatistikleri",
   admin_security: "Yönetici güvenliği",
+  wallet_ledger: "Cüzdan hareketleri",
+  admin_login: "Yönetici giriş ekranı",
+  admin_logout: "Yönetici çıkış işlemi",
+  web_login: "Oyuncu giriş ekranı",
+  web_logout: "Oyuncu çıkış işlemi",
+  home_profile: "Oyuncu profil sayfası",
+  clan_management: "Klan yönetimi",
+  report_api: "Şikâyet sistemi",
+  game_server: "Oyun sunucusu",
 };
 
 const auditValueLabels: Record<string, string> = {
@@ -689,6 +723,12 @@ const auditValueLabels: Record<string, string> = {
   owner: "Kurucu",
   administrator: "Yönetici",
   moderator: "Moderatör",
+  manual: "Elle düzenlendi",
+  match: "Maç sonucu",
+  empty: "Kayıt yok",
+  online: "Çevrimiçi",
+  offline: "Çevrimdışı",
+  degraded: "Sorunlu",
 };
 
 const auditFieldLabels: Record<string, string> = {
