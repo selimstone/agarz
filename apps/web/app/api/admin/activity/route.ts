@@ -110,7 +110,7 @@ export async function GET(request: NextRequest) {
           .leftJoin(users, eq(users.id, playerProfiles.userId))
           .where(inArray(playerProfiles.userId, [...userReferenceIds]))
       : [];
-    const referenceLabels = new Map(
+    const referenceLabels = new Map<string, string>(
       referencedUsers.map((profile) => [
         profile.userId,
         profile.publicName
@@ -123,7 +123,7 @@ export async function GET(request: NextRequest) {
             : profile.email
               ? "Hesap (" + profile.email + ")"
               : "Oyuncu hesabı",
-      ]),
+      ] as const),
     );
 
     return NextResponse.json(
