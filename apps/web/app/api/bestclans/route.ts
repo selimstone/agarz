@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { count, desc, eq, and, sql } from "drizzle-orm";
+import { count, desc, eq, and, gte, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import {
   clanMembers,
@@ -48,6 +48,7 @@ export async function GET() {
         and(
           eq(playerRecords.userId, clanMembers.userId),
           eq(playerRecords.rank, 1),
+          gte(playerRecords.createdAt, clanMembers.joinedAt),
         ),
       )
       .groupBy(
