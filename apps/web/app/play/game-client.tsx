@@ -601,7 +601,7 @@ useEffect(() => {
 
   useEffect(() => {
     if (!joined || initialRoom === room) return;
-    if (!/^(?:(?:ffa|safe-zone)-[1-9]\\d{0,2}|tournament-[1-9]\\d*)$/.test(initialRoom)) return;
+    if (!/^(?:(?:ffa|safe-zone)-[1-9]\d{0,2}|tournament-[1-9]\d*)$/.test(initialRoom)) return;
     switchLiveRoom(initialRoom);
   }, [initialRoom, joined, room, switchLiveRoom]);
 
@@ -1174,7 +1174,7 @@ setActiveLeaderboard(
     if (queryName) setName(queryName.slice(0, 24));
     if (
       queryRoom &&
-      /^(?:(?:ffa|safe-zone)-[1-9]\\d{0,2}|tournament-[1-9]\\d*)$/.test(queryRoom)
+      /^(?:(?:ffa|safe-zone)-[1-9]\d{0,2}|tournament-[1-9]\d*)$/.test(queryRoom)
     )
       setRoom(queryRoom);
     if (queryMode === "observer" || queryMode === "player") setMode(queryMode);
