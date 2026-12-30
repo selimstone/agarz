@@ -721,6 +721,10 @@ export default function AdminControlCenter({ section }: { section: Section }) {
   const [reportFilter, setReportFilter] = useState("active");
   const [canResolveReports, setCanResolveReports] = useState(false);
   const [canApplyGoldPenalty, setCanApplyGoldPenalty] = useState(false);
+  const [currentReportAdmin, setCurrentReportAdmin] = useState<{
+    publicName: string | null;
+    membershipNumber: number | null;
+  } | null>(null);
   const [reportAssignees, setReportAssignees] = useState<AdminReportAssignee[]>([]);
   const [reportWorkflowDrafts, setReportWorkflowDrafts] = useState<
     Record<
@@ -787,6 +791,7 @@ export default function AdminControlCenter({ section }: { section: Section }) {
       reports: AdminReport[];
       assignees: AdminReportAssignee[];
       permissions?: { canModerate?: boolean; canApplyGoldPenalty?: boolean };
+      currentAdmin?: { publicName: string | null; membershipNumber: number | null };
     }>("/api/admin/reports" + suffix);
     setReports(data.reports ?? []);
     setReportAssignees(data.assignees ?? []);
@@ -803,6 +808,7 @@ export default function AdminControlCenter({ section }: { section: Section }) {
     });
     setCanResolveReports(Boolean(data.permissions?.canModerate));
     setCanApplyGoldPenalty(Boolean(data.permissions?.canApplyGoldPenalty));
+    setCurrentReportAdmin(data.currentAdmin ?? null);
   }, []);
 
   const loadSkins = useCallback(async () => {
@@ -1287,6 +1293,7 @@ export default function AdminControlCenter({ section }: { section: Section }) {
               setFilter={setReportFilter}
               canResolve={canResolveReports}
               canApplyGoldPenalty={canApplyGoldPenalty}
+              currentAdmin={currentReportAdmin}
               busy={busy}
               onStatus={updateReport}
               onClose={closeReport}
@@ -1891,6 +1898,7 @@ function ReportsSection(props: {
   setFilter: (value: string) => void;
   canResolve: boolean;
   canApplyGoldPenalty: boolean;
+  currentAdmin: { publicName: string | null; membershipNumber: number | null } | null;
   busy: string;
   onStatus: (report: AdminReport, status: AdminReport["status"]) => void;
   onClose: (report: AdminReport, reviewed: boolean, reason: string, note: string) => void;
@@ -2091,6 +2099,7 @@ function ReportsSection(props: {
                   report.status !== "dismissed" ? (
                     <ReportPenaltyForm
                       report={report}
+                      currentAdmin={props.currentAdmin}
                       busy={props.busy === "report-penalty:" + report.id}
                       onSubmit={(amount, reason) => props.onGoldPenalty(report, amount, reason)}
                     />
@@ -2369,6 +2378,7 @@ function ReportsSection(props: {
 
 function ReportPenaltyForm(props: {
   report: AdminReport;
+  currentAdmin: { publicName: string | null; membershipNumber: number | null } | null;
   busy: boolean;
   onSubmit: (amount: number, reason: string) => void;
 }) {
@@ -2389,6 +2399,9 @@ function ReportPenaltyForm(props: {
       <small>
         Hedef oyuncu: {props.report.targetMembershipNumber ?? props.report.targetName ?? "—"}
         {" · "}Mevcut bakiye: {number(balance)} Gold
+      </small>
+      <small>
+        İşlemi yapan yetkili: {props.currentAdmin?.membershipNumber ?? props.currentAdmin?.publicName ?? "Oturum açmış yetkili"}
       </small>
       <label className="ac-filter-label">
         Kesilecek Gold
