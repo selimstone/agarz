@@ -1639,6 +1639,7 @@ async function loadLastFfaWinner(): Promise<void> {
           playerName: playerRecords.playerName,
           score: playerRecords.score,
           roomId: playerRecords.roomId,
+          endedAt: matches.endedAt,
         })
         .from(playerRecords)
         .innerJoin(matches, eq(matches.id, playerRecords.matchId))
@@ -1651,13 +1652,17 @@ async function loadLastFfaWinner(): Promise<void> {
         )
         .orderBy(desc(matches.endedAt))
         .limit(1_000);
-      lastFfaWinners = latestWinners.map((winner) => ({
-        ...winner,
-        playerName:
-          typeof overrides[winner.roomId]?.playerName === "string"
-            ? overrides[winner.roomId].playerName as string
-            : winner.playerName,
-      }));
+      lastFfaWinners = latestWinners.map((winner) => {
+        const override = overrides[winner.roomId];
+        const overrideTime = typeof override?.updatedAt === "string" ? Date.parse(override.updatedAt) : Number.NaN;
+        const overrideIsCurrent =
+          typeof override?.playerName === "string" &&
+          (!winner.endedAt || !Number.isFinite(overrideTime) || overrideTime >= winner.endedAt.getTime());
+        return {
+          ...winner,
+          playerName: overrideIsCurrent ? override.playerName as string : winner.playerName,
+        };
+      });
       lastFfaWinnersLoadedAt = Date.now();
     } catch (error) {
       process.stderr.write(
