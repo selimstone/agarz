@@ -77,7 +77,7 @@ export default function TournamentRoomManager() {
   const [error, setError] = useState("");
   const [newName, setNewName] = useState("");
   const [startDraft, setStartDraft] = useState<StartDraft | null>(null);
-  const [clock, setClock] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
 
   const load = useCallback(async () => {
     try {
@@ -109,7 +109,7 @@ export default function TournamentRoomManager() {
   useEffect(() => {
     void load();
     const refreshTimer = window.setInterval(() => void load(), 15_000);
-    const clockTimer = window.setInterval(() => setClock((value) => value + 1), 1_000);
+    const clockTimer = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => {
       window.clearInterval(refreshTimer);
       window.clearInterval(clockTimer);
@@ -272,9 +272,6 @@ export default function TournamentRoomManager() {
               durationMinutes: room.durationMinutes,
               entryLockSeconds: room.entryLockSeconds,
             };
-            const remaining = room.remainingSeconds === null
-              ? null
-              : Math.max(0, room.remainingSeconds - Math.max(0, clock - Math.floor(Date.now() / 1_000) + Math.floor(Date.now() / 1_000)));
             return (
               <article className="trm-card" key={room.id}>
                 <header>
@@ -291,7 +288,7 @@ export default function TournamentRoomManager() {
                 <div className="trm-stats">
                   <div><small>Oyuncu</small><strong>{room.liveCountsKnown ? room.playerCount : "—"}</strong></div>
                   <div><small>İzleyici</small><strong>{room.liveCountsKnown ? room.observerCount : "—"}</strong></div>
-                  <div><small>Kalan süre</small><strong><Clock3 size={14} /> {room.status === "running" ? formatTime(room.remainingSeconds) : "—"}</strong></div>
+                  <div><small>Kalan süre</small><strong><Clock3 size={14} /> {room.status === "running" ? formatTime(room.endsAt && room.status === "running" ? Math.max(0, Math.ceil((Date.parse(room.endsAt) - now) / 1_000)) : room.remainingSeconds) : "—"}</strong></div>
                 </div>
 
                 <div className="trm-entry-note">
