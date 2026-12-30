@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, desc, eq, gt, gte, inArray, isNotNull, lt } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNotNull, lt, or } from "drizzle-orm";
 import { z } from "zod";
 import {
   consumeApiRateLimit,
@@ -196,7 +196,7 @@ export async function POST(request: NextRequest) {
     const targetClanTags = new Set(targetClanRows.map((row) => row.clanTag));
     const sharedClanTags = [...reporterClanTags].filter((tag) => targetClanTags.has(tag));
 
-    const evidenceRowsNewestFirst = targetUserId
+    const participantRows = targetUserId
       ? await db
           .select({
             senderUserId: chatMessages.senderUserId,
@@ -219,10 +219,117 @@ export async function POST(request: NextRequest) {
             ),
           )
           .orderBy(desc(chatMessages.sentAt))
-          .limit(1_001)
+          .limit(3_001)
       : [];
-    const evidenceTruncated = evidenceRowsNewestFirst.length > 1_000;
-    const evidenceRows = evidenceRowsNewestFirst.slice(0, 1_000).reverse();
+
+    // Chat is delivered per room. Capture every participant message in a
+    // room/channel where either side spoke, but only for a Team/Clan group
+    // that both accounts belonged to when the report was submitted.
+    const generalRoomIds = [
+      ...new Set(
+        participantRows
+          .filter((row) => row.channel === "general")
+          .map((row) => row.roomId),
+      ),
+    ];
+    const sharedTeamRoomIds = [
+      ...new Set(
+        participantRows
+          .filter(
+            (row) =>
+              row.channel === "team" &&
+              row.teamId !== null &&
+              sharedTeamIds.includes(row.teamId),
+          )
+          .map((row) => row.roomId),
+      ),
+    ];
+    const sharedClanRoomIds = [
+      ...new Set(
+        participantRows
+          .filter(
+            (row) =>
+              row.channel === "clan" &&
+              row.clanTag !== null &&
+              sharedClanTags.includes(row.clanTag),
+          )
+          .map((row) => row.roomId),
+      ),
+    ];
+
+    const evidenceScopes = [];
+    if (generalRoomIds.length) {
+      evidenceScopes.push(
+        and(
+          eq(chatMessages.channel, "general"),
+          inArray(chatMessages.roomId, generalRoomIds),
+        ),
+      );
+    }
+    if (sharedTeamIds.length && sharedTeamRoomIds.length) {
+      evidenceScopes.push(
+        and(
+          eq(chatMessages.channel, "team"),
+          inArray(chatMessages.teamId, sharedTeamIds),
+          inArray(chatMessages.roomId, sharedTeamRoomIds),
+        ),
+      );
+    }
+    if (sharedClanTags.length && sharedClanRoomIds.length) {
+      evidenceScopes.push(
+        and(
+          eq(chatMessages.channel, "clan"),
+          inArray(chatMessages.clanTag, sharedClanTags),
+          inArray(chatMessages.roomId, sharedClanRoomIds),
+        ),
+      );
+    }
+
+    const evidenceRowsNewestFirst = targetUserId && evidenceScopes.length
+      ? await db
+          .select({
+            senderUserId: chatMessages.senderUserId,
+            senderMembershipNumber: chatMessages.senderMembershipNumber,
+            senderName: chatMessages.senderName,
+            channel: chatMessages.channel,
+            roomId: chatMessages.roomId,
+            teamId: chatMessages.teamId,
+            clanTag: chatMessages.clanTag,
+            message: chatMessages.message,
+            sentAt: chatMessages.sentAt,
+          })
+          .from(chatMessages)
+          .where(
+            and(
+              gte(chatMessages.sentAt, dayStart),
+              lt(chatMessages.sentAt, dayEnd),
+              lt(chatMessages.sentAt, capturedAt),
+              or(...evidenceScopes),
+            ),
+          )
+          .orderBy(desc(chatMessages.sentAt))
+          .limit(3_001)
+      : [];
+    const evidenceTruncated = evidenceRowsNewestFirst.length > 3_000;
+    const evidenceRows = evidenceRowsNewestFirst.slice(0, 3_000).reverse();
+
+    // A report is only actionable when the reported account actually spoke
+    // in one of the eligible conversations on the selected local day.
+    // No empty report row or admin queue item is created for inactive players.
+    if (
+      targetUserId &&
+      !evidenceRows.some((row) => row.senderUserId === targetUserId)
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Bu oyuncunun bugün ortak sohbetlerde kayıtlı bir mesajı bulunamadı. Kanıt olmadan şikâyet oluşturulmadı.",
+          code: "no_target_chat_evidence",
+        },
+        { status: 422, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
     const channels = targetUserId
       ? groupChatEvidence(evidenceRows, sharedTeamIds, sharedClanTags)
       : { general: [], team: [], clan: [] };
@@ -237,11 +344,9 @@ export async function POST(request: NextRequest) {
       truncated: evidenceTruncated,
       note: messageCount
         ? null
-        : evidenceRows.length
-          ? "Bu tarihte mesajlar kaydedilmişti ancak ortak Team/Clan grubu bulunmadığı için özel kanal mesajları delile eklenmedi."
-          : "Şikâyet gününde ilgili oyuncular için kayıtlı sohbet mesajı bulunamadı. Geçmiş mesajlar geriye dönük oluşturulmaz.",
+        : "Şikâyet gününde ortak sohbetlerde kayıtlı mesaj bulunamadı. Geçmiş mesajlar geriye dönük oluşturulmaz.",
       privacyScope:
-        "Genel sohbetten yalnızca şikâyet eden ve edilen oyuncuların mesajları; Team ve Clan sohbetlerinden ise yalnızca iki oyuncunun ortak grup kayıtları alınır.",
+        "Genel sohbet: aynı oyun odasında ilgili oyunculardan en az birinin konuştuğu gün içi sohbet. Team/Clan: yalnızca iki oyuncunun ortak üyesi olduğu grup ve aynı oyun odasındaki gün içi sohbet. Araya katılan herkes adı ve oyuncu numarasıyla delile eklenir.",
       channels,
     };
 
