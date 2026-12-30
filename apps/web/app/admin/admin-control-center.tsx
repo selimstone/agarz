@@ -2123,7 +2123,7 @@ function ReportsSection(props: {
   onAssigneeChange: (report: AdminReport, assignedToUserId: string | null) => void;
 }) {
   const [closingReportId, setClosingReportId] = useState("");
-  const [closeReason, setCloseReason] = useState("no_violation");
+  const [closeReason, setCloseReason] = useState("wrong_report");
   const [closeNote, setCloseNote] = useState("");
 
   return (
@@ -2327,8 +2327,7 @@ function ReportsSection(props: {
                         disabled={Boolean(props.busy)}
                         onClick={() => {
                           setClosingReportId(report.id);
-                          setCloseReviewed(true);
-                          setCloseReason("no_violation");
+                          setCloseReason("wrong_report");
                           setCloseNote("");
                         }}
                       >
@@ -2342,7 +2341,7 @@ function ReportsSection(props: {
                     className="ac-report-history"
                     onSubmit={(event) => {
                       event.preventDefault();
-                      props.onClose(report, true, closeReason, closeNote);
+                      props.onClose(report, false, closeReason, closeNote);
                       setClosingReportId("");
                     }}
                   >
@@ -2357,8 +2356,6 @@ function ReportsSection(props: {
                         required
                       >
                         <option value="wrong_report">Yanlışlıkla oluşturulmuş şikâyet</option>
-                        <option value="no_violation" disabled={!closeReviewed}>Kural ihlali bulunmadı</option>
-                        <option value="insufficient_evidence" disabled={!closeReviewed}>Yetersiz delil</option>
                         <option value="duplicate">Mükerrer şikâyet</option>
                         <option value="other">Diğer</option>
                       </select>
