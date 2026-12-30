@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@agarz/database";
@@ -30,13 +30,24 @@ export async function POST(
     if (!report)
       return NextResponse.json({ error: "Şikâyet bulunamadı." }, { status: 404 });
 
+    await db
+      .update(reports)
+      .set({ reviewedAt: new Date() })
+      .where(
+        and(
+          eq(reports.id, reportId),
+          inArray(reports.status, ["open", "reviewing"]),
+          isNull(reports.reviewedAt),
+        ),
+      );
+
     await db.insert(adminAuditLog).values({
       actorUserId: access.user.id,
       action: "report.evidence.reviewed",
       targetType: "report",
       targetId: reportId,
       reason: "Şikâyet sohbet delilleri yetkili tarafından görüntülendi.",
-      afterState: { targetUserId: report.targetUserId },
+      afterState: { targetUserId: report.targetUserId, reviewedAt: new Date().toISOString() },
     });
     return NextResponse.json({ success: true });
   } catch (error) {
