@@ -42,8 +42,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     },
   });
   const data = (await response.json().catch(() => null)) as
-    | (T & { error?: string })
-    | null;
+    (T & { error?: string }) | null;
   if (!response.ok)
     throw new Error(data?.error ?? "Turnuva odası işlemi tamamlanamadı.");
   return data as T;
@@ -95,7 +94,8 @@ export default function TournamentRoomManager() {
           };
         }
         for (const id of Object.keys(next))
-          if (!(data.rooms ?? []).some((room) => room.id === id)) delete next[id];
+          if (!(data.rooms ?? []).some((room) => room.id === id))
+            delete next[id];
         return next;
       });
       setError("");
@@ -140,10 +140,13 @@ export default function TournamentRoomManager() {
   async function createRoom(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     await run("create", async () => {
-      const data = await request<{ message?: string }>("/api/admin/tournament-rooms", {
-        method: "POST",
-        body: JSON.stringify({ name: newName.trim() || undefined }),
-      });
+      const data = await request<{ message?: string }>(
+        "/api/admin/tournament-rooms",
+        {
+          method: "POST",
+          body: JSON.stringify({ name: newName.trim() || undefined }),
+        },
+      );
       setNewName("");
       return data.message ?? "Yeni turnuva odası oluşturuldu.";
     });
@@ -172,20 +175,23 @@ export default function TournamentRoomManager() {
     if (!startDraft) return;
     const draft = startDraft;
     await run("start-" + draft.roomId, async () => {
-      const data = await request<{ message?: string }>("/api/admin/tournament-rooms", {
-        method: "PATCH",
-        body: JSON.stringify({
-          action: "start",
-          roomId: draft.roomId,
-          publishAnnouncement: draft.publishAnnouncement,
-          ...(draft.publishAnnouncement
-            ? {
-                announcementTitle: draft.announcementTitle.trim(),
-                announcementMessage: draft.announcementMessage.trim(),
-              }
-            : {}),
-        }),
-      });
+      const data = await request<{ message?: string }>(
+        "/api/admin/tournament-rooms",
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            action: "start",
+            roomId: draft.roomId,
+            publishAnnouncement: draft.publishAnnouncement,
+            ...(draft.publishAnnouncement
+              ? {
+                  announcementTitle: draft.announcementTitle.trim(),
+                  announcementMessage: draft.announcementMessage.trim(),
+                }
+              : {}),
+          }),
+        },
+      );
       setStartDraft(null);
       return data.message ?? "Turnuva başlatıldı.";
     });
@@ -202,7 +208,11 @@ export default function TournamentRoomManager() {
   }
 
   async function deleteRoom(room: TournamentRoom) {
-    if (!window.confirm(room.name + " odasını kalıcı olarak silmek istiyor musun?"))
+    if (
+      !window.confirm(
+        room.name + " odasını kalıcı olarak silmek istiyor musun?",
+      )
+    )
       return;
     await run("delete-" + room.id, async () => {
       await request("/api/admin/tournament-rooms", {
@@ -224,19 +234,36 @@ export default function TournamentRoomManager() {
             başlat ve yönet.
           </p>
         </div>
-        <button type="button" className="trm-button trm-secondary" onClick={() => void load()} disabled={loading}>
+        <button
+          type="button"
+          className="trm-button trm-secondary"
+          onClick={() => void load()}
+          disabled={loading}
+        >
           <RefreshCw size={16} className={loading ? "trm-spin" : ""} />
           Yenile
         </button>
       </header>
 
-      {notice ? <div className="trm-notice"><CheckCircle2 size={16} />{notice}</div> : null}
-      {error ? <div className="trm-error" role="alert">{error}</div> : null}
+      {notice ? (
+        <div className="trm-notice">
+          <CheckCircle2 size={16} />
+          {notice}
+        </div>
+      ) : null}
+      {error ? (
+        <div className="trm-error" role="alert">
+          {error}
+        </div>
+      ) : null}
 
       <section className="trm-create">
         <div>
           <strong>Yeni turnuva odası</strong>
-          <small>Oda numarası otomatik verilir. Oda, admin başlatana kadar pasif kalır.</small>
+          <small>
+            Oda numarası otomatik verilir. Oda, admin başlatana kadar pasif
+            kalır.
+          </small>
         </div>
         <form onSubmit={(event) => void createRoom(event)}>
           <input
@@ -246,7 +273,11 @@ export default function TournamentRoomManager() {
             placeholder="Örn. Hafta Sonu Turnuvası"
             aria-label="Yeni turnuva odası adı"
           />
-          <button className="trm-button trm-primary" type="submit" disabled={busy === "create"}>
+          <button
+            className="trm-button trm-primary"
+            type="submit"
+            disabled={busy === "create"}
+          >
             <Plus size={16} /> Oda oluştur
           </button>
         </form>
@@ -276,61 +307,158 @@ export default function TournamentRoomManager() {
               <article className="trm-card" key={room.id}>
                 <header>
                   <div className="trm-card-title">
-                    <span className="trm-room-icon"><Trophy size={17} /></span>
+                    <span className="trm-room-icon">
+                      <Trophy size={17} />
+                    </span>
                     <div>
                       <small>{room.id.toUpperCase()}</small>
                       <h3>{room.name}</h3>
                     </div>
                   </div>
-                  <span className={"trm-status trm-status-" + room.status}>{statusLabel(room.status)}</span>
+                  <span className={"trm-status trm-status-" + room.status}>
+                    {statusLabel(room.status)}
+                  </span>
                 </header>
 
                 <div className="trm-stats">
-                  <div><small>Oyuncu</small><strong>{room.liveCountsKnown ? room.playerCount : "—"}</strong></div>
-                  <div><small>İzleyici</small><strong>{room.liveCountsKnown ? room.observerCount : "—"}</strong></div>
-                  <div><small>Kalan süre</small><strong><Clock3 size={14} /> {room.status === "running" ? formatTime(room.endsAt && room.status === "running" ? Math.max(0, Math.ceil((Date.parse(room.endsAt) - now) / 1_000)) : room.remainingSeconds) : "—"}</strong></div>
+                  <div>
+                    <small>Oyuncu</small>
+                    <strong>
+                      {room.liveCountsKnown ? room.playerCount : "—"}
+                    </strong>
+                  </div>
+                  <div>
+                    <small>İzleyici</small>
+                    <strong>
+                      {room.liveCountsKnown ? room.observerCount : "—"}
+                    </strong>
+                  </div>
+                  <div>
+                    <small>Kalan süre</small>
+                    <strong>
+                      <Clock3 size={14} />{" "}
+                      {room.status === "running"
+                        ? formatTime(
+                            room.endsAt && room.status === "running"
+                              ? Math.max(
+                                  0,
+                                  Math.ceil(
+                                    (Date.parse(room.endsAt) - now) / 1_000,
+                                  ),
+                                )
+                              : room.remainingSeconds,
+                          )
+                        : "—"}
+                    </strong>
+                  </div>
                 </div>
 
                 <div className="trm-entry-note">
                   {room.status === "running"
-                    ? "Son " + room.entryLockSeconds + " saniyede yeni oyuncu girişi kapanır; izleyiciler maç bitene kadar girebilir."
+                    ? "Son " +
+                      room.entryLockSeconds +
+                      " saniyede yeni oyuncu girişi kapanır; izleyiciler maç bitene kadar girebilir."
                     : "Oda oyunculara ve izleyicilere kapalıdır. Başlatıldığında oyun arayüzünde kullanılabilir olur."}
                 </div>
 
                 <div className="trm-fields">
                   <label>
                     Oda adı
-                    <input value={draft.name} maxLength={80} onChange={(event) => updateDraft(room.id, { name: event.target.value })} />
+                    <input
+                      value={draft.name}
+                      maxLength={80}
+                      onChange={(event) =>
+                        updateDraft(room.id, { name: event.target.value })
+                      }
+                    />
                   </label>
                   <label>
                     Turnuva süresi (dakika)
-                    <input type="number" min={1} max={180} value={draft.durationMinutes} onChange={(event) => updateDraft(room.id, { durationMinutes: Number(event.target.value) })} />
+                    <input
+                      type="number"
+                      min={1}
+                      max={180}
+                      value={draft.durationMinutes}
+                      onChange={(event) =>
+                        updateDraft(room.id, {
+                          durationMinutes: Number(event.target.value),
+                        })
+                      }
+                    />
                   </label>
                   <label>
                     Son giriş kilidi (saniye)
-                    <input type="number" min={0} max={3600} value={draft.entryLockSeconds} onChange={(event) => updateDraft(room.id, { entryLockSeconds: Number(event.target.value) })} />
+                    <input
+                      type="number"
+                      min={0}
+                      max={3600}
+                      value={draft.entryLockSeconds}
+                      onChange={(event) =>
+                        updateDraft(room.id, {
+                          entryLockSeconds: Number(event.target.value),
+                        })
+                      }
+                    />
                   </label>
                 </div>
 
                 <div className="trm-actions">
-                  <button type="button" className="trm-button trm-secondary" onClick={() => void saveRoom(room)} disabled={Boolean(busy) || !draft.name.trim() || draft.durationMinutes < 1 || draft.durationMinutes > 180 || draft.entryLockSeconds < 0 || draft.entryLockSeconds > 3600}>
-                    {busy === "save-" + room.id ? "Kaydediliyor…" : "Ayarları kaydet"}
+                  <button
+                    type="button"
+                    className="trm-button trm-secondary"
+                    onClick={() => void saveRoom(room)}
+                    disabled={
+                      Boolean(busy) ||
+                      !draft.name.trim() ||
+                      draft.durationMinutes < 1 ||
+                      draft.durationMinutes > 180 ||
+                      draft.entryLockSeconds < 0 ||
+                      draft.entryLockSeconds > 3600
+                    }
+                  >
+                    {busy === "save-" + room.id
+                      ? "Kaydediliyor…"
+                      : "Ayarları kaydet"}
                   </button>
                   {room.status === "running" ? (
-                    <button type="button" className="trm-button trm-warning" onClick={() => void closeRoom(room)} disabled={Boolean(busy)}>
+                    <button
+                      type="button"
+                      className="trm-button trm-warning"
+                      onClick={() => void closeRoom(room)}
+                      disabled={Boolean(busy)}
+                    >
                       Turnuvayı kapat
                     </button>
                   ) : (
-                    <button type="button" className="trm-button trm-primary" onClick={() => setStartDraft({
-                      roomId: room.id,
-                      publishAnnouncement: false,
-                      announcementTitle: room.name + " başladı",
-                      announcementMessage: room.name + " turnuvası başladı. Oyunu canlı izleyebilirsin.",
-                    })} disabled={Boolean(busy)}>
+                    <button
+                      type="button"
+                      className="trm-button trm-primary"
+                      onClick={() =>
+                        setStartDraft({
+                          roomId: room.id,
+                          publishAnnouncement: false,
+                          announcementTitle: room.name + " başladı",
+                          announcementMessage:
+                            room.name +
+                            " turnuvası başladı. Oyunu canlı izleyebilirsin.",
+                        })
+                      }
+                      disabled={Boolean(busy)}
+                    >
                       Turnuvayı başlat
                     </button>
                   )}
-                  <button type="button" className="trm-button trm-danger" onClick={() => void deleteRoom(room)} disabled={Boolean(busy) || !room.liveCountsKnown || (room.playerCount ?? 0) > 0 || (room.observerCount ?? 0) > 0}>
+                  <button
+                    type="button"
+                    className="trm-button trm-danger"
+                    onClick={() => void deleteRoom(room)}
+                    disabled={
+                      Boolean(busy) ||
+                      !room.liveCountsKnown ||
+                      (room.playerCount ?? 0) > 0 ||
+                      (room.observerCount ?? 0) > 0
+                    }
+                  >
                     Sil
                   </button>
                 </div>
@@ -341,39 +469,123 @@ export default function TournamentRoomManager() {
       )}
 
       {startDraft ? (
-        <div className="trm-modal-backdrop" role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setStartDraft(null);
-        }}>
-          <form className="trm-modal" onSubmit={(event) => void startRoom(event)}>
+        <div
+          className="trm-modal-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setStartDraft(null);
+          }}
+        >
+          <form
+            className="trm-modal"
+            onSubmit={(event) => void startRoom(event)}
+          >
             <header>
               <div>
                 <span className="trm-eyebrow">TURNUVA BAŞLATMA</span>
-                <h2>{rooms.find((room) => room.id === startDraft.roomId)?.name ?? startDraft.roomId}</h2>
+                <h2>
+                  {rooms.find((room) => room.id === startDraft.roomId)?.name ??
+                    startDraft.roomId}
+                </h2>
               </div>
-              <button type="button" className="trm-close" onClick={() => setStartDraft(null)} aria-label="Pencereyi kapat"><X size={18} /></button>
+              <button
+                type="button"
+                className="trm-close"
+                onClick={() => setStartDraft(null)}
+                aria-label="Pencereyi kapat"
+              >
+                <X size={18} />
+              </button>
             </header>
-            <p>Turnuvayı başlatmak üzeresin. Bu turnuva için özel bir duyuru yayınlamak ister misin?</p>
+            <p>
+              Turnuvayı başlatmak üzeresin. Bu turnuva için özel bir duyuru
+              yayınlamak ister misin?
+            </p>
             <label className="trm-checkbox">
-              <input type="checkbox" checked={startDraft.publishAnnouncement} onChange={(event) => setStartDraft((current) => current ? { ...current, publishAnnouncement: event.target.checked } : current)} />
+              <input
+                type="checkbox"
+                checked={startDraft.publishAnnouncement}
+                onChange={(event) =>
+                  setStartDraft((current) =>
+                    current
+                      ? {
+                          ...current,
+                          publishAnnouncement: event.target.checked,
+                        }
+                      : current,
+                  )
+                }
+              />
               Turnuvaya özel duyuru yayınla
             </label>
             {startDraft.publishAnnouncement ? (
               <div className="trm-fields trm-announcement-fields">
                 <label>
                   Duyuru başlığı
-                  <input value={startDraft.announcementTitle} maxLength={120} onChange={(event) => setStartDraft((current) => current ? { ...current, announcementTitle: event.target.value } : current)} required minLength={3} />
+                  <input
+                    value={startDraft.announcementTitle}
+                    maxLength={120}
+                    onChange={(event) =>
+                      setStartDraft((current) =>
+                        current
+                          ? {
+                              ...current,
+                              announcementTitle: event.target.value,
+                            }
+                          : current,
+                      )
+                    }
+                    required
+                    minLength={3}
+                  />
                 </label>
                 <label>
                   Duyuru metni
-                  <textarea value={startDraft.announcementMessage} maxLength={2000} onChange={(event) => setStartDraft((current) => current ? { ...current, announcementMessage: event.target.value } : current)} required minLength={3} rows={4} />
+                  <textarea
+                    value={startDraft.announcementMessage}
+                    maxLength={2000}
+                    onChange={(event) =>
+                      setStartDraft((current) =>
+                        current
+                          ? {
+                              ...current,
+                              announcementMessage: event.target.value,
+                            }
+                          : current,
+                      )
+                    }
+                    required
+                    minLength={3}
+                    rows={4}
+                  />
                 </label>
-                <small>Duyuru mevcut oyun duyuruları sisteminde yayınlanır ve turnuva süresi bitince otomatik olarak sona erer.</small>
+                <small>
+                  Duyuru mevcut oyun duyuruları sisteminde yayınlanır ve turnuva
+                  süresi bitince otomatik olarak sona erer.
+                </small>
               </div>
             ) : null}
             <footer>
-              <button type="button" className="trm-button trm-secondary" onClick={() => setStartDraft(null)}>Vazgeç</button>
-              <button type="submit" className="trm-button trm-primary" disabled={Boolean(busy) || (startDraft.publishAnnouncement && (startDraft.announcementTitle.trim().length < 3 || startDraft.announcementMessage.trim().length < 3))}>
-                {busy === "start-" + startDraft.roomId ? "Başlatılıyor…" : "Başlat"}
+              <button
+                type="button"
+                className="trm-button trm-secondary"
+                onClick={() => setStartDraft(null)}
+              >
+                Vazgeç
+              </button>
+              <button
+                type="submit"
+                className="trm-button trm-primary"
+                disabled={
+                  Boolean(busy) ||
+                  (startDraft.publishAnnouncement &&
+                    (startDraft.announcementTitle.trim().length < 3 ||
+                      startDraft.announcementMessage.trim().length < 3))
+                }
+              >
+                {busy === "start-" + startDraft.roomId
+                  ? "Başlatılıyor…"
+                  : "Başlat"}
               </button>
             </footer>
           </form>

@@ -464,7 +464,10 @@ export default function SitePage({ kind }: { kind: PageKind }) {
 
             {/* FFA VE SAFE ZONE ODALARI */}
 
-            <section className="ffa-section" aria-label="FFA ve Safe Zone oda kayıtları">
+            <section
+              className="ffa-section"
+              aria-label="FFA ve Safe Zone oda kayıtları"
+            >
               <div className="ffa-panel agarz-hall-board">
                 <div className="ffa-table-wrapper agarz-hall-table-scroll">
                   <table className="ffa-table agarz-hall-table">

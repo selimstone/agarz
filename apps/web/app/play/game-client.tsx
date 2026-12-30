@@ -110,8 +110,16 @@ type LobbyGameStatus = {
   roomStats?: LobbyRoomStatus[];
 };
 const fallbackLobbyRooms = [
-  "ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6",
-  "safe-zone-1", "safe-zone-2", "tournament-1", "tournament-2",
+  "ffa-1",
+  "ffa-2",
+  "ffa-3",
+  "ffa-4",
+  "ffa-5",
+  "ffa-6",
+  "safe-zone-1",
+  "safe-zone-2",
+  "tournament-1",
+  "tournament-2",
 ];
 type ReferencePlayCardFieldsProps = {
   name: string;
@@ -160,8 +168,6 @@ export function ReferencePlayCardFields({
   onWatch,
   skinListId,
 }: ReferencePlayCardFieldsProps) {
-
-
   return (
     <form
       className="agarz-reference-entry-form"
@@ -216,29 +222,29 @@ export function ReferencePlayCardFields({
       </div>
 
       {/* Skin %80 | F %20 */}
-<div className="agarz-reference-skin-input-row">
-  <input
-    id="txtSkin"
-    className="agarz-reference-entry-input"
-    value={skinName}
-    onChange={(event) => onSkinNameChange(event.target.value)}
-    placeholder="Skin"
-    aria-label="Skin"
-    autoComplete="off"
-    maxLength={45}
-    disabled={fieldsDisabled || skinLoading}
-  />
+      <div className="agarz-reference-skin-input-row">
+        <input
+          id="txtSkin"
+          className="agarz-reference-entry-input"
+          value={skinName}
+          onChange={(event) => onSkinNameChange(event.target.value)}
+          placeholder="Skin"
+          aria-label="Skin"
+          autoComplete="off"
+          maxLength={45}
+          disabled={fieldsDisabled || skinLoading}
+        />
 
-  <button
-    type="button"
-    className="agarz-reference-disabled-f"
-    disabled
-    aria-label="Favori skinler"
-    title="Kullanım dışı"
-  >
-    F
-  </button>
-</div>
+        <button
+          type="button"
+          className="agarz-reference-disabled-f"
+          disabled
+          aria-label="Favori skinler"
+          title="Kullanım dışı"
+        >
+          F
+        </button>
+      </div>
 
       {/* Takım %50 | Skin galerisi %50 */}
       <div className="agarz-reference-team-gallery-row">
@@ -347,9 +353,15 @@ function formatGameTime(seconds: number | null): string {
   return minutes + ":" + remainder;
 }
 
-
 function createLobbyPreviewSnapshot(): Snapshot {
-  const colors = ["#f2c14e", "#61c9a8", "#e87979", "#8b9cf6", "#e5a3d7", "#83c5e8"];
+  const colors = [
+    "#f2c14e",
+    "#61c9a8",
+    "#e87979",
+    "#8b9cf6",
+    "#e5a3d7",
+    "#83c5e8",
+  ];
 
   const food: Food[] = Array.from({ length: 110 }, (_, index) => ({
     id: `lobby-food-${index}`,
@@ -360,14 +372,34 @@ function createLobbyPreviewSnapshot(): Snapshot {
   }));
 
   const players: Player[] = [
-    { id: "preview-nova", name: "NOVA", cells: [{ id: "nova-1", x: 4470, y: 4620, mass: 72 }] },
-    { id: "preview-orbit", name: "ORBIT", cells: [
-      { id: "orbit-1", x: 5520, y: 4600, mass: 58 },
-      { id: "orbit-2", x: 5580, y: 4680, mass: 25 },
-    ] },
-    { id: "preview-agarz", name: "AGARZ", cells: [{ id: "agarz-1", x: 5100, y: 5420, mass: 95 }] },
-    { id: "preview-echo", name: "ECHO", cells: [{ id: "echo-1", x: 4200, y: 5350, mass: 34 }] },
-    { id: "preview-zen", name: "ZEN", cells: [{ id: "zen-1", x: 5850, y: 5550, mass: 48 }] },
+    {
+      id: "preview-nova",
+      name: "NOVA",
+      cells: [{ id: "nova-1", x: 4470, y: 4620, mass: 72 }],
+    },
+    {
+      id: "preview-orbit",
+      name: "ORBIT",
+      cells: [
+        { id: "orbit-1", x: 5520, y: 4600, mass: 58 },
+        { id: "orbit-2", x: 5580, y: 4680, mass: 25 },
+      ],
+    },
+    {
+      id: "preview-agarz",
+      name: "AGARZ",
+      cells: [{ id: "agarz-1", x: 5100, y: 5420, mass: 95 }],
+    },
+    {
+      id: "preview-echo",
+      name: "ECHO",
+      cells: [{ id: "echo-1", x: 4200, y: 5350, mass: 34 }],
+    },
+    {
+      id: "preview-zen",
+      name: "ZEN",
+      cells: [{ id: "zen-1", x: 5850, y: 5550, mass: 48 }],
+    },
   ];
 
   const viruses: Virus[] = [
@@ -450,7 +482,9 @@ export default function GameClient({
   const worldSizeRef = useRef({ width: 10_000, height: 10_000 });
   const [name, setName] = useState(initialName);
   const [room, setRoom] = useState(initialRoom);
-  const [lobbyRoomOptions, setLobbyRoomOptions] = useState<string[]>([...fallbackLobbyRooms]);
+  const [lobbyRoomOptions, setLobbyRoomOptions] = useState<string[]>([
+    ...fallbackLobbyRooms,
+  ]);
   const [lobbyRoomStats, setLobbyRoomStats] = useState<LobbyRoomStatus[]>([]);
   const [mode, setMode] = useState<"player" | "observer">(initialMode);
   const [tournamentGameId, setTournamentGameId] = useState<string | null>(
@@ -482,7 +516,9 @@ export default function GameClient({
   const [activeLeaderboard, setActiveLeaderboard] = useState<
     Array<{ id: string; name: string; score: number }>
   >([]);
-  const [currentPlayerId, setCurrentPlayerId] = useState<Player["id"] | null>(null);
+  const [currentPlayerId, setCurrentPlayerId] = useState<Player["id"] | null>(
+    null,
+  );
   const [miniMapPoints, setMiniMapPoints] = useState<MiniMapPoint[]>([]);
   const [miniMapWorldSize, setMiniMapWorldSize] = useState({
     width: 10_000,
@@ -580,47 +616,52 @@ export default function GameClient({
     },
     [name, onMainMenuToggle, room, skinId],
   );
-useEffect(() => {
-  const rail = leaderboardRef.current;
-  if (!rail) return;
+  useEffect(() => {
+    const rail = leaderboardRef.current;
+    if (!rail) return;
 
-  // Canlı panelin blur ve arka planını kapat.
-  rail.style.setProperty("background", "transparent", "important");
-  rail.style.setProperty("background-color", "transparent", "important");
-  rail.style.setProperty("background-image", "none", "important");
-  rail.style.setProperty("backdrop-filter", "none", "important");
-  rail.style.setProperty("-webkit-backdrop-filter", "none", "important");
-  rail.style.setProperty("filter", "none", "important");
-  rail.style.setProperty("box-shadow", "none", "important");
-  rail.style.setProperty("border", "none", "important");
+    // Canlı panelin blur ve arka planını kapat.
+    rail.style.setProperty("background", "transparent", "important");
+    rail.style.setProperty("background-color", "transparent", "important");
+    rail.style.setProperty("background-image", "none", "important");
+    rail.style.setProperty("backdrop-filter", "none", "important");
+    rail.style.setProperty("-webkit-backdrop-filter", "none", "important");
+    rail.style.setProperty("filter", "none", "important");
+    rail.style.setProperty("box-shadow", "none", "important");
+    rail.style.setProperty("border", "none", "important");
 
-  // Son kazanan kutusunu kaldır.
-  const winner = rail.querySelector<HTMLElement>(".agarz-rail-winner");
+    // Son kazanan kutusunu kaldır.
+    const winner = rail.querySelector<HTMLElement>(".agarz-rail-winner");
 
-  if (winner) {
-    winner.style.setProperty("background", "transparent", "important");
-    winner.style.setProperty("border", "none", "important");
-    winner.style.setProperty("box-shadow", "none", "important");
-    winner.style.setProperty("border-radius", "0", "important");
-  }
+    if (winner) {
+      winner.style.setProperty("background", "transparent", "important");
+      winner.style.setProperty("border", "none", "important");
+      winner.style.setProperty("box-shadow", "none", "important");
+      winner.style.setProperty("border-radius", "0", "important");
+    }
 
-  // Son kazanan yazısının rengini sabitle.
-  const winnerText = rail.querySelector<HTMLElement>(
-    ".agarz-rail-winner strong",
-  );
+    // Son kazanan yazısının rengini sabitle.
+    const winnerText = rail.querySelector<HTMLElement>(
+      ".agarz-rail-winner strong",
+    );
 
-  if (winnerText) {
-    winnerText.style.setProperty("color", "#fff12e", "important");
-    winnerText.style.setProperty("text-shadow", "none", "important");
-  }
-}, [lastWinner, activeLeaderboard]);
+    if (winnerText) {
+      winnerText.style.setProperty("color", "#fff12e", "important");
+      winnerText.style.setProperty("text-shadow", "none", "important");
+    }
+  }, [lastWinner, activeLeaderboard]);
   useEffect(() => {
     setMenuOpen(mainMenuVisible);
   }, [mainMenuVisible]);
 
   useEffect(() => {
     if (!joined || initialRoom === room) return;
-    if (!/^(?:(?:ffa|safe-zone)-[1-9]\d{0,2}|tournament-[1-9]\d*)$/.test(initialRoom)) return;
+    if (
+      !/^(?:(?:ffa|safe-zone)-[1-9]\d{0,2}|tournament-[1-9]\d*)$/.test(
+        initialRoom,
+      )
+    )
+      return;
     switchLiveRoom(initialRoom);
   }, [initialRoom, joined, room, switchLiveRoom]);
 
@@ -884,53 +925,53 @@ useEffect(() => {
               ];
             }),
           );
-const currentScore = me
-  ? Math.floor(
-      me.cells.reduce(
-        (sum: number, cell: Cell) => sum + cell.mass,
-        0,
-      ),
-    )
-  : 0;
+          const currentScore = me
+            ? Math.floor(
+                me.cells.reduce(
+                  (sum: number, cell: Cell) => sum + cell.mass,
+                  0,
+                ),
+              )
+            : 0;
 
-setScore(currentScore);
-setMaxScore((previousMax) => Math.max(previousMax, currentScore));
-setPartsCount(me?.cells.length ?? 0);
+          setScore(currentScore);
+          setMaxScore((previousMax) => Math.max(previousMax, currentScore));
+          setPartsCount(me?.cells.length ?? 0);
 
-setLargestCellSize(
-  me?.cells.length
-    ? Math.max(...me.cells.map((cell: Cell) => Math.floor(cell.mass)))
-    : 0,
-);
+          setLargestCellSize(
+            me?.cells.length
+              ? Math.max(...me.cells.map((cell: Cell) => Math.floor(cell.mass)))
+              : 0,
+          );
 
-setIsAlive(mode === "observer" || Boolean(me?.cells.length));
+          setIsAlive(mode === "observer" || Boolean(me?.cells.length));
 
-setCurrentPlayerId(me?.id ?? null);
+          setCurrentPlayerId(me?.id ?? null);
 
-const latestWinner: RoomHighlight | null = data.lastWinner ?? null;
-setLastWinner(latestWinner);
+          const latestWinner: RoomHighlight | null = data.lastWinner ?? null;
+          setLastWinner(latestWinner);
 
-setActiveLeaderboard(
-  (data.players ?? [])
-    .filter(
-      (current: Player) =>
-        current.connected !== false && current.cells.length > 0,
-    )
-    .map((current: Player) => ({
-      id: current.id,
-      name: current.name,
-      score: Math.floor(
-        current.cells.reduce(
-          (sum: number, cell: Cell) => sum + cell.mass,
-          0,
-        ),
-      ),
-    }))
-    .sort(
-      (a: { score: number }, b: { score: number }) =>
-        b.score - a.score,
-    ),
-);
+          setActiveLeaderboard(
+            (data.players ?? [])
+              .filter(
+                (current: Player) =>
+                  current.connected !== false && current.cells.length > 0,
+              )
+              .map((current: Player) => ({
+                id: current.id,
+                name: current.name,
+                score: Math.floor(
+                  current.cells.reduce(
+                    (sum: number, cell: Cell) => sum + cell.mass,
+                    0,
+                  ),
+                ),
+              }))
+              .sort(
+                (a: { score: number }, b: { score: number }) =>
+                  b.score - a.score,
+              ),
+          );
           setRoomRecord(data.roomRecord ?? null);
           setRemainingSeconds(
             typeof data.remainingSeconds === "number"
@@ -951,7 +992,6 @@ setActiveLeaderboard(
             typeof data.observerCount === "number" ? data.observerCount : 0,
           );
         } else if (data.type === "match:ending") {
- 
         } else if (data.type === "match:ended") {
           const winnerName =
             typeof data.winner === "string" ? data.winner : null;
@@ -1195,11 +1235,20 @@ setActiveLeaderboard(
         const stats = Array.isArray(data.roomStats) ? data.roomStats : [];
         const configuredRooms = stats
           .map((item) => item.roomId)
-          .filter((roomId) => /^(?:(?:ffa|safe-zone)-[1-9]\d{0,2}|tournament-[1-9]\d*)$/.test(roomId));
-        const availableRooms = Array.isArray(data.availableRooms) ? data.availableRooms : [];
-        const nextRooms = [...new Set([...configuredRooms, ...availableRooms])]
-          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-        setLobbyRoomOptions(nextRooms.length ? nextRooms : [...fallbackLobbyRooms]);
+          .filter((roomId) =>
+            /^(?:(?:ffa|safe-zone)-[1-9]\d{0,2}|tournament-[1-9]\d*)$/.test(
+              roomId,
+            ),
+          );
+        const availableRooms = Array.isArray(data.availableRooms)
+          ? data.availableRooms
+          : [];
+        const nextRooms = [
+          ...new Set([...configuredRooms, ...availableRooms]),
+        ].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        setLobbyRoomOptions(
+          nextRooms.length ? nextRooms : [...fallbackLobbyRooms],
+        );
         setLobbyRoomStats(stats);
       } catch {
         // Keep the built-in room list available if status polling is offline.
@@ -2506,9 +2555,9 @@ setActiveLeaderboard(
           </button>
         </section>
       )}
-{/* Son kazanan */}
+      {/* Son kazanan */}
       <aside
-      ref={leaderboardRef}
+        ref={leaderboardRef}
         className="game-leaderboard agarz-leaderboard"
         aria-label="Canlı FFA oyuncu sıralaması"
       >
@@ -2521,17 +2570,17 @@ setActiveLeaderboard(
           </>
         )}
         <div className="agarz-rail-list">
-{activeLeaderboard.map((entry) => (
-  <div className="agarz-last-winner-row" key={entry.id}>
-    <span
-      className={`agarz-live-player-name ${
-        entry.id === currentPlayerId ? "is-self" : ""
-      }`}
-    >
-      {entry.name}
-    </span>
-  </div>
-))}
+          {activeLeaderboard.map((entry) => (
+            <div className="agarz-last-winner-row" key={entry.id}>
+              <span
+                className={`agarz-live-player-name ${
+                  entry.id === currentPlayerId ? "is-self" : ""
+                }`}
+              >
+                {entry.name}
+              </span>
+            </div>
+          ))}
           {!activeLeaderboard.length && (
             <p
               className="agarz-rail-empty"

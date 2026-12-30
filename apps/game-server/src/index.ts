@@ -193,13 +193,10 @@ function getTournamentRoomAccess(roomId: string, now = Date.now()) {
   const active = remainingSeconds !== null && remainingSeconds > 0;
   return {
     status:
-      settings.status === "running" && !active
-        ? "completed"
-        : settings.status,
+      settings.status === "running" && !active ? "completed" : settings.status,
     remainingSeconds,
     entryLockSeconds: settings.entryLockSeconds,
-    playerEntryOpen:
-      active && remainingSeconds! > settings.entryLockSeconds,
+    playerEntryOpen: active && remainingSeconds! > settings.entryLockSeconds,
     observerEntryOpen: active,
   };
 }
@@ -705,7 +702,9 @@ async function refreshRuntimeSettings(): Promise<void> {
         typeof value === "object" &&
         !Array.isArray(value),
     );
-    const activeTournamentRoomIds = tournamentRoomEntries.map(([roomId]) => roomId);
+    const activeTournamentRoomIds = tournamentRoomEntries.map(
+      ([roomId]) => roomId,
+    );
     const activeRoomIds = [
       ...new Set([...activeFfaRoomIds, ...activeTournamentRoomIds]),
     ];
@@ -909,7 +908,8 @@ async function refreshRuntimeSettings(): Promise<void> {
           typeof record.maxPlayers === "number"
             ? Math.max(2, Math.min(200, Math.floor(record.maxPlayers)))
             : 100,
-        startedAt: typeof record.startedAt === "string" ? record.startedAt : null,
+        startedAt:
+          typeof record.startedAt === "string" ? record.startedAt : null,
         endsAt: typeof record.endsAt === "string" ? record.endsAt : null,
       };
       nextTournamentSettings.set(roomId, settings);
@@ -940,7 +940,10 @@ async function refreshRuntimeSettings(): Promise<void> {
               .where(eq(matches.id, room.matchId));
           }
         }
-        room.settings = { ...room.settings, ...roomRuntimeSettings.get(roomId)! };
+        room.settings = {
+          ...room.settings,
+          ...roomRuntimeSettings.get(roomId)!,
+        };
       }
     }
     for (const roomId of [...tournamentRoomRuntimeSettings.keys()]) {
@@ -1619,7 +1622,10 @@ function getRoom(id: string): RoomState {
   }
   rooms.set(id, created);
   void loadRoomHighlights(created);
-  if (!isPersistentTournamentRoom(id) || getTournamentRoomAccess(id)?.status === "running")
+  if (
+    !isPersistentTournamentRoom(id) ||
+    getTournamentRoomAccess(id)?.status === "running"
+  )
     void ensureMatchRecord(created);
   return created;
 }
@@ -2196,7 +2202,9 @@ const server = createServer(async (request, response) => {
       availableRooms: [...configuredRooms].filter((roomId) => {
         if (isPersistentTournamentRoom(roomId))
           return Boolean(getTournamentRoomAccess(roomId)?.observerEntryOpen);
-        return runtimeSettings.ffaEnabled && getRoomRuntimeSettings(roomId).enabled;
+        return (
+          runtimeSettings.ffaEnabled && getRoomRuntimeSettings(roomId).enabled
+        );
       }),
       roomStats: [
         ...new Set([...configuredRooms, ...ownedRooms.keys(), ...rooms.keys()]),
@@ -2682,7 +2690,8 @@ wss.on("connection", (socket, request) => {
         ) {
           send(socket, {
             type: "error",
-            message: "Turnuvanın son giriş süresinde yeni oyuncu alınmıyor. İzleyici olarak katılabilirsin.",
+            message:
+              "Turnuvanın son giriş süresinde yeni oyuncu alınmıyor. İzleyici olarak katılabilirsin.",
           });
           socket.close(1013, "Tournament player entry is locked");
           return;

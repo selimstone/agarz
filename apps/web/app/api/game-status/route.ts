@@ -117,17 +117,13 @@ export async function GET() {
             ? row.entryLockSeconds
             : null,
         playerEntryOpen:
-          typeof row.playerEntryOpen === "boolean"
-            ? row.playerEntryOpen
-            : null,
+          typeof row.playerEntryOpen === "boolean" ? row.playerEntryOpen : null,
         observerEntryOpen:
           typeof row.observerEntryOpen === "boolean"
             ? row.observerEntryOpen
             : null,
         durationMinutes:
-          typeof row.durationMinutes === "number"
-            ? row.durationMinutes
-            : null,
+          typeof row.durationMinutes === "number" ? row.durationMinutes : null,
       };
       current.players += typeof row.players === "number" ? row.players : 0;
       current.observers +=

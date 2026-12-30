@@ -27,7 +27,9 @@ const requestSchema = z
       .max(24)
       .regex(/^[\p{L}\p{N}_ .-]+$/u)
       .default("Guest"),
-    room: z.string().regex(/^(?:(?:ffa|safe-zone)-[1-9]\d{0,2}|tournament-[1-9]\d*)$/),
+    room: z
+      .string()
+      .regex(/^(?:(?:ffa|safe-zone)-[1-9]\d{0,2}|tournament-[1-9]\d*)$/),
     mode: z.enum(["player", "observer"]).default("player"),
     skinId: z.string().uuid().optional(),
     sessionId: z.string().uuid().optional(),
@@ -287,7 +289,9 @@ export async function POST(request: NextRequest) {
       if (!isManagedTournamentRoom) {
         if (health.ffaEnabled === false) {
           return NextResponse.json(
-            { error: "FFA sunucusu yönetim tarafından geçici olarak kapatıldı." },
+            {
+              error: "FFA sunucusu yönetim tarafından geçici olarak kapatıldı.",
+            },
             { status: 503 },
           );
         }

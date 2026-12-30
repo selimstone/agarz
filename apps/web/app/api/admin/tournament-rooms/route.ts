@@ -132,7 +132,10 @@ async function ensureDefaults(): Promise<RoomMap> {
 async function reloadGameServers() {
   const urls = getGameServerAdminUrls();
   if (!urls.length || !hasGameServerAdminToken())
-    return { configured: false, results: [] as Array<{ url: string; ok: boolean; error?: string }> };
+    return {
+      configured: false,
+      results: [] as Array<{ url: string; ok: boolean; error?: string }>,
+    };
   const results = await Promise.all(
     urls.map(async (url) => {
       const result = await callGameServerAdmin<{ success?: boolean }>(
@@ -140,7 +143,11 @@ async function reloadGameServers() {
         "/admin/reload",
         { method: "POST", body: {} },
       );
-      return { url, ok: result.ok, ...(result.error ? { error: result.error } : {}) };
+      return {
+        url,
+        ok: result.ok,
+        ...(result.error ? { error: result.error } : {}),
+      };
     }),
   );
   return { configured: true, results };
@@ -156,7 +163,11 @@ async function liveRoomCountsForRooms(roomIds: string[]) {
   const states = await Promise.all(
     urls.map((url) =>
       callGameServerAdmin<{
-        rooms?: Array<{ roomId: string; players?: unknown[]; observers?: number }>;
+        rooms?: Array<{
+          roomId: string;
+          players?: unknown[];
+          observers?: number;
+        }>;
       }>(url, "/admin/state"),
     ),
   );
@@ -172,7 +183,8 @@ async function liveRoomCountsForRooms(roomIds: string[]) {
       if (!requested.has(item.roomId)) continue;
       const current = byRoom.get(item.roomId) ?? { players: 0, observers: 0 };
       current.players += Array.isArray(item.players) ? item.players.length : 0;
-      current.observers += typeof item.observers === "number" ? item.observers : 0;
+      current.observers +=
+        typeof item.observers === "number" ? item.observers : 0;
       byRoom.set(item.roomId, current);
     }
   }
@@ -184,8 +196,8 @@ async function liveRoomCounts(roomId: string) {
   const room = counts.byRoom.get(roomId);
   return {
     known: counts.known,
-    players: counts.known ? room?.players ?? 0 : null,
-    observers: counts.known ? room?.observers ?? 0 : null,
+    players: counts.known ? (room?.players ?? 0) : null,
+    observers: counts.known ? (room?.observers ?? 0) : null,
   };
 }
 
@@ -200,7 +212,10 @@ export async function GET(request: NextRequest) {
     const rooms = Object.values(seeded)
       .map((room) => {
         const counts = countByRoom.get(room.id);
-        const expired = room.status === "running" && room.endsAt !== null && Date.parse(room.endsAt) <= now;
+        const expired =
+          room.status === "running" &&
+          room.endsAt !== null &&
+          Date.parse(room.endsAt) <= now;
         return {
           ...room,
           status: expired ? "completed" : room.status,
@@ -208,8 +223,8 @@ export async function GET(request: NextRequest) {
             room.status === "running" && room.endsAt
               ? Math.max(0, Math.ceil((Date.parse(room.endsAt) - now) / 1_000))
               : null,
-          playerCount: liveCounts.known ? counts?.players ?? 0 : null,
-          observerCount: liveCounts.known ? counts?.observers ?? 0 : null,
+          playerCount: liveCounts.known ? (counts?.players ?? 0) : null,
+          observerCount: liveCounts.known ? (counts?.observers ?? 0) : null,
           liveCountsKnown: liveCounts.known,
         };
       })
@@ -220,7 +235,10 @@ export async function GET(request: NextRequest) {
     );
   } catch (error) {
     console.error("Tournament room list failed", error);
-    return NextResponse.json({ error: "Turnuva odaları alınamadı." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Turnuva odaları alınamadı." },
+      { status: 503 },
+    );
   }
 }
 
@@ -229,10 +247,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
   const access = await requireAdmin(request, ["owner"]);
   if (!access.ok) return access.response;
-  const parsed = z.object({ name: z.string().trim().min(2).max(80).optional() }).strict()
+  const parsed = z
+    .object({ name: z.string().trim().min(2).max(80).optional() })
+    .strict()
     .safeParse(await readJsonBody(request));
   if (!parsed.success)
-    return NextResponse.json({ error: "Turnuva odası adı geçersiz." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Turnuva odası adı geçersiz." },
+      { status: 400 },
+    );
 
   try {
     await ensureDefaults();
@@ -247,10 +270,11 @@ export async function POST(request: NextRequest) {
         .for("update")
         .limit(1);
       const rooms = asRoomMap(row?.value?.rooms);
-      const nextNumber = Object.keys(rooms).reduce((max, id) => {
-        const value = Number(id.slice("tournament-".length));
-        return Number.isSafeInteger(value) ? Math.max(max, value) : max;
-      }, 0) + 1;
+      const nextNumber =
+        Object.keys(rooms).reduce((max, id) => {
+          const value = Number(id.slice("tournament-".length));
+          return Number.isSafeInteger(value) ? Math.max(max, value) : max;
+        }, 0) + 1;
       if (!Number.isSafeInteger(nextNumber))
         throw new Error("Yeni turnuva odası numarası oluşturulamadı.");
       const id = "tournament-" + nextNumber;
@@ -269,10 +293,18 @@ export async function POST(request: NextRequest) {
       const next = { ...rooms, [id]: room };
       await tx
         .insert(appSettings)
-        .values({ key: SETTINGS_KEY, value: { rooms: next }, updatedByUserId: access.user.id })
+        .values({
+          key: SETTINGS_KEY,
+          value: { rooms: next },
+          updatedByUserId: access.user.id,
+        })
         .onConflictDoUpdate({
           target: appSettings.key,
-          set: { value: { rooms: next }, updatedByUserId: access.user.id, updatedAt: new Date() },
+          set: {
+            value: { rooms: next },
+            updatedByUserId: access.user.id,
+            updatedAt: new Date(),
+          },
         });
       await tx.insert(adminAuditLog).values({
         actorUserId: access.user.id,
@@ -286,12 +318,21 @@ export async function POST(request: NextRequest) {
     });
     const reload = await reloadGameServers();
     return NextResponse.json(
-      { success: true, room: result.room, message: reload.configured ? "Oda oluşturuldu; oyun sunucuları yenilendi." : "Oda kaydedildi; oyun sunucusu ayarları 10 saniye içinde okuyacak." },
+      {
+        success: true,
+        room: result.room,
+        message: reload.configured
+          ? "Oda oluşturuldu; oyun sunucuları yenilendi."
+          : "Oda kaydedildi; oyun sunucusu ayarları 10 saniye içinde okuyacak.",
+      },
       { status: 201 },
     );
   } catch (error) {
     console.error("Tournament room creation failed", error);
-    return NextResponse.json({ error: "Turnuva odası oluşturulamadı." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Turnuva odası oluşturulamadı." },
+      { status: 503 },
+    );
   }
 }
 
@@ -300,43 +341,61 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
   const access = await requireAdmin(request, ["owner"]);
   if (!access.ok) return access.response;
-  const schema = z.discriminatedUnion("action", [
-    z.object({
-      action: z.literal("update"),
-      roomId: z.string().regex(/^tournament-[1-9]\d*$/),
-      name: z.string().trim().min(2).max(80),
-      durationMinutes: z.number().int().min(1).max(180),
-      entryLockSeconds: z.number().int().min(0).max(3_600),
-    }).strict(),
-    z.object({
-      action: z.literal("start"),
-      roomId: z.string().regex(/^tournament-[1-9]\d*$/),
-      publishAnnouncement: z.boolean(),
-      announcementTitle: z.string().trim().max(120).optional(),
-      announcementMessage: z.string().trim().max(2_000).optional(),
-    }).strict(),
-    z.object({
-      action: z.literal("close"),
-      roomId: z.string().regex(/^tournament-[1-9]\d*$/),
-    }).strict(),
-  ]).superRefine((value, context) => {
-    if (
-      value.action === "update" &&
-      value.entryLockSeconds > value.durationMinutes * 60
-    ) {
-      context.addIssue({
-        code: "custom",
-        path: ["entryLockSeconds"],
-        message: "Giriş kilidi turnuva süresinden uzun olamaz.",
-      });
-    }
-  });
+  const schema = z
+    .discriminatedUnion("action", [
+      z
+        .object({
+          action: z.literal("update"),
+          roomId: z.string().regex(/^tournament-[1-9]\d*$/),
+          name: z.string().trim().min(2).max(80),
+          durationMinutes: z.number().int().min(1).max(180),
+          entryLockSeconds: z.number().int().min(0).max(3_600),
+        })
+        .strict(),
+      z
+        .object({
+          action: z.literal("start"),
+          roomId: z.string().regex(/^tournament-[1-9]\d*$/),
+          publishAnnouncement: z.boolean(),
+          announcementTitle: z.string().trim().max(120).optional(),
+          announcementMessage: z.string().trim().max(2_000).optional(),
+        })
+        .strict(),
+      z
+        .object({
+          action: z.literal("close"),
+          roomId: z.string().regex(/^tournament-[1-9]\d*$/),
+        })
+        .strict(),
+    ])
+    .superRefine((value, context) => {
+      if (
+        value.action === "update" &&
+        value.entryLockSeconds > value.durationMinutes * 60
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["entryLockSeconds"],
+          message: "Giriş kilidi turnuva süresinden uzun olamaz.",
+        });
+      }
+    });
   const parsed = schema.safeParse(await readJsonBody(request, 8_192));
   if (!parsed.success)
-    return NextResponse.json({ error: "Turnuva odası işlemi geçersiz." }, { status: 400 });
-  if (parsed.data.action === "start" && parsed.data.publishAnnouncement &&
-      ((parsed.data.announcementTitle?.length ?? 0) < 3 || (parsed.data.announcementMessage?.length ?? 0) < 3))
-    return NextResponse.json({ error: "Duyuru başlığı ve metni en az 3 karakter olmalı." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Turnuva odası işlemi geçersiz." },
+      { status: 400 },
+    );
+  if (
+    parsed.data.action === "start" &&
+    parsed.data.publishAnnouncement &&
+    ((parsed.data.announcementTitle?.length ?? 0) < 3 ||
+      (parsed.data.announcementMessage?.length ?? 0) < 3)
+  )
+    return NextResponse.json(
+      { error: "Duyuru başlığı ve metni en az 3 karakter olmalı." },
+      { status: 400 },
+    );
 
   try {
     const saved = await db.transaction(async (tx) => {
@@ -371,8 +430,7 @@ export async function PATCH(request: NextRequest) {
           Date.parse(before.endsAt) > now.getTime()
         ) {
           nextRoom.endsAt = new Date(
-            Date.parse(before.startedAt) +
-              parsed.data.durationMinutes * 60_000,
+            Date.parse(before.startedAt) + parsed.data.durationMinutes * 60_000,
           ).toISOString();
           if (announcementId) {
             await tx
@@ -391,25 +449,36 @@ export async function PATCH(request: NextRequest) {
           }
         }
       } else if (parsed.data.action === "start") {
-        if (before.status === "running" && before.endsAt && Date.parse(before.endsAt) > now.getTime())
+        if (
+          before.status === "running" &&
+          before.endsAt &&
+          Date.parse(before.endsAt) > now.getTime()
+        )
           return { error: "already-running" as const };
         if (announcementId) {
-          await tx.update(gameAnnouncements)
+          await tx
+            .update(gameAnnouncements)
             .set({ endsAt: now, isPublished: false, updatedAt: now })
             .where(eq(gameAnnouncements.id, announcementId));
           announcementId = null;
         }
-        const endsAt = new Date(now.getTime() + before.durationMinutes * 60_000);
+        const endsAt = new Date(
+          now.getTime() + before.durationMinutes * 60_000,
+        );
         if (parsed.data.publishAnnouncement) {
-          const [announcement] = await tx.insert(gameAnnouncements).values({
-            title: parsed.data.announcementTitle!.trim(),
-            message: parsed.data.announcementMessage!.trim(),
-            isPublished: true,
-            startsAt: now,
-            endsAt,
-            createdByUserId: access.user.id,
-          }).returning({ id: gameAnnouncements.id });
-          if (!announcement) throw new Error("Tournament announcement was not created");
+          const [announcement] = await tx
+            .insert(gameAnnouncements)
+            .values({
+              title: parsed.data.announcementTitle!.trim(),
+              message: parsed.data.announcementMessage!.trim(),
+              isPublished: true,
+              startsAt: now,
+              endsAt,
+              createdByUserId: access.user.id,
+            })
+            .returning({ id: gameAnnouncements.id });
+          if (!announcement)
+            throw new Error("Tournament announcement was not created");
           announcementId = announcement.id;
         }
         nextRoom = {
@@ -421,19 +490,34 @@ export async function PATCH(request: NextRequest) {
         };
       } else {
         if (announcementId) {
-          await tx.update(gameAnnouncements)
+          await tx
+            .update(gameAnnouncements)
             .set({ endsAt: now, updatedAt: now })
             .where(eq(gameAnnouncements.id, announcementId));
         }
-        nextRoom = { ...before, status: "closed", endsAt: now.toISOString(), announcementId: null };
+        nextRoom = {
+          ...before,
+          status: "closed",
+          endsAt: now.toISOString(),
+          announcementId: null,
+        };
       }
 
       const next = { ...rooms, [before.id]: nextRoom };
-      await tx.insert(appSettings)
-        .values({ key: SETTINGS_KEY, value: { rooms: next }, updatedByUserId: access.user.id })
+      await tx
+        .insert(appSettings)
+        .values({
+          key: SETTINGS_KEY,
+          value: { rooms: next },
+          updatedByUserId: access.user.id,
+        })
         .onConflictDoUpdate({
           target: appSettings.key,
-          set: { value: { rooms: next }, updatedByUserId: access.user.id, updatedAt: now },
+          set: {
+            value: { rooms: next },
+            updatedByUserId: access.user.id,
+            updatedAt: now,
+          },
         });
       await tx.insert(adminAuditLog).values({
         actorUserId: access.user.id,
@@ -448,19 +532,32 @@ export async function PATCH(request: NextRequest) {
     });
 
     if (saved.error === "not-found")
-      return NextResponse.json({ error: "Turnuva odası bulunamadı." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Turnuva odası bulunamadı." },
+        { status: 404 },
+      );
     if (saved.error === "already-running")
-      return NextResponse.json({ error: "Bu turnuva zaten çalışıyor." }, { status: 409 });
+      return NextResponse.json(
+        { error: "Bu turnuva zaten çalışıyor." },
+        { status: 409 },
+      );
 
     const reload = await reloadGameServers();
     let serverAction: { ok: boolean; error?: string } | null = null;
     if (parsed.data.action === "start" && reload.configured) {
       const urls = getGameServerAdminUrls();
-      const states = await Promise.all(urls.map((url) =>
-        callGameServerAdmin<{ rooms?: Array<{ roomId: string }> }>(url, "/admin/state"),
-      ));
-      const ownerIndex = states.findIndex((state) =>
-        state.ok && state.data?.rooms?.some((room) => room.roomId === parsed.data.roomId),
+      const states = await Promise.all(
+        urls.map((url) =>
+          callGameServerAdmin<{ rooms?: Array<{ roomId: string }> }>(
+            url,
+            "/admin/state",
+          ),
+        ),
+      );
+      const ownerIndex = states.findIndex(
+        (state) =>
+          state.ok &&
+          state.data?.rooms?.some((room) => room.roomId === parsed.data.roomId),
       );
       if (ownerIndex >= 0) {
         const started = await callGameServerAdmin(
@@ -476,15 +573,22 @@ export async function PATCH(request: NextRequest) {
             },
           },
         );
-        serverAction = { ok: started.ok, ...(started.error ? { error: started.error } : {}) };
+        serverAction = {
+          ok: started.ok,
+          ...(started.error ? { error: started.error } : {}),
+        };
       } else {
-        serverAction = { ok: false, error: "Turnuva odasının oyun sunucusu henüz bulunamadı." };
+        serverAction = {
+          ok: false,
+          error: "Turnuva odasının oyun sunucusu henüz bulunamadı.",
+        };
       }
     }
     return NextResponse.json({
       success: true,
       room: saved.room,
-      serverReloaded: reload.configured && reload.results.every((result) => result.ok),
+      serverReloaded:
+        reload.configured && reload.results.every((result) => result.ok),
       serverAction,
       message:
         parsed.data.action === "start" && serverAction && !serverAction.ok
@@ -495,7 +599,10 @@ export async function PATCH(request: NextRequest) {
     });
   } catch (error) {
     console.error("Tournament room update failed", error);
-    return NextResponse.json({ error: "Turnuva odası güncellenemedi." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Turnuva odası güncellenemedi." },
+      { status: 503 },
+    );
   }
 }
 
@@ -504,25 +611,35 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
   const access = await requireAdmin(request, ["owner"]);
   if (!access.ok) return access.response;
-  const parsed = z.object({ roomId: z.string().regex(/^tournament-[1-9]\d*$/) }).strict()
+  const parsed = z
+    .object({ roomId: z.string().regex(/^tournament-[1-9]\d*$/) })
+    .strict()
     .safeParse(await readJsonBody(request));
   if (!parsed.success)
-    return NextResponse.json({ error: "Turnuva odası kimliği geçersiz." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Turnuva odası kimliği geçersiz." },
+      { status: 400 },
+    );
 
   try {
     const markedClosed = await db.transaction(async (tx) => {
       await tx.execute(
         sql`SELECT pg_advisory_xact_lock(hashtext('agarz:tournament-rooms:v1'))`,
       );
-      const [row] = await tx.select({ value: appSettings.value })
-        .from(appSettings).where(eq(appSettings.key, SETTINGS_KEY)).for("update").limit(1);
+      const [row] = await tx
+        .select({ value: appSettings.value })
+        .from(appSettings)
+        .where(eq(appSettings.key, SETTINGS_KEY))
+        .for("update")
+        .limit(1);
       if (!row) return false;
       const rooms = asRoomMap(row.value?.rooms);
       const before = rooms[parsed.data.roomId];
       if (!before) return false;
       const now = new Date();
       if (before.announcementId) {
-        await tx.update(gameAnnouncements)
+        await tx
+          .update(gameAnnouncements)
           .set({ endsAt: now, updatedAt: now })
           .where(eq(gameAnnouncements.id, before.announcementId));
       }
@@ -533,11 +650,20 @@ export async function DELETE(request: NextRequest) {
         announcementId: null,
       };
       const next = { ...rooms, [before.id]: closed };
-      await tx.insert(appSettings)
-        .values({ key: SETTINGS_KEY, value: { rooms: next }, updatedByUserId: access.user.id })
+      await tx
+        .insert(appSettings)
+        .values({
+          key: SETTINGS_KEY,
+          value: { rooms: next },
+          updatedByUserId: access.user.id,
+        })
         .onConflictDoUpdate({
           target: appSettings.key,
-          set: { value: { rooms: next }, updatedByUserId: access.user.id, updatedAt: now },
+          set: {
+            value: { rooms: next },
+            updatedByUserId: access.user.id,
+            updatedAt: now,
+          },
         });
       await tx.insert(adminAuditLog).values({
         actorUserId: access.user.id,
@@ -551,39 +677,81 @@ export async function DELETE(request: NextRequest) {
       return true;
     });
     if (!markedClosed)
-      return NextResponse.json({ error: "Turnuva odası bulunamadı." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Turnuva odası bulunamadı." },
+        { status: 404 },
+      );
 
     const closeReload = await reloadGameServers();
-    if (!closeReload.configured || closeReload.results.some((result) => !result.ok))
-      return NextResponse.json({ error: "Oda kapatıldı ancak oyun sunucularının tamamı yenilenemedi. Silme güvenlik için durduruldu." }, { status: 503 });
+    if (
+      !closeReload.configured ||
+      closeReload.results.some((result) => !result.ok)
+    )
+      return NextResponse.json(
+        {
+          error:
+            "Oda kapatıldı ancak oyun sunucularının tamamı yenilenemedi. Silme güvenlik için durduruldu.",
+        },
+        { status: 503 },
+      );
     const counts = await liveRoomCounts(parsed.data.roomId);
     if (!counts.known)
-      return NextResponse.json({ error: "Oda kapatıldı ancak silmeden önce tüm oyun sunucularının durumu doğrulanmalı." }, { status: 503 });
+      return NextResponse.json(
+        {
+          error:
+            "Oda kapatıldı ancak silmeden önce tüm oyun sunucularının durumu doğrulanmalı.",
+        },
+        { status: 503 },
+      );
     if ((counts.players ?? 0) > 0 || (counts.observers ?? 0) > 0)
-      return NextResponse.json({ error: "Oda yeni katılıma kapatıldı. İçeride oyuncu veya izleyici olduğu için henüz silinemez." }, { status: 409 });
+      return NextResponse.json(
+        {
+          error:
+            "Oda yeni katılıma kapatıldı. İçeride oyuncu veya izleyici olduğu için henüz silinemez.",
+        },
+        { status: 409 },
+      );
 
     const result = await db.transaction(async (tx) => {
       await tx.execute(
         sql`SELECT pg_advisory_xact_lock(hashtext('agarz:tournament-rooms:v1'))`,
       );
-      const [row] = await tx.select({ value: appSettings.value })
-        .from(appSettings).where(eq(appSettings.key, SETTINGS_KEY)).for("update").limit(1);
+      const [row] = await tx
+        .select({ value: appSettings.value })
+        .from(appSettings)
+        .where(eq(appSettings.key, SETTINGS_KEY))
+        .for("update")
+        .limit(1);
       if (!row) return false;
       const rooms = asRoomMap(row.value?.rooms);
       const before = rooms[parsed.data.roomId];
       if (!before) return false;
       if (before.announcementId) {
-        await tx.update(gameAnnouncements)
-          .set({ endsAt: new Date(), isPublished: false, updatedAt: new Date() })
+        await tx
+          .update(gameAnnouncements)
+          .set({
+            endsAt: new Date(),
+            isPublished: false,
+            updatedAt: new Date(),
+          })
           .where(eq(gameAnnouncements.id, before.announcementId));
       }
       const next = { ...rooms };
       delete next[parsed.data.roomId];
-      await tx.insert(appSettings)
-        .values({ key: SETTINGS_KEY, value: { rooms: next }, updatedByUserId: access.user.id })
+      await tx
+        .insert(appSettings)
+        .values({
+          key: SETTINGS_KEY,
+          value: { rooms: next },
+          updatedByUserId: access.user.id,
+        })
         .onConflictDoUpdate({
           target: appSettings.key,
-          set: { value: { rooms: next }, updatedByUserId: access.user.id, updatedAt: new Date() },
+          set: {
+            value: { rooms: next },
+            updatedByUserId: access.user.id,
+            updatedAt: new Date(),
+          },
         });
       await tx.insert(adminAuditLog).values({
         actorUserId: access.user.id,
@@ -596,11 +764,17 @@ export async function DELETE(request: NextRequest) {
       return true;
     });
     if (!result)
-      return NextResponse.json({ error: "Turnuva odası bulunamadı." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Turnuva odası bulunamadı." },
+        { status: 404 },
+      );
     await reloadGameServers();
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Tournament room deletion failed", error);
-    return NextResponse.json({ error: "Turnuva odası silinemedi." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Turnuva odası silinemedi." },
+      { status: 503 },
+    );
   }
 }

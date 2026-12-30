@@ -676,7 +676,8 @@ export default function HomePage() {
         selectedTournamentRoom?.observerEntryOpen !== true
       : ordinaryRoomUnavailable);
   const roomOptions =
-    gameStatus && (gameStatus.availableRooms.length || gameStatus.roomStats.length)
+    gameStatus &&
+    (gameStatus.availableRooms.length || gameStatus.roomStats.length)
       ? [
           ...new Set([
             ...gameStatus.availableRooms,
@@ -876,17 +877,16 @@ export default function HomePage() {
                 <div>
                   <h2>Ayarlar</h2>
                 </div>
-
               </div>
               <div className="agarz-reference-options">
                 <label>
                   <input
                     type="checkbox"
                     onChange={(e) => void toggleFullscreen()}
-                    /> {" "}
+                  />{" "}
                   Tam Ekran
-                  </label>
-                  <label>
+                </label>
+                <label>
                   <input
                     type="checkbox"
                     checked={preferences.showSkins}
