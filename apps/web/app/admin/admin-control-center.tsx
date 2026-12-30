@@ -814,6 +814,20 @@ function auditTargetIdLabel(value: string | null, targetType?: string | null) {
       admin_session: "Yönetici oturumu",
       game_announcement: "Oyun duyurusu",
       wallet_ledger: "Cüzdan hareketi",
+      admin_alerts: "Yönetim uyarıları",
+      admin_audit_log: "Yönetici işlem kaydı",
+      game_system: "Oyun sistemi",
+      player_profile: "Oyuncu profili",
+      session: "Oturum kaydı",
+      settings: "Ayar kaydı",
+      account: "Hesap kaydı",
+      wallet: "Cüzdan kaydı",
+      team: "Takım kaydı",
+      announcement: "Duyuru kaydı",
+      name: "Oyuncu adı kaydı",
+      profile: "Profil kaydı",
+      player_name: "Oyuncu adı kaydı",
+      game_room: "Oyun odası",
     };
     return references[targetType ?? ""] ?? "İlgili kayıt";
   }
