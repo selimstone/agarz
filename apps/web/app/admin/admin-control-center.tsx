@@ -774,7 +774,7 @@ function auditSourceLabel(value: string | null) {
 function auditTargetIdLabel(value: string | null) {
   if (!value) return "";
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
-    return "Kayıt #" + value.slice(0, 8).toUpperCase();
+    return "İlgili kayıt";
   }
   if (/^(ffa|safe-zone|tournament)-[1-9]\d*$/i.test(value)) return adminRoomLabel(value);
   return auditValueLabels[value] ?? "Kayıt referansı";
@@ -800,7 +800,7 @@ function localizeAuditData(
   }
   if (typeof value === "string") {
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
-      return referenceLabels[value] ?? "Kayıt #" + value.slice(0, 8).toUpperCase();
+      return referenceLabels[value] ?? "İlgili kayıt";
     }
     if (fieldName === "action") return actionLabel(value);
     if (fieldName === "source") return auditSourceLabel(value);
