@@ -45,7 +45,7 @@ CREATE INDEX admin_alerts_category_created_idx ON admin_alerts (category, create
 -- These admin-only tables are not directly exposed to client roles.
 ALTER TABLE admin_report_workflow ENABLE ROW LEVEL SECURITY;
 ALTER TABLE admin_alerts ENABLE ROW LEVEL SECURITY;
-DO $
+DO $admin_roles$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
     EXECUTE 'REVOKE ALL ON TABLE admin_report_workflow, admin_alerts FROM anon';
@@ -54,4 +54,4 @@ BEGIN
     EXECUTE 'REVOKE ALL ON TABLE admin_report_workflow, admin_alerts FROM authenticated';
   END IF;
 END
-$;
+$admin_roles$;
