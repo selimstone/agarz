@@ -162,6 +162,7 @@ type ActivityEntry = {
   actorUserId: string | null;
   actorEmail: string | null;
   actorName: string | null;
+  actorMembershipNumber: number | null;
   subjectUserId: string | null;
   subjectName: string | null;
   subjectEmail: string | null;
@@ -2498,6 +2499,7 @@ function AuditSection(props: {
                 <strong>{actionLabel(entry.action)}</strong>
                 <span>
                   {entry.actorName ?? entry.actorEmail ?? "Silinmiş hesap"}
+                  {entry.actorMembershipNumber ? " (#" + number(entry.actorMembershipNumber) + ")" : ""}
                   {entry.targetType
                     ? " → " + auditTargetLabel(entry.targetType)
                     : ""}
@@ -2598,6 +2600,7 @@ function AuditSection(props: {
                   <strong>{actionLabel(entry.action)}</strong>
                   <span>
                     {entry.actorName ?? entry.actorEmail ?? "Silinmiş hesap"}
+                    {entry.actorMembershipNumber ? " (#" + number(entry.actorMembershipNumber) + ")" : ""}
                     {" → " + auditTargetLabel(entry.targetType)}
                     {" · " +
                       (entry.targetName
