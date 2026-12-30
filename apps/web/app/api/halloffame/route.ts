@@ -60,7 +60,10 @@ export async function GET(request: Request) {
             /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
           )
         : [];
-    const rooms = configuredRooms.length ? configuredRooms : defaultRooms;
+    const hasStoredRoomMap = Boolean(
+      rawRooms && typeof rawRooms === "object" && !Array.isArray(rawRooms),
+    );
+    const rooms = hasStoredRoomMap ? configuredRooms : defaultRooms;
     const servers = await Promise.all(
       rooms.map(async (roomId) => {
         const [winner] = await db
