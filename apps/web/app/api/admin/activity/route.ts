@@ -4,6 +4,7 @@ import { db } from "@agarz/database";
 import {
   accountActivityLogs,
   playerProfiles,
+  reports,
   users,
 } from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
@@ -126,6 +127,84 @@ export async function GET(request: NextRequest) {
       ] as const),
     );
 
+    const reportTargetIds = [
+      ...new Set(
+        pageEntries
+          .filter(
+            (entry) => entry.targetType === "report" && Boolean(entry.targetId),
+          )
+          .map((entry) => entry.targetId as string),
+      ),
+    ];
+    const relatedReports = reportTargetIds.length
+      ? await db
+          .select({
+            id: reports.id,
+            targetUserId: reports.targetUserId,
+            category: reports.category,
+            status: reports.status,
+          })
+          .from(reports)
+          .where(inArray(reports.id, reportTargetIds))
+      : [];
+    const reportTargetUserIds = [
+      ...new Set(
+        relatedReports
+          .map((report) => report.targetUserId)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+    const reportTargetProfiles = reportTargetUserIds.length
+      ? await db
+          .select({
+            userId: playerProfiles.userId,
+            publicName: playerProfiles.publicName,
+            membershipNumber: playerProfiles.membershipNumber,
+          })
+          .from(playerProfiles)
+          .where(inArray(playerProfiles.userId, reportTargetUserIds))
+      : [];
+    const reportTargetProfileById = new Map(
+      reportTargetProfiles.map((profile) => [profile.userId, profile]),
+    );
+    const reportCategoryLabels: Record<string, string> = {
+      cheating: "Hile",
+      harassment: "Oyuncuyu rahatsız etme",
+      "inappropriate-name": "Uygunsuz oyuncu adı",
+      bug: "Oyun hatası",
+      other: "Diğer",
+    };
+    const reportStatusLabels: Record<string, string> = {
+      open: "Açık",
+      reviewing: "İnceleniyor",
+      resolved: "Çözüldü",
+      dismissed: "Kapatıldı",
+    };
+    const reportTargetLabels = new Map(
+      relatedReports.map((report) => {
+        const profile = report.targetUserId
+          ? reportTargetProfileById.get(report.targetUserId)
+          : undefined;
+        const targetLabel = profile?.publicName
+          ? profile.publicName +
+            (profile.membershipNumber
+              ? " (#" + profile.membershipNumber.toLocaleString("tr-TR") + ")"
+              : "")
+          : profile?.membershipNumber
+            ? "Oyuncu #" + profile.membershipNumber.toLocaleString("tr-TR")
+            : "Hedef oyuncu belirtilmedi";
+        return [
+          report.id,
+          [
+            "Şikâyet",
+            targetLabel,
+            reportCategoryLabels[report.category] ?? "Diğer kategori",
+            reportStatusLabels[report.status] ?? "Durum belirtilmedi",
+          ].join(" · "),
+        ] as const;
+      }),
+    );
+
     return NextResponse.json(
       {
         entries: pageEntries.map((entry) => {
@@ -150,6 +229,10 @@ export async function GET(request: NextRequest) {
           }
           return {
             ...entry,
+            targetLabel:
+              entry.targetType === "report" && entry.targetId
+                ? (reportTargetLabels.get(entry.targetId) ?? "Şikâyet kaydı")
+                : null,
             subjectUserId: subjectId,
             subjectName: subject?.publicName ?? null,
             subjectEmail: subject?.email ?? null,
