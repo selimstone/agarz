@@ -1632,7 +1632,7 @@ async function loadLastFfaWinner(): Promise<void> {
         .limit(1);
       const overrides =
         overrideRow?.value && typeof overrideRow.value === "object"
-          ? (overrideRow.value as Record<string, { playerName?: unknown }>)
+          ? (overrideRow.value as Record<string, { playerName?: unknown; updatedAt?: unknown }>)
           : {};
       const latestWinners = await db
         .select({
