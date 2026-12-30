@@ -92,6 +92,47 @@ export function clampToWorld(
   };
 }
 
+export function randomPositionInSafeZones(
+  world: Pick<World, "width" | "height">,
+  zones: readonly { x: number; y: number; radius: number }[],
+  random: () => number = Math.random,
+): Vec2 {
+  if (zones.length === 0) {
+    return {
+      x: random() * world.width,
+      y: random() * world.height,
+    };
+  }
+
+  const viableZones = zones
+    .filter((zone) => zone.radius > 1)
+    .sort((a, b) => b.radius - a.radius);
+  if (viableZones.length === 0) {
+    return clampToWorld({ x: world.width / 2, y: world.height / 2 }, 1, world);
+  }
+
+  const zone = viableZones[0]!;
+  const radius = Math.max(1, zone.radius);
+  for (let attempt = 0; attempt < 32; attempt += 1) {
+    const angle = random() * Math.PI * 2;
+    const distance = Math.sqrt(random()) * Math.max(1, radius - 24);
+    const position = {
+      x: zone.x + Math.cos(angle) * distance,
+      y: zone.y + Math.sin(angle) * distance,
+    };
+    if (
+      position.x >= 1 &&
+      position.x <= world.width - 1 &&
+      position.y >= 1 &&
+      position.y <= world.height - 1
+    ) {
+      return position;
+    }
+  }
+
+  return clampToWorld({ x: zone.x, y: zone.y }, 1, world);
+}
+
 export function movePlayer(
   player: Player,
   deltaMs: number,

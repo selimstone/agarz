@@ -56,6 +56,7 @@ type Snapshot = {
   lastWinners?: RoomHighlight[];
   roomRecord?: RoomHighlight | null;
   remainingSeconds?: number;
+  startsInSeconds?: number;
   winnerRewardGold?: number;
   observerCount?: number;
   virusCount?: number;
@@ -500,6 +501,7 @@ export default function GameClient({
   const [partsCount, setPartsCount] = useState(0);
   const [largestCellSize, setLargestCellSize] = useState(0);
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
+  const [startsInSeconds, setStartsInSeconds] = useState<number | null>(null);
   const [matchNotice, setMatchNotice] = useState("");
   const [winnerRewardGold, setWinnerRewardGold] = useState(50_000);
   const [visibleVirusCount, setVisibleVirusCount] = useState(0);
@@ -980,6 +982,11 @@ export default function GameClient({
           setRemainingSeconds(
             typeof data.remainingSeconds === "number"
               ? Math.max(0, data.remainingSeconds)
+              : null,
+          );
+          setStartsInSeconds(
+            typeof data.startsInSeconds === "number"
+              ? Math.max(0, data.startsInSeconds)
               : null,
           );
           setWinnerRewardGold(
@@ -2513,7 +2520,11 @@ export default function GameClient({
       )}
       <section className="agarz-ffa-center-hud" aria-live="polite">
         <strong>
-          {room.toUpperCase()} [{formatGameTime(remainingSeconds)}]
+          {room.toUpperCase()} [
+          {startsInSeconds && startsInSeconds > 0
+            ? `Başlıyor ${startsInSeconds}s`
+            : formatGameTime(remainingSeconds)}
+          ]
         </strong>
         {(roomRecord?.recordTitle || roomRecord?.playerName) && (
           <span>{roomRecord.recordTitle || roomRecord.playerName}</span>
@@ -2751,7 +2762,9 @@ export default function GameClient({
                 onChange={(event) => setReportDetails(event.target.value)}
                 placeholder="Describe what happened."
               />
-              <label htmlFor="report-evidence-url">Evidence link (optional)</label>
+              <label htmlFor="report-evidence-url">
+                Evidence link (optional)
+              </label>
               <input
                 id="report-evidence-url"
                 type="url"

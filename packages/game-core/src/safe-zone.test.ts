@@ -5,7 +5,11 @@ import {
   createSafeZoneSnapshot,
   isInsideSafeZone,
 } from "./safe-zone.js";
-import { createPlayer, type World } from "./index.js";
+import {
+  createPlayer,
+  randomPositionInSafeZones,
+  type World,
+} from "./index.js";
 
 const world = { width: 10_000, height: 10_000 };
 const config = {
@@ -23,6 +27,36 @@ test("disabled safe zones do not produce client-visible zones", () => {
     createSafeZoneSnapshot(world, 0, 10_000, { ...config, enabled: false }),
     [],
   );
+});
+
+test("safe zones remain hidden until their configured start delay", () => {
+  assert.deepEqual(
+    createSafeZoneSnapshot(world, 10_000, 10_500, {
+      ...config,
+      startDelayMs: 1_000,
+    }),
+    [],
+  );
+  assert.equal(
+    createSafeZoneSnapshot(world, 10_000, 11_000, {
+      ...config,
+      startDelayMs: 1_000,
+    }).length,
+    1,
+  );
+});
+
+test("safe-zone spawn helper keeps players inside an active zone", () => {
+  const zone = createSafeZoneSnapshot(world, 0, 0, config)[0]!;
+  let seed = 123456789;
+  const random = () => {
+    seed = (seed * 1_664_525 + 1_013_904_223) >>> 0;
+    return seed / 4_294_967_296;
+  };
+  for (let index = 0; index < 100; index += 1) {
+    const position = randomPositionInSafeZones(world, [zone], random);
+    assert.equal(isInsideSafeZone(position, zone), true);
+  }
 });
 
 test("safe-zone radius interpolates smoothly toward its next phase", () => {
