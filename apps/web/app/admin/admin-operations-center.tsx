@@ -242,6 +242,7 @@ function Status({ value }: { value: string }) {
     verified: "Onaylı",
     void: "Geçersiz",
     active: "Aktif",
+    inactive: "Pasif",
     resolved: "Çözüldü",
     critical: "Kritik",
     warning: "Uyarı",
@@ -1255,7 +1256,7 @@ export default function AdminOperationsCenter({
                   <small>{admin.lastActivityAt ? "Son aktivite " + date(admin.lastActivityAt) : "Henüz aktivite yok"}</small>
                 </div>
                 <div className="op-session-actions">
-                  <Status value={admin.isActive ? "active" : "offline"} />
+                  <Status value={admin.isActive ? "active" : "inactive"} />
                 </div>
               </div>
             ))}
