@@ -2413,8 +2413,9 @@ const server = createServer(async (request, response) => {
 const wss = new WebSocketServer({
   server,
   maxPayload: 2_048,
-  verifyClient: async ({ origin, req }, done) => {
-    try {
+  verifyClient: ({ origin, req }, done) => {
+    void (async () => {
+      try {
       const headerValue = (
         value: string | string[] | undefined,
       ): string | null => {
@@ -2461,7 +2462,8 @@ const wss = new WebSocketServer({
         `WebSocket IP restriction check failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
       );
       done(false, 503, "Connection access check unavailable");
-    }
+      }
+    })();
   },
 });
 
