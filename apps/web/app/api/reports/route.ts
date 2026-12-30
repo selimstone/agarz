@@ -140,19 +140,8 @@ export async function POST(request: NextRequest) {
     }
 
     const capturedAt = new Date();
-    const dateParts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Europe/Istanbul",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).formatToParts(capturedAt);
-    const datePart = (type: string) =>
-      dateParts.find((part) => part.type === type)?.value ?? "";
-    const localDate = datePart("year") + "-" + datePart("month") + "-" + datePart("day");
-    // Türkiye currently observes UTC+03:00 year-round; the local-day boundaries
-    // are converted to UTC instants before querying the timestamptz column.
-    const dayStart = new Date(localDate + "T00:00:00+03:00");
-    const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+    const { localDate, start: dayStart, end: dayEnd } =
+      getIstanbulDayWindow(capturedAt);
     const evidenceRows = targetUserId
       ? await db
           .select({
@@ -178,11 +167,7 @@ export async function POST(request: NextRequest) {
           .orderBy(asc(chatMessages.sentAt))
           .limit(1_000)
       : [];
-    const channels = {
-      general: evidenceRows.filter((row) => row.channel === "general"),
-      team: evidenceRows.filter((row) => row.channel === "team"),
-      clan: evidenceRows.filter((row) => row.channel === "clan"),
-    };
+    const channels = groupChatEvidence(evidenceRows);
     const evidenceSnapshot = {
       timezone: "Europe/Istanbul",
       localDate,
