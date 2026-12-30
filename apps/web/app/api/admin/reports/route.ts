@@ -232,7 +232,7 @@ export async function GET(request: NextRequest) {
       ...new Set(
         reportEvents
           .map((event) => event.actorUserId)
-          .filter((id): id is string => Boolean(id) && !names.has(id)),
+          .filter((id): id is string => id !== null && !names.has(id)),
       ),
     ];
     if (eventActorIds.length) {
