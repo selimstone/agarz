@@ -126,7 +126,7 @@ export default function PlayerNotifications({
               disabled={busyId === current.id}
               onClick={() => void close(current.id)}
             >
-              {busyId === current.id ? "Kapatılıyor..." : "Tamam"}
+              {busyId === current.id ? "Kapatılıyor..." : "Kapat"}
             </button>
           </div>
         </section>
