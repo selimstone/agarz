@@ -10,6 +10,7 @@ import {
   Users,
   Wifi,
 } from "lucide-react";
+import { adminRoomLabel } from "@/lib/admin-display";
 
 type ServerStatus = {
   id: string;
@@ -188,7 +189,7 @@ export default function AdminServers() {
       ) : null}
       {!loading && configured && !onlineServers ? (
         <div className="ac-feedback is-error" role="status">
-          <span>Oyun sunucularından token korumalı telemetry yanıtı alınamıyor.</span>
+          <span>Oyun sunucularından güvenli bağlantı üzerinden canlı izleme yanıtı alınamıyor.</span>
         </div>
       ) : null}
 
@@ -215,7 +216,7 @@ export default function AdminServers() {
         <div className="ac-panel-heading">
           <div>
             <span className="ac-eyebrow">UYGULAMA VERİTABANI</span>
-            <h2>Admin API bağlantısı</h2>
+            <h2>Yönetim sistemi bağlantısı</h2>
             <p>Bu bağlantı web uygulamasının kendi PostgreSQL erişimini doğrular.</p>
           </div>
           <span className={"ac-state-pill " + (applicationDatabase?.ok ? "is-good" : "is-danger")}>
@@ -280,7 +281,7 @@ export default function AdminServers() {
                   <strong>Oda durumu ve kapasite</strong>
                   {server.roomStats?.length ? server.roomStats.map((room) => (
                     <div className="ac-server-room" key={room.roomId}>
-                      <span className={room.status === "active" ? "is-active" : ""}>{room.roomId.toUpperCase()}</span>
+                      <span className={room.status === "active" ? "is-active" : ""}>{adminRoomLabel(room.roomId)}</span>
                       <small>{room.status === "active" ? "Aktif" : room.status === "disabled" ? "Kapalı" : "Hazır"}</small>
                       <b>{formatNumber(room.players)} / {formatNumber(room.maxPlayers)} oyuncu</b>
                       <small>{formatNumber(room.observers)} izleyici</small>
