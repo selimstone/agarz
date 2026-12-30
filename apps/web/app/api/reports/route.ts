@@ -170,9 +170,10 @@ export async function POST(request: NextRequest) {
             ),
           )
           .orderBy(desc(chatMessages.sentAt))
-          .limit(1_000)
+          .limit(1_001)
       : [];
-    const evidenceRows = evidenceRowsNewestFirst.reverse();
+    const evidenceTruncated = evidenceRowsNewestFirst.length > 1_000;
+    const evidenceRows = evidenceRowsNewestFirst.slice(0, 1_000).reverse();
     const channels = targetUserId
       ? groupChatEvidence(evidenceRows, user.id, targetUserId)
       : { general: [], team: [], clan: [] };
@@ -184,6 +185,7 @@ export async function POST(request: NextRequest) {
       capturedAt: capturedAt.toISOString(),
       availability: messageCount ? "captured" : "no_messages",
       messageCount,
+      truncated: evidenceTruncated,
       note: messageCount
         ? null
         : evidenceRows.length
