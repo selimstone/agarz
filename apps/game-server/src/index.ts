@@ -469,7 +469,7 @@ function canServeRoom(roomId: string): boolean {
   if (redisClient) return redisReady && ownedRooms.has(roomId);
   return (
     (configuredRooms.has(roomId) && isRoomAssignedToThisInstance(roomId)) ||
-    (/^tournament-[0-9a-f-]{36}$/i.test(roomId) && configuredRooms.size > 0)
+    (/^tournament-[1-9]\d*$/.test(roomId) && configuredRooms.size > 0)
   );
 }
 
@@ -2409,7 +2409,7 @@ wss.on("connection", (socket, request) => {
 
   if (
     !configuredRooms.has(roomId) &&
-    !/^tournament-[0-9a-f-]{36}$/i.test(roomId)
+    !/^tournament-[1-9]\d*$/.test(roomId)
   ) {
     socket.close(1008, "Invalid room");
     return;
