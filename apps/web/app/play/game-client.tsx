@@ -1979,6 +1979,7 @@ export default function GameClient({
       if (ranked.length) followRank(ranked.length - 1);
     };
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!event || typeof event.key !== "string" || event.key.length === 0) return;
       if (event.key === "Escape" || event.code === "Escape") {
         event.preventDefault();
         event.stopPropagation();
@@ -2082,6 +2083,7 @@ export default function GameClient({
         sendAction({ type: "goldBoost", tier: "large" });
     };
     const onKeyUp = (event: KeyboardEvent) => {
+      if (!event || typeof event.key !== "string" || event.key.length === 0) return;
       const key = event.key.toLowerCase();
       if (key === "e" && ejectTimer) {
         window.clearInterval(ejectTimer);
