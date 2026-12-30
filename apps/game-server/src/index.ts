@@ -1650,7 +1650,7 @@ async function loadLastFfaWinner(): Promise<void> {
           ),
         )
         .orderBy(desc(matches.endedAt))
-        .limit(100);
+        .limit(1_000);
       lastFfaWinners = latestWinners.map((winner) => ({
         ...winner,
         playerName:
