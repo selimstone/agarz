@@ -104,6 +104,7 @@ type RecordItem = {
   matchId: string;
   userId: string | null;
   playerName: string;
+  recordTitle: string | null;
   publicName: string | null;
   email: string | null;
   roomId: string;
@@ -112,6 +113,15 @@ type RecordItem = {
   reviewStatus: string;
   reviewNote: string | null;
   createdAt: string;
+  matchStartedAt: string | null;
+  matchEndedAt: string | null;
+  matchResult: Record<string, unknown> | null;
+};
+type RecordPlayerOption = {
+  id: string;
+  publicName: string | null;
+  email: string;
+  membershipNumber: number | null;
 };
 type AdminSession = {
   id: string;
@@ -275,12 +285,48 @@ export default function AdminOperationsCenter({
     >
   >({});
   const [recordDrafts, setRecordDrafts] = useState<
-    Record<string, { reviewStatus: string; reviewNote: string; userId: string }>
+    Record<
+      string,
+      {
+        reviewStatus: string;
+        reviewNote: string;
+        userId: string;
+        recordTitle: string;
+      }
+    >
   >({});
+  const [recordPlayerSearch, setRecordPlayerSearch] = useState("");
+  const [recordPlayerOptions, setRecordPlayerOptions] = useState<
+    RecordPlayerOption[]
+  >([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const term = recordPlayerSearch.trim();
+    if (!term) {
+      setRecordPlayerOptions([]);
+      return;
+    }
+    let active = true;
+    const timer = window.setTimeout(() => {
+      void api<{ users: RecordPlayerOption[] }>(
+        "/api/admin/users?q=" + encodeURIComponent(term),
+      )
+        .then((data) => {
+          if (active) setRecordPlayerOptions(data.users ?? []);
+        })
+        .catch(() => {
+          if (active) setRecordPlayerOptions([]);
+        });
+    }, 250);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [recordPlayerSearch]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -434,6 +480,7 @@ export default function AdminOperationsCenter({
       reviewStatus: record.reviewStatus,
       reviewNote: record.reviewNote ?? "",
       userId: record.userId ?? "",
+      recordTitle: record.recordTitle ?? record.playerName,
     };
     await runAction(
       "record-" + record.id,
@@ -441,6 +488,7 @@ export default function AdminOperationsCenter({
         await api("/api/admin/records/" + record.id, {
           method: "PATCH",
           body: JSON.stringify({
+            action: "review",
             reviewStatus: draft.reviewStatus,
             reviewNote: draft.reviewNote.trim() || null,
             ...(draft.userId !== (record.userId ?? "")
@@ -449,7 +497,28 @@ export default function AdminOperationsCenter({
           }),
         });
       },
-      "Rekor inceleme kaydedildi. Geçersiz rekorlar herkese açık listelerden çıkarılır.",
+      "Rekor durumu/sahibi güncellendi. Galibiyet geçmişi korunur.",
+    );
+  }
+  async function saveHallOfFameName(record: RecordItem) {
+    const draft = recordDrafts[record.id] ?? {
+      reviewStatus: record.reviewStatus,
+      reviewNote: record.reviewNote ?? "",
+      userId: record.userId ?? "",
+      recordTitle: record.recordTitle ?? record.playerName,
+    };
+    await runAction(
+      "record-name-" + record.id,
+      async () => {
+        await api("/api/admin/records/" + record.id, {
+          method: "PATCH",
+          body: JSON.stringify({
+            action: "hall-of-fame-name",
+            recordTitle: draft.recordTitle.trim(),
+          }),
+        });
+      },
+      "Onur Tablosu görünen adı düzenlendi. Galibiyet ve oyuncu sahipliği değişmedi.",
     );
   }
 
@@ -1090,26 +1159,31 @@ export default function AdminOperationsCenter({
         <section className="op-section">
           <div className="op-section-head">
             <div>
-              <h2>Rekor inceleme</h2>
+              <h2>Gerçek rekorlar</h2>
               <p>
-                Rekoru doğrula, geçersiz kıl veya sahibini düzelt. Her
-                değişiklik denetim günlüğüne yazılır.
+                Her odanın yalnızca mevcut en iyi rank-1 kaydı gösterilir.
+                Maç başına oyuncu sıralamaları ayrı rekor olarak listelenmez.
               </p>
             </div>
-            <span className="op-count">{records.length} kayıt</span>
+            <span className="op-count">{records.length} rekor</span>
           </div>
           {records.map((record) => {
             const draft = recordDrafts[record.id] ?? {
               reviewStatus: record.reviewStatus,
               reviewNote: record.reviewNote ?? "",
               userId: record.userId ?? "",
+              recordTitle: record.recordTitle ?? record.playerName,
             };
+            const hasCurrentOwner = Boolean(record.userId);
+            const currentOwnerInOptions = recordPlayerOptions.some(
+              (player) => player.id === record.userId,
+            );
             return (
               <article className="op-card op-record-card" key={record.id}>
                 <div className="op-card-top">
                   <div>
                     <div className="op-card-kicker">
-                      {record.roomId} · {date(record.createdAt)}
+                      {record.roomId.toUpperCase()} · {date(record.createdAt)}
                     </div>
                     <h3>{record.publicName ?? record.playerName}</h3>
                   </div>
@@ -1117,9 +1191,30 @@ export default function AdminOperationsCenter({
                 </div>
                 <div className="op-record-summary">
                   <strong>{number(record.score)} puan</strong>
-                  <span>Rekor #{record.rank}</span>
-                  <span>{record.email ?? "E-posta yok"}</span>
-                  <span>Maç {record.matchId.slice(0, 8)}</span>
+                  <span>Oda rekoru</span>
+                  <span>Oyuncu: {record.publicName ?? record.playerName}</span>
+                  <span>Maç: {date(record.matchStartedAt ?? record.createdAt)}</span>
+                  {record.matchEndedAt ? (
+                    <span>Bitiş: {date(record.matchEndedAt)}</span>
+                  ) : null}
+                  <a
+                    className="op-button secondary"
+                    href={"/tr/replays?matchId=" + encodeURIComponent(record.matchId)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Bağlı maçı izle
+                  </a>
+                </div>
+
+                <div className="op-section-head">
+                  <div>
+                    <h3>Rekor denetimi</h3>
+                    <p>
+                      Doğrulama ve yanlış sahip düzeltmesi. Sahip değişikliği
+                      için listeden oyuncu seç; UUID girilmez.
+                    </p>
+                  </div>
                 </div>
                 <div className="op-form-grid three">
                   <label>
@@ -1142,20 +1237,42 @@ export default function AdminOperationsCenter({
                     </select>
                   </label>
                   <label>
-                    Yeni sahip UUID
+                    Oyuncu ara
                     <input
+                      value={recordPlayerSearch}
+                      placeholder="Oyuncu adı veya e-posta"
+                      onChange={(event) => setRecordPlayerSearch(event.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Yeni rekor sahibi
+                    <select
                       value={draft.userId}
-                      placeholder="Sahibi değiştirmek için UUID"
                       onChange={(event) =>
                         setRecordDrafts((prev) => ({
                           ...prev,
                           [record.id]: { ...draft, userId: event.target.value },
                         }))
                       }
-                    />
+                    >
+                      <option value="">Sahip atama / değiştirme yok</option>
+                      {hasCurrentOwner && !currentOwnerInOptions ? (
+                        <option value={record.userId ?? ""}>
+                          {(record.publicName ?? record.playerName) + " · mevcut sahip"}
+                        </option>
+                      ) : null}
+                      {recordPlayerOptions.map((player) => (
+                        <option key={player.id} value={player.id}>
+                          {(player.publicName ?? player.email) +
+                            (player.membershipNumber
+                              ? " · #" + player.membershipNumber
+                              : "")}
+                        </option>
+                      ))}
+                    </select>
                   </label>
-                  <label>
-                    İnceleme notu
+                  <label className="op-full-label">
+                    Denetim notu
                     <input
                       value={draft.reviewNote}
                       placeholder="İşlem gerekçesi"
@@ -1178,18 +1295,61 @@ export default function AdminOperationsCenter({
                     disabled={busy === "record-" + record.id}
                     onClick={() => void saveRecord(record)}
                   >
-                    Rekoru güncelle
+                    Rekoru denetle / sahibini düzelt
                   </button>
                   <small>
-                    Geçersiz rekorlar herkese açık rekor ve liderlik
-                    listelerinden çıkar.
+                    Bu işlem maç sonucunu veya kazanılmış galibiyet sayısını silmez.
                   </small>
+                </div>
+
+                <div className="op-section-head">
+                  <div>
+                    <h3>Onur Tablosu adı moderasyonu</h3>
+                    <p>
+                      Yalnızca Onur Tablosu'nda gösterilen kayıt adı değişir.
+                      Oyuncu adı, maç sonucu, sahiplik ve galibiyet korunur.
+                    </p>
+                  </div>
+                </div>
+                <div className="op-form-grid">
+                  <label>
+                    Görünen rekor adı
+                    <input
+                      value={draft.recordTitle}
+                      maxLength={80}
+                      onChange={(event) =>
+                        setRecordDrafts((prev) => ({
+                          ...prev,
+                          [record.id]: {
+                            ...draft,
+                            recordTitle: event.target.value,
+                          },
+                        }))
+                      }
+                    />
+                  </label>
+                </div>
+                <div className="op-actions">
+                  <button
+                    type="button"
+                    className="op-button secondary"
+                    disabled={
+                      busy === "record-name-" + record.id ||
+                      !draft.recordTitle.trim()
+                    }
+                    onClick={() => void saveHallOfFameName(record)}
+                  >
+                    Yalnızca Onur Tablosu adını kaydet
+                  </button>
                 </div>
               </article>
             );
           })}
           {!records.length ? (
-            <div className="op-empty">İncelenecek rekor bulunamadı.</div>
+            <div className="op-empty">
+              Denetlenecek gerçek oda rekoru bulunamadı. Henüz doğrulanmış veya
+              incelemede rank-1 kayıt yok.
+            </div>
           ) : null}
         </section>
       ) : null}
