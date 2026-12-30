@@ -32,7 +32,7 @@ const copy: Record<
   },
   records: {
     title: "Son Rekorlar",
-    subtitle: "FFA odalarında kaydedilen en yüksek skorlar.",
+    subtitle: "FFA ve Safe Zone odalarında kaydedilen en yüksek skorlar.",
     label: "KAYITLI REKORLAR",
   },
   how: {
@@ -602,7 +602,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
 
                 {hallLoaded && hallRows.length === 0 && !hallError && (
                   <p className="agarz-hall-state">
-                    Gösterilecek FFA kaydı bulunmuyor.
+                    Gösterilecek oda kaydı bulunmuyor.
                   </p>
                 )}
               </div>
