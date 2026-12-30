@@ -6,6 +6,7 @@ import { createClient } from "redis";
 import { jwtVerify } from "jose";
 import { db, isAccountAllowedToPlay } from "@agarz/database";
 import {
+  accountActivityLogs,
   adminAuditLog,
   appSettings,
   chatMutes,
@@ -299,9 +300,69 @@ const disconnectedPlayerTimers = new Map<
 >();
 const PLAYER_RECONNECT_GRACE_MS = 30_000;
 const goldBoostCooldown = new Map<string, number>();
+const playerSessionStartedAt = new Map<string, number>();
 
 function reconnectKey(roomId: string, playerId: string) {
   return roomId + ":" + playerId;
+}
+
+function trackPlayerSessionStart(room: RoomState, player: Player) {
+  const key = reconnectKey(room.id, player.id);
+  if (playerSessionStartedAt.has(key)) return;
+  playerSessionStartedAt.set(key, Date.now());
+  if (!player.accountId) return;
+  void db
+    .insert(accountActivityLogs)
+    .values({
+      actorUserId: player.accountId,
+      subjectUserId: player.accountId,
+      action: "game.player_session_started",
+      targetType: "game_room",
+      targetId: room.id,
+      source: "game_server",
+      metadata: {
+        roomId: room.id,
+        matchId: room.matchId,
+        playerName: player.name,
+      },
+    })
+    .catch((error: unknown) =>
+      process.stderr.write(
+        `Player activity start log failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+      ),
+    );
+}
+
+function trackPlayerSessionEnd(room: RoomState, player: Player) {
+  const key = reconnectKey(room.id, player.id);
+  const startedAt = playerSessionStartedAt.get(key);
+  if (!startedAt) return;
+  playerSessionStartedAt.delete(key);
+  if (!player.accountId) return;
+  const durationSeconds = Math.max(
+    0,
+    Math.floor((Date.now() - startedAt) / 1_000),
+  );
+  void db
+    .insert(accountActivityLogs)
+    .values({
+      actorUserId: player.accountId,
+      subjectUserId: player.accountId,
+      action: "game.player_session_ended",
+      targetType: "game_room",
+      targetId: room.id,
+      source: "game_server",
+      metadata: {
+        roomId: room.id,
+        matchId: room.matchId,
+        durationSeconds,
+      },
+    })
+    .catch((error: unknown) =>
+      process.stderr.write(
+        `Player activity end log failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+      ),
+    );
 }
 
 async function signPrivateSkinImage(
@@ -2401,6 +2462,7 @@ wss.on("connection", (socket, request) => {
 
     if (permanentClose) {
       rememberMatchParticipant(room, currentPlayer);
+      trackPlayerSessionEnd(room, currentPlayer);
       room.world.players.delete(playerId);
       return;
     }
@@ -2410,6 +2472,7 @@ wss.on("connection", (socket, request) => {
       if (room!.sockets.has(playerId)) return;
       if (room!.world.players.get(playerId) !== currentPlayer) return;
       rememberMatchParticipant(room!, currentPlayer);
+      trackPlayerSessionEnd(room!, currentPlayer);
       room!.world.players.delete(playerId);
     }, PLAYER_RECONNECT_GRACE_MS);
     disconnectedPlayerTimers.set(key, timer);
@@ -2854,6 +2917,7 @@ wss.on("connection", (socket, request) => {
           // its newly validated nickname instead of retaining the old one.
           existingPlayer.name = verifiedPlayerName;
           playerId = subject;
+          trackPlayerSessionStart(selectedRoom, existingPlayer);
           selectedRoom.sockets.set(subject, socket);
           authenticated = true;
           clearTimeout(authTimeout);
@@ -3030,6 +3094,7 @@ wss.on("connection", (socket, request) => {
         player = createdPlayer;
         playerId = subject;
         world.players.set(subject, createdPlayer);
+        trackPlayerSessionStart(selectedRoom, createdPlayer);
         selectedRoom.sockets.set(subject, socket);
         if (
           selectedRoom.id.startsWith("tournament-") &&
@@ -3660,6 +3725,8 @@ server.listen(port, () => {
 
 async function shutdown(): Promise<void> {
   for (const room of rooms.values()) {
+    for (const player of room.world.players.values())
+      trackPlayerSessionEnd(room, player);
     for (const socket of room.sockets.values())
       socket.close(1001, "Server shutting down");
     for (const socket of room.observers.values())
