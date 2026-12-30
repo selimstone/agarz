@@ -64,7 +64,7 @@ export async function GET(_request: NextRequest) {
       .where(
         and(
           eq(playerRecords.rank, 1),
-          ne(playerRecords.reviewStatus, "void"),
+          eq(playerRecords.reviewStatus, "verified"),
           inArray(playerRecords.roomId, roomIds),
           eq(playerProfiles.isPublic, true),
           isNotNull(playerRecords.userId),
