@@ -738,6 +738,9 @@ export const reports = pgTable(
       .default({}),
     evidenceCapturedAt: timestamp("evidence_captured_at", { withTimezone: true }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewedByUserId: uuid("reviewed_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     closedWithoutReview: boolean("closed_without_review").notNull().default(false),
     closeReason: varchar("close_reason", { length: 160 }),
     closeNote: varchar("close_note", { length: 2_000 }),
