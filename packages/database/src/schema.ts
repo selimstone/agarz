@@ -1140,3 +1140,23 @@ export const playerNotifications = pgTable(
     ),
   ],
 );
+
+export const adminLoginIpControls = pgTable(
+  "admin_login_ip_controls",
+  {
+    ipAddress: varchar("ip_address", { length: 45 }).primaryKey(),
+    failedAttempts: integer("failed_attempts").notNull().default(0),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    bannedAt: timestamp("banned_at", { withTimezone: true }),
+    lastFailedAt: timestamp("last_failed_at", { withTimezone: true }),
+    lastAttemptedEmail: varchar("last_attempted_email", { length: 320 }),
+    lastUserAgent: varchar("last_user_agent", { length: 300 }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    check("admin_login_ip_controls_failed_attempts_nonnegative", sql`${table.failedAttempts} >= 0`),
+    index("admin_login_ip_controls_locked_until_idx").on(table.lockedUntil),
+    index("admin_login_ip_controls_banned_at_idx").on(table.bannedAt),
+  ],
+);
