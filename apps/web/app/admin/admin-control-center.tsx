@@ -772,7 +772,8 @@ function auditTargetIdLabel(value: string | null) {
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
     return "Kayıt #" + value.slice(0, 8).toUpperCase();
   }
-  return auditValueLabels[value] ?? value.replace(/[._-]+/g, " ");
+  if (/^(ffa|safe-zone|tournament)-[1-9]\\d*$/i.test(value)) return adminRoomLabel(value);
+  return auditValueLabels[value] ?? "Kayıt referansı";
 }
 
 function localizeAuditData(
