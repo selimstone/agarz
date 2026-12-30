@@ -95,9 +95,14 @@ type Report = {
   createdAt: string;
   workflow: {
     assignedToUserId: string | null;
-    priority: string;
-    internalNote: string | null;
+    assignedToName?: string | null;
   };
+};
+type ReportAssignee = {
+  id: string;
+  publicName: string | null;
+  email: string;
+  roles: string[];
 };
 type RecordItem = {
   id: string;
@@ -302,6 +307,14 @@ const securityEventLabels: Record<string, string> = {
   "auth.login.failed": "Başarısız giriş denemesi",
 };
 
+const reportCategoryNames: Record<string, string> = {
+  cheating: "Hile",
+  harassment: "Oyuncuyu rahatsız etme",
+  "inappropriate-name": "Uygunsuz oyuncu adı",
+  bug: "Oyun hatası",
+  other: "Diğer",
+};
+
 const adminRoleNames: Record<string, string> = {
   owner: "Kurucu",
   administrator: "Yönetici",
@@ -383,12 +396,7 @@ export default function AdminOperationsCenter({
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [currentUserId, setCurrentUserId] = useState("");
   const [detail, setDetail] = useState<TournamentDetail | null>(null);
-  const [reportDrafts, setReportDrafts] = useState<
-    Record<
-      string,
-      { assignedToUserId: string; priority: string; internalNote: string }
-    >
-  >({});
+  const [reportAssignees, setReportAssignees] = useState<ReportAssignee[]>([]);
   const [recordDrafts, setRecordDrafts] = useState<
     Record<
       string,
@@ -456,13 +464,14 @@ export default function AdminOperationsCenter({
         const [analytics, tournaments, reports, records] = await Promise.all([
           api<{ analytics: Analytics; telemetry: { servers: Telemetry[] } }>("/api/admin/operations"),
           api<{ tournaments: Tournament[] }>("/api/admin/tournaments"),
-          api<{ reports: Report[] }>("/api/admin/reports"),
+          api<{ reports: Report[]; assignees: ReportAssignee[] }>("/api/admin/reports"),
           api<{ records: RecordItem[] }>("/api/admin/records"),
         ]);
         setAnalytics(analytics.analytics);
         setTelemetry(analytics.telemetry.servers ?? []);
         setTournaments(tournaments.tournaments ?? []);
         setReports(reports.reports ?? []);
+        setReportAssignees(reports.assignees ?? []);
         setRecords(records.records ?? []);
       }
     } catch (cause) {
@@ -557,25 +566,19 @@ export default function AdminOperationsCenter({
       "Maç sonucu kaydedildi.",
     );
   }
-  async function saveReport(report: Report) {
-    const draft = reportDrafts[report.id] ?? {
-      assignedToUserId: report.workflow.assignedToUserId ?? "",
-      priority: report.workflow.priority ?? "normal",
-      internalNote: report.workflow.internalNote ?? "",
-    };
+  async function saveReport(
+    report: Report,
+    assignedToUserId: string | null,
+  ) {
     await runAction(
       "report-" + report.id,
       async () => {
         await api("/api/admin/reports/" + report.id + "/workflow", {
           method: "PATCH",
-          body: JSON.stringify({
-            assignedToUserId: draft.assignedToUserId.trim() || null,
-            priority: draft.priority,
-            internalNote: draft.internalNote.trim() || null,
-          }),
+          body: JSON.stringify({ assignedToUserId }),
         });
       },
-      "Rapor iş akışı kaydedildi.",
+      "Moderatör ataması güncellendi.",
     );
   }
   async function saveRecord(record: RecordItem) {
@@ -1144,108 +1147,61 @@ export default function AdminOperationsCenter({
         <section className="op-section">
           <div className="op-section-head">
             <div>
-              <h2>Gelişmiş rapor iş akışı</h2>
+              <h2>Oyuncu şikâyetleri</h2>
               <p>
-                Moderatör atama, öncelik ve gizli iç not. Bu notlar raporu açan
-                oyuncuya gösterilmez.
+                Yalnızca atanmış yetkilinin görebildiği raporlar burada
+                görüntülenir. Atama seçildiği anda kaydedilir.
               </p>
             </div>
-            <span className="op-count">{reports.length} rapor</span>
+            <span className="op-count">{reports.length} açık şikâyet</span>
           </div>
-          {reports.map((report) => {
-            const draft = reportDrafts[report.id] ?? {
-              assignedToUserId: report.workflow.assignedToUserId ?? "",
-              priority: report.workflow.priority ?? "normal",
-              internalNote: report.workflow.internalNote ?? "",
-            };
-            return (
-              <article className="op-card op-report-card" key={report.id}>
-                <div className="op-card-top">
-                  <div>
-                    <div className="op-card-kicker">
-                      {report.category} · {date(report.createdAt)}
-                    </div>
-                    <h3>
-                      {report.reporterName} →{" "}
-                      {report.targetName ?? "Hedef belirtilmemiş"}
-                    </h3>
+          {reports.map((report) => (
+            <article className="op-card op-report-card" key={report.id}>
+              <div className="op-card-top">
+                <div>
+                  <div className="op-card-kicker">
+                    {reportCategoryNames[report.category] ?? "Diğer"} · {date(report.createdAt)}
                   </div>
-                  <Status value={report.status} />
+                  <h3>
+                    {report.reporterName} → {report.targetName ?? "Hedef belirtilmemiş"}
+                  </h3>
                 </div>
-                <p>{report.details}</p>
-                <div className="op-form-grid">
-                  <label>
-                    Atanan admin kullanıcı UUID
-                    <input
-                      value={draft.assignedToUserId}
-                      placeholder="Admin kullanıcı kimliği"
-                      onChange={(event) =>
-                        setReportDrafts((prev) => ({
-                          ...prev,
-                          [report.id]: {
-                            ...draft,
-                            assignedToUserId: event.target.value,
-                          },
-                        }))
-                      }
-                    />
-                  </label>
-                  <label>
-                    Öncelik
-                    <select
-                      value={draft.priority}
-                      onChange={(event) =>
-                        setReportDrafts((prev) => ({
-                          ...prev,
-                          [report.id]: {
-                            ...draft,
-                            priority: event.target.value,
-                          },
-                        }))
-                      }
-                    >
-                      <option value="low">Düşük</option>
-                      <option value="normal">Normal</option>
-                      <option value="high">Yüksek</option>
-                      <option value="urgent">Acil</option>
-                    </select>
-                  </label>
-                </div>
-                <label className="op-full-label">
-                  Yalnızca adminlerin görebildiği iç not
-                  <textarea
-                    rows={2}
-                    value={draft.internalNote}
-                    onChange={(event) =>
-                      setReportDrafts((prev) => ({
-                        ...prev,
-                        [report.id]: {
-                          ...draft,
-                          internalNote: event.target.value,
-                        },
-                      }))
-                    }
-                  />
-                </label>
-                <div className="op-actions">
-                  <button
-                    type="button"
-                    className="op-button primary"
+                <Status value={report.status} />
+              </div>
+              <p>{report.details}</p>
+              <div className="op-form-grid">
+                <label>
+                  Atanan moderatör
+                  <select
+                    value={report.workflow.assignedToUserId ?? ""}
                     disabled={busy === "report-" + report.id}
-                    onClick={() => void saveReport(report)}
+                    onChange={(event) =>
+                      void saveReport(report, event.target.value || null)
+                    }
                   >
-                    İş akışını kaydet
-                  </button>
-                  <small>
-                    Atama, öncelik ve not değişiklikleri denetim kaydına
-                    yazılır.
-                  </small>
+                    <option value="">Atama yok</option>
+                    {reportAssignees.map((assignee) => (
+                      <option key={assignee.id} value={assignee.id}>
+                        {(assignee.publicName ?? assignee.email) +
+                          " · " +
+                          assignee.roles
+                            .map((role) => adminRoleNames[role] ?? "Yetkili")
+                            .join(", ")}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div>
+                  <small>Şu anda ilgilenen</small>
+                  <strong>
+                    {report.workflow.assignedToName ?? "Henüz yetkili atanmadı"}
+                  </strong>
                 </div>
-              </article>
-            );
-          })}
+              </div>
+            </article>
+          ))}
           {!reports.length ? (
-            <div className="op-empty">İşlem bekleyen rapor bulunamadı.</div>
+            <div className="op-empty">Atanmış açık şikâyet bulunamadı.</div>
           ) : null}
         </section>
       ) : null}
