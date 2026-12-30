@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, asc, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import { z } from "zod";
-import { consumeApiRateLimit, db } from "@agarz/database";
+import {
+  consumeApiRateLimit,
+  db,
+  getIstanbulDayWindow,
+  groupChatEvidence,
+} from "@agarz/database";
 import {
   accountActivityLogs,
   chatMessages,
