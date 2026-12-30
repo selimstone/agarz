@@ -156,12 +156,15 @@ type AdminSecurityProfile = {
 type AlertItem = {
   id: string;
   category: string;
+  categoryLabel?: string;
   severity: string;
   title: string;
   message: string;
   status: string;
   targetType: string | null;
+  targetTypeLabel?: string | null;
   targetId: string | null;
+  targetIdLabel?: string | null;
   firstSeenAt: string;
   lastSeenAt: string;
   resolvedAt: string | null;
@@ -169,6 +172,7 @@ type AlertItem = {
     id: string;
     action: string;
     actorUserId: string | null;
+    actionLabel?: string;
     reason: string | null;
     createdAt: string;
   }>;
@@ -235,30 +239,105 @@ function Status({ value }: { value: string }) {
     online: "Çevrimiçi",
     offline: "Çevrimdışı",
     degraded: "Sorunlu",
-    registration: "Kayıt açık",
+    registration: "Kayıt alınıyor",
     running: "Devam ediyor",
     completed: "Tamamlandı",
-    cancelled: "İptal",
+    cancelled: "İptal edildi",
     pending: "Bekliyor",
-    verified: "Onaylı",
+    verified: "Doğrulandı",
     void: "Geçersiz",
     active: "Aktif",
     inactive: "Pasif",
     resolved: "Çözüldü",
+    dismissed: "Kapatıldı",
+    reviewing: "İnceleniyor",
+    open: "Açık",
     critical: "Kritik",
     warning: "Uyarı",
     info: "Bilgi",
+    owner: "Kurucu",
+    administrator: "Yönetici",
+    moderator: "Moderatör",
+    support: "Destek ekibi",
+    leader: "Klan lideri",
+    officer: "Klan yetkilisi",
+    member: "Üye",
+    approved: "Onaylandı",
+    rejected: "Reddedildi",
+    public: "Herkese açık",
+    private: "Gizli",
+    suspended: "Askıya alındı",
+    deleted: "Silinmiş",
+    credit: "Eklendi",
+    debit: "Harcandı",
+    transfer: "Aktarıldı",
+    adjustment: "Düzeltme",
+    gold: "Gold",
+    bonus_gold: "Bonus Gold",
+    server: "Sunucu",
+    performance: "Performans",
+    database: "Veritabanı",
+    redis: "Önbellek bağlantısı",
+    system_state: "Sistem durumu",
   };
-  const kind = ["online", "verified", "completed", "resolved"].includes(value)
+  const kind = ["online", "verified", "completed", "resolved", "approved", "active"].includes(value)
     ? "good"
-    : ["offline", "critical", "void", "cancelled"].includes(value)
+    : ["offline", "critical", "void", "cancelled", "rejected", "deleted", "suspended"].includes(value)
       ? "bad"
-      : ["degraded", "warning", "pending", "registration", "running"].includes(
-            value,
-          )
+      : ["degraded", "warning", "pending", "registration", "running", "reviewing", "open"].includes(value)
         ? "warn"
         : "neutral";
-  return <span className={"op-status " + kind}>{labels[value] ?? value}</span>;
+  return (
+    <span className={"op-status " + kind}>
+      {labels[value] ?? value.replace(/[._-]+/g, " ")}
+    </span>
+  );
+}
+
+const securityEventLabels: Record<string, string> = {
+  "auth.login": "Hesaba giriş yapıldı",
+  "auth.logout": "Hesaptan çıkış yapıldı",
+  "auth.login.failed": "Başarısız giriş denemesi",
+};
+
+const adminRoleNames: Record<string, string> = {
+  owner: "Kurucu",
+  administrator: "Yönetici",
+  moderator: "Moderatör",
+  support: "Destek ekibi",
+};
+
+const alertCategoryNames: Record<string, string> = {
+  server: "Oyun sunucusu",
+  performance: "Performans",
+  database: "Veritabanı",
+  redis: "Önbellek bağlantısı",
+  reports: "Oyuncu şikâyetleri",
+  system_state: "Sistem durumu",
+};
+
+const alertTargetNames: Record<string, string> = {
+  user: "Oyuncu hesabı",
+  player: "Oyuncu",
+  report: "Şikâyet",
+  game_server: "Oyun sunucusu",
+  game_system: "Oyun sistemi",
+  match: "Maç",
+  admin_alert: "Yönetim uyarısı",
+  tournament_room: "Turnuva odası",
+  tournament: "Turnuva",
+};
+
+function displayReference(value: string | null | undefined) {
+  if (!value) return "";
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))
+    return "Kayıt #" + value.slice(0, 8).toUpperCase();
+  const room = value.match(/^(ffa|safe-zone)-(\d+)$/i);
+  if (room)
+    return (room[1].toLowerCase() === "ffa" ? "FFA " : "Güvenli Alan ") + room[2];
+  const server = value.match(/^server-(\d+)$/i);
+  if (server) return "Sunucu " + server[1];
+  return value.replace(/[._-]+/g, " ");
 }
 function Stat({
   icon,
@@ -1235,8 +1314,8 @@ export default function AdminOperationsCenter({
             {adminProfiles.map((admin) => (
               <div className="op-session-row" key={admin.userId}>
                 <div>
-                  <strong>{admin.publicName ?? admin.email ?? admin.userId}</strong>
-                  <small>{admin.roles.join(" · ")}</small>
+                  <strong>{admin.publicName ?? (admin.membershipNumber ? "Oyuncu #" + number(admin.membershipNumber) : admin.email ?? "Yönetici hesabı")}</strong>
+                  <small>{admin.roles.map((role) => adminRoleNames[role] ?? "Yetkili").join(" · ")}</small>
                   <small>{admin.lastActivityAt ? "Son aktivite " + date(admin.lastActivityAt) : "Henüz aktivite yok"}</small>
                 </div>
                 <div className="op-session-actions">
@@ -1252,7 +1331,7 @@ export default function AdminOperationsCenter({
               <div className="op-list-row" key={event.id}>
                 <span>
                   {event.publicName ?? event.email ?? "Yönetici"} ·{" "}
-                  {event.action} ·{" "}
+                  {event.actionLabel ?? securityEventLabels[event.action] ?? "Hesap güvenlik işlemi"} ·{" "}
                   {event.outcome === "failed" ? "başarısız" : "başarılı"}
                   {event.attemptedEmail ? " · " + event.attemptedEmail : ""}
                   {event.suspicious ? " · ŞÜPHELİ TEKRAR" : ""}
@@ -1317,9 +1396,9 @@ export default function AdminOperationsCenter({
                 </div>
                 <p>{alert.message}</p>
                 <small>
-                  {alert.category}
-                  {alert.targetType ? " · " + alert.targetType : ""}
-                  {alert.targetId ? " · " + alert.targetId : ""}
+                  {alert.categoryLabel ?? alertCategoryNames[alert.category] ?? "Diğer uyarı"}
+                  {alert.targetType ? " · " + (alert.targetTypeLabel ?? alertTargetNames[alert.targetType] ?? "İlgili kayıt") : ""}
+                  {alert.targetIdLabel ? " · " + alert.targetIdLabel : alert.targetId ? " · " + displayReference(alert.targetId) : ""}
                   {" · "}İlk görülme {date(alert.firstSeenAt)} · Son görülme {date(alert.lastSeenAt)}
                   {alert.resolvedAt ? " · Çözülme " + date(alert.resolvedAt) : ""}
                 </small>
@@ -1328,7 +1407,7 @@ export default function AdminOperationsCenter({
                     <summary>İşlem geçmişi ({alert.history.length})</summary>
                     {alert.history.map((item) => (
                       <div className="op-list-row" key={item.id}>
-                        <span>{item.action} · {item.reason ?? "Açıklama yok"}</span>
+                        <span>{item.actionLabel ?? "Uyarı işlemi"} · {item.reason ?? "Açıklama yok"}</span>
                         <small>{date(item.createdAt)}</small>
                       </div>
                     ))}
