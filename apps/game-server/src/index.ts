@@ -2310,12 +2310,13 @@ const server = createServer(async (request, response) => {
       rooms: rooms.size,
       players: playerCount,
       ffaEnabled: runtimeSettings.ffaEnabled,
-      // Keep every configured (non-deleted) room visible in the game
-      // selector. Disabled rooms remain discoverable, while ticket issuance
-      // and the websocket join guard enforce whether a player may enter.
-      availableRooms: [...configuredRooms].sort((a, b) =>
-        a.localeCompare(b, undefined, { numeric: true }),
-      ),
+      availableRooms: [...configuredRooms].filter((roomId) => {
+        if (isPersistentTournamentRoom(roomId))
+          return Boolean(getTournamentRoomAccess(roomId)?.observerEntryOpen);
+        return (
+          runtimeSettings.ffaEnabled && getRoomRuntimeSettings(roomId).enabled
+        );
+      }),
       roomStats: [
         ...new Set([...configuredRooms, ...ownedRooms.keys(), ...rooms.keys()]),
       ]
