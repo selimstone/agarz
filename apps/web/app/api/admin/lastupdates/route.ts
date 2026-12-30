@@ -195,27 +195,86 @@ export async function PATCH(request: NextRequest) {
       { status: 400 },
     );
   try {
-    const [updated] = await db
-      .update(siteUpdates)
-      .set({
-        title: parsed.data.title,
-        content: parsed.data.content,
-        ...(parsed.data.publishedAt
-          ? { publishedAt: new Date(parsed.data.publishedAt) }
-          : {}),
-        ...(parsed.data.isPublished !== undefined
-          ? { isPublished: parsed.data.isPublished }
-          : {}),
-        updatedAt: new Date(),
-      })
-      .where(eq(siteUpdates.id, parsed.data.id))
-      .returning();
-    if (!updated)
+    const result = await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext('agarz.site_updates.release_version'))`,
+      );
+      const [existing] = await tx
+        .select({
+          id: siteUpdates.id,
+          isPublished: siteUpdates.isPublished,
+          version: siteUpdates.version,
+        })
+        .from(siteUpdates)
+        .where(eq(siteUpdates.id, parsed.data.id))
+        .for("update")
+        .limit(1);
+      if (!existing) return null;
+
+      const willPublish = parsed.data.isPublished ?? existing.isPublished;
+      let version = existing.version;
+      if (willPublish && !existing.isPublished && !existing.version) {
+        const [setting] = await tx
+          .select({ value: appSettings.value })
+          .from(appSettings)
+          .where(eq(appSettings.key, RELEASE_SETTING_KEY))
+          .limit(1);
+        const storedCount =
+          setting?.value && typeof setting.value.publishedCount === "number"
+            ? Math.max(0, Math.floor(setting.value.publishedCount))
+            : null;
+        let publishedCount = storedCount;
+        if (publishedCount === null) {
+          const [countResult] = await tx
+            .select({ total: count() })
+            .from(siteUpdates)
+            .where(eq(siteUpdates.isPublished, true));
+          publishedCount = Number(countResult?.total ?? 0);
+        }
+        publishedCount += 1;
+        version = versionForPublishedCount(publishedCount);
+        await tx
+          .insert(appSettings)
+          .values({
+            key: RELEASE_SETTING_KEY,
+            value: { version, publishedCount },
+            updatedByUserId: access.user.id,
+          })
+          .onConflictDoUpdate({
+            target: appSettings.key,
+            set: {
+              value: { version, publishedCount },
+              updatedByUserId: access.user.id,
+              updatedAt: new Date(),
+            },
+          });
+      }
+
+      const [updated] = await tx
+        .update(siteUpdates)
+        .set({
+          title: parsed.data.title,
+          content: parsed.data.content,
+          ...(parsed.data.publishedAt
+            ? { publishedAt: new Date(parsed.data.publishedAt) }
+            : {}),
+          ...(parsed.data.isPublished !== undefined
+            ? { isPublished: parsed.data.isPublished }
+            : {}),
+          ...(version !== existing.version ? { version } : {}),
+          updatedAt: new Date(),
+        })
+        .where(eq(siteUpdates.id, parsed.data.id))
+        .returning();
+      return updated ?? null;
+    });
+    if (!result)
       return NextResponse.json(
         { error: "Güncelleme bulunamadı." },
         { status: 404 },
       );
-    return NextResponse.json({ update: updated });
+    return NextResponse.json({ update: result });
+
   } catch (error) {
     console.error("Admin update edit failed", error);
     return NextResponse.json(
