@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, desc, eq, gt, gte, inArray, isNotNull, lt, or } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   consumeApiRateLimit,
@@ -536,6 +536,8 @@ export async function GET(request: NextRequest) {
           eq(reports.reporterUserId, user.id),
           inArray(reports.status, ["open", "reviewing"]),
           isNotNull(adminReportWorkflow.assignedToUserId),
+          sql`${reports.evidenceSnapshot}->>'availability' = 'captured'`,
+          sql`COALESCE((${reports.evidenceSnapshot}->>'messageCount')::int, 0) > 0`,
         ),
       )
       .orderBy(desc(reports.createdAt))
