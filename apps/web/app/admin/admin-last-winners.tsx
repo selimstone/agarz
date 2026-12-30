@@ -52,7 +52,7 @@ export default function AdminLastWinners({ canEdit }: { canEdit: boolean }) {
   }
 
   return <main className="op-page">
-    <header className="op-heading"><div><div className="op-eyebrow">AGARZ / ADMINISTRATION</div><h1>Onur Tablosu Yönetimi</h1><p>Yalnızca yapılandırılmış FFA ve Safe Zone odalarının son kazanan adları. Geçmiş maçlar burada listelenmez.</p></div>
+    <header className="op-heading"><div><div className="op-eyebrow">AGARZ / YÖNETİM</div><h1>Onur Tablosu Yönetimi</h1><p>Yalnızca yapılandırılmış FFA ve Safe Zone odalarının son kazanan adları. Geçmiş maçlar burada listelenmez.</p></div>
       <button type="button" className="op-button secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={16}/> Yenile</button>
     </header>
     {message ? <div className="op-notice">{message}</div> : null}
@@ -65,7 +65,7 @@ export default function AdminLastWinners({ canEdit }: { canEdit: boolean }) {
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, minHeight: 34 }}>
           <strong style={{ color: "var(--ac-accent, #8ba5ff)", fontSize: 11 }}>{adminRoomLabel(room.roomId)}</strong>
           <span style={{ flex: "1 1 160px", minWidth: 0, overflow: "hidden", fontSize: 12, textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{room.playerName || "Henüz kazanan yok"}</span>
-          <span className={"op-status " + (room.source === "manual" ? "warn" : room.source === "match" ? "good" : "neutral")}>{room.source === "manual" ? "Manuel" : room.source === "match" ? "Son maç" : "Kayıt yok"}</span>
+          <span className={"op-status " + (room.source === "manual" ? "warn" : room.source === "match" ? "good" : "neutral")}>{room.source === "manual" ? "Elle düzenlendi" : room.source === "match" ? "Son maç" : "Kayıt yok"}</span>
           {room.score !== null ? <small style={{ color: "var(--ac-muted, #99a5b9)", fontSize: 10, whiteSpace: "nowrap" }}>{room.score.toLocaleString("tr-TR")} puan</small> : null}
           {canEdit ? <button type="button" className="op-button secondary tiny" aria-expanded={expandedRoomId === room.roomId} onClick={() => setExpandedRoomId((current) => current === room.roomId ? null : room.roomId)}>{expandedRoomId === room.roomId ? "Kapat" : "Düzenle"}</button> : null}
         </div>
