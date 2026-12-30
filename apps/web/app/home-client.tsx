@@ -6,7 +6,6 @@ import GameClient, {
   ReferencePlayCardFields,
   type GamePreferences,
 } from "./play/game-client";
-import PlayerNotifications from "./player-notifications";
 
 type Account = {
   id: string;
@@ -763,11 +762,6 @@ export default function HomePage() {
           )}
         </div>
       </header>
-
-      <PlayerNotifications
-        key={account?.id ?? "guest"}
-        userId={sessionReady ? account?.id ?? null : null}
-      />
 
       <section className="agarz-reference-stage">
         <div className="agarz-reference-grid">
