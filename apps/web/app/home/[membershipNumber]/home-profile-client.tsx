@@ -11,6 +11,7 @@ import Link from "@/lib/localized-link";
 import ClansManagementClient from "./clans/clans-management-client";
 import ProfileStatusPage from "../../profile-status-page";
 import ReportPlayerButton from "../../report-player-button";
+import PlayerNotifications from "../../player-notifications";
 
 type Win = {
   id: string;
@@ -97,6 +98,7 @@ export default function HomeProfileClient({
   const [deletingName, setDeletingName] = useState("");
   const [movingName, setMovingName] = useState("");
   const [isOwner, setIsOwner] = useState(false);
+  const [notificationUserId, setNotificationUserId] = useState<string | null>(null);
   const [canReport, setCanReport] = useState(false);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
@@ -132,6 +134,7 @@ export default function HomeProfileClient({
       if (response.status === 404) {
         setProfile(null);
         setIsOwner(false);
+        setNotificationUserId(null);
         setCanReport(false);
         setGold(0);
         setBonusGold(0);
@@ -151,6 +154,7 @@ export default function HomeProfileClient({
       if (data.private) {
         setProfile(null);
         setIsOwner(false);
+        setNotificationUserId(null);
         setCanReport(Boolean(data.canReport));
         setGold(0);
         setBonusGold(0);
@@ -185,14 +189,16 @@ export default function HomeProfileClient({
       setBuyName("");
 
       if (owner) {
-        const [walletResponse, priceResponse] = await Promise.all([
+        const [walletResponse, priceResponse, sessionResponse] = await Promise.all([
           fetch("/api/wallet", { cache: "no-store" }),
           fetch("/api/profile/names/purchase", { cache: "no-store" }),
+          fetch("/api/auth/me", { cache: "no-store", credentials: "same-origin" }),
         ]);
 
-        const [walletData, priceData] = await Promise.all([
+        const [walletData, priceData, sessionData] = await Promise.all([
           walletResponse.json().catch(() => null),
           priceResponse.json().catch(() => null),
+          sessionResponse.ok ? sessionResponse.json().catch(() => null) : null,
         ]);
 
         // Bu sırada başka bir profil yenilenmiş olabilir.
@@ -201,7 +207,11 @@ export default function HomeProfileClient({
         setGold(Number(walletData?.balance?.gold ?? 0));
         setBonusGold(Number(walletData?.balance?.bonusGold ?? 0));
         setNamePurchasePrice(Number(priceData?.priceGold ?? 1000));
+        setNotificationUserId(
+          typeof sessionData?.user?.id === "string" ? sessionData.user.id : null,
+        );
       } else {
+        setNotificationUserId(null);
         setGold(0);
         setBonusGold(0);
       }
@@ -225,6 +235,7 @@ export default function HomeProfileClient({
     // Yeni oyuncu profiline geçerken önceki oyuncunun verilerini temizle.
     setProfile(null);
     setIsOwner(false);
+    setNotificationUserId(null);
     setCanReport(false);
     setGold(0);
     setBonusGold(0);
@@ -611,6 +622,12 @@ export default function HomeProfileClient({
 
   return (
     <main className="agarz-account-page">
+      {isOwner && notificationUserId ? (
+        <PlayerNotifications
+          key={notificationUserId}
+          userId={notificationUserId}
+        />
+      ) : null}
       <div className="agarz-account-shell">
         {canReport && (
           <div style={{ maxWidth: 720, margin: "0 auto 18px", padding: "0 16px", textAlign: "center" }}>
