@@ -140,6 +140,16 @@ type SecurityEvent = {
   createdAt: string;
   email: string | null;
   publicName: string | null;
+  attemptedEmail: string | null;
+  suspicious: boolean;
+};
+type AdminSecurityProfile = {
+  userId: string;
+  email: string | null;
+  publicName: string | null;
+  roles: string[];
+  lastActivityAt: string | null;
+  inactiveDays: number | null;
 };
 type AlertItem = {
   id: string;
@@ -350,6 +360,7 @@ export default function AdminOperationsCenter({
       api<{
         sessions: AdminSession[];
         events: SecurityEvent[];
+        admins: AdminSecurityProfile[];
         currentUserId: string;
       }>("/api/admin/security"),
       api<{ alerts: AlertItem[] }>("/api/admin/alerts"),
@@ -372,6 +383,7 @@ export default function AdminOperationsCenter({
     if (result[4].status === "fulfilled") {
       setSessions(result[4].value.sessions ?? []);
       setEvents(result[4].value.events ?? []);
+      setAdminProfiles(result[4].value.admins ?? []);
       setCurrentUserId(result[4].value.currentUserId ?? "");
     }
     if (result[5].status === "fulfilled")
@@ -1430,15 +1442,44 @@ export default function AdminOperationsCenter({
                   {event.publicName ?? event.email ?? "Yönetici"} ·{" "}
                   {event.action} ·{" "}
                   {event.outcome === "failed" ? "başarısız" : "başarılı"}
+                  {event.attemptedEmail ? " · " + event.attemptedEmail : ""}
+                  {event.suspicious ? " · ŞÜPHELİ TEKRAR" : ""}
                 </span>
                 <small>{date(event.createdAt)}</small>
               </div>
             ))}
             {!events.length ? (
               <p className="op-muted">
-                Giriş / çıkış olayı bulunamadı. Başarısız girişler için ayrı
-                kayıt henüz etkin değil.
+                Henüz kimlik doğrulama olayı kaydedilmedi.
               </p>
+            ) : null}
+          </div>
+          <div className="op-card">
+            <h3>Yönetici hesap etkinliği</h3>
+            <p className="op-muted">
+              Son yönetici aktivitesine göre 30 günden uzun süredir işlem yapmayan hesaplar işaretlenir.
+            </p>
+            {adminProfiles.map((admin) => (
+              <div className="op-list-row" key={admin.userId}>
+                <span>
+                  <strong>{admin.publicName ?? admin.email ?? admin.userId}</strong>
+                  {" · "}{admin.roles.join(" / ")}
+                </span>
+                <small>
+                  {admin.lastActivityAt
+                    ? "Son işlem " + date(admin.lastActivityAt)
+                    : "Henüz işlem kaydı yok"}
+                  {admin.inactiveDays !== null
+                    ? " · " + admin.inactiveDays + " gündür pasif"
+                    : ""}
+                  {admin.inactiveDays !== null && admin.inactiveDays >= 30
+                    ? " · İnceleme gerekli"
+                    : ""}
+                </small>
+              </div>
+            ))}
+            {!adminProfiles.length ? (
+              <p className="op-muted">Yönetici hesabı bulunamadı.</p>
             ) : null}
           </div>
         </section>
