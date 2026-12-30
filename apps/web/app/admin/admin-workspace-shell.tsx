@@ -28,6 +28,8 @@ import {
   Moon,
   Palette,
   RefreshCw,
+  Search,
+  Server,
   Shield,
   ShieldCheck,
   Sun,
@@ -81,6 +83,7 @@ const NAVIGATION: Array<{ label: string; items: Item[] }> = [
       { href: "/admin/operations", label: "FFA Kontrol Merkezi", icon: Activity, roles: OWNER_ADMIN },
       { href: "/admin/tournament-rooms", label: "Turnuva Odaları", icon: Trophy, roles: OWNER_ADMIN },
       { href: "/admin/analytics", label: "Oyun Analitiği", icon: Activity, roles: OWNER_ADMIN },
+      { href: "/admin/servers", label: "Sunucu Sağlığı", icon: Server, roles: OWNER },
     ],
   },
   {
@@ -88,6 +91,7 @@ const NAVIGATION: Array<{ label: string; items: Item[] }> = [
     items: [
       { href: "/admin/announcements", label: "Duyurular", icon: Megaphone, roles: OWNER_ADMIN },
       { href: "/admin/lastupdates", label: "Güncellemeler", icon: Bell, roles: OWNER_ADMIN },
+      { href: "/admin/seo", label: "SEO Yönetimi", icon: Search, roles: OWNER },
     ],
   },
   {
