@@ -41,3 +41,8 @@ CREATE TABLE admin_alerts (
 );
 CREATE INDEX admin_alerts_status_last_seen_idx ON admin_alerts (status, last_seen_at DESC);
 CREATE INDEX admin_alerts_category_created_idx ON admin_alerts (category, created_at DESC);
+
+-- These admin-only tables are not directly exposed to client roles.
+ALTER TABLE admin_report_workflow ENABLE ROW LEVEL SECURITY;
+ALTER TABLE admin_alerts ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE admin_report_workflow, admin_alerts FROM anon, authenticated;
