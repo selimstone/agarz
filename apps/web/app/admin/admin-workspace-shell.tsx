@@ -156,7 +156,7 @@ export default function AdminWorkspaceShell({
   const [notice, setNotice] = useState("");
   const overviewRequestInFlight = useRef(false);
 
-  const isLogin = pathname.replace(/\\/+$/, "") === "/admin/giris";
+  const isLogin = pathname.replace(/\/+$/, "") === "/admin/giris";
 
   const loadOverview = useCallback(async () => {
     if (isLogin || overviewRequestInFlight.current) return;
