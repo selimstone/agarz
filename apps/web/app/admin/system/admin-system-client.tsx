@@ -718,7 +718,6 @@ export default function AdminSystemClient() {
 
           <div className="ac-section-heading">
             <div>
-              <span className="ac-eyebrow">ODA OPERASYONLARI</span>
               <h2>Oyun odaları</h2>
             </div>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -765,11 +764,6 @@ export default function AdminSystemClient() {
                 <article className="ac-ffa-room-card" key={roomId}>
                   <header className="ac-ffa-room-header">
                     <div>
-                      <span className="ac-eyebrow">
-                        {roomId.startsWith("safe-zone-")
-                          ? "SAFE ZONE / BAĞIMSIZ MOD"
-                          : "ARENA / MÜCADELE FFA"}
-                      </span>
                       <h3>
                         {roomId.startsWith("safe-zone-")
                           ? "SAFE ZONE " + roomId.slice("safe-zone-".length)
