@@ -353,12 +353,30 @@ export async function PATCH(request: NextRequest) {
           durationMinutes: parsed.data.durationMinutes,
           entryLockSeconds: parsed.data.entryLockSeconds,
         };
-        if (before.status === "running" && before.startedAt) {
-          nextRoom.endsAt = new Date(Date.parse(before.startedAt) + parsed.data.durationMinutes * 60_000).toISOString();
+        if (
+          before.status === "running" &&
+          before.startedAt &&
+          before.endsAt &&
+          Date.parse(before.endsAt) > now.getTime()
+        ) {
+          nextRoom.endsAt = new Date(
+            Date.parse(before.startedAt) +
+              parsed.data.durationMinutes * 60_000,
+          ).toISOString();
           if (announcementId) {
-            await tx.update(gameAnnouncements)
+            await tx
+              .update(gameAnnouncements)
               .set({ endsAt: new Date(nextRoom.endsAt), updatedAt: now })
               .where(eq(gameAnnouncements.id, announcementId));
+          }
+        } else if (before.status === "running") {
+          nextRoom.status = "completed";
+          if (announcementId) {
+            await tx
+              .update(gameAnnouncements)
+              .set({ endsAt: now, isPublished: false, updatedAt: now })
+              .where(eq(gameAnnouncements.id, announcementId));
+            nextRoom.announcementId = null;
           }
         }
       } else if (parsed.data.action === "start") {
