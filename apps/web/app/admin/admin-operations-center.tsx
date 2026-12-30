@@ -296,7 +296,7 @@ function Status({ value }: { value: string }) {
         : "neutral";
   return (
     <span className={"op-status " + kind}>
-      {labels[value] ?? value.replace(/[._-]+/g, " ")}
+      {labels[value] ?? "Diğer durum"}
     </span>
   );
 }
