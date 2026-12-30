@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
+import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@agarz/database";
 import { adminAuditLog, playerRecords, users } from "@agarz/database/schema";
@@ -9,13 +9,22 @@ import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const schema = z
-  .object({
-    reviewStatus: z.enum(["pending", "verified", "void"]),
-    reviewNote: z.string().trim().max(500).nullable().optional(),
-    userId: z.string().uuid().nullable().optional(),
-  })
-  .strict();
+const schema = z.discriminatedUnion("action", [
+  z
+    .object({
+      action: z.literal("review"),
+      reviewStatus: z.enum(["pending", "verified", "void"]),
+      reviewNote: z.string().trim().max(500).nullable().optional(),
+      userId: z.string().uuid().nullable().optional(),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("hall-of-fame-name"),
+      recordTitle: z.string().trim().min(1).max(80),
+    })
+    .strict(),
+]);
 
 export async function PATCH(
   request: NextRequest,
@@ -34,7 +43,7 @@ export async function PATCH(
   const parsed = schema.safeParse(await readJsonBody(request, 4096));
   if (!parsed.success)
     return NextResponse.json(
-      { error: "Rekor inceleme bilgileri geçersiz." },
+      { error: "Rekor işlemi geçersiz. Alanları kontrol et." },
       { status: 400 },
     );
 
@@ -47,6 +56,40 @@ export async function PATCH(
         .for("update")
         .limit(1);
       if (!before) return { error: "not-found" as const };
+
+      if (parsed.data.action === "hall-of-fame-name") {
+        const [after] = await tx
+          .update(playerRecords)
+          .set({ recordTitle: parsed.data.recordTitle })
+          .where(eq(playerRecords.id, recordId))
+          .returning();
+
+        await tx.insert(adminAuditLog).values({
+          actorUserId: access.user.id,
+          action: "record.hall_of_fame_name_updated",
+          targetType: "player_record",
+          targetId: recordId,
+          reason: "Onur Tablosu görünen kayıt adı düzenlendi.",
+          beforeState: {
+            recordTitle: before.recordTitle,
+            playerName: before.playerName,
+            userId: before.userId,
+            matchId: before.matchId,
+            rank: before.rank,
+            score: before.score,
+          },
+          afterState: {
+            recordTitle: after?.recordTitle ?? parsed.data.recordTitle,
+            playerName: before.playerName,
+            userId: before.userId,
+            matchId: before.matchId,
+            rank: before.rank,
+            score: before.score,
+          },
+        });
+        return { error: null as null, record: after };
+      }
+
       if (parsed.data.userId) {
         const [user] = await tx
           .select({ id: users.id })
@@ -55,6 +98,7 @@ export async function PATCH(
           .limit(1);
         if (!user) return { error: "user" as const };
       }
+
       const [after] = await tx
         .update(playerRecords)
         .set({
@@ -71,6 +115,7 @@ export async function PATCH(
         })
         .where(eq(playerRecords.id, recordId))
         .returning();
+
       await tx.insert(adminAuditLog).values({
         actorUserId: access.user.id,
         action: "record.review_updated",
@@ -78,13 +123,14 @@ export async function PATCH(
         targetId: recordId,
         reason:
           parsed.data.reviewNote?.trim() ||
-          "Rekor inceleme durumu güncellendi.",
+          "Rekor doğrulama durumu veya sahibi güncellendi.",
         beforeState: {
           userId: before.userId,
           reviewStatus: before.reviewStatus,
           reviewNote: before.reviewNote,
           score: before.score,
           roomId: before.roomId,
+          matchId: before.matchId,
         },
         afterState: after
           ? {
@@ -93,11 +139,13 @@ export async function PATCH(
               reviewNote: after.reviewNote,
               score: after.score,
               roomId: after.roomId,
+              matchId: after.matchId,
             }
           : {},
       });
       return { error: null as null, record: after };
     });
+
     if (result.error === "not-found")
       return NextResponse.json({ error: "Rekor bulunamadı." }, { status: 404 });
     if (result.error === "user")
