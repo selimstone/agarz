@@ -83,12 +83,21 @@ export async function PATCH(
 
       const now = new Date();
       const isClosed = parsed.data.status === "resolved" || parsed.data.status === "dismissed";
-      const reviewed = Boolean(before.reviewedAt);
+      const reviewed =
+        parsed.data.status === "dismissed"
+          ? (parsed.data.reviewed ?? Boolean(before.reviewedAt))
+          : Boolean(before.reviewedAt);
       const wantsReviewedClosure =
         parsed.data.status === "resolved" ||
-        (parsed.data.status === "dismissed" && (parsed.data.reviewed ?? true));
-      if (wantsReviewedClosure && !reviewed)
+        (parsed.data.status === "dismissed" && reviewed);
+      if (wantsReviewedClosure && !before.reviewedAt)
         return { error: "not-reviewed" as const };
+      if (
+        parsed.data.status === "dismissed" &&
+        !reviewed &&
+        before.reviewedAt
+      )
+        return { error: "already-reviewed" as const };
       const closeReason = parsed.data.status === "dismissed"
         ? parsed.data.closeReason ?? null
         : null;
@@ -171,6 +180,8 @@ export async function PATCH(
       return NextResponse.json({ error: "Bu şikâyet zaten sonuçlandırılmış veya kapatılmış." }, { status: 409 });
     if (result.error === "not-reviewed")
       return NextResponse.json({ error: "Bu işlemi tamamlamadan önce sohbet delillerini açıp incelemelisin. İncelemeden kapatmak için ayrı seçeneği kullan." }, { status: 409 });
+    if (result.error === "already-reviewed")
+      return NextResponse.json({ error: "Deliller daha önce incelenmiş. Bu kaydı Çözülmeden Kapat seçeneğiyle sonuçlandır." }, { status: 409 });
     return NextResponse.json({ success: true, report: result.report });
   } catch (error) {
     console.error("Admin report update failed", error);
