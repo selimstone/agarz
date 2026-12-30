@@ -117,7 +117,7 @@ export default function AdminServers() {
       const response = await fetch("/api/admin/servers", { cache: "no-store" });
       const data = await response.json().catch(() => null);
       if (!response.ok)
-        throw new Error(data?.error ?? "Sunucu telemetrisi alınamadı.");
+        throw new Error(data?.error ?? "Sunucu canlı izleme verisi alınamadı.");
       setServers(data.servers ?? []);
       setConfigured(Boolean(data.configured));
       setApplicationDatabase(data.applicationDatabase ?? null);
@@ -126,7 +126,7 @@ export default function AdminServers() {
       setError("");
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : "Sunucu telemetrisi alınamadı.",
+        cause instanceof Error ? cause.message : "Sunucu canlı izleme verisi alınamadı.",
       );
     } finally {
       setLoading(false);
@@ -204,7 +204,7 @@ export default function AdminServers() {
         </article>
         <article className="ac-stat-card">
           <span className="ac-stat-icon amber"><Wifi size={18} /></span>
-          <div><small>WebSocket bağlantısı</small><strong>{formatNumber(totalConnections)}</strong></div>
+          <div><small>Anlık oyun bağlantısı</small><strong>{formatNumber(totalConnections)}</strong></div>
         </article>
         <article className="ac-stat-card">
           <span className="ac-stat-icon blue"><Network size={18} /></span>
@@ -294,7 +294,7 @@ export default function AdminServers() {
           {configured && !servers.length ? (
             <div className="ac-empty-state">
               <Server size={25} />
-              <strong>Sunucu telemetrisi alınamadı</strong>
+              <strong>Sunucu canlı izleme verisi alınamadı</strong>
               <p>{loading ? "Sunucular kontrol ediliyor." : "Sunucular yanıt verdiğinde burada görüntülenecek."}</p>
             </div>
           ) : null}
