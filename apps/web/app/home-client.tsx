@@ -682,8 +682,12 @@ export default function HomePage() {
           ...new Set([
             ...gameStatus.availableRooms,
             ...gameStatus.roomStats
-              .filter((item) => item.isTournamentRoom)
-              .map((item) => item.roomId),
+              .map((item) => item.roomId)
+              .filter((roomId) =>
+                /^(?:(?:ffa|safe-zone)-[1-9]\\d{0,2}|tournament-[1-9]\\d*)$/.test(
+                  roomId,
+                ),
+              ),
           ]),
         ].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
       : defaultRoomOptions;
