@@ -2027,7 +2027,8 @@ export default function GameClient({
         event.preventDefault();
         sendAction({ type: "split" });
       }
-      const key = event.key.toLowerCase();
+      const key = String(event?.key ?? "").toLowerCase();
+      if (!key) return;
       if (key === "z" && !event.repeat) {
         setMacro(true);
         setStatus("Makro modu açıldı.");
@@ -2084,7 +2085,8 @@ export default function GameClient({
     };
     const onKeyUp = (event: KeyboardEvent) => {
       if (!event || typeof event.key !== "string" || event.key.length === 0) return;
-      const key = event.key.toLowerCase();
+      const key = String(event?.key ?? "").toLowerCase();
+      if (!key) return;
       if (key === "e" && ejectTimer) {
         window.clearInterval(ejectTimer);
         ejectTimer = 0;
