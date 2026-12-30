@@ -23,7 +23,10 @@ const updateSchema = z
 const UPDATES_PER_VERSION = 9;
 
 function versionForPublishedCount(publishedCount: number) {
-  const releaseNumber = Math.max(1, Math.ceil(publishedCount / UPDATES_PER_VERSION));
+  const releaseNumber = Math.max(
+    1,
+    Math.ceil(publishedCount / UPDATES_PER_VERSION),
+  );
   const major = Math.floor((releaseNumber - 1) / 1_000_000);
   const minor = ((releaseNumber - 1) % 1_000_000) + 1;
   return "v" + major + "." + minor + ".0";
