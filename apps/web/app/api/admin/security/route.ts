@@ -104,6 +104,7 @@ export async function GET(request: NextRequest) {
         role: adminRoles.role,
         email: users.email,
         publicName: playerProfiles.publicName,
+        membershipNumber: playerProfiles.membershipNumber,
       })
       .from(adminRoles)
       .leftJoin(users, eq(users.id, adminRoles.userId))
@@ -132,6 +133,7 @@ export async function GET(request: NextRequest) {
         userId: string;
         email: string | null;
         publicName: string | null;
+        membershipNumber: number | null;
         roles: string[];
         lastActivityAt: Date | null;
         inactiveDays: number | null;
@@ -143,6 +145,7 @@ export async function GET(request: NextRequest) {
         userId: item.userId,
         email: item.email,
         publicName: item.publicName,
+        membershipNumber: item.membershipNumber,
         roles: [],
         lastActivityAt: latestActivity.get(item.userId) ?? null,
         inactiveDays: null,
@@ -171,6 +174,11 @@ export async function GET(request: NextRequest) {
           : "unknown";
       suspiciousAttempts.set(email, (suspiciousAttempts.get(email) ?? 0) + 1);
     }
+    const securityEventLabels: Record<string, string> = {
+      "auth.login": "Hesaba giriş yapıldı",
+      "auth.logout": "Hesaptan çıkış yapıldı",
+      "auth.login.failed": "Başarısız giriş denemesi",
+    };
     return NextResponse.json(
       {
         sessions: [...sessions.values()],
@@ -185,6 +193,7 @@ export async function GET(request: NextRequest) {
               : null;
           return {
             ...event,
+            actionLabel: securityEventLabels[event.action] ?? "Hesap güvenlik işlemi",
             attemptedEmail,
             suspicious:
               event.action === "auth.login.failed" &&
