@@ -114,6 +114,8 @@ type AdminReport = {
   resolvedByName: string | null;
   resolvedByMembershipNumber: number | null;
   reviewedAt: string | null;
+  reviewedByName: string | null;
+  reviewedByMembershipNumber: number | null;
   closedWithoutReview: boolean;
   closeReason: string | null;
   closeNote: string | null;
@@ -2050,7 +2052,14 @@ function ReportsSection(props: {
                         {report.resolvedAt ? " · " + date(report.resolvedAt) : ""}
                       </small>
                     ) : null}
-                    {report.reviewedAt ? <small>İnceleme: {date(report.reviewedAt)}</small> : null}
+                    {report.reviewedByMembershipNumber || report.reviewedByName ? (
+                      <small>
+                        İnceleyen yetkili: {report.reviewedByMembershipNumber ?? report.reviewedByName}
+                        {report.reviewedAt ? " · " + date(report.reviewedAt) : ""}
+                      </small>
+                    ) : report.reviewedAt ? (
+                      <small>İnceleme: {date(report.reviewedAt)}</small>
+                    ) : null}
                   </div>
                 ) : null}
                 {report.goldPenalty ? (
