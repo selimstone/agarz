@@ -481,11 +481,46 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Turnuva odası kimliği geçersiz." }, { status: 400 });
 
   try {
+    const markedClosed = await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtext('agarz:tournament-rooms:v1'))`,
+      );
+      const [row] = await tx.select({ value: appSettings.value })
+        .from(appSettings).where(eq(appSettings.key, SETTINGS_KEY)).for("update").limit(1);
+      if (!row) return false;
+      const rooms = asRoomMap(row.value?.rooms);
+      const before = rooms[parsed.data.roomId];
+      if (!before) return false;
+      const now = new Date();
+      if (before.announcementId) {
+        await tx.update(gameAnnouncements)
+          .set({ endsAt: now, updatedAt: now })
+          .where(eq(gameAnnouncements.id, before.announcementId));
+      }
+      const closed = {
+        ...before,
+        status: "closed" as const,
+        endsAt: now.toISOString(),
+        announcementId: null,
+      };
+      const next = { ...rooms, [before.id]: closed };
+      await tx.insert(appSettings)
+        .values({ key: SETTINGS_KEY, value: { rooms: next }, updatedByUserId: access.user.id })
+        .onConflictDoUpdate({
+          target: appSettings.key,
+          set: { value: { rooms: next }, updatedByUserId: access.user.id, updatedAt: now },
+        });
+      return true;
+    });
+    if (!markedClosed)
+      return NextResponse.json({ error: "Turnuva odası bulunamadı." }, { status: 404 });
+
+    await reloadGameServers();
     const counts = await liveRoomCounts(parsed.data.roomId);
     if (!counts.known)
-      return NextResponse.json({ error: "Oda silinmeden önce tüm oyun sunucularının durumu doğrulanmalı." }, { status: 503 });
+      return NextResponse.json({ error: "Oda kapatıldı ancak silmeden önce tüm oyun sunucularının durumu doğrulanmalı." }, { status: 503 });
     if ((counts.players ?? 0) > 0 || (counts.observers ?? 0) > 0)
-      return NextResponse.json({ error: "Oyuncu veya izleyici bulunan turnuva odası silinemez." }, { status: 409 });
+      return NextResponse.json({ error: "Oda yeni katılıma kapatıldı. İçeride oyuncu veya izleyici olduğu için henüz silinemez." }, { status: 409 });
 
     const result = await db.transaction(async (tx) => {
       await tx.execute(
