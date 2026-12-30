@@ -8,7 +8,7 @@ export function resolveAdminClientIp(request: NextRequest): string | null {
   const candidates = [
     request.headers.get("x-real-ip"),
     request.headers.get("cf-connecting-ip"),
-    request.headers.get("x-forwarded-for")?.split(",")[0] ?? null,
+    request.headers.get("x-forwarded-for")?.split(",").at(-1) ?? null,
   ];
 
   for (const candidate of candidates) {
