@@ -158,7 +158,7 @@ export default function AdminUpdatesClient() {
             <span>Otomatik sürüm numarası</span>
             <div className="ac-version-preview">
               <strong>{nextVersion}</strong>
-              <small>Her yayın bir sonraki yama sürümünü alır (0.1.0, 0.1.1, 0.1.2...). Sürüm otomatik atanır ve elle değiştirilemez.</small>
+              <small>Her yayında yama numarası artar; .9'dan sonra sonraki alt sürümün .0 değerine geçilir (v0.1.9 → v0.2.0). Sürüm otomatik atanır ve elle değiştirilemez.</small>
             </div>
           </div>
           <label className="ac-field">
