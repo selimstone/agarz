@@ -48,11 +48,15 @@ export default function AdminAnnouncementsClient() {
   }, []);
 
   useEffect(() => {
-    void refresh().catch((error) =>
-      setStatus(
-        error instanceof Error ? error.message : "Duyurular alınamadı.",
-      ),
-    );
+    const load = () =>
+      void refresh().catch((error) =>
+        setStatus(
+          error instanceof Error ? error.message : "Duyurular alınamadı.",
+        ),
+      );
+    load();
+    const timer = window.setInterval(load, 15_000);
+    return () => window.clearInterval(timer);
   }, [refresh]);
 
   function resetForm() {
