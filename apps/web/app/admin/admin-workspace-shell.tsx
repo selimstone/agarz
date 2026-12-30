@@ -5,7 +5,6 @@ import Link from "@/lib/localized-link";
 import { usePathname } from "next/navigation";
 import AdminControlCenter from "./admin-control-center";
 import AdminOperationsCenter from "./admin-operations-center";
-import AdminSettingsWorkspace from "./settings/admin-settings-workspace";
 import AdminAnnouncementsClient from "./announcements/admin-announcements-client";
 import AdminUpdatesClient from "./lastupdates/admin-updates-client";
 import AdminSeo from "./admin-seo";
@@ -32,7 +31,6 @@ import {
   RefreshCw,
   Search,
   Server,
-  Settings,
   Shield,
   ShieldCheck,
   Sun,
@@ -60,141 +58,51 @@ type Item = {
 };
 
 const ALL = ["owner", "administrator", "moderator", "support"];
-const MODERATION = ["owner", "administrator", "moderator"];
-const CONTENT = ["owner", "administrator"];
+const USERS = ["owner", "administrator", "moderator"];
+const OWNER_ADMIN = ["owner", "administrator"];
+const MODERATOR_SUPPORT = ["owner", "moderator", "support"];
 const OWNER = ["owner"];
 
 const NAVIGATION: Array<{ label: string; items: Item[] }> = [
   {
     label: "ÇALIŞMA ALANI",
-    items: [
-      {
-        href: "/admin",
-        label: "Genel Bakış",
-        icon: LayoutDashboard,
-        roles: MODERATION,
-      },
-    ],
+    items: [{ href: "/admin", label: "Genel Bakış", icon: LayoutDashboard, roles: ALL }],
   },
   {
     label: "OYUNCULAR",
     items: [
-      {
-        href: "/admin/users",
-        label: "Kullanıcılar",
-        icon: Users,
-        roles: MODERATION,
-      },
-      {
-        href: "/admin/reports",
-        label: "Rapor Merkezi",
-        icon: Flag,
-        roles: ALL,
-      },
-      {
-        href: "/admin/skins",
-        label: "Skin Moderasyonu",
-        icon: Palette,
-        roles: MODERATION,
-      },
-      {
-        href: "/admin/skins/library",
-        label: "Yüklenmiş Skinler",
-        icon: Palette,
-        roles: CONTENT,
-      },
+      { href: "/admin/users", label: "Kullanıcılar", icon: Users, roles: USERS },
+      { href: "/admin/reports", label: "Rapor Merkezi", icon: Flag, roles: ALL },
+      { href: "/admin/skins", label: "Skin Moderasyonu", icon: Palette, roles: ALL },
+      { href: "/admin/skins/library", label: "Yüklenmiş Skinler", icon: Palette, roles: OWNER_ADMIN },
     ],
   },
   {
     label: "OYUN YÖNETİMİ",
     items: [
-      {
-        href: "/admin/operations",
-        label: "FFA Kontrol Merkezi",
-        icon: Activity,
-        roles: OWNER,
-      },
-      {
-        href: "/admin/tournament-rooms",
-        label: "Turnuva Odaları",
-        icon: Trophy,
-        roles: OWNER,
-      },
-      {
-        href: "/admin/servers",
-        label: "Sunucu Sağlığı",
-        icon: Server,
-        roles: OWNER,
-      },
-      {
-        href: "/admin/analytics",
-        label: "Oyun Analitiği",
-        icon: Activity,
-        roles: OWNER,
-      },
-      {
-        href: "/admin/settings",
-        label: "Oyun Ayarları",
-        icon: Settings,
-        roles: OWNER,
-      },
+      { href: "/admin/operations", label: "FFA Kontrol Merkezi", icon: Activity, roles: OWNER_ADMIN },
+      { href: "/admin/tournament-rooms", label: "Turnuva Odaları", icon: Trophy, roles: OWNER_ADMIN },
+      { href: "/admin/analytics", label: "Oyun Analitiği", icon: Activity, roles: OWNER_ADMIN },
     ],
   },
   {
     label: "İÇERİK",
     items: [
-      {
-        href: "/admin/announcements",
-        label: "Duyurular",
-        icon: Megaphone,
-        roles: CONTENT,
-      },
-      {
-        href: "/admin/lastupdates",
-        label: "Güncellemeler",
-        icon: Bell,
-        roles: CONTENT,
-      },
-      { href: "/admin/seo", label: "SEO Yönetimi", icon: Search, roles: OWNER },
+      { href: "/admin/announcements", label: "Duyurular", icon: Megaphone, roles: OWNER_ADMIN },
+      { href: "/admin/lastupdates", label: "Güncellemeler", icon: Bell, roles: OWNER_ADMIN },
     ],
   },
   {
     label: "DENETİM",
     items: [
-      {
-        href: "/admin/last-winners",
-        label: "Onur Tablosu Yönetimi",
-        icon: Trophy,
-        roles: OWNER,
-      },
-      {
-        href: "/admin/records",
-        label: "Rekor İnceleme",
-        icon: Award,
-        roles: OWNER,
-      },
-      {
-        href: "/admin/alerts",
-        label: "Sistem Uyarıları",
-        icon: Bell,
-        roles: OWNER,
-      },
-      {
-        href: "/admin/security",
-        label: "Yönetici Güvenliği",
-        icon: ShieldCheck,
-        roles: OWNER,
-      },
-      {
-        href: "/admin/audit",
-        label: "İşlem Kayıtları",
-        icon: ClipboardList,
-        roles: OWNER,
-      },
+      { href: "/admin/records", label: "Rekor İnceleme", icon: Award, roles: MODERATOR_SUPPORT },
+      { href: "/admin/last-winners", label: "Onur Tablosu Yönetimi", icon: Trophy, roles: MODERATOR_SUPPORT },
+      { href: "/admin/alerts", label: "Sistem Uyarıları", icon: Bell, roles: OWNER },
+      { href: "/admin/security", label: "Yönetici Güvenliği", icon: ShieldCheck, roles: OWNER_ADMIN },
+      { href: "/admin/audit", label: "İşlem Kayıtları", icon: ClipboardList, roles: OWNER_ADMIN },
     ],
   },
 ];
-
 const PAGE_NAMES: Record<string, string> = {
   "/admin": "Genel Bakış",
   "/admin/users": "Kullanıcılar",
@@ -209,7 +117,6 @@ const PAGE_NAMES: Record<string, string> = {
   "/admin/alerts": "Sistem Uyarıları",
   "/admin/security": "Yönetici Güvenliği",
   "/admin/tournament-rooms": "Turnuva Odaları",
-  "/admin/settings": "Oyun Ayarları",
   "/admin/announcements": "Duyurular",
   "/admin/lastupdates": "Güncellemeler",
   "/admin/seo": "SEO Yönetimi",
@@ -493,8 +400,6 @@ export default function AdminWorkspaceShell({
               <AdminControlCenter section="skins" />
             ) : selectedPath === "/admin/audit" ? (
               <AdminControlCenter section="audit" />
-            ) : selectedPath === "/admin/settings" ? (
-              <AdminSettingsWorkspace />
             ) : selectedPath === "/admin/operations" ? (
               <AdminSystemClient />
             ) : selectedPath === "/admin/analytics" ? (
