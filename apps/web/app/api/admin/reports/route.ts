@@ -191,7 +191,7 @@ export async function GET(request: NextRequest) {
               actorUserId: adminAuditLog.actorUserId,
               action: adminAuditLog.action,
               afterState: adminAuditLog.afterState,
-              metadata: sql`'{}'::jsonb`.as("metadata"),
+              metadata: adminAuditLog.afterState,
               reason: adminAuditLog.reason,
               createdAt: adminAuditLog.createdAt,
             })
