@@ -146,10 +146,13 @@ async function reloadGameServers() {
   return { configured: true, results };
 }
 
-async function liveRoomCounts(roomId: string) {
+async function liveRoomCountsForRooms(roomIds: string[]) {
   const urls = getGameServerAdminUrls();
   if (!urls.length || !hasGameServerAdminToken())
-    return { known: false, players: null as number | null, observers: null as number | null };
+    return {
+      known: false,
+      byRoom: new Map<string, { players: number; observers: number }>(),
+    };
   const states = await Promise.all(
     urls.map((url) =>
       callGameServerAdmin<{
@@ -158,12 +161,31 @@ async function liveRoomCounts(roomId: string) {
     ),
   );
   if (states.some((state) => !state.ok || !state.data))
-    return { known: false, players: null, observers: null };
-  const found = states.flatMap((state) => state.data?.rooms ?? []).filter((item) => item.roomId === roomId);
+    return {
+      known: false,
+      byRoom: new Map<string, { players: number; observers: number }>(),
+    };
+  const requested = new Set(roomIds);
+  const byRoom = new Map<string, { players: number; observers: number }>();
+  for (const state of states) {
+    for (const item of state.data?.rooms ?? []) {
+      if (!requested.has(item.roomId)) continue;
+      const current = byRoom.get(item.roomId) ?? { players: 0, observers: 0 };
+      current.players += Array.isArray(item.players) ? item.players.length : 0;
+      current.observers += typeof item.observers === "number" ? item.observers : 0;
+      byRoom.set(item.roomId, current);
+    }
+  }
+  return { known: true, byRoom };
+}
+
+async function liveRoomCounts(roomId: string) {
+  const counts = await liveRoomCountsForRooms([roomId]);
+  const room = counts.byRoom.get(roomId);
   return {
-    known: true,
-    players: found.reduce((sum, item) => sum + (Array.isArray(item.players) ? item.players.length : 0), 0),
-    observers: found.reduce((sum, item) => sum + (typeof item.observers === "number" ? item.observers : 0), 0),
+    known: counts.known,
+    players: counts.known ? room?.players ?? 0 : null,
+    observers: counts.known ? room?.observers ?? 0 : null,
   };
 }
 
@@ -172,10 +194,8 @@ export async function GET(request: NextRequest) {
   if (!access.ok) return access.response;
   try {
     const seeded = await ensureDefaults();
-    const counts = await Promise.all(
-      Object.keys(seeded).map(async (id) => [id, await liveRoomCounts(id)] as const),
-    );
-    const countByRoom = new Map(counts);
+    const live = await liveRoomCountsForRooms(Object.keys(seeded));
+    const countByRoom = live.byRoom;
     const now = Date.now();
     const rooms = Object.values(seeded)
       .map((room) => {
@@ -188,9 +208,9 @@ export async function GET(request: NextRequest) {
             room.status === "running" && room.endsAt
               ? Math.max(0, Math.ceil((Date.parse(room.endsAt) - now) / 1_000))
               : null,
-          playerCount: live?.players ?? null,
-          observerCount: live?.observers ?? null,
-          liveCountsKnown: live?.known ?? false,
+          playerCount: live.known ? live?.players ?? 0 : null,
+          observerCount: live.known ? live?.observers ?? 0 : null,
+          liveCountsKnown: live.known,
         };
       })
       .sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
