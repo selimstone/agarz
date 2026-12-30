@@ -173,7 +173,9 @@ export async function POST(request: NextRequest) {
           .limit(1_000)
       : [];
     const evidenceRows = evidenceRowsNewestFirst.reverse();
-    const channels = groupChatEvidence(evidenceRows);
+    const channels = targetUserId
+      ? groupChatEvidence(evidenceRows, user.id, targetUserId)
+      : { general: [], team: [], clan: [] };
     const evidenceSnapshot = {
       timezone: "Europe/Istanbul",
       localDate,
@@ -183,6 +185,8 @@ export async function POST(request: NextRequest) {
       note: evidenceRows.length
         ? null
         : "Şikâyet gününde ilgili oyuncular için kayıtlı sohbet mesajı bulunamadı. Geçmiş mesajlar geriye dönük oluşturulmaz.",
+      privacyScope:
+        "Genel sohbetten yalnızca şikâyet eden ve edilen oyuncuların mesajları; Team ve Clan sohbetlerinden ise yalnızca iki oyuncunun ortak grup kayıtları alınır.",
       channels,
     };
 
