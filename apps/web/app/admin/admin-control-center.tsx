@@ -194,6 +194,7 @@ type ActivityEntry = {
   action: string;
   targetType: string | null;
   targetId: string | null;
+  targetLabel: string | null;
   outcome: "success" | "failed";
   source: string | null;
   beforeState: Record<string, unknown> | null;
@@ -2682,7 +2683,7 @@ function AuditSection(props: {
                               number(entry.subjectMembershipNumber) +
                               ")"
                             : "")
-                        : auditTargetIdLabel(entry.targetId, entry.targetType))
+                        : (entry.targetLabel ?? auditTargetIdLabel(entry.targetId, entry.targetType)))
                     : ""}
                 </span>
                 <small>
