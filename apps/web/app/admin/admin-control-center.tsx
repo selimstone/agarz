@@ -687,7 +687,7 @@ const auditFieldLabels: Record<string, string> = {
   bonus_gold: "Bonus Gold",
   beforeState: "Önceki bilgiler",
   afterState: "Güncel bilgiler",
-  closedWithoutReview: "İncelemeden kapatıldı",
+  closedWithoutReview: "İnceleme yapılmadan kapatıldı",
   closeNote: "Kapatılma açıklaması",
   closeReason: "Kapatılma gerekçesi",
   clanId: "Klan kaydı",
