@@ -90,15 +90,6 @@ function asRoomMap(value: unknown): RoomMap {
   return result;
 }
 
-async function getStoredRooms() {
-  const [row] = await db
-    .select({ value: appSettings.value })
-    .from(appSettings)
-    .where(eq(appSettings.key, SETTINGS_KEY))
-    .limit(1);
-  return { row, rooms: asRoomMap(row?.value?.rooms) };
-}
-
 async function ensureDefaults(): Promise<RoomMap> {
   return db.transaction(async (tx) => {
     await tx.execute(
@@ -135,40 +126,6 @@ async function ensureDefaults(): Promise<RoomMap> {
       value: { rooms },
     });
     return rooms;
-  });
-}
-
-async function saveRooms(
-  rooms: RoomMap,
-  actorUserId: string,
-  action: string,
-  targetId: string,
-  beforeState: Record<string, unknown> | null,
-  afterState: Record<string, unknown> | null,
-) {
-  await db
-    .insert(appSettings)
-    .values({
-      key: SETTINGS_KEY,
-      value: { rooms },
-      updatedByUserId: actorUserId,
-    })
-    .onConflictDoUpdate({
-      target: appSettings.key,
-      set: {
-        value: { rooms },
-        updatedByUserId: actorUserId,
-        updatedAt: new Date(),
-      },
-    });
-  await db.insert(adminAuditLog).values({
-    actorUserId,
-    action,
-    targetType: "tournament_room",
-    targetId,
-    reason: "Turnuva odası yönetim panelinden güncellendi.",
-    ...(beforeState ? { beforeState } : {}),
-    ...(afterState ? { afterState } : {}),
   });
 }
 
@@ -304,7 +261,7 @@ export async function POST(request: NextRequest) {
         reason: "Yeni turnuva odası oluşturuldu.",
         afterState: room,
       });
-      return { rooms: next, room };
+      return { room };
     });
     const reload = await reloadGameServers();
     return NextResponse.json(
@@ -477,7 +434,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({
       success: true,
       room: saved.room,
-      serverReloaded: reload.results.every((result) => result.ok),
+      serverReloaded: reload.configured && reload.results.every((result) => result.ok),
       serverAction,
       message:
         parsed.data.action === "start" && serverAction && !serverAction.ok
