@@ -172,6 +172,7 @@ export async function GET(request: NextRequest) {
               action: accountActivityLogs.action,
               afterState: accountActivityLogs.afterState,
               metadata: accountActivityLogs.metadata,
+              reason: sql<string | null>`NULL`.as("reason"),
               createdAt: accountActivityLogs.createdAt,
             })
             .from(accountActivityLogs)
@@ -191,6 +192,7 @@ export async function GET(request: NextRequest) {
               action: adminAuditLog.action,
               afterState: adminAuditLog.afterState,
               metadata: sql`'{}'::jsonb`.as("metadata"),
+              reason: adminAuditLog.reason,
               createdAt: adminAuditLog.createdAt,
             })
             .from(adminAuditLog)
@@ -282,7 +284,9 @@ export async function GET(request: NextRequest) {
       const metadata = event.metadata ?? {};
       const afterState = event.afterState ?? {};
       const reason =
-        typeof metadata.reason === "string"
+        typeof event.reason === "string"
+          ? event.reason
+          : typeof metadata.reason === "string"
           ? metadata.reason
           : typeof afterState.reason === "string"
             ? afterState.reason
