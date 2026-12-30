@@ -32,6 +32,47 @@ type InstanceSnapshot = {
   startedAt: string;
 };
 
+const alertCategoryLabels: Record<string, string> = {
+  server: "Oyun sunucusu",
+  performance: "Performans",
+  database: "Veritabanı",
+  redis: "Önbellek bağlantısı",
+  reports: "Oyuncu şikâyetleri",
+  system_state: "Sistem durumu",
+};
+
+const alertTargetLabels: Record<string, string> = {
+  user: "Oyuncu hesabı",
+  player: "Oyuncu",
+  report: "Şikâyet",
+  game_server: "Oyun sunucusu",
+  game_system: "Oyun sistemi",
+  match: "Maç",
+  admin_alert: "Yönetim uyarısı",
+  tournament_room: "Turnuva odası",
+  tournament: "Turnuva",
+};
+
+const alertHistoryActionLabels: Record<string, string> = {
+  "alert.created": "Uyarı oluşturuldu",
+  "alerts.scan_completed": "Uyarı taraması tamamlandı",
+  "admin.alert.created": "Uyarı oluşturuldu",
+  "admin.alert.resolved": "Uyarı çözüldü",
+  "admin.alert.reopened": "Uyarı yeniden açıldı",
+};
+
+function alertReferenceLabel(value: string | null) {
+  if (!value) return null;
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))
+    return "Kayıt #" + value.slice(0, 8).toUpperCase();
+  const server = value.match(/^server-(\\d+)$/i);
+  if (server) return "Sunucu " + server[1];
+  const room = value.match(/^(ffa|safe-zone)-(\\d+)$/i);
+  if (room)
+    return (room[1].toLowerCase() === "ffa" ? "FFA " : "Güvenli Alan ") + room[2];
+  return value.replace(/[._-]+/g, " ");
+}
+
 function objectValue(value: unknown): Record<string, unknown> {
   return value && typeof value === "object"
     ? (value as Record<string, unknown>)
@@ -82,7 +123,17 @@ export async function GET(request: NextRequest) {
       {
         alerts: alerts.map((alert) => ({
           ...alert,
-          history: historyByAlert.get(alert.id) ?? [],
+          categoryLabel:
+            alertCategoryLabels[alert.category] ?? "Diğer sistem uyarısı",
+          targetTypeLabel: alert.targetType
+            ? alertTargetLabels[alert.targetType] ?? "İlgili kayıt"
+            : null,
+          targetIdLabel: alertReferenceLabel(alert.targetId),
+          history: (historyByAlert.get(alert.id) ?? []).map((item) => ({
+            ...item,
+            actionLabel:
+              alertHistoryActionLabels[item.action] ?? "Uyarı işlemi güncellendi",
+          })),
         })),
       },
       { headers: { "Cache-Control": "no-store" } },
