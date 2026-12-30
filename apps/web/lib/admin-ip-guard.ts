@@ -1,5 +1,5 @@
 import { isIP } from "node:net";
-import { and, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { adminLoginIpControls } from "@agarz/database/schema";
 import type { NextRequest } from "next/server";
@@ -107,5 +107,5 @@ export async function clearAdminIpFailures(ipAddress: string) {
       bannedAt: null,
       updatedAt: new Date(),
     })
-    .where(and(eq(adminLoginIpControls.ipAddress, ipAddress)));
+    .where(eq(adminLoginIpControls.ipAddress, ipAddress));
 }
