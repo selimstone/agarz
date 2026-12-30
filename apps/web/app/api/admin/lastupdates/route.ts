@@ -21,8 +21,10 @@ const updateSchema = z
   .strict();
 
 function versionForPublishedCount(publishedCount: number) {
-  const patch = Math.max(0, Math.floor(publishedCount) - 1);
-  return "0.1." + patch;
+  const releaseIndex = Math.max(0, Math.floor(publishedCount) - 1);
+  const minor = Math.floor(releaseIndex / 10) + 1;
+  const patch = releaseIndex % 10;
+  return "v0." + minor + "." + patch;
 }
 
 async function getPublishedCount() {
