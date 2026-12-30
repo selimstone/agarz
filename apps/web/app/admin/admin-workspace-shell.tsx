@@ -10,6 +10,7 @@ import AdminAnnouncementsClient from "./announcements/admin-announcements-client
 import AdminUpdatesClient from "./lastupdates/admin-updates-client";
 import AdminSeo from "./admin-seo";
 import AdminServers from "./admin-servers";
+import AdminAnalytics from "./admin-analytics";
 import AdminSystemClient from "./system/admin-system-client";
 import TournamentRoomManager from "./tournament-room-manager";
 import SkinLibraryClient from "./skins/library/skin-library-client";
@@ -485,7 +486,7 @@ export default function AdminWorkspaceShell({
             ) : selectedPath === "/admin/operations" ? (
               <AdminSystemClient />
             ) : selectedPath === "/admin/analytics" ? (
-              <AdminOperationsCenter key={selectedPath} initialTab="analytics" showTabs={false} />
+              <AdminAnalytics />
             ) : selectedPath === "/admin/records" ? (
               <AdminOperationsCenter key={selectedPath} initialTab="records" showTabs={false} />
             ) : selectedPath === "/admin/alerts" ? (
