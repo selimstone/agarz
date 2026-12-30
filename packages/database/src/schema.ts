@@ -1078,6 +1078,41 @@ export const reportGoldPenalties = pgTable(
   ],
 );
 
+export const reportGoldPenaltyRefunds = pgTable(
+  "report_gold_penalty_refunds",
+  {
+    reportId: uuid("report_id")
+      .primaryKey()
+      .references(() => reports.id, { onDelete: "restrict" }),
+    targetUserId: uuid("target_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    actorUserId: uuid("actor_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    ledgerId: uuid("ledger_id")
+      .notNull()
+      .unique()
+      .references(() => walletLedger.id, { onDelete: "restrict" }),
+    amount: bigint("amount", { mode: "number" }).notNull(),
+    balanceBefore: bigint("balance_before", { mode: "number" }).notNull(),
+    balanceAfter: bigint("balance_after", { mode: "number" }).notNull(),
+    reason: varchar("reason", { length: 500 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check("report_gold_penalty_refunds_amount_positive", sql`${table.amount} > 0`),
+    check(
+      "report_gold_penalty_refunds_balance_valid",
+      sql`${table.balanceBefore} >= 0 AND ${table.balanceAfter} = ${table.balanceBefore} + ${table.amount}`,
+    ),
+    index("report_gold_penalty_refunds_target_created_idx").on(
+      table.targetUserId,
+      table.createdAt,
+    ),
+  ],
+);
+
 export const playerNotifications = pgTable(
   "player_notifications",
   {
