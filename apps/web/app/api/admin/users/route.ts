@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, desc, eq, ilike, inArray, isNull, or, gt } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, isNull, or, gt, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import {
   adminRoles,
@@ -30,6 +30,7 @@ export async function GET(request: NextRequest) {
           ilike(users.email, `%${term}%`),
           ilike(playerProfiles.publicName, `%${term}%`),
           ilike(playerProfiles.profileCode, `%${term}%`),
+          ilike(sql`${playerProfiles.membershipNumber}::text`, `%${term}%`),
         )
       : undefined;
     const rows = await db
