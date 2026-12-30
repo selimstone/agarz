@@ -122,6 +122,7 @@ type RecordPlayerOption = {
   publicName: string | null;
   email: string;
   membershipNumber: number | null;
+  profileCode: string | null;
 };
 type AdminSession = {
   id: string;
@@ -1172,8 +1173,7 @@ export default function AdminOperationsCenter({
         <section className="op-section">
           <div className="op-section-head">
             <div>
-              <h2>Rekor sahipliği ve adı</h2>
-              <p>Bu sayfa yalnızca mevcut oda rekorunun sahibini devretmek ve rekor adını düzeltmek içindir. Maç geçmişi ve skor kayıtları korunur.</p>
+              <h2>Rekor İnceleme</h2>
             </div>
             <span className="op-count">{records.length} aktif rekor</span>
           </div>
@@ -1189,18 +1189,17 @@ export default function AdminOperationsCenter({
                   <div>
                     <div className="op-card-kicker">{record.roomId.toUpperCase()}</div>
                     <h3>{record.recordTitle || record.publicName || record.playerName}</h3>
-                    <p className="op-muted">{number(record.score)} puan · Mevcut sahip: {record.publicName ?? record.playerName}</p>
+                    <p className="op-muted">Rekor sahibi: {record.publicName ?? record.playerName} · {number(record.score)} puan</p>
                   </div>
                   <Status value={record.reviewStatus} />
                 </div>
                 <div className="op-form-grid">
                   <label>
-                    Yeni rekor sahibi
-                    <input value={recordPlayerSearch} placeholder="Oyuncu adı veya e-posta ile ara" onChange={(event) => setRecordPlayerSearch(event.target.value)} />
-                    <select value={draft.userId} onChange={(event) => setRecordDrafts((prev) => ({ ...prev, [record.id]: { ...draft, userId: event.target.value } }))}>
-                      <option value="">Mevcut sahipliği koru</option>
-                      {record.userId && !currentOwnerInOptions ? <option value={record.userId}>{record.publicName ?? record.playerName} · mevcut sahip</option> : null}
-                      {recordPlayerOptions.map((player) => <option key={player.id} value={player.id}>{player.publicName ?? player.email}{player.membershipNumber ? " · #" + player.membershipNumber : ""}</option>)}
+                    Aktarılmak istenen kod
+                    <input value={recordPlayerSearch} inputMode="numeric" placeholder="Aktarılmak istenen kod buraya yazınız" onChange={(event) => { setRecordPlayerSearch(event.target.value); setRecordDrafts((prev) => ({ ...prev, [record.id]: { ...draft, userId: "" } })); }} />
+                    <select aria-label="Aktarılacak oyuncu" value={draft.userId} onChange={(event) => setRecordDrafts((prev) => ({ ...prev, [record.id]: { ...draft, userId: event.target.value } }))}>
+                      <option value="">Oyuncu kodunu aratıp seçiniz</option>
+                      {recordPlayerOptions.map((player) => <option key={player.id} value={player.id}>{player.publicName ?? player.email} · #{player.membershipNumber ?? player.profileCode ?? "kod yok"}</option>)}
                     </select>
                   </label>
                   <label>
@@ -1209,8 +1208,8 @@ export default function AdminOperationsCenter({
                   </label>
                 </div>
                 <div className="op-actions">
-                  <button type="button" className="op-button primary" disabled={busy === "record-" + record.id || !draft.userId || draft.userId === (record.userId ?? "")} onClick={() => void saveRecord(record)}>Rekor sahibini devret</button>
-                  <button type="button" className="op-button secondary" disabled={busy === "record-name-" + record.id || !draft.recordTitle.trim() || draft.recordTitle.trim() === (record.recordTitle ?? record.playerName)} onClick={() => void saveHallOfFameName(record)}>Rekor adını kaydet</button>
+                  <button type="button" className="op-button secondary" disabled={busy === "record-name-" + record.id || !draft.recordTitle.trim() || draft.recordTitle.trim() === (record.recordTitle ?? record.playerName)} onClick={() => void saveHallOfFameName(record)}>Rekor ismini değiştirmek için bas</button>
+                  <button type="button" className="op-button primary" disabled={busy === "record-" + record.id || !draft.userId || draft.userId === (record.userId ?? "")} onClick={() => void saveRecord(record)}>Rekoru aktarmak için tıkla</button>
                 </div>
               </article>
             );
