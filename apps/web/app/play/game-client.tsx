@@ -96,6 +96,23 @@ type OwnedSkin = {
   imageUrl: string;
   moderationStatus: string;
 };
+type LobbyRoomStatus = {
+  roomId: string;
+  isTournamentRoom?: boolean;
+  tournamentStatus?: string | null;
+  remainingSeconds?: number | null;
+  entryLockSeconds?: number | null;
+  playerEntryOpen?: boolean | null;
+  observerEntryOpen?: boolean | null;
+};
+type LobbyGameStatus = {
+  availableRooms?: string[];
+  roomStats?: LobbyRoomStatus[];
+};
+const fallbackLobbyRooms = [
+  "ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6",
+  "safe-zone-1", "safe-zone-2", "tournament-1", "tournament-2",
+];
 type ReferencePlayCardFieldsProps = {
   name: string;
   onNameChange: (value: string) => void;
@@ -433,6 +450,8 @@ export default function GameClient({
   const worldSizeRef = useRef({ width: 10_000, height: 10_000 });
   const [name, setName] = useState(initialName);
   const [room, setRoom] = useState(initialRoom);
+  const [lobbyRoomOptions, setLobbyRoomOptions] = useState<string[]>([...fallbackLobbyRooms]);
+  const [lobbyRoomStats, setLobbyRoomStats] = useState<LobbyRoomStatus[]>([]);
   const [mode, setMode] = useState<"player" | "observer">(initialMode);
   const [tournamentGameId, setTournamentGameId] = useState<string | null>(
     initialTournamentGameId,
@@ -1163,6 +1182,36 @@ setActiveLeaderboard(
       // Team information is optional for guest play.
     }
   }, []);
+
+  useEffect(() => {
+    if (previewMode) return;
+    let active = true;
+    const refreshLobbyRooms = async () => {
+      try {
+        const response = await fetch("/api/game-status", { cache: "no-store" });
+        if (!response.ok) return;
+        const data = (await response.json()) as LobbyGameStatus;
+        if (!active) return;
+        const stats = Array.isArray(data.roomStats) ? data.roomStats : [];
+        const configuredRooms = stats
+          .map((item) => item.roomId)
+          .filter((roomId) => /^(?:(?:ffa|safe-zone)-[1-9]\\d{0,2}|tournament-[1-9]\\d*)$/.test(roomId));
+        const availableRooms = Array.isArray(data.availableRooms) ? data.availableRooms : [];
+        const nextRooms = [...new Set([...configuredRooms, ...availableRooms])]
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        setLobbyRoomOptions(nextRooms.length ? nextRooms : [...fallbackLobbyRooms]);
+        setLobbyRoomStats(stats);
+      } catch {
+        // Keep the built-in room list available if status polling is offline.
+      }
+    };
+    void refreshLobbyRooms();
+    const timer = window.setInterval(() => void refreshLobbyRooms(), 15_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [previewMode]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
