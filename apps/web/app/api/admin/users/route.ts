@@ -29,6 +29,7 @@ export async function GET(request: NextRequest) {
       ? or(
           ilike(users.email, `%${term}%`),
           ilike(playerProfiles.publicName, `%${term}%`),
+          ilike(playerProfiles.profileCode, `%${term}%`),
         )
       : undefined;
     const rows = await db
