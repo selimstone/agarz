@@ -2161,6 +2161,60 @@ function ReportsSection(props: {
                   <time>{date(report.createdAt)}</time>
                 </div>
                 <p>{report.details}</p>
+                {report.evidenceSnapshot ? (
+                  <div className="ac-report-history ac-report-evidence">
+                    <strong>
+                      Sohbet delilleri · {number(report.evidenceSnapshot.messageCount)} mesaj
+                      {" · " + report.evidenceSnapshot.localDate}
+                    </strong>
+                    <small>
+                      Genel, Team ve Clan sohbetleri; konuşmaya katılan herkesin oyuncu koduyla listelenir.
+                    </small>
+                    {report.evidenceSnapshot.truncated ? (
+                      <small className="ac-muted-warning">
+                        Delil yoğunluğu nedeniyle en son 3.000 mesaj kaydedildi.
+                      </small>
+                    ) : null}
+                    {report.evidenceSnapshot.note ? (
+                      <small>{report.evidenceSnapshot.note}</small>
+                    ) : null}
+                    {(["general", "team", "clan"] as const).map((channel) => {
+                      const messages = report.evidenceSnapshot?.channels[channel] ?? [];
+                      const channelName =
+                        channel === "general"
+                          ? "Genel sohbet"
+                          : channel === "team"
+                            ? "Team sohbeti"
+                            : "Clan sohbeti";
+                      return (
+                        <div className="ac-report-evidence-channel" key={channel}>
+                          <strong>{channelName} · {messages.length} mesaj</strong>
+                          {messages.length ? (
+                            messages.map((message, index) => (
+                              <div
+                                className="ac-report-evidence-message"
+                                key={message.sentAt + ":" + String(message.senderMembershipNumber ?? "x") + ":" + index}
+                              >
+                                <div className="ac-report-evidence-sender">
+                                  <strong>
+                                    {message.senderMembershipNumber
+                                      ? "#" + number(message.senderMembershipNumber)
+                                      : "Oyuncu kodu yok"}
+                                    {" · " + message.senderName}
+                                  </strong>
+                                  <time>{date(message.sentAt)}</time>
+                                </div>
+                                <p>{message.message}</p>
+                              </div>
+                            ))
+                          ) : (
+                            <small>Bu kanalda kayıtlı mesaj yok.</small>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
                 <small>
                 </small>
                 {report.closedWithoutReview || report.closeReason ? (
