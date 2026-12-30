@@ -198,7 +198,7 @@ const TABS: Array<{ id: TabId; label: string; icon: typeof Trophy }> = [
   { id: "servers", label: "Sunucu izleme", icon: Server },
   { id: "reports", label: "Rapor iş akışı", icon: Flag },
   { id: "records", label: "Rekor inceleme", icon: Award },
-  { id: "security", label: "Admin güvenliği", icon: ShieldCheck },
+  { id: "security", label: "Yönetici güvenliği", icon: ShieldCheck },
   { id: "alerts", label: "Uyarı merkezi", icon: Bell },
 ];
 
