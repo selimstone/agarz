@@ -353,46 +353,44 @@ export default function AdminOperationsCenter({
 
   const load = useCallback(async () => {
     setLoading(true);
-    const result = await Promise.allSettled([
-      api<{ analytics: Analytics; telemetry: { servers: Telemetry[] } }>(
-        "/api/admin/operations",
-      ),
-      api<{ tournaments: Tournament[] }>("/api/admin/tournaments"),
-      api<{ reports: Report[] }>("/api/admin/reports"),
-      api<{ records: RecordItem[] }>("/api/admin/records"),
-      api<{
-        sessions: AdminSession[];
-        events: SecurityEvent[];
-        admins: AdminSecurityProfile[];
-        currentUserId: string;
-      }>("/api/admin/security"),
-      api<{ alerts: AlertItem[] }>("/api/admin/alerts"),
-    ]);
-    if (result[0].status === "fulfilled") {
-      setAnalytics(result[0].value.analytics);
-      setTelemetry(result[0].value.telemetry.servers ?? []);
-    } else
-      setError(
-        result[0].reason instanceof Error
-          ? result[0].reason.message
-          : "Analitik verileri alınamadı.",
-      );
-    if (result[1].status === "fulfilled")
-      setTournaments(result[1].value.tournaments ?? []);
-    if (result[2].status === "fulfilled")
-      setReports(result[2].value.reports ?? []);
-    if (result[3].status === "fulfilled")
-      setRecords(result[3].value.records ?? []);
-    if (result[4].status === "fulfilled") {
-      setSessions(result[4].value.sessions ?? []);
-      setEvents(result[4].value.events ?? []);
-      setAdminProfiles(result[4].value.admins ?? []);
-      setCurrentUserId(result[4].value.currentUserId ?? "");
+    setError("");
+    try {
+      if (initialTab === "records") {
+        const data = await api<{ records: RecordItem[] }>("/api/admin/records");
+        setRecords(data.records ?? []);
+      } else if (initialTab === "security") {
+        const data = await api<{
+          sessions: AdminSession[];
+          events: SecurityEvent[];
+          admins: AdminSecurityProfile[];
+          currentUserId: string;
+        }>("/api/admin/security");
+        setSessions(data.sessions ?? []);
+        setEvents(data.events ?? []);
+        setAdminProfiles(data.admins ?? []);
+        setCurrentUserId(data.currentUserId ?? "");
+      } else if (initialTab === "alerts") {
+        const data = await api<{ alerts: AlertItem[] }>("/api/admin/alerts");
+        setAlerts(data.alerts ?? []);
+      } else {
+        const [analytics, tournaments, reports, records] = await Promise.all([
+          api<{ analytics: Analytics; telemetry: { servers: Telemetry[] } }>("/api/admin/operations"),
+          api<{ tournaments: Tournament[] }>("/api/admin/tournaments"),
+          api<{ reports: Report[] }>("/api/admin/reports"),
+          api<{ records: RecordItem[] }>("/api/admin/records"),
+        ]);
+        setAnalytics(analytics.analytics);
+        setTelemetry(analytics.telemetry.servers ?? []);
+        setTournaments(tournaments.tournaments ?? []);
+        setReports(reports.reports ?? []);
+        setRecords(records.records ?? []);
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Yönetim verileri alınamadı.");
+    } finally {
+      setLoading(false);
     }
-    if (result[5].status === "fulfilled")
-      setAlerts(result[5].value.alerts ?? []);
-    setLoading(false);
-  }, []);
+  }, [initialTab]);
 
   useEffect(() => {
     let active = true;
