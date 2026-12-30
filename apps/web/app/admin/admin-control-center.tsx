@@ -407,7 +407,7 @@ function actionLabel(action: string) {
     "skin.catalog.activated": "Skin yeniden etkinleştirildi",
     "skin.catalog.deleted": "Skin kalıcı olarak silindi",
     "game announcement created": "Duyuru oluşturuldu",
-    "admin role grant": "Admin rolü verildi",
+    "admin role grant": "Yönetici yetkisi verildi",
     "game.announcement.created": "Duyuru oluşturuldu",
     "game.announcement.updated": "Duyuru güncellendi",
     "game.announcement.deleted": "Duyuru silindi",
@@ -776,7 +776,7 @@ const auditFieldLabels: Record<string, string> = {
   bio: "Hakkında",
   clanNumber: "Klan numarası",
   clanTag: "Klan etiketi",
-  subjectUserId: "İşlem yapılan hesap kimliği",
+  subjectUserId: "İşlem yapılan hesap",
   beforeState: "Önceki bilgiler",
   afterState: "Güncel bilgiler",
   metadata: "Ek bilgiler",
@@ -2105,7 +2105,6 @@ function ReportsSection(props: {
                 </div>
                 <p>{report.details}</p>
                 <small>
-                  Şikâyet: <b>#REPORT-{report.id.slice(0, 8).toUpperCase()}</b>
                 </small>
                 {report.closedWithoutReview || report.closeReason ? (
                   <div className="ac-report-history">
