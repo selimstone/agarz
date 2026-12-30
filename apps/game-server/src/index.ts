@@ -10,6 +10,7 @@ import {
   adminAuditLog,
   appSettings,
   chatMutes,
+  chatMessages,
   clanMembers,
   clans,
   gameScoreAdjustments,
@@ -3507,6 +3508,28 @@ wss.on("connection", (socket, request) => {
           sentAt: now,
         };
         const chatRoomId = room.id;
+        // Chat history did not exist in the previous schema. Persist new
+        // authenticated-player messages so future reports can freeze evidence.
+        if (player.accountId) {
+          try {
+            await db.insert(chatMessages).values({
+              messageId: chatEvent.id,
+              senderUserId: player.accountId,
+              senderMembershipNumber: player.membershipNumber ?? null,
+              senderName: player.name,
+              channel: data.channel === "everyone" ? "general" : data.channel,
+              roomId: chatRoomId,
+              teamId: player.teamId ?? null,
+              clanTag: player.clanTag ?? null,
+              message,
+              sentAt: new Date(now),
+            });
+          } catch (error) {
+            process.stderr.write(
+              `Chat history persistence failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
+            );
+          }
+        }
         if (redisClient && redisReady) {
           void redisClient
             .publish(`agarz:room:${chatRoomId}:chat`, JSON.stringify(chatEvent))
