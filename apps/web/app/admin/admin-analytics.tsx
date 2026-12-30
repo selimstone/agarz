@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Activity, Clock3, RefreshCw, TrendingUp, Users } from "lucide-react";
 
 type Point = { label: string; value: number };
@@ -71,7 +71,7 @@ function MetricCard({
   label: string;
   value: string;
   detail?: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
 }) {
   return (
     <article className="ac-stat-card">
