@@ -52,7 +52,7 @@ export default function AdminLastWinners({ canEdit }: { canEdit: boolean }) {
   }
 
   return <main className="op-page">
-    <header className="op-heading"><div><div className="op-eyebrow">AGARZ / YÖNETİM</div><h1>Onur Tablosu Yönetimi</h1><p>Yalnızca yapılandırılmış FFA ve Safe Zone odalarının son kazanan adları. Geçmiş maçlar burada listelenmez.</p></div>
+    <header className="op-heading"><div><div className="op-eyebrow">AGARZ / YÖNETİM</div><h1>Onur Tablosu Yönetimi</h1><p>Yalnızca yapılandırılmış FFA ve Güvenli Alan odalarının son kazanan adları. Geçmiş maçlar burada listelenmez.</p></div>
       <button type="button" className="op-button secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={16}/> Yenile</button>
     </header>
     {message ? <div className="op-notice">{message}</div> : null}
@@ -75,7 +75,7 @@ export default function AdminLastWinners({ canEdit }: { canEdit: boolean }) {
         </div> : null}
       </article>)}
       </div>
-      {!rooms.length && !loading ? <div className="op-empty"><Trophy size={18}/> Yapılandırılmış FFA veya Safe Zone odası bulunamadı.</div> : null}
+      {!rooms.length && !loading ? <div className="op-empty"><Trophy size={18}/> Yapılandırılmış FFA veya Güvenli Alan odası bulunamadı.</div> : null}
     </section>
   </main>;
 }
