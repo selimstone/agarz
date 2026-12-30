@@ -10,6 +10,7 @@ import {
 import Link from "@/lib/localized-link";
 import ClansManagementClient from "./clans/clans-management-client";
 import ProfileStatusPage from "../../profile-status-page";
+import ReportPlayerButton from "../../report-player-button";
 
 type Win = {
   id: string;
@@ -96,6 +97,7 @@ export default function HomeProfileClient({
   const [deletingName, setDeletingName] = useState("");
   const [movingName, setMovingName] = useState("");
   const [isOwner, setIsOwner] = useState(false);
+  const [canReport, setCanReport] = useState(false);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -124,11 +126,13 @@ export default function HomeProfileClient({
         private?: boolean;
         profile?: Profile;
         isOwner?: boolean;
+        canReport?: boolean;
       } | null;
 
       if (response.status === 404) {
         setProfile(null);
         setIsOwner(false);
+        setCanReport(false);
         setGold(0);
         setBonusGold(0);
         setProfileStatus("not-found");
@@ -147,6 +151,7 @@ export default function HomeProfileClient({
       if (data.private) {
         setProfile(null);
         setIsOwner(false);
+        setCanReport(Boolean(data.canReport));
         setGold(0);
         setBonusGold(0);
         setProfileStatus("private");
@@ -160,6 +165,7 @@ export default function HomeProfileClient({
 
       const nextProfile = data.profile;
       const owner = Boolean(data.isOwner);
+      setCanReport(Boolean(data.canReport));
 
       setProfile(nextProfile);
       setProfileStatus("profile");
@@ -219,6 +225,7 @@ export default function HomeProfileClient({
     // Yeni oyuncu profiline geçerken önceki oyuncunun verilerini temizle.
     setProfile(null);
     setIsOwner(false);
+    setCanReport(false);
     setGold(0);
     setBonusGold(0);
     setLoading(true);
@@ -586,7 +593,16 @@ export default function HomeProfileClient({
     profile?.wins.filter((win) => /^ffa-[1-6]$/.test(win.roomId)) ?? [];
 
   if (!loading && profileStatus === "private") {
-    return <ProfileStatusPage kind="private" />;
+    return (
+      <>
+        {canReport && (
+          <div style={{ maxWidth: 720, margin: "18px auto", padding: "0 16px" }}>
+            <ReportPlayerButton membershipNumber={membershipNumber} />
+          </div>
+        )}
+        <ProfileStatusPage kind="private" />
+      </>
+    );
   }
 
   if (!loading && profileStatus === "not-found") {
@@ -596,6 +612,11 @@ export default function HomeProfileClient({
   return (
     <main className="agarz-account-page">
       <div className="agarz-account-shell">
+        {canReport && (
+          <div style={{ maxWidth: 720, margin: "0 auto 18px", padding: "0 16px", textAlign: "center" }}>
+            <ReportPlayerButton membershipNumber={membershipNumber} />
+          </div>
+        )}
         <header className="agarz-account-page-heading">
           <h1>Sayfam</h1>
 
