@@ -415,7 +415,7 @@ function actionLabel(action: string) {
     "name.delete": "Kayıtlı oyuncu adı silindi",
     muted: "Sohbet susturuldu",
     unmuted: "Sohbet susturması kaldırıldı",
-    "report.create": "Rapor oluşturuldu",
+    "report.create": "Şikâyet oluşturuldu",
     "team.create": "Takım oluşturuldu",
     "team.join": "Takıma katılındı",
     "team.leave": "Takımdan ayrılındı",
@@ -571,6 +571,15 @@ const auditFieldLabels: Record<string, string> = {
   role: "Yetki",
   status: "Durum",
   reason: "Gerekçe",
+  closeReason: "Kapatılma gerekçesi",
+  closeNote: "Kapatılma açıklaması",
+  closedWithoutReview: "İncelemeden kapatıldı",
+  reviewed: "İncelendi",
+  targetMembershipNumber: "Hedef oyuncu kodu",
+  evidenceMessageCount: "Delil mesaj sayısı",
+  evidenceLocalDate: "Delil tarihi",
+  balanceBefore: "Önceki Gold bakiyesi",
+  balanceAfter: "Sonraki Gold bakiyesi",
   profileCode: "Profil kodu",
   membershipNumber: "Hesap numarası",
   publicName: "Oyuncu adı",
@@ -2030,6 +2039,12 @@ function ReportsSection(props: {
                       }[report.closeReason] ?? report.closeReason) : ""}
                     </small>
                     {report.closeNote ? <small>{report.closeNote}</small> : null}
+                    {report.resolvedByMembershipNumber || report.resolvedByName ? (
+                      <small>
+                        İşlemi yapan: {report.resolvedByMembershipNumber ?? report.resolvedByName}
+                        {report.resolvedAt ? " · " + date(report.resolvedAt) : ""}
+                      </small>
+                    ) : null}
                     {report.reviewedAt ? <small>İnceleme: {date(report.reviewedAt)}</small> : null}
                   </div>
                 ) : null}
