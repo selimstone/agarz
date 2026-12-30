@@ -2089,6 +2089,23 @@ setActiveLeaderboard(
     onMainMenuToggle,
   ]);
 
+  const selectedLobbyTournament = lobbyRoomStats.find(
+    (item) => item.roomId === room && item.isTournamentRoom,
+  );
+  const isStaticTournamentRoom = /^tournament-[1-9]\\d*$/.test(room);
+  const lobbyTournamentNotRunning =
+    isStaticTournamentRoom &&
+    selectedLobbyTournament?.tournamentStatus !== "running";
+  const lobbyTournamentEntryLocked =
+    isStaticTournamentRoom &&
+    selectedLobbyTournament?.tournamentStatus === "running" &&
+    mode === "player" &&
+    selectedLobbyTournament.playerEntryOpen !== true;
+  const lobbyTournamentUnavailable =
+    isStaticTournamentRoom &&
+    mode === "observer" &&
+    selectedLobbyTournament?.observerEntryOpen !== true;
+
   if (!joined && !autoStart && !previewMode) {
     return (
       <main className="agarz-lobby">
@@ -2121,7 +2138,7 @@ setActiveLeaderboard(
             <section className="agarz-lobby-panel agarz-play-panel">
               <div className="agarz-panel-heading">
                 <h2>PLAY</h2>
-                <span>FFA ROOMS</span>
+                <span>GAME ROOMS</span>
               </div>
               <label htmlFor="game-name">Player name</label>
               <input
@@ -2133,19 +2150,10 @@ setActiveLeaderboard(
               />
               <div className="agarz-room-heading">
                 <label>Oda seç</label>
-                <small>6 FFA · 2 Safe Zone</small>
+                <small>{lobbyRoomOptions.length} yapılandırılmış oda</small>
               </div>
               <div className="agarz-room-grid">
-                {[
-                  "ffa-1",
-                  "ffa-2",
-                  "ffa-3",
-                  "ffa-4",
-                  "ffa-5",
-                  "ffa-6",
-                  "safe-zone-1",
-                  "safe-zone-2",
-                ].map((roomId, index) => (
+                {lobbyRoomOptions.map((roomId, index) => (
                   <button
                     key={roomId}
                     type="button"
@@ -2153,12 +2161,18 @@ setActiveLeaderboard(
                     onClick={() => setRoom(roomId)}
                   >
                     <strong>
-                      {roomId.startsWith("safe-zone-") ? "SZ" : index + 1}
+                      {roomId.startsWith("tournament-")
+                        ? "T"
+                        : roomId.startsWith("safe-zone-")
+                          ? "SZ"
+                          : index + 1}
                     </strong>
                     <span>
                       {roomId.startsWith("safe-zone-")
-                        ? "SAFE ZONE " + roomId.slice(-1)
-                        : roomId.toUpperCase()}
+                        ? "SAFE ZONE " + roomId.slice("safe-zone-".length)
+                        : roomId.startsWith("tournament-")
+                          ? "TURNUVA " + roomId.slice("tournament-".length)
+                          : roomId.toUpperCase()}
                     </span>
                   </button>
                 ))}
@@ -2204,7 +2218,13 @@ setActiveLeaderboard(
                 className="agarz-play-button"
                 type="button"
                 onClick={() => void connect()}
-                disabled={connected || (mode === "player" && !name.trim())}
+                disabled={
+                  connected ||
+                  (mode === "player" && !name.trim()) ||
+                  lobbyTournamentNotRunning ||
+                  lobbyTournamentEntryLocked ||
+                  lobbyTournamentUnavailable
+                }
               >
                 {connected
                   ? "CONNECTING..."
@@ -2213,7 +2233,15 @@ setActiveLeaderboard(
                     : "PLAY NOW"}
               </button>
               <p className="connection-status" role="status">
-                {status}
+                {lobbyTournamentNotRunning
+                  ? "Bu turnuva odası admin tarafından başlatılmayı bekliyor."
+                  : lobbyTournamentEntryLocked
+                    ? "Turnuvanın son " +
+                      (selectedLobbyTournament?.entryLockSeconds ?? 90) +
+                      " saniyesinde yeni oyuncu girişi kapalı. İzleyici moduna geçebilirsin."
+                    : lobbyTournamentUnavailable
+                      ? "Bu turnuva odası şu anda izlemeye kapalı."
+                      : status}
               </p>
             </section>
 
