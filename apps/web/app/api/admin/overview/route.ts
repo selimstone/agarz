@@ -40,7 +40,13 @@ export async function GET(request: NextRequest) {
         db
           .select({ value: count() })
           .from(reports)
-          .where(eq(reports.status, "open")),
+          .where(
+            and(
+              eq(reports.status, "open"),
+              sql`${reports.evidenceSnapshot}->>'availability' = 'captured'`,
+              sql`COALESCE((${reports.evidenceSnapshot}->>'messageCount')::int, 0) > 0`,
+            ),
+          ),
         db
           .select({ role: adminRoles.role })
           .from(adminRoles)
@@ -107,7 +113,13 @@ export async function GET(request: NextRequest) {
       db
         .select({ value: count() })
         .from(reports)
-        .where(eq(reports.status, "open")),
+        .where(
+            and(
+              eq(reports.status, "open"),
+              sql`${reports.evidenceSnapshot}->>'availability' = 'captured'`,
+              sql`COALESCE((${reports.evidenceSnapshot}->>'messageCount')::int, 0) > 0`,
+            ),
+          ),
       db
         .select({ role: adminRoles.role })
         .from(adminRoles)
