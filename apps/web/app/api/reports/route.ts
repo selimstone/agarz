@@ -195,70 +195,74 @@ export async function POST(request: NextRequest) {
       channels,
     };
 
-    const insertValues = {
-      reporterUserId: user.id,
-      targetUserId,
-      category: parsed.data.category,
-      details: parsed.data.details,
-      evidenceSnapshot,
-      evidenceCapturedAt: capturedAt,
-      idempotencyKey: parsed.data.idempotencyKey ?? null,
-    };
-    const [created] = await db
-      .insert(reports)
-      .values(insertValues)
-      .onConflictDoNothing()
-      .returning({
-        id: reports.id,
-        status: reports.status,
-        createdAt: reports.createdAt,
-      });
+    const result = await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(reports)
+        .values({
+          reporterUserId: user.id,
+          targetUserId,
+          category: parsed.data.category,
+          details: parsed.data.details,
+          evidenceSnapshot,
+          evidenceCapturedAt: capturedAt,
+          idempotencyKey: parsed.data.idempotencyKey ?? null,
+        })
+        .onConflictDoNothing()
+        .returning({
+          id: reports.id,
+          status: reports.status,
+          createdAt: reports.createdAt,
+        });
 
-    const existing = !created && parsed.data.idempotencyKey
-      ? (await db
-          .select({
-            id: reports.id,
-            status: reports.status,
-            createdAt: reports.createdAt,
-          })
-          .from(reports)
-          .where(
-            and(
-              eq(reports.reporterUserId, user.id),
-              eq(reports.idempotencyKey, parsed.data.idempotencyKey),
-            ),
-          )
-          .limit(1))[0]
-      : null;
-    const report = created ?? existing;
-    if (!report)
+      const existing = !created && parsed.data.idempotencyKey
+        ? (await tx
+            .select({
+              id: reports.id,
+              status: reports.status,
+              createdAt: reports.createdAt,
+            })
+            .from(reports)
+            .where(
+              and(
+                eq(reports.reporterUserId, user.id),
+                eq(reports.idempotencyKey, parsed.data.idempotencyKey),
+              ),
+            )
+            .limit(1))[0]
+        : null;
+      const report = created ?? existing;
+      if (!report) return null;
+
+      if (created) {
+        await tx.insert(accountActivityLogs).values({
+          actorUserId: user.id,
+          subjectUserId: targetUserId,
+          action: "report.create",
+          targetType: "report",
+          targetId: created.id,
+          source: "report_api",
+          afterState: {
+            category: parsed.data.category,
+            targetUserId,
+            targetMembershipNumber: parsed.data.targetMembershipNumber ?? null,
+            status: created.status,
+            evidenceMessageCount: evidenceRows.length,
+            evidenceLocalDate: localDate,
+            matchId: parsed.data.matchId ?? null,
+            roomId: parsed.data.roomId ?? null,
+            evidenceUrl: parsed.data.evidenceUrl ?? null,
+          },
+        });
+      }
+      return { report, duplicate: !created };
+    });
+    if (!result)
       return NextResponse.json(
         { error: "Rapor kaydedilemedi." },
         { status: 500 },
       );
-    if (created) {
-      await db.insert(accountActivityLogs).values({
-        actorUserId: user.id,
-        subjectUserId: targetUserId,
-        action: "report.create",
-        targetType: "report",
-        targetId: created.id,
-        source: "report_api",
-        afterState: {
-          category: parsed.data.category,
-          targetUserId,
-          targetMembershipNumber: parsed.data.targetMembershipNumber ?? null,
-          status: created.status,
-          evidenceMessageCount: evidenceRows.length,
-          evidenceLocalDate: localDate,
-          matchId: parsed.data.matchId ?? null,
-          roomId: parsed.data.roomId ?? null,
-          evidenceUrl: parsed.data.evidenceUrl ?? null,
-        },
-      });
-    }
     return NextResponse.json(
-      { report, duplicate: !created },
+      { report: result.report, duplicate: result.duplicate },
       { status: 201, headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
