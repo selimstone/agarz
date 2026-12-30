@@ -11,6 +11,7 @@ import { adminRoles } from "@agarz/database/schema";
 import { recordAccountActivity } from "@/lib/activity-log";
 import {
   attachAdminSessionCookie,
+  clearAdminSessionCookie,
   isSameOriginRequest,
   readJsonBody,
 } from "@/lib/auth-session";
@@ -27,6 +28,15 @@ const loginSchema = z
 
 const ADMIN_ROLES = ["owner", "administrator", "moderator", "support"] as const;
 
+async function rejectAdminLogin(
+  request: NextRequest,
+  error: string,
+  status: number,
+) {
+  const response = NextResponse.json({ error }, { status });
+  return clearAdminSessionCookie(request, response);
+}
+
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) {
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
@@ -34,10 +44,7 @@ export async function POST(request: NextRequest) {
 
   const payload = loginSchema.safeParse(await readJsonBody(request));
   if (!payload.success) {
-    return NextResponse.json(
-      { error: "E-posta veya parola geçersiz." },
-      { status: 400 },
-    );
+    return rejectAdminLogin(request, "E-posta veya parola geçersiz.", 400);
   }
 
   const address = request.headers.get("x-real-ip") ?? "unknown";
@@ -48,9 +55,10 @@ export async function POST(request: NextRequest) {
       60_000,
     );
     if (!allowed) {
-      return NextResponse.json(
-        { error: "Çok fazla yönetici giriş denemesi yapıldı. Daha sonra tekrar dene." },
-        { status: 429 },
+      return rejectAdminLogin(
+        request,
+        "Çok fazla yönetici giriş denemesi yapıldı. Daha sonra tekrar dene.",
+        429,
       );
     }
 
@@ -69,10 +77,7 @@ export async function POST(request: NextRequest) {
           userAgent: request.headers.get("user-agent")?.slice(0, 300) ?? null,
         },
       });
-      return NextResponse.json(
-        { error: "E-posta veya parola geçersiz." },
-        { status: 401 },
-      );
+      return rejectAdminLogin(request, "E-posta veya parola geçersiz.", 401);
     }
 
     const assignments = await db
@@ -97,10 +102,7 @@ export async function POST(request: NextRequest) {
           userAgent: request.headers.get("user-agent")?.slice(0, 300) ?? null,
         },
       });
-      return NextResponse.json(
-        { error: "Bu hesapta yönetici yetkisi bulunmuyor." },
-        { status: 403 },
-      );
+      return rejectAdminLogin(request, "Bu hesapta yönetici yetkisi bulunmuyor.", 403);
     }
 
     const session = await createSession(
