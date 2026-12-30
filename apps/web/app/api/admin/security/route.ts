@@ -173,7 +173,7 @@ export async function GET(request: NextRequest) {
     }
     return NextResponse.json(
       {
-        sessions: [],
+        sessions: [...sessions.values()],
         events: events.map((event) => {
           const metadata =
             event.metadata && typeof event.metadata === "object"
