@@ -228,6 +228,27 @@ export async function GET(request: NextRequest) {
     ]);
 
     const reportEvents = [...accountActivityEvents, ...adminAuditEvents];
+    const eventActorIds = [
+      ...new Set(
+        reportEvents
+          .map((event) => event.actorUserId)
+          .filter((id): id is string => Boolean(id) && !names.has(id)),
+      ),
+    ];
+    if (eventActorIds.length) {
+      const eventActorProfiles = await db
+        .select({
+          userId: playerProfiles.userId,
+          publicName: playerProfiles.publicName,
+          membershipNumber: playerProfiles.membershipNumber,
+        })
+        .from(playerProfiles)
+        .where(inArray(playerProfiles.userId, eventActorIds));
+      for (const profile of eventActorProfiles) {
+        names.set(profile.userId, profile.publicName);
+        membershipNumbers.set(profile.userId, profile.membershipNumber);
+      }
+    }
 
     const activeMutes = new Map<string, Date | null>();
     for (const mute of muteRows) {
