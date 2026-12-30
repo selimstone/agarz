@@ -39,6 +39,7 @@ export async function GET(request: NextRequest) {
         actorUserId: accountActivityLogs.actorUserId,
         actorEmail: users.email,
         actorName: playerProfiles.publicName,
+        actorMembershipNumber: playerProfiles.membershipNumber,
         subjectUserId: accountActivityLogs.subjectUserId,
         action: accountActivityLogs.action,
         targetType: accountActivityLogs.targetType,
@@ -66,9 +67,15 @@ export async function GET(request: NextRequest) {
     const pageEntries = entries.slice(0, limit);
     const subjectIds = [
       ...new Set(
-        pageEntries
-          .map((entry) => entry.subjectUserId)
-          .filter((id): id is string => Boolean(id)),
+        pageEntries.flatMap((entry) => {
+          const ids = entry.subjectUserId ? [entry.subjectUserId] : [];
+          const targetUserId = entry.afterState?.targetUserId;
+          if (
+            typeof targetUserId === "string" &&
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetUserId)
+          ) ids.push(targetUserId);
+          return ids;
+        }),
       ),
     ];
     const subjects = subjectIds.length
