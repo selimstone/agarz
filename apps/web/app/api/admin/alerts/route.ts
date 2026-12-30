@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
         ),
       );
       results.forEach((result, index) => {
-        if (!result.ok)
+        if (!result.ok || !result.data) {
           detected.push({
             alertKey: "game-server:unreachable:" + index,
             category: "server",
@@ -85,6 +85,80 @@ export async function POST(request: NextRequest) {
             title: "Oyun sunucusu telemetri vermiyor",
             message:
               result.error ?? "Yönetim telemetri uç noktası yanıt vermedi.",
+            targetType: "game_server",
+            targetId: result.url,
+          });
+          return;
+        }
+        const data = result.data as Record<string, unknown>;
+        const processStats =
+          data.process && typeof data.process === "object"
+            ? (data.process as Record<string, unknown>)
+            : {};
+        const runtimeStats =
+          data.runtime && typeof data.runtime === "object"
+            ? (data.runtime as Record<string, unknown>)
+            : {};
+        const tickStats =
+          data.tick && typeof data.tick === "object"
+            ? (data.tick as Record<string, unknown>)
+            : {};
+        const loopStats =
+          data.eventLoopDelay && typeof data.eventLoopDelay === "object"
+            ? (data.eventLoopDelay as Record<string, unknown>)
+            : {};
+        const databaseStats =
+          data.database && typeof data.database === "object"
+            ? (data.database as Record<string, unknown>)
+            : {};
+
+        if (typeof processStats.cpuPercent === "number" && processStats.cpuPercent > 85)
+          detected.push({
+            alertKey: "game-server:cpu-high:" + index,
+            category: "performance",
+            severity: "warning",
+            title: "Game-server CPU kullanımı yüksek",
+            message: "Son örnekte CPU kullanımı %" + processStats.cpuPercent.toFixed(1) + " ölçüldü (eşik: %85).",
+            targetType: "game_server",
+            targetId: result.url,
+          });
+        if (typeof tickStats.p99Ms === "number" && tickStats.p99Ms > 33.34)
+          detected.push({
+            alertKey: "game-server:tick-lag:" + index,
+            category: "performance",
+            severity: tickStats.p99Ms > 66.68 ? "critical" : "warning",
+            title: "Oyun döngüsü hedef süresini aşıyor",
+            message: "Tick p99 " + tickStats.p99Ms.toFixed(2) + " ms; 30 Hz hedef bütçesi 33.34 ms.",
+            targetType: "game_server",
+            targetId: result.url,
+          });
+        if (typeof loopStats.p99Ms === "number" && loopStats.p99Ms > 100)
+          detected.push({
+            alertKey: "game-server:event-loop-lag:" + index,
+            category: "performance",
+            severity: loopStats.p99Ms > 250 ? "critical" : "warning",
+            title: "Node.js event loop gecikmesi yüksek",
+            message: "Event-loop p99 " + loopStats.p99Ms.toFixed(2) + " ms (eşik: 100 ms).",
+            targetType: "game_server",
+            targetId: result.url,
+          });
+        if (databaseStats.ok === false)
+          detected.push({
+            alertKey: "game-server:database-unavailable:" + index,
+            category: "database",
+            severity: "critical",
+            title: "Game-server veritabanına erişemiyor",
+            message: "Telemetri sorgusunda PostgreSQL SELECT 1 başarısız oldu.",
+            targetType: "game_server",
+            targetId: result.url,
+          });
+        if (runtimeStats.redisEnabled === true && runtimeStats.redisReady === false)
+          detected.push({
+            alertKey: "game-server:redis-unavailable:" + index,
+            category: "redis",
+            severity: "critical",
+            title: "Game-server Redis bağlantısı koptu",
+            message: "Redis etkin ancak istemci hazır durumda değil.",
             targetType: "game_server",
             targetId: result.url,
           });

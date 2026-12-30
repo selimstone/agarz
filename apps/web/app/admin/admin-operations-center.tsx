@@ -25,6 +25,7 @@ import "./admin-operations.css";
 type Analytics = {
   users: { total: number; new24h: number; new7d: number; new30d: number };
   activeUsers5m: number;
+  loginActivity: { dau: number; wau: number; mau: number; source: string };
   matches: { last24h: number; last7d: number; averageDurationSeconds: number };
   records: number;
   openReports: number;
@@ -744,6 +745,24 @@ export default function AdminOperationsCenter() {
               label="Ortalama maç"
               value={duration(analytics?.matches.averageDurationSeconds)}
               detail="Tamamlanan maçlar"
+            />
+            <Stat
+              icon={<Activity size={18} />}
+              label="DAU · giriş"
+              value={number(analytics?.loginActivity.dau)}
+              detail="Son 24 saatte giriş yapan"
+            />
+            <Stat
+              icon={<Users size={18} />}
+              label="WAU · giriş"
+              value={number(analytics?.loginActivity.wau)}
+              detail="Son 7 günde giriş yapan"
+            />
+            <Stat
+              icon={<Users size={18} />}
+              label="MAU · giriş"
+              value={number(analytics?.loginActivity.mau)}
+              detail="Son 30 günde giriş yapan"
             />
             <Stat
               icon={<Award size={18} />}

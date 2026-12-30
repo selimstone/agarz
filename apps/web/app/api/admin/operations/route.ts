@@ -35,6 +35,9 @@ export async function GET(request: NextRequest) {
       [newUsersWeek],
       [newUsersMonth],
       [activeSessions],
+      [dau],
+      [wau],
+      [mau],
       [matchesDay],
       [matchesWeek],
       [averageDuration],
@@ -65,6 +68,39 @@ export async function GET(request: NextRequest) {
           and(
             gte(userSessions.expiresAt, now),
             gte(userSessions.lastSeenAt, new Date(now.getTime() - 5 * 60_000)),
+          ),
+        ),
+      db
+        .select({
+          value: count(sql`DISTINCT ${accountActivityLogs.actorUserId}`),
+        })
+        .from(accountActivityLogs)
+        .where(
+          and(
+            gte(accountActivityLogs.createdAt, dayAgo),
+            eq(accountActivityLogs.action, "auth.login"),
+          ),
+        ),
+      db
+        .select({
+          value: count(sql`DISTINCT ${accountActivityLogs.actorUserId}`),
+        })
+        .from(accountActivityLogs)
+        .where(
+          and(
+            gte(accountActivityLogs.createdAt, weekAgo),
+            eq(accountActivityLogs.action, "auth.login"),
+          ),
+        ),
+      db
+        .select({
+          value: count(sql`DISTINCT ${accountActivityLogs.actorUserId}`),
+        })
+        .from(accountActivityLogs)
+        .where(
+          and(
+            gte(accountActivityLogs.createdAt, monthAgo),
+            eq(accountActivityLogs.action, "auth.login"),
           ),
         ),
       db
@@ -166,6 +202,13 @@ export async function GET(request: NextRequest) {
             new30d: newUsersMonth?.value ?? 0,
           },
           activeUsers5m: activeSessions?.value ?? 0,
+          loginActivity: {
+            dau: dau?.value ?? 0,
+            wau: wau?.value ?? 0,
+            mau: mau?.value ?? 0,
+            source:
+              "Başarılı web giriş olayları; canlı eşzamanlı oyuncu sayısı değildir.",
+          },
           matches: {
             last24h: matchesDay?.value ?? 0,
             last7d: matchesWeek?.value ?? 0,
