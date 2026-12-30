@@ -492,7 +492,7 @@ export async function PATCH(request: NextRequest) {
         if (announcementId) {
           await tx
             .update(gameAnnouncements)
-            .set({ endsAt: now, updatedAt: now })
+            .set({ endsAt: now, isPublished: false, updatedAt: now })
             .where(eq(gameAnnouncements.id, announcementId));
         }
         nextRoom = {
@@ -640,7 +640,7 @@ export async function DELETE(request: NextRequest) {
       if (before.announcementId) {
         await tx
           .update(gameAnnouncements)
-          .set({ endsAt: now, updatedAt: now })
+          .set({ endsAt: now, isPublished: false, updatedAt: now })
           .where(eq(gameAnnouncements.id, before.announcementId));
       }
       const closed = {
