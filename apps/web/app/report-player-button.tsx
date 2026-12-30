@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 export default function ReportPlayerButton({
   membershipNumber,
@@ -11,12 +11,14 @@ export default function ReportPlayerButton({
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const idempotencyKey = useRef<string | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || details.trim().length < 10) return;
     setBusy(true);
     setNotice("");
+    idempotencyKey.current ??= crypto.randomUUID();
     try {
       const response = await fetch("/api/reports", {
         method: "POST",
@@ -27,12 +29,13 @@ export default function ReportPlayerButton({
           category: "harassment",
           details: details.trim(),
           targetMembershipNumber: Number(membershipNumber),
-          idempotencyKey: crypto.randomUUID(),
+          idempotencyKey: idempotencyKey.current,
         }),
       });
       const result = await response.json().catch(() => null);
       if (!response.ok)
         throw new Error(result?.error ?? "Şikâyet gönderilemedi.");
+      idempotencyKey.current = null;
       setDetails("");
       setOpen(false);
       setNotice("Şikâyetin alındı. Yetkili ekip tarafından incelenecek.");
