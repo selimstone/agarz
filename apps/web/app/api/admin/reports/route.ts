@@ -88,6 +88,14 @@ export async function GET(request: NextRequest) {
     const membershipNumbers = new Map(
       profiles.map((profile) => [profile.userId, profile.membershipNumber]),
     );
+    const [currentAdminProfile] = await db
+      .select({
+        publicName: playerProfiles.publicName,
+        membershipNumber: playerProfiles.membershipNumber,
+      })
+      .from(playerProfiles)
+      .where(eq(playerProfiles.userId, access.user.id))
+      .limit(1);
 
     const targetIds = [
       ...new Set(
@@ -373,6 +381,10 @@ export async function GET(request: NextRequest) {
           canApplyGoldPenalty: access.roles.some((role) =>
             ["owner", "administrator"].includes(role),
           ),
+        },
+        currentAdmin: currentAdminProfile ?? {
+          publicName: null,
+          membershipNumber: null,
         },
       },
       { headers: { "Cache-Control": "no-store" } },
