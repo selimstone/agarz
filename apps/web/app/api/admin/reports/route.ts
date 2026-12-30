@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, desc, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { db } from "@agarz/database";
-import { chatMutes, playerProfiles, reports } from "@agarz/database/schema";
+import { adminReportWorkflow, chatMutes, playerProfiles, reports } from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
 
 export const runtime = "nodejs";
@@ -93,10 +93,24 @@ export async function GET(request: NextRequest) {
         activeMutes.set(mute.userId, mute.expiresAt);
     }
 
+    const workflowRows = rows.length
+      ? await db
+          .select()
+          .from(adminReportWorkflow)
+          .where(inArray(adminReportWorkflow.reportId, rows.map((row) => row.id)))
+      : [];
+    const workflowByReport = new Map(workflowRows.map((row) => [row.reportId, row]));
+
     return NextResponse.json(
       {
         reports: rows.map((row) => ({
           ...row,
+          workflow: workflowByReport.get(row.id) ?? {
+            assignedToUserId: null,
+            priority: "normal",
+            internalNote: null,
+            updatedAt: null,
+          },
           reporterName: names.get(row.reporterUserId) ?? "Silinmiş hesap",
           targetName: row.targetUserId
             ? (names.get(row.targetUserId) ?? "Silinmiş hesap")

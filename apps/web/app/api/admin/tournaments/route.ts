@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
-import { adminAuditLog, tournaments } from "@agarz/database/schema";
+import { adminAuditLog, tournamentEntrants, tournamentGames, tournaments } from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 
@@ -23,6 +24,52 @@ const schema = z
       ),
   })
   .strict();
+
+export async function GET(request: NextRequest) {
+  const access = await requireAdmin(request, ["owner", "administrator"]);
+  if (!access.ok) return access.response;
+  try {
+    const rows = await db
+      .select()
+      .from(tournaments)
+      .orderBy(desc(tournaments.createdAt))
+      .limit(100);
+    const ids = rows.map((row) => row.id);
+    const [entrants, games] = ids.length
+      ? await Promise.all([
+          db.select({
+            tournamentId: tournamentEntrants.tournamentId,
+            userId: tournamentEntrants.userId,
+          }).from(tournamentEntrants).where(inArray(tournamentEntrants.tournamentId, ids)),
+          db.select({
+            tournamentId: tournamentGames.tournamentId,
+            status: tournamentGames.status,
+          }).from(tournamentGames).where(inArray(tournamentGames.tournamentId, ids)),
+        ])
+      : [[], []];
+    const entrantCounts = new Map<string, number>();
+    const gameCounts = new Map<string, { total: number; completed: number }>();
+    for (const entrant of entrants) entrantCounts.set(entrant.tournamentId, (entrantCounts.get(entrant.tournamentId) ?? 0) + 1);
+    for (const game of games) {
+      const current = gameCounts.get(game.tournamentId) ?? { total: 0, completed: 0 };
+      current.total += 1;
+      if (game.status === "completed") current.completed += 1;
+      gameCounts.set(game.tournamentId, current);
+    }
+    return NextResponse.json({
+      tournaments: rows.map((row) => ({
+        ...row,
+        entrantCount: entrantCounts.get(row.id) ?? 0,
+        gameCount: gameCounts.get(row.id)?.total ?? 0,
+        completedGameCount: gameCounts.get(row.id)?.completed ?? 0,
+        isDefaultTournament: row.name === "Turnuva 1" || row.name === "Turnuva 2",
+      })),
+    }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    console.error("Admin tournament list failed", error);
+    return NextResponse.json({ error: "Turnuva listesi alınamadı." }, { status: 503 });
+  }
+}
 
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request))
