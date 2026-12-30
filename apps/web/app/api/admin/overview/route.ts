@@ -122,6 +122,7 @@ export async function GET(request: NextRequest) {
               reason: adminAuditLog.reason,
               actorName: playerProfiles.publicName,
               actorEmail: users.email,
+              actorMembershipNumber: playerProfiles.membershipNumber,
               createdAt: adminAuditLog.createdAt,
             })
             .from(adminAuditLog)
