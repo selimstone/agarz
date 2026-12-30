@@ -34,6 +34,17 @@ const updateSchema = z
         message: "Diğer gerekçesi için açıklama zorunludur.",
       });
     }
+    if (
+      value.status === "dismissed" &&
+      value.reviewed === false &&
+      !["wrong_report", "duplicate", "other"].includes(value.closeReason ?? "")
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["closeReason"],
+        message: "İncelemeden kapatırken yalnızca yanlış şikâyet, mükerrer veya diğer gerekçesi seçilebilir.",
+      });
+    }
   });
 
 export async function PATCH(
