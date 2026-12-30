@@ -112,13 +112,19 @@ export async function POST(request: NextRequest) {
             ? (data.database as Record<string, unknown>)
             : {};
 
-        if (typeof processStats.cpuPercent === "number" && processStats.cpuPercent > 85)
+        if (
+          typeof processStats.cpuPercent === "number" &&
+          processStats.cpuPercent > 85
+        )
           detected.push({
             alertKey: "game-server:cpu-high:" + index,
             category: "performance",
             severity: "warning",
             title: "Game-server CPU kullanımı yüksek",
-            message: "Son örnekte CPU kullanımı %" + processStats.cpuPercent.toFixed(1) + " ölçüldü (eşik: %85).",
+            message:
+              "Son örnekte CPU kullanımı %" +
+              processStats.cpuPercent.toFixed(1) +
+              " ölçüldü (eşik: %85).",
             targetType: "game_server",
             targetId: result.url,
           });
@@ -128,7 +134,10 @@ export async function POST(request: NextRequest) {
             category: "performance",
             severity: tickStats.p99Ms > 66.68 ? "critical" : "warning",
             title: "Oyun döngüsü hedef süresini aşıyor",
-            message: "Tick p99 " + tickStats.p99Ms.toFixed(2) + " ms; 30 Hz hedef bütçesi 33.34 ms.",
+            message:
+              "Tick p99 " +
+              tickStats.p99Ms.toFixed(2) +
+              " ms; 30 Hz hedef bütçesi 33.34 ms.",
             targetType: "game_server",
             targetId: result.url,
           });
@@ -138,7 +147,10 @@ export async function POST(request: NextRequest) {
             category: "performance",
             severity: loopStats.p99Ms > 250 ? "critical" : "warning",
             title: "Node.js event loop gecikmesi yüksek",
-            message: "Event-loop p99 " + loopStats.p99Ms.toFixed(2) + " ms (eşik: 100 ms).",
+            message:
+              "Event-loop p99 " +
+              loopStats.p99Ms.toFixed(2) +
+              " ms (eşik: 100 ms).",
             targetType: "game_server",
             targetId: result.url,
           });
@@ -152,7 +164,10 @@ export async function POST(request: NextRequest) {
             targetType: "game_server",
             targetId: result.url,
           });
-        if (runtimeStats.redisEnabled === true && runtimeStats.redisReady === false)
+        if (
+          runtimeStats.redisEnabled === true &&
+          runtimeStats.redisReady === false
+        )
           detected.push({
             alertKey: "game-server:redis-unavailable:" + index,
             category: "redis",
