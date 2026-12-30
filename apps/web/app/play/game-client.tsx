@@ -1195,7 +1195,7 @@ setActiveLeaderboard(
         const stats = Array.isArray(data.roomStats) ? data.roomStats : [];
         const configuredRooms = stats
           .map((item) => item.roomId)
-          .filter((roomId) => /^(?:(?:ffa|safe-zone)-[1-9]\\d{0,2}|tournament-[1-9]\\d*)$/.test(roomId));
+          .filter((roomId) => /^(?:(?:ffa|safe-zone)-[1-9]\d{0,2}|tournament-[1-9]\d*)$/.test(roomId));
         const availableRooms = Array.isArray(data.availableRooms) ? data.availableRooms : [];
         const nextRooms = [...new Set([...configuredRooms, ...availableRooms])]
           .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
@@ -2092,7 +2092,7 @@ setActiveLeaderboard(
   const selectedLobbyTournament = lobbyRoomStats.find(
     (item) => item.roomId === room && item.isTournamentRoom,
   );
-  const isStaticTournamentRoom = /^tournament-[1-9]\\d*$/.test(room);
+  const isStaticTournamentRoom = /^tournament-[1-9]\d*$/.test(room);
   const lobbyTournamentNotRunning =
     isStaticTournamentRoom &&
     selectedLobbyTournament?.tournamentStatus !== "running";
