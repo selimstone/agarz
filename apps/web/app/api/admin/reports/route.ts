@@ -3,6 +3,7 @@ import { and, desc, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { db } from "@agarz/database";
 import {
   accountActivityLogs,
+  adminAuditLog,
   adminReportWorkflow,
   adminRoles,
   chatMutes,
@@ -105,7 +106,7 @@ export async function GET(request: NextRequest) {
           .filter((id): id is string => Boolean(id)),
       ),
     ];
-    const [muteRows, workflowRows, adminRows, historyRows, reportEvents, walletRows, penaltyRows, refundRows] = await Promise.all([
+    const [muteRows, workflowRows, adminRows, historyRows, accountActivityEvents, adminAuditEvents, walletRows, penaltyRows, refundRows] = await Promise.all([
       targetIds.length
         ? db
             .select({
@@ -182,6 +183,25 @@ export async function GET(request: NextRequest) {
             )
             .orderBy(desc(accountActivityLogs.createdAt))
         : Promise.resolve([]),
+      rows.length
+        ? db
+            .select({
+              targetId: adminAuditLog.targetId,
+              actorUserId: adminAuditLog.actorUserId,
+              action: adminAuditLog.action,
+              afterState: adminAuditLog.afterState,
+              metadata: sql`'{}'::jsonb`.as("metadata"),
+              createdAt: adminAuditLog.createdAt,
+            })
+            .from(adminAuditLog)
+            .where(
+              and(
+                eq(adminAuditLog.targetType, "report"),
+                inArray(adminAuditLog.targetId, rows.map((row) => row.id)),
+              ),
+            )
+            .orderBy(desc(adminAuditLog.createdAt))
+        : Promise.resolve([]),
       targetIds.length
         ? db
             .select({
@@ -204,6 +224,8 @@ export async function GET(request: NextRequest) {
             .where(inArray(reportGoldPenaltyRefunds.reportId, rows.map((row) => row.id)))
         : Promise.resolve([]),
     ]);
+
+    const reportEvents = [...accountActivityEvents, ...adminAuditEvents];
 
     const activeMutes = new Map<string, Date | null>();
     for (const mute of muteRows) {
