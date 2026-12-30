@@ -176,15 +176,19 @@ export async function POST(request: NextRequest) {
     const channels = targetUserId
       ? groupChatEvidence(evidenceRows, user.id, targetUserId)
       : { general: [], team: [], clan: [] };
+    const messageCount =
+      channels.general.length + channels.team.length + channels.clan.length;
     const evidenceSnapshot = {
       timezone: "Europe/Istanbul",
       localDate,
       capturedAt: capturedAt.toISOString(),
-      availability: evidenceRows.length ? "captured" : "no_messages",
-      messageCount: evidenceRows.length,
-      note: evidenceRows.length
+      availability: messageCount ? "captured" : "no_messages",
+      messageCount,
+      note: messageCount
         ? null
-        : "Şikâyet gününde ilgili oyuncular için kayıtlı sohbet mesajı bulunamadı. Geçmiş mesajlar geriye dönük oluşturulmaz.",
+        : evidenceRows.length
+          ? "Bu tarihte mesajlar kaydedilmişti ancak ortak Team/Clan grubu bulunmadığı için özel kanal mesajları delile eklenmedi."
+          : "Şikâyet gününde ilgili oyuncular için kayıtlı sohbet mesajı bulunamadı. Geçmiş mesajlar geriye dönük oluşturulmaz.",
       privacyScope:
         "Genel sohbetten yalnızca şikâyet eden ve edilen oyuncuların mesajları; Team ve Clan sohbetlerinden ise yalnızca iki oyuncunun ortak grup kayıtları alınır.",
       channels,
