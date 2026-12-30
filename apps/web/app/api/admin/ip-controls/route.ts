@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isIP } from "node:net";
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
   if (!access.ok) return access.response;
 
   const parsed = z
-    .object({ ipAddress: z.string().trim().min(1).max(45) })
+    .object({ ipAddress: z.string().trim().min(1).max(45).refine((value) => isIP(value) !== 0) })
     .strict()
     .safeParse(await readJsonBody(request));
   if (!parsed.success)
