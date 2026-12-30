@@ -6,7 +6,7 @@ export function adminRoomLabel(roomId: string | null | undefined) {
   if (match) {
     return (match[1].toLowerCase() === "ffa" ? "FFA " : "Güvenli Alan ") + match[2];
   }
-  return roomId.replace(/[._-]+/g, " ");
+  return "Diğer oyun odası";
 }
 
 export function adminRecordReference(value: string | null | undefined) {
@@ -14,7 +14,7 @@ export function adminRecordReference(value: string | null | undefined) {
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
     return "Kayıt #" + value.slice(0, 8).toUpperCase();
   }
-  return value.replace(/[._-]+/g, " ");
+  return "Kayıt referansı";
 }
 
 export const adminRoleLabels: Record<string, string> = {
