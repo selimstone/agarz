@@ -404,7 +404,7 @@ export default function AdminWorkspaceShell({
             ) : selectedPath === "/admin/analytics" ? (
               <AdminAnalytics />
             ) : selectedPath === "/admin/last-winners" ? (
-              <AdminLastWinners />
+              <AdminLastWinners canEdit={roles.includes("owner")} />
             ) : selectedPath === "/admin/records" ? (
               <AdminOperationsCenter key={selectedPath} initialTab="records" showTabs={false} />
             ) : selectedPath === "/admin/alerts" ? (
