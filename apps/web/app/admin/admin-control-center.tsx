@@ -110,6 +110,9 @@ type AdminReport = {
     };
   } | null;
   evidenceCapturedAt: string | null;
+  resolvedAt: string | null;
+  resolvedByName: string | null;
+  resolvedByMembershipNumber: number | null;
   reviewedAt: string | null;
   closedWithoutReview: boolean;
   closeReason: string | null;
