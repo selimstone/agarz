@@ -71,9 +71,11 @@ export async function PATCH(
           status: reports.status,
           category: reports.category,
           targetUserId: reports.targetUserId,
+          reviewedAt: reports.reviewedAt,
         })
         .from(reports)
         .where(eq(reports.id, reportId))
+        .for("update")
         .limit(1);
       if (!before) return { error: "not-found" as const };
       if (before.status === "resolved" || before.status === "dismissed")
@@ -81,11 +83,12 @@ export async function PATCH(
 
       const now = new Date();
       const isClosed = parsed.data.status === "resolved" || parsed.data.status === "dismissed";
-      const reviewed = parsed.data.status === "reviewing"
-        ? true
-        : parsed.data.status === "dismissed"
-          ? (parsed.data.reviewed ?? true)
-          : true;
+      const reviewed = Boolean(before.reviewedAt);
+      const wantsReviewedClosure =
+        parsed.data.status === "resolved" ||
+        (parsed.data.status === "dismissed" && (parsed.data.reviewed ?? true));
+      if (wantsReviewedClosure && !reviewed)
+        return { error: "not-reviewed" as const };
       const closeReason = parsed.data.status === "dismissed"
         ? parsed.data.closeReason ?? null
         : null;
@@ -99,7 +102,7 @@ export async function PATCH(
           status: parsed.data.status,
           resolvedByUserId: isClosed ? access.user.id : null,
           resolvedAt: isClosed ? now : null,
-          reviewedAt: reviewed ? now : null,
+          reviewedAt: before.reviewedAt,
           closedWithoutReview,
           closeReason,
           closeNote,
@@ -166,6 +169,8 @@ export async function PATCH(
       return NextResponse.json({ error: "Rapor bulunamadı." }, { status: 404 });
     if (result.error === "already-closed")
       return NextResponse.json({ error: "Bu şikâyet zaten sonuçlandırılmış veya kapatılmış." }, { status: 409 });
+    if (result.error === "not-reviewed")
+      return NextResponse.json({ error: "Bu işlemi tamamlamadan önce sohbet delillerini açıp incelemelisin. İncelemeden kapatmak için ayrı seçeneği kullan." }, { status: 409 });
     return NextResponse.json({ success: true, report: result.report });
   } catch (error) {
     console.error("Admin report update failed", error);
