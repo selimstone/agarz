@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 
 type Section =
-  "overview" | "users" | "reports" | "skins" | "settings" | "audit";
+  "overview" | "users" | "reports" | "skins" | "audit";
 
 type Overview = {
   stats: {
@@ -121,14 +121,6 @@ type PendingSkin = {
   ownerName: string | null;
 };
 
-type GameSettings = {
-  maintenanceMode: boolean;
-  chatEnabled: boolean;
-  ffaEnabled: boolean;
-  maxPlayersPerRoom: number;
-  matchDurationMinutes: number;
-};
-
 type ActivityEntry = {
   id: string;
   actorUserId: string | null;
@@ -206,11 +198,6 @@ const sectionCopy: Record<
     title: "Skin moderasyonu",
     eyebrow: "TOPLULUK İÇERİĞİ",
     text: "Oyuncuların gönderdiği skinleri görsel olarak incele ve yayın kararını ver.",
-  },
-  settings: {
-    title: "Oyun ayarları",
-    eyebrow: "PLATFORM KONTROLÜ",
-    text: "Genel erişim, sohbet ve maç kurallarını oyun sunucusuna güvenli şekilde uygula.",
   },
   audit: {
     title: "İşlem kayıtları",
@@ -676,10 +663,7 @@ export default function AdminControlCenter({ section }: { section: Section }) {
   const [canModerateSkins, setCanModerateSkins] = useState(false);
   const [canUploadCatalogSkins, setCanUploadCatalogSkins] = useState(false);
 
-  const [settings, setSettings] = useState<GameSettings | null>(null);
-  const [settingsUpdatedAt, setSettingsUpdatedAt] = useState<string | null>(
-    null,
-  );
+
 
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [activityOffset, setActivityOffset] = useState(0);
@@ -760,15 +744,6 @@ export default function AdminControlCenter({ section }: { section: Section }) {
     setCanUploadCatalogSkins(Boolean(data.permissions?.canUploadCatalog));
   }, []);
 
-  const loadSettings = useCallback(async () => {
-    const data = await api<{
-      settings: GameSettings;
-      updatedAt: string | null;
-    }>("/api/admin/settings");
-    setSettings(data.settings);
-    setSettingsUpdatedAt(data.updatedAt ?? null);
-  }, []);
-
   const loadActivity = useCallback(
     async (offset = activityOffset) => {
       const data = await api<{
@@ -798,9 +773,6 @@ export default function AdminControlCenter({ section }: { section: Section }) {
       } else if (section === "skins") {
         await loadOverview();
         await loadSkins();
-      } else if (section === "settings") {
-        await loadOverview();
-        await loadSettings();
       } else if (section === "audit") {
         await loadOverview();
         await loadActivity(0);
@@ -818,7 +790,6 @@ export default function AdminControlCenter({ section }: { section: Section }) {
     loadUsers,
     loadReports,
     loadSkins,
-    loadSettings,
     loadActivity,
   ]);
 
@@ -1091,22 +1062,6 @@ export default function AdminControlCenter({ section }: { section: Section }) {
     });
   }
 
-  async function saveSettings(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!settings) return;
-    await runAction("settings", async () => {
-      const data = await api<{ settings: GameSettings; updatedAt: string }>(
-        "/api/admin/settings",
-        json("PATCH", settings),
-      );
-      setSettings(data.settings);
-      setSettingsUpdatedAt(data.updatedAt);
-      setResult(
-        "Oyun ayarları kaydedildi. Oyun sunucusu yaklaşık 10 saniye içinde yeni değerleri alır.",
-      );
-    });
-  }
-
   async function searchUsers(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     await runAction("search", async () => loadUsers(userQuery));
@@ -1222,15 +1177,6 @@ export default function AdminControlCenter({ section }: { section: Section }) {
               busy={busy}
               onModerate={moderateSkin}
               onUpload={uploadCatalogSkin}
-            />
-          )}
-          {section === "settings" && (
-            <SettingsSection
-              settings={settings}
-              updatedAt={settingsUpdatedAt}
-              onChange={setSettings}
-              onSave={saveSettings}
-              busy={busy === "settings"}
             />
           )}
           {section === "audit" && (
@@ -2165,127 +2111,6 @@ function SkinsSection(props: {
   );
 }
 
-function SettingsSection(props: {
-  settings: GameSettings | null;
-  updatedAt: string | null;
-  onChange: (settings: GameSettings) => void;
-  onSave: (event: FormEvent<HTMLFormElement>) => void;
-  busy: boolean;
-}) {
-  if (!props.settings)
-    return (
-      <div className="ac-empty-state">
-        <strong>Ayarlar yüklenemedi</strong>
-      </div>
-    );
-  const settings = props.settings;
-  const toggle = (
-    key: "maintenanceMode" | "chatEnabled" | "ffaEnabled",
-    title: string,
-    description: string,
-  ) => (
-    <label className="ac-setting-switch" key={key}>
-      <span>
-        <strong>{title}</strong>
-        <small>{description}</small>
-      </span>
-      <input
-        type="checkbox"
-        checked={settings[key]}
-        onChange={(event) =>
-          props.onChange({ ...settings, [key]: event.target.checked })
-        }
-      />
-      <i />
-    </label>
-  );
-  return (
-    <form className="ac-stack" onSubmit={props.onSave}>
-      <section className="ac-panel">
-        <div className="ac-panel-heading">
-          <div>
-            <span className="ac-eyebrow">GENEL ERİŞİM</span>
-            <h2>Platform kontrolleri</h2>
-            <p>Bu ayarlar yeni bağlantıları ve oyun içi iletişimi etkiler.</p>
-          </div>
-          <span className="ac-state-pill is-info">Owner</span>
-        </div>
-        <div className="ac-setting-list">
-          {toggle(
-            "ffaEnabled",
-            "FFA sunucusu",
-            "Kapalı olduğunda yeni oyuncu ve izleyici bağlantıları reddedilir.",
-          )}
-          {toggle(
-            "maintenanceMode",
-            "Bakım modu",
-            "Etkinleştirildiğinde yeni oyuncular geçici olarak odaya alınmaz.",
-          )}
-          {toggle(
-            "chatEnabled",
-            "Oyun içi sohbet",
-            "Oda içindeki sohbet kanallarını açar veya kapatır.",
-          )}
-        </div>
-      </section>
-      <section className="ac-panel">
-        <div className="ac-panel-heading">
-          <div>
-            <span className="ac-eyebrow">MAÇ KURALLARI</span>
-            <h2>Oyun limitleri</h2>
-            <p>
-              Değişiklikler kaydedildikten sonra oyun sunucusu ayarları yeniler.
-            </p>
-          </div>
-        </div>
-        <div className="ac-form-grid">
-          <label>
-            Maksimum oda oyuncusu
-            <input
-              type="number"
-              min="2"
-              max="100"
-              value={settings.maxPlayersPerRoom}
-              onChange={(event) =>
-                props.onChange({
-                  ...settings,
-                  maxPlayersPerRoom: Number(event.target.value),
-                })
-              }
-              required
-            />
-          </label>
-          <label>
-            Maç süresi (dakika)
-            <input
-              type="number"
-              min="5"
-              max="120"
-              value={settings.matchDurationMinutes}
-              onChange={(event) =>
-                props.onChange({
-                  ...settings,
-                  matchDurationMinutes: Number(event.target.value),
-                })
-              }
-              required
-            />
-          </label>
-        </div>
-        <div className="ac-save-bar">
-          <span>Son kayıt: {date(props.updatedAt)}</span>
-          <button
-            className="ac-button ac-button-primary"
-            type="submit"
-            disabled={props.busy}
-          >
-            {props.busy ? "Kaydediliyor..." : "Ayarları kaydet"}
-          </button>
-        </div>
-      </section>
-    </form>
-  );
-}
 
 function AuditSection(props: {
   entries: ActivityEntry[];
