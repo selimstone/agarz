@@ -574,7 +574,9 @@ export default function GameClient({
   const switchLiveRoom = useCallback(
     (nextRoom: string) => {
       if (
-        !/^(?:ffa-[1-6]|safe-zone-[1-2])$/.test(nextRoom) ||
+        !/^(?:(?:ffa|safe-zone)-[1-9]\\d{0,2}|tournament-[1-9]\\d*)$/.test(
+          nextRoom,
+        ) ||
         nextRoom === room
       ) {
         if (nextRoom === room) setMenuOpen(false);
