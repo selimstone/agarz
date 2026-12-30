@@ -27,14 +27,18 @@ test("chat evidence includes one-sided reporter messages from groups shared by b
     { channel: "clan", senderUserId: "reporter", clanTag: "RED", id: 4 },
     { channel: "clan", senderUserId: "reporter", clanTag: "BLUE", id: 5 },
     { channel: "general", senderUserId: "target", id: 6 },
+    // Interleaving players in the same shared room must remain in the snapshot.
+    { channel: "general", senderUserId: "third-party", id: 7 },
+    { channel: "team", senderUserId: "third-party", teamId: "team-a", id: 8 },
+    { channel: "clan", senderUserId: "third-party", clanTag: "RED", id: 9 },
   ];
 
   // Team/Clan privacy is based on membership fetched at report time, not on
   // whether both people happened to send a message in that channel that day.
   const grouped = groupChatEvidence(rows, ["team-a"], ["RED"]);
-  assert.deepEqual(grouped.general.map((row) => row.id), [1, 6]);
-  assert.deepEqual(grouped.team.map((row) => row.id), [2]);
-  assert.deepEqual(grouped.clan.map((row) => row.id), [4]);
+  assert.deepEqual(grouped.general.map((row) => row.id), [1, 6, 7]);
+  assert.deepEqual(grouped.team.map((row) => row.id), [2, 8]);
+  assert.deepEqual(grouped.clan.map((row) => row.id), [4, 9]);
 });
 
 test("private channel messages are not exposed when the players do not share a group", () => {
