@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
-  const access = await requireAdmin(request, ["owner"]);
+  const access = await requireAdmin(request, ["owner", "administrator"]);
   if (!access.ok) return access.response;
   const parsed = schema.safeParse(await readJsonBody(request, 4096));
   if (!parsed.success) return NextResponse.json({ error: "Oda veya oyuncu adı geçersiz." }, { status: 400 });
