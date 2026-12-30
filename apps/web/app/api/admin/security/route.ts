@@ -93,10 +93,100 @@ export async function GET(request: NextRequest) {
       )
       .orderBy(desc(accountActivityLogs.createdAt))
       .limit(100);
+    const adminUsers = await db
+      .select({
+        userId: adminRoles.userId,
+        role: adminRoles.role,
+        email: users.email,
+        publicName: playerProfiles.publicName,
+      })
+      .from(adminRoles)
+      .leftJoin(users, eq(users.id, adminRoles.userId))
+      .leftJoin(playerProfiles, eq(playerProfiles.userId, adminRoles.userId));
+    const adminIds = [...new Set(adminUsers.map((item) => item.userId))];
+    const activityRows = adminIds.length
+      ? await db
+          .select({
+            actorUserId: accountActivityLogs.actorUserId,
+            createdAt: accountActivityLogs.createdAt,
+          })
+          .from(accountActivityLogs)
+          .where(inArray(accountActivityLogs.actorUserId, adminIds))
+          .orderBy(desc(accountActivityLogs.createdAt))
+          .limit(5_000)
+      : [];
+    const latestActivity = new Map<string, Date>();
+    for (const event of activityRows) {
+      if (event.actorUserId && !latestActivity.has(event.actorUserId))
+        latestActivity.set(event.actorUserId, event.createdAt);
+    }
+    const admins = new Map<
+      string,
+      {
+        userId: string;
+        email: string | null;
+        publicName: string | null;
+        roles: string[];
+        lastActivityAt: Date | null;
+        inactiveDays: number | null;
+      }
+    >();
+    for (const item of adminUsers) {
+      const current = admins.get(item.userId) ?? {
+        userId: item.userId,
+        email: item.email,
+        publicName: item.publicName,
+        roles: [],
+        lastActivityAt: latestActivity.get(item.userId) ?? null,
+        inactiveDays: null,
+      };
+      if (!current.roles.includes(item.role)) current.roles.push(item.role);
+      current.inactiveDays = current.lastActivityAt
+        ? Math.floor((now.getTime() - current.lastActivityAt.getTime()) / 86_400_000)
+        : null;
+      admins.set(item.userId, current);
+    }
+    const failedAttempts = events.filter(
+      (event) =>
+        event.action === "auth.login.failed" &&
+        event.createdAt.getTime() >= now.getTime() - 15 * 60_000,
+    );
+    const suspiciousAttempts = new Map<string, number>();
+    for (const event of failedAttempts) {
+      const metadata =
+        event.metadata && typeof event.metadata === "object"
+          ? (event.metadata as Record<string, unknown>)
+          : {};
+      const email =
+        typeof metadata.attemptedEmail === "string"
+          ? metadata.attemptedEmail
+          : "unknown";
+      suspiciousAttempts.set(email, (suspiciousAttempts.get(email) ?? 0) + 1);
+    }
     return NextResponse.json(
       {
         sessions: [...sessions.values()],
-        events,
+        events: events.map((event) => {
+          const metadata =
+            event.metadata && typeof event.metadata === "object"
+              ? (event.metadata as Record<string, unknown>)
+              : {};
+          const attemptedEmail =
+            typeof metadata.attemptedEmail === "string"
+              ? metadata.attemptedEmail
+              : null;
+          return {
+            ...event,
+            attemptedEmail,
+            suspicious:
+              event.action === "auth.login.failed" &&
+              attemptedEmail !== null &&
+              (suspiciousAttempts.get(attemptedEmail) ?? 0) >= 3,
+          };
+        }),
+        admins: [...admins.values()].sort(
+          (a, b) => (b.inactiveDays ?? -1) - (a.inactiveDays ?? -1),
+        ),
         currentUserId: access.user.id,
       },
       { headers: { "Cache-Control": "no-store" } },
