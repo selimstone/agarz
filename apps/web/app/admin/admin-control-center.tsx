@@ -1116,6 +1116,14 @@ export default function AdminControlCenter({ section }: { section: Section }) {
     amount: number,
     reason: string,
   ) {
+    if (
+      !window.confirm(
+        (report.targetMembershipNumber
+          ? "Oyuncu #" + report.targetMembershipNumber
+          : "Hedef oyuncu") +
+          " hesabından " + number(amount) + " Gold kesilsin mi? Bu şikâyette ikinci kez ceza uygulanamaz.",
+      )
+    ) return;
     await runAction("report-penalty:" + report.id, async () => {
       await api(
         "/api/admin/reports/" + report.id + "/gold-penalty",
