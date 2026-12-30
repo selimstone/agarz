@@ -250,8 +250,14 @@ function Stat({
   );
 }
 
-export default function AdminOperationsCenter() {
-  const [tab, setTab] = useState<TabId>("tournaments");
+export default function AdminOperationsCenter({
+  initialTab = "tournaments",
+  showTabs = true,
+}: {
+  initialTab?: TabId;
+  showTabs?: boolean;
+} = {}) {
+  const [tab, setTab] = useState<TabId>(initialTab);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [telemetry, setTelemetry] = useState<Telemetry[]>([]);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
@@ -320,28 +326,30 @@ export default function AdminOperationsCenter() {
   useEffect(() => {
     let active = true;
     void (async () => {
-      try {
-        const seeded = await api<{
-          created: Array<{ id: string; name: string }>;
-        }>("/api/admin/tournaments/bootstrap", { method: "POST" });
-        if (active && seeded.created.length)
-          setNotice(
-            "Eksik olan Turnuva 1 ve Turnuva 2 kayıtları oluşturuldu. Diğer turnuvalara dokunulmadı.",
-          );
-      } catch (cause) {
-        if (active)
-          setError(
-            cause instanceof Error
-              ? cause.message
-              : "Varsayılan turnuvalar hazırlanamadı.",
-          );
+      if (initialTab === "tournaments") {
+        try {
+          const seeded = await api<{
+            created: Array<{ id: string; name: string }>;
+          }>("/api/admin/tournaments/bootstrap", { method: "POST" });
+          if (active && seeded.created.length)
+            setNotice(
+              "Eksik olan Turnuva 1 ve Turnuva 2 kayıtları oluşturuldu. Diğer turnuvalara dokunulmadı.",
+            );
+        } catch (cause) {
+          if (active)
+            setError(
+              cause instanceof Error
+                ? cause.message
+                : "Varsayılan turnuvalar hazırlanamadı.",
+            );
+        }
       }
       if (active) await load();
     })();
     return () => {
       active = false;
     };
-  }, [load]);
+  }, [initialTab, load]);
 
   async function runAction(
     key: string,
@@ -449,12 +457,25 @@ export default function AdminOperationsCenter() {
     <main className="op-page">
       <header className="op-heading">
         <div>
-          <div className="op-eyebrow">AGARZ / CONTROL ROOM</div>
-          <h1>Operasyon Merkezi</h1>
-          <p>
-            Turnuvalar, oyun verileri, sunucu durumu, moderasyon, rekor
-            doğrulama ve yönetici güvenliği.
-          </p>
+          <div className="op-eyebrow">AGARZ / ADMINISTRATION</div>
+          <h1>{{
+            tournaments: "Turnuva Yönetimi",
+            analytics: "Oyun Analitiği",
+            servers: "Sunucu Sağlığı",
+            reports: "Rapor İş Akışı",
+            records: "Rekor İnceleme",
+            security: "Yönetici Güvenliği",
+            alerts: "Sistem Uyarıları",
+          }[tab]}</h1>
+          <p>{{
+            tournaments: "Turnuva organizasyonları ve bracket işlemleri.",
+            analytics: "Oyuncu aktivitesi, maç hacmi ve büyüme metrikleri.",
+            servers: "Bu görünüm Sunucu Sağlığı sayfasına taşındı.",
+            reports: "Mevcut rapor akışının atama ve öncelik kontrolleri.",
+            records: "Gerçek rekorların, maçlarının ve Onur Tablosu adlarının denetimi.",
+            security: "Yönetici oturumları ve güvenlik olayları.",
+            alerts: "Sunucu ve oyun sisteminin tespit ettiği uyarılar.",
+          }[tab]}</p>
         </div>
         <button
           type="button"
@@ -477,7 +498,7 @@ export default function AdminOperationsCenter() {
           {error}
         </div>
       ) : null}
-      <nav className="op-tabs" aria-label="Operasyon bölümleri">
+      {showTabs ? <nav className="op-tabs" aria-label="Bölüm geçişleri">
         {TABS.map((item) => {
           const Icon = item.icon;
           return (
@@ -492,10 +513,10 @@ export default function AdminOperationsCenter() {
             </button>
           );
         })}
-      </nav>
+      </nav> : null}
       {loading ? (
         <div className="op-loading">
-          <span className="op-loader" /> Operasyon verileri yükleniyor…
+          <span className="op-loader" /> Bölüm verileri yükleniyor…
         </div>
       ) : null}
 
