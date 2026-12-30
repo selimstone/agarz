@@ -23,7 +23,6 @@ export async function PATCH(
 
   try {
     const now = new Date();
-    const now = new Date();
     const [updated] = await db
       .update(playerNotifications)
       .set({
