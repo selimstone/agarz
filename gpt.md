@@ -67,9 +67,9 @@
 ## 8. GitHub ve Pull Request
 
 - Aktif branch: `feature/ffa-safe-zone-completion`
-- Commit durumu: bu rapor ve degisiklikler commit edilmeden once branch durumu kontrol edilmelidir.
-- Push durumu: henüz tamamlanmadı.
-- PR durumu: henüz tamamlanmadı.
+- Commit durumu: `f9d667d feat(game): complete FFA safe-zone lifecycle`.
+- Push durumu: branch GitHub'a push edildi.
+- PR durumu: `https://github.com/selimstone/agarz/pull/24` açık/draft değil.
 - Merge edilmedi.
 
 ## 9. Bilinen Sorunlar
