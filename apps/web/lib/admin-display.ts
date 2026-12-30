@@ -1,6 +1,8 @@
 export function adminRoomLabel(roomId: string | null | undefined) {
   if (!roomId) return "Oda belirtilmedi";
   const match = roomId.match(/^(ffa|safe-zone)-(\d+)$/i);
+  const tournament = roomId.match(/^tournament-(\d+)$/i);
+  if (tournament) return "Turnuva " + tournament[1];
   if (match) {
     return (match[1].toLowerCase() === "ffa" ? "FFA " : "Güvenli Alan ") + match[2];
   }
