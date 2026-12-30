@@ -1084,7 +1084,7 @@ export default function AdminOperationsCenter({
                     />
                     <Stat
                       icon={<Activity size={17} />}
-                      label="Oyun döngüsü · %95"
+                      label="Oyun döngüsü gecikmesi · %95"
                       value={(server.tick?.p95Ms ?? 0).toFixed(2) + " ms"}
                       detail={
                         "En yüksek %1 dilim: " + (server.tick?.p99Ms ?? 0).toFixed(2) + " ms"
