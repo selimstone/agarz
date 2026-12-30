@@ -263,7 +263,7 @@ export async function POST(request: NextRequest) {
         and(
           eq(chatMessages.channel, "general"),
           inArray(chatMessages.roomId, generalRoomIds),
-        ),
+        )!,
       );
     }
     if (sharedTeamIds.length && sharedTeamRoomIds.length) {
@@ -272,7 +272,7 @@ export async function POST(request: NextRequest) {
           eq(chatMessages.channel, "team"),
           inArray(chatMessages.teamId, sharedTeamIds),
           inArray(chatMessages.roomId, sharedTeamRoomIds),
-        ),
+        )!,
       );
     }
     if (sharedClanTags.length && sharedClanRoomIds.length) {
@@ -281,7 +281,7 @@ export async function POST(request: NextRequest) {
           eq(chatMessages.channel, "clan"),
           inArray(chatMessages.clanTag, sharedClanTags),
           inArray(chatMessages.roomId, sharedClanRoomIds),
-        ),
+        )!,
       );
     }
 
