@@ -684,7 +684,7 @@ export default function HomePage() {
             ...gameStatus.roomStats
               .map((item) => item.roomId)
               .filter((roomId) =>
-                /^(?:(?:ffa|safe-zone)-[1-9]\\d{0,2}|tournament-[1-9]\\d*)$/.test(
+                /^(?:(?:ffa|safe-zone)-[1-9]\d{0,2}|tournament-[1-9]\d*)$/.test(
                   roomId,
                 ),
               ),
