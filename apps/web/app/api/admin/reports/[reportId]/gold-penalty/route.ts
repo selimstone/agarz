@@ -49,7 +49,6 @@ export async function POST(
           id: reports.id,
           targetUserId: reports.targetUserId,
           status: reports.status,
-          reviewedAt: reports.reviewedAt,
         })
         .from(reports)
         .where(eq(reports.id, reportId))
@@ -57,7 +56,6 @@ export async function POST(
         .limit(1);
       if (!report) return { error: "not-found" as const };
       if (!report.targetUserId) return { error: "no-target" as const };
-      if (!report.reviewedAt) return { error: "not-reviewed" as const };
       if (report.status === "resolved" || report.status === "dismissed")
         return { error: "closed" as const };
 
@@ -205,8 +203,6 @@ export async function POST(
       return NextResponse.json({ error: "Şikâyette hedef oyuncu bulunmuyor." }, { status: 400 });
     if (result.error === "closed")
       return NextResponse.json({ error: "Sonuçlandırılmış şikâyete ceza uygulanamaz." }, { status: 409 });
-    if (result.error === "not-reviewed")
-      return NextResponse.json({ error: "Gold cezasından önce sohbet delillerinin incelenmesi gerekir." }, { status: 409 });
     if (result.error === "already-applied")
       return NextResponse.json({ error: "Bu şikâyet için daha önce Gold cezası uygulanmış." }, { status: 409 });
     if (result.error === "insufficient")
