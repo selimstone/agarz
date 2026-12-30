@@ -3317,6 +3317,8 @@
 }
 
 
+/* prettier-ignore */
+@media all {
 /* =========================================================
    AGARZ CONTROL ROOM — TR ADMIN VISUAL REDESIGN
    Scoped to the admin workspace only. Existing components,
@@ -4375,4 +4377,6 @@
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
+}
+
 }
