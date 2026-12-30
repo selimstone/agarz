@@ -1,93 +1,89 @@
 import { NextRequest, NextResponse } from "next/server";
+import { sql } from "drizzle-orm";
+import { db } from "@agarz/database";
 import { requireAdmin } from "@/lib/admin-access";
+import {
+  callGameServerAdmin,
+  getGameServerAdminUrls,
+  hasGameServerAdminToken,
+} from "@/lib/game-server-admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function healthUrls() {
-  const configured = (process.env.GAME_SERVER_HEALTH_URLS ?? "")
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean);
-  if (configured.length) return configured;
-  if (process.env.GAME_SERVER_HEALTH_URL)
-    return [process.env.GAME_SERVER_HEALTH_URL];
-  const publicUrl = process.env.GAME_SERVER_PUBLIC_URL;
-  if (!publicUrl) return [];
-  try {
-    const url = new URL(publicUrl);
-    url.protocol = url.protocol === "wss:" ? "https:" : "http:";
-    url.pathname = "/health";
-    url.search = "";
-    url.hash = "";
-    return [url.toString()];
-  } catch {
-    return [];
-  }
-}
-
 export async function GET(request: NextRequest) {
   const access = await requireAdmin(request, ["owner"]);
   if (!access.ok) return access.response;
-  const urls = healthUrls();
-  const servers = await Promise.all(
-    urls.map(async (url, index) => {
-      const started = Date.now();
+
+  const urls = getGameServerAdminUrls();
+  const configured = urls.length > 0 && hasGameServerAdminToken();
+  const [servers, applicationDatabase] = await Promise.all([
+    configured
+      ? Promise.all(
+          urls.map(async (url, index) => {
+            const started = performance.now();
+            const result = await callGameServerAdmin<Record<string, unknown>>(
+              url,
+              "/admin/telemetry",
+              { timeoutMs: 5000 },
+            );
+            const latencyMs = Number((performance.now() - started).toFixed(2));
+            const data = result.ok ? result.data ?? {} : {};
+            const processData =
+              data.process && typeof data.process === "object"
+                ? (data.process as Record<string, unknown>)
+                : {};
+            const runtimeData =
+              data.runtime && typeof data.runtime === "object"
+                ? (data.runtime as Record<string, unknown>)
+                : {};
+            const databaseData =
+              data.database && typeof data.database === "object"
+                ? (data.database as Record<string, unknown>)
+                : {};
+            const redisReady = runtimeData.redisReady;
+            const degraded =
+              result.ok &&
+              (databaseData.ok === false ||
+                (runtimeData.redisEnabled === true && redisReady !== true));
+            return {
+              id: "server-" + (index + 1),
+              label: "Oyun sunucusu " + (index + 1),
+              status: !result.ok ? "offline" : degraded ? "degraded" : "online",
+              latencyMs,
+              ...(result.ok
+                ? data
+                : { error: "Sunucudan güvenli telemetry yanıtı alınamadı." }),
+              process: result.ok ? processData : null,
+              runtime: result.ok ? runtimeData : null,
+              database: result.ok ? databaseData : null,
+            };
+          }),
+        )
+      : Promise.resolve([]),
+    (async () => {
+      const started = performance.now();
       try {
-        const response = await fetch(url, {
-          cache: "no-store",
-          signal: AbortSignal.timeout(3500),
-        });
-        const data = (await response.json().catch(() => null)) as Record<
-          string,
-          unknown
-        > | null;
+        await db.execute(sql`SELECT 1`);
         return {
-          id: `server-${index + 1}`,
-          url: url.replace(/\/health$/, ""),
-          status: response.ok && data?.status === "ok" ? "online" : "degraded",
-          httpStatus: response.status,
-          latencyMs: Date.now() - started,
-          uptimeSeconds:
-            typeof data?.uptimeSeconds === "number" ? data.uptimeSeconds : null,
-          startedAt:
-            typeof data?.startedAt === "string" ? data.startedAt : null,
-          rooms: typeof data?.rooms === "number" ? data.rooms : null,
-          players: typeof data?.players === "number" ? data.players : null,
-          ffaEnabled: data?.ffaEnabled !== false,
-          availableRooms: Array.isArray(data?.availableRooms)
-            ? data.availableRooms
-            : [],
-          roomStats: Array.isArray(data?.roomStats) ? data.roomStats : [],
-          redis: typeof data?.redis === "string" ? data.redis : "unknown",
-          instanceId:
-            typeof data?.instanceId === "string" ? data.instanceId : null,
+          ok: true,
+          latencyMs: Number((performance.now() - started).toFixed(2)),
         };
       } catch {
-        return {
-          id: `server-${index + 1}`,
-          url: url.replace(/\/health$/, ""),
-          status: "offline",
-          httpStatus: null,
-          latencyMs: Date.now() - started,
-          uptimeSeconds: null,
-          startedAt: null,
-          rooms: null,
-          players: null,
-          ffaEnabled: false,
-          availableRooms: [],
-          roomStats: [],
-          redis: "unknown",
-          instanceId: null,
-        };
+        return { ok: false, latencyMs: null };
       }
-    }),
-  );
+    })(),
+  ]);
+
   return NextResponse.json(
     {
-      configured: urls.length > 0,
+      configured,
       servers,
+      applicationDatabase,
       checkedAt: new Date().toISOString(),
+      configurationMessage: configured
+        ? null
+        : "GAME_SERVER_ADMIN_TOKEN ve GAME_SERVER_ADMIN_URL(S) yapılandırılmalı.",
     },
     { headers: { "Cache-Control": "no-store" } },
   );
