@@ -59,7 +59,13 @@ const createReportSchema = z
       })
       .optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (data) =>
+      Boolean(data.targetUserId) ||
+      data.targetMembershipNumber !== undefined,
+    { message: "Şikâyet edilen oyuncu gerekli." },
+  );
 
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) {
@@ -120,6 +126,12 @@ export async function POST(request: NextRequest) {
         .where(eq(playerProfiles.userId, targetUserId))
         .limit(1);
       targetUserId = target?.userId ?? null;
+      if (!targetUserId) {
+        return NextResponse.json(
+          { error: "Raporlanan oyuncu bulunamadı." },
+          { status: 404 },
+        );
+      }
     }
 
     if (parsed.data.targetMembershipNumber !== undefined && !targetUserId)
