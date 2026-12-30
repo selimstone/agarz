@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
 import { db } from "@agarz/database";
 import {
   appSettings,
+  matches,
   playerProfiles,
   playerRecords,
 } from "@agarz/database/schema";
@@ -80,11 +81,12 @@ export async function GET(request: Request) {
             userId: playerRecords.userId,
             playerName: playerRecords.playerName,
             score: playerRecords.score,
-            createdAt: playerRecords.createdAt,
+            endedAt: matches.endedAt,
             membershipNumber: playerProfiles.membershipNumber,
             isPublic: playerProfiles.isPublic,
           })
           .from(playerRecords)
+          .innerJoin(matches, eq(matches.id, playerRecords.matchId))
           .leftJoin(
             playerProfiles,
             eq(playerProfiles.userId, playerRecords.userId),
@@ -93,10 +95,10 @@ export async function GET(request: Request) {
             and(
               eq(playerRecords.roomId, roomId),
               eq(playerRecords.rank, 1),
-              eq(playerRecords.reviewStatus, "verified"),
+              gt(matches.endedAt, new Date(0)),
             ),
           )
-          .orderBy(desc(playerRecords.createdAt), desc(playerRecords.id))
+          .orderBy(desc(matches.endedAt), desc(playerRecords.id))
           .limit(1);
 
         const [record] = await db
@@ -136,7 +138,8 @@ export async function GET(request: Request) {
                   typeof winnerOverrides[roomId]?.playerName === "string" &&
                   (typeof winnerOverrides[roomId]?.updatedAt !== "string" ||
                     !Number.isFinite(Date.parse(winnerOverrides[roomId].updatedAt as string)) ||
-                    Date.parse(winnerOverrides[roomId].updatedAt as string) >= winner.createdAt.getTime())
+                    !winner.endedAt ||
+                    Date.parse(winnerOverrides[roomId].updatedAt as string) >= winner.endedAt.getTime())
                     ? winnerOverrides[roomId].playerName as string
                     : winner.userId && winner.isPublic === false
                       ? "Gizli oyuncu"
