@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, Trophy } from "lucide-react";
-import "../admin-operations.css";
+import "./admin-operations.css";
 
 type Room = { roomId: string; playerName: string; source: "manual" | "match" | "empty"; score: number | null; endedAt: string | null; updatedAt: string | null };
 
