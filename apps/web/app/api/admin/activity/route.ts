@@ -97,11 +97,15 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         entries: pageEntries.map((entry) => {
-          const subject = entry.subjectUserId
-            ? subjectById.get(entry.subjectUserId)
-            : undefined;
+          const fallbackSubjectId =
+            typeof entry.afterState?.targetUserId === "string"
+              ? entry.afterState.targetUserId
+              : null;
+          const subjectId = entry.subjectUserId ?? fallbackSubjectId;
+          const subject = subjectId ? subjectById.get(subjectId) : undefined;
           return {
             ...entry,
+            subjectUserId: subjectId,
             subjectName: subject?.publicName ?? null,
             subjectEmail: subject?.email ?? null,
             subjectMembershipNumber: subject?.membershipNumber ?? null,
