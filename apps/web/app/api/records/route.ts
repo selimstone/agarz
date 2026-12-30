@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import { db } from "@agarz/database";
 import {
   appSettings,
@@ -11,7 +11,16 @@ import { signAvatarUrl } from "@/lib/avatar-storage";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const defaultRoomIds = ["ffa-1", "ffa-2", "ffa-3", "ffa-4", "ffa-5", "ffa-6"];
+const defaultRoomIds = [
+  "ffa-1",
+  "ffa-2",
+  "ffa-3",
+  "ffa-4",
+  "ffa-5",
+  "ffa-6",
+  "safe-zone-1",
+  "safe-zone-2",
+];
 
 export async function GET(_request: NextRequest) {
   try {
@@ -24,10 +33,13 @@ export async function GET(_request: NextRequest) {
     const configuredRooms =
       rawRooms && typeof rawRooms === "object"
         ? Object.keys(rawRooms).filter((roomId) =>
-            /^ffa-[1-9]\d{0,2}$/.test(roomId),
+            /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
           )
         : [];
-    const roomIds = configuredRooms.length ? configuredRooms : defaultRoomIds;
+    const hasStoredRoomMap = Boolean(
+      rawRooms && typeof rawRooms === "object" && !Array.isArray(rawRooms),
+    );
+    const roomIds = hasStoredRoomMap ? configuredRooms : defaultRoomIds;
     const rows = await db
       .selectDistinctOn([playerRecords.roomId], {
         roomId: playerRecords.roomId,
@@ -46,6 +58,7 @@ export async function GET(_request: NextRequest) {
       .where(
         and(
           isNotNull(playerRecords.userId),
+          eq(playerRecords.reviewStatus, "verified"),
           inArray(playerRecords.roomId, roomIds),
         ),
       )

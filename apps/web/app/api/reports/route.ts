@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { consumeApiRateLimit, db } from "@agarz/database";
 import {
   accountActivityLogs,
+  matches,
   reports,
   playerProfiles,
 } from "@agarz/database/schema";
@@ -27,6 +28,21 @@ const createReportSchema = z
     ]),
     details: z.string().trim().min(10).max(2_000),
     targetUserId: z.string().uuid().optional(),
+    matchId: z.string().uuid().optional(),
+    roomId: z.string().trim().min(1).max(80).optional(),
+    evidenceUrl: z
+      .string()
+      .trim()
+      .url()
+      .max(2_048)
+      .refine((value) => {
+        try {
+          return new URL(value).protocol === "https:";
+        } catch {
+          return false;
+        }
+      })
+      .optional(),
   })
   .strict();
 
@@ -48,7 +64,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "Kategori, en az 10 karakterlik açıklama ve geçerli hedef bilgisi gerekli.",
+          "Kategori, en az 10 karakterlik açıklama ve geçerli hedef bilgisi gerekli. Kanıt bağlantısı HTTPS olmalıdır.",
       },
       { status: 400 },
     );
@@ -85,6 +101,24 @@ export async function POST(request: NextRequest) {
         );
     }
 
+    if (parsed.data.matchId) {
+      const [match] = await db
+        .select({ id: matches.id, roomId: matches.roomId })
+        .from(matches)
+        .where(eq(matches.id, parsed.data.matchId))
+        .limit(1);
+      if (!match)
+        return NextResponse.json(
+          { error: "Bağlı maç kaydı bulunamadı." },
+          { status: 404 },
+        );
+      if (parsed.data.roomId && parsed.data.roomId !== match.roomId)
+        return NextResponse.json(
+          { error: "Maç ve oda bilgisi eşleşmiyor." },
+          { status: 400 },
+        );
+    }
+
     const [created] = await db
       .insert(reports)
       .values({
@@ -115,6 +149,9 @@ export async function POST(request: NextRequest) {
         category: parsed.data.category,
         targetUserId: parsed.data.targetUserId ?? null,
         status: created.status,
+        matchId: parsed.data.matchId ?? null,
+        roomId: parsed.data.roomId ?? null,
+        evidenceUrl: parsed.data.evidenceUrl ?? null,
       },
     });
     return NextResponse.json(
@@ -148,9 +185,67 @@ export async function GET(request: NextRequest) {
       .where(eq(reports.reporterUserId, user.id))
       .orderBy(desc(reports.createdAt))
       .limit(20);
+    const events = rows.length
+      ? await db
+          .select({
+            targetId: accountActivityLogs.targetId,
+            action: accountActivityLogs.action,
+            afterState: accountActivityLogs.afterState,
+            createdAt: accountActivityLogs.createdAt,
+          })
+          .from(accountActivityLogs)
+          .where(
+            and(
+              eq(accountActivityLogs.targetType, "report"),
+              inArray(accountActivityLogs.action, ["report.create", "report.appeal"]),
+              inArray(accountActivityLogs.targetId, rows.map((row) => row.id)),
+            ),
+          )
+          .orderBy(desc(accountActivityLogs.createdAt))
+      : [];
+    const createById = new Map<string, (typeof events)[number]>();
+    const appealById = new Map<string, (typeof events)[number]>();
+    for (const event of events) {
+      if (!event.targetId) continue;
+      if (event.action === "report.create" && !createById.has(event.targetId))
+        createById.set(event.targetId, event);
+      if (event.action === "report.appeal" && !appealById.has(event.targetId))
+        appealById.set(event.targetId, event);
+    }
 
     return NextResponse.json(
-      { reports: rows },
+      {
+        reports: rows.map((row) => {
+          const createdEvent = createById.get(row.id);
+          const appealEvent = appealById.get(row.id);
+          const createdState = createdEvent?.afterState ?? {};
+          const appealState = appealEvent?.afterState ?? {};
+          return {
+            ...row,
+            matchId:
+              typeof createdState.matchId === "string"
+                ? createdState.matchId
+                : null,
+            roomId:
+              typeof createdState.roomId === "string"
+                ? createdState.roomId
+                : null,
+            evidenceUrl:
+              typeof createdState.evidenceUrl === "string"
+                ? createdState.evidenceUrl
+                : null,
+            appeal: appealEvent
+              ? {
+                  message:
+                    typeof appealState.message === "string"
+                      ? appealState.message
+                      : "",
+                  createdAt: appealEvent.createdAt,
+                }
+              : null,
+          };
+        }),
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {

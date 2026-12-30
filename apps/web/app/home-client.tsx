@@ -18,6 +18,12 @@ type RoomStatus = {
   status: "active" | "idle" | "disabled";
   players: number;
   observers: number;
+  remainingSeconds?: number | null;
+  isTournamentRoom?: boolean;
+  tournamentStatus?: "inactive" | "running" | "closed" | "completed" | null;
+  entryLockSeconds?: number | null;
+  playerEntryOpen?: boolean | null;
+  observerEntryOpen?: boolean | null;
 };
 type GameStatus = {
   status: "online" | "degraded" | "offline";
@@ -362,12 +368,41 @@ export default function HomePage() {
     setNotice("");
   }
 
-  function canJoin() {
+  function canJoin(mode: "player" | "observer") {
     if (!gameStatus || gameStatus.status !== "online") {
       setNotice(
-        "FFA sunucusu şu anda çevrimdışı. Lütfen daha sonra tekrar dene.",
+        "Oyun sunucusu şu anda çevrimdışı. Lütfen daha sonra tekrar dene.",
       );
       return false;
+    }
+    if (/^tournament-[1-9]\d*$/.test(room)) {
+      const tournamentRoom = gameStatus.roomStats.find(
+        (item) => item.roomId === room,
+      );
+      if (
+        !tournamentRoom ||
+        tournamentRoom.tournamentStatus !== "running" ||
+        tournamentRoom.remainingSeconds === null ||
+        tournamentRoom.remainingSeconds === undefined ||
+        tournamentRoom.remainingSeconds <= 0
+      ) {
+        setNotice("Bu turnuva odası henüz başlatılmadı veya süresi doldu.");
+        return false;
+      }
+      if (mode === "player" && tournamentRoom.playerEntryOpen !== true) {
+        setNotice(
+          "Turnuvanın son " +
+            (tournamentRoom.entryLockSeconds ?? 90) +
+            " saniyesinde yeni oyuncu girişi kapalı. İzleyici olarak katılabilirsin.",
+        );
+        return false;
+      }
+      if (mode === "observer" && tournamentRoom.observerEntryOpen !== true) {
+        setNotice("Bu turnuva odası şu anda izlemeye kapalı.");
+        return false;
+      }
+      setNotice("");
+      return true;
     }
     if (!gameStatus.ffaEnabled) {
       setNotice("FFA sunucusu yönetim tarafından geçici olarak kapatılmış.");
@@ -382,7 +417,7 @@ export default function HomePage() {
   }
 
   async function enterGame(mode: "player" | "observer") {
-    if (!sessionReady || !canJoin()) return;
+    if (!sessionReady || !canJoin(mode)) return;
     const nextName = (
       name.trim() ||
       account?.publicName.slice(0, 15) ||
@@ -620,11 +655,52 @@ export default function HomePage() {
   }
 
   const serverOnline = gameStatus?.status === "online";
-  const selectedRoomAvailable = Boolean(
-    gameStatus?.availableRooms.includes(room),
+  const isTournamentRoom = /^tournament-[1-9]\d*$/.test(room);
+  const selectedTournamentRoom = gameStatus?.roomStats.find(
+    (item) => item.roomId === room,
   );
-  const gameDisabled =
-    !serverOnline || !gameStatus?.ffaEnabled || !selectedRoomAvailable;
+  const ordinaryRoomUnavailable =
+    !gameStatus?.ffaEnabled || !gameStatus?.availableRooms.includes(room);
+  const playDisabled =
+    !serverOnline ||
+    !sessionReady ||
+    (isTournamentRoom
+      ? selectedTournamentRoom?.tournamentStatus !== "running" ||
+        selectedTournamentRoom?.playerEntryOpen !== true
+      : ordinaryRoomUnavailable);
+  const watchDisabled =
+    !serverOnline ||
+    !sessionReady ||
+    (isTournamentRoom
+      ? selectedTournamentRoom?.tournamentStatus !== "running" ||
+        selectedTournamentRoom?.observerEntryOpen !== true
+      : ordinaryRoomUnavailable);
+  const roomOptions =
+    gameStatus &&
+    (gameStatus.availableRooms.length || gameStatus.roomStats.length)
+      ? [
+          ...new Set([
+            ...gameStatus.availableRooms,
+            ...gameStatus.roomStats
+              .map((item) => item.roomId)
+              .filter((roomId) =>
+                /^(?:(?:ffa|safe-zone)-[1-9]\d{0,2}|tournament-[1-9]\d*)$/.test(
+                  roomId,
+                ),
+              ),
+          ]),
+        ].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+      : defaultRoomOptions;
+  const roomEntryNotice =
+    isTournamentRoom && selectedTournamentRoom?.tournamentStatus !== "running"
+      ? "Bu turnuva odası admin tarafından başlatılmayı bekliyor."
+      : isTournamentRoom &&
+          selectedTournamentRoom?.playerEntryOpen === false &&
+          selectedTournamentRoom?.observerEntryOpen === true
+        ? "Turnuvanın son " +
+          (selectedTournamentRoom.entryLockSeconds ?? 90) +
+          " saniyesinde yeni oyuncu girişi kapalı; izleyici olarak katılabilirsin."
+        : "";
 
   const handleGameExit = useCallback(
     (gameState: { name: string; room: string; skinId: string | null }) => {
@@ -698,6 +774,7 @@ export default function HomePage() {
               <Link href="/tr/howtoplay">Nasıl Oynanır</Link>
               <Link href="/tr/lastupdates">Son Güncellemeler</Link>
               <Link href="/tr/isimara">İsim Ara</Link>
+              {account ? <Link href="/tr/my-reports">Raporlarım</Link> : null}
             </nav>
 
             <section className="agarz-reference-login">
@@ -773,11 +850,7 @@ export default function HomePage() {
                 setNotice("");
               }}
               room={room}
-              roomOptions={
-                gameStatus?.availableRooms?.length
-                  ? gameStatus.availableRooms
-                  : defaultRoomOptions
-              }
+              roomOptions={roomOptions}
               onRoomChange={(nextRoom) => {
                 setRoom(nextRoom);
                 setNotice("");
@@ -796,8 +869,9 @@ export default function HomePage() {
               favoriteSkinIds={favoriteSkinIds}
               onToggleSkinFavorite={toggleFavoriteSkin}
               skinLoading={skinLoading}
-              notice={notice}
-              disabled={gameDisabled || !sessionReady}
+              notice={notice || roomEntryNotice}
+              playDisabled={playDisabled}
+              watchDisabled={watchDisabled}
               onPlay={() => void enterGame("player")}
               onWatch={() => void enterGame("observer")}
               skinListId="agarz-home-skin-options"
@@ -808,17 +882,16 @@ export default function HomePage() {
                 <div>
                   <h2>Ayarlar</h2>
                 </div>
-
               </div>
               <div className="agarz-reference-options">
                 <label>
                   <input
                     type="checkbox"
                     onChange={(e) => void toggleFullscreen()}
-                    /> {" "}
+                  />{" "}
                   Tam Ekran
-                  </label>
-                  <label>
+                </label>
+                <label>
                   <input
                     type="checkbox"
                     checked={preferences.showSkins}

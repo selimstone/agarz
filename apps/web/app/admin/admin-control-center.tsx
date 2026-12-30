@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 
 type Section =
-  "overview" | "users" | "reports" | "skins" | "settings" | "audit";
+  "overview" | "users" | "reports" | "skins" | "audit";
 
 type Overview = {
   stats: {
@@ -81,6 +81,32 @@ type AdminReport = {
   chatMuted: boolean;
   chatMuteExpiresAt: string | null;
   createdAt: string;
+  duplicateCount: number;
+  ageSeconds: number;
+  resolutionSeconds: number | null;
+  matchId: string | null;
+  roomId: string | null;
+  evidenceUrl: string | null;
+  appeal: { message: string; createdAt: string } | null;
+  workflow: {
+    assignedToUserId: string | null;
+    assignedToName: string | null;
+    priority: "low" | "normal" | "high" | "urgent";
+    internalNote: string | null;
+  };
+  targetHistory: Array<{
+    id: string;
+    category: string;
+    status: string;
+    details: string;
+    createdAt: string;
+  }>;
+};
+type AdminReportAssignee = {
+  id: string;
+  publicName: string | null;
+  email: string;
+  roles: string[];
 };
 
 type PendingSkin = {
@@ -93,14 +119,6 @@ type PendingSkin = {
   ownerUserId: string;
   createdAt: string;
   ownerName: string | null;
-};
-
-type GameSettings = {
-  maintenanceMode: boolean;
-  chatEnabled: boolean;
-  ffaEnabled: boolean;
-  maxPlayersPerRoom: number;
-  matchDurationMinutes: number;
 };
 
 type ActivityEntry = {
@@ -180,11 +198,6 @@ const sectionCopy: Record<
     title: "Skin moderasyonu",
     eyebrow: "TOPLULUK İÇERİĞİ",
     text: "Oyuncuların gönderdiği skinleri görsel olarak incele ve yayın kararını ver.",
-  },
-  settings: {
-    title: "Oyun ayarları",
-    eyebrow: "PLATFORM KONTROLÜ",
-    text: "Genel erişim, sohbet ve maç kurallarını oyun sunucusuna güvenli şekilde uygula.",
   },
   audit: {
     title: "İşlem kayıtları",
@@ -339,6 +352,20 @@ function actionLabel(action: string) {
     "profile.avatar.update": "Profil fotoğrafı güncellendi",
     "profile.avatar.remove": "Profil fotoğrafı kaldırıldı",
     "record.title.update": "Rekor başlığı güncellendi",
+    "record.review_updated": "Eski rekor inceleme işlemi",
+    "record.owner_transferred": "Rekor sahipliği devredildi",
+    "record.hall_of_fame_name_updated": "Rekor adı güncellendi",
+    "game.last_winner_name.updated": "Son kazanan adı düzeltildi",
+    "game.tournament_room.created": "Turnuva odası oluşturuldu",
+    "game.tournament_room.updated": "Turnuva odası ayarları güncellendi",
+    "game.tournament_room.started": "Turnuva odası başlatıldı",
+    "game.tournament_room.closed": "Turnuva odası kapatıldı",
+    "game.tournament_room.deleted": "Turnuva odası silindi",
+    "admin.session.terminated": "Yönetici oturumu sonlandırıldı",
+    "admin.alert.resolved": "Sistem uyarısı çözüldü",
+    "admin.alert.reopened": "Sistem uyarısı yeniden açıldı",
+    "admin.report.workflow_updated": "Rapor iş akışı güncellendi",
+    "admin.record.review_updated": "Rekor incelemesi güncellendi",
     "name.purchase": "Oyuncu adı satın alındı",
     "name.activate": "Oyuncu adı etkinleştirildi",
     "name.delete": "Kayıtlı oyuncu adı silindi",
@@ -371,7 +398,35 @@ function actionLabel(action: string) {
   const normalizedAction = action.startsWith("admin.")
     ? action.slice("admin.".length)
     : action;
-  return labels[action] ?? labels[normalizedAction] ?? "Diğer işlem kaydedildi";
+  if (labels[action] || labels[normalizedAction])
+    return labels[action] ?? labels[normalizedAction]!;
+  const words: Record<string, string> = {
+    admin: "Yönetici", user: "Kullanıcı", player: "Oyuncu", game: "Oyun",
+    profile: "Profil", record: "Rekor", tournament: "Turnuva", room: "Oda",
+    announcement: "Duyuru", report: "Rapor", wallet: "Cüzdan", gold: "Gold",
+    skin: "Skin", clan: "Klan", team: "Takım", member: "Üye", role: "Rol",
+    session: "Oturum", account: "Hesap", match: "Maç", settings: "Ayarlar",
+    create: "oluşturuldu", created: "oluşturuldu", update: "güncellendi",
+    updated: "güncellendi", edit: "düzenlendi", edited: "düzenlendi",
+    delete: "silindi", deleted: "silindi", remove: "kaldırıldı",
+    removed: "kaldırıldı", grant: "yetkisi verildi", revoke: "yetkisi kaldırıldı",
+    approved: "onaylandı", rejected: "reddedildi", activated: "etkinleştirildi",
+    deactivated: "devre dışı bırakıldı", started: "başlatıldı", start: "başlatıldı",
+    ended: "sonlandırıldı", closed: "kapatıldı", joined: "katıldı",
+    join: "katıldı", leave: "ayrıldı", transferred: "devredildi",
+    transfer: "devredildi", adjusted: "düzenlendi", changed: "değiştirildi",
+    changed_status: "durumu değiştirildi", login: "giriş yaptı",
+    logout: "çıkış yaptı", failed: "başarısız", purchase: "satın alındı",
+    purchased: "satın alındı", upload: "yüklendi", uploaded: "yüklendi",
+    rename: "yeniden adlandırıldı", renamed: "yeniden adlandırıldı",
+  };
+  const humanized = action
+    .replace(/^admin\./, "")
+    .split(/[._\s-]+/)
+    .filter(Boolean)
+    .map((part) => words[part] ?? part)
+    .join(" ");
+  return humanized ? "İşlem: " + humanized : "Sistem işlemi kaydedildi";
 }
 
 const auditTargetLabels: Record<string, string> = {
@@ -597,15 +652,19 @@ export default function AdminControlCenter({ section }: { section: Section }) {
   const [reports, setReports] = useState<AdminReport[]>([]);
   const [reportFilter, setReportFilter] = useState("open");
   const [canResolveReports, setCanResolveReports] = useState(false);
+  const [reportAssignees, setReportAssignees] = useState<AdminReportAssignee[]>([]);
+  const [reportWorkflowDrafts, setReportWorkflowDrafts] = useState<
+    Record<
+      string,
+      { assignedToUserId: string; priority: string; internalNote: string }
+    >
+  >({});
 
   const [skins, setSkins] = useState<PendingSkin[]>([]);
   const [canModerateSkins, setCanModerateSkins] = useState(false);
   const [canUploadCatalogSkins, setCanUploadCatalogSkins] = useState(false);
 
-  const [settings, setSettings] = useState<GameSettings | null>(null);
-  const [settingsUpdatedAt, setSettingsUpdatedAt] = useState<string | null>(
-    null,
-  );
+
 
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [activityOffset, setActivityOffset] = useState(0);
@@ -657,9 +716,22 @@ export default function AdminControlCenter({ section }: { section: Section }) {
       filter === "all" ? "" : "?status=" + encodeURIComponent(filter);
     const data = await api<{
       reports: AdminReport[];
+      assignees: AdminReportAssignee[];
       permissions?: { canModerate?: boolean };
     }>("/api/admin/reports" + suffix);
     setReports(data.reports ?? []);
+    setReportAssignees(data.assignees ?? []);
+    setReportWorkflowDrafts((current) => {
+      const next = { ...current };
+      for (const report of data.reports ?? []) {
+        next[report.id] ??= {
+          assignedToUserId: report.workflow.assignedToUserId ?? "",
+          priority: report.workflow.priority ?? "normal",
+          internalNote: report.workflow.internalNote ?? "",
+        };
+      }
+      return next;
+    });
     setCanResolveReports(Boolean(data.permissions?.canModerate));
   }, []);
 
@@ -671,15 +743,6 @@ export default function AdminControlCenter({ section }: { section: Section }) {
     setSkins(data.skins ?? []);
     setCanModerateSkins(Boolean(data.permissions?.canModerate));
     setCanUploadCatalogSkins(Boolean(data.permissions?.canUploadCatalog));
-  }, []);
-
-  const loadSettings = useCallback(async () => {
-    const data = await api<{
-      settings: GameSettings;
-      updatedAt: string | null;
-    }>("/api/admin/settings");
-    setSettings(data.settings);
-    setSettingsUpdatedAt(data.updatedAt ?? null);
   }, []);
 
   const loadActivity = useCallback(
@@ -711,9 +774,6 @@ export default function AdminControlCenter({ section }: { section: Section }) {
       } else if (section === "skins") {
         await loadOverview();
         await loadSkins();
-      } else if (section === "settings") {
-        await loadOverview();
-        await loadSettings();
       } else if (section === "audit") {
         await loadOverview();
         await loadActivity(0);
@@ -731,7 +791,6 @@ export default function AdminControlCenter({ section }: { section: Section }) {
     loadUsers,
     loadReports,
     loadSkins,
-    loadSettings,
     loadActivity,
   ]);
 
@@ -949,6 +1008,26 @@ export default function AdminControlCenter({ section }: { section: Section }) {
     });
   }
 
+  async function updateReportWorkflow(report: AdminReport) {
+    const draft = reportWorkflowDrafts[report.id] ?? {
+      assignedToUserId: report.workflow.assignedToUserId ?? "",
+      priority: report.workflow.priority ?? "normal",
+      internalNote: report.workflow.internalNote ?? "",
+    };
+    await runAction("report-workflow:" + report.id, async () => {
+      await api(
+        "/api/admin/reports/" + report.id + "/workflow",
+        json("PATCH", {
+          assignedToUserId: draft.assignedToUserId || null,
+          priority: draft.priority,
+          internalNote: draft.internalNote.trim() || null,
+        }),
+      );
+      setResult("Rapor ataması, önceliği ve iç notu kaydedildi.");
+      await loadReports(reportFilter);
+    });
+  }
+
   async function moderateSkin(
     skin: PendingSkin,
     decision: "approve" | "reject",
@@ -981,22 +1060,6 @@ export default function AdminControlCenter({ section }: { section: Section }) {
       form.reset();
       setResult(data?.skin?.message ?? "Skin kataloğa eklendi.");
       await loadSkins();
-    });
-  }
-
-  async function saveSettings(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!settings) return;
-    await runAction("settings", async () => {
-      const data = await api<{ settings: GameSettings; updatedAt: string }>(
-        "/api/admin/settings",
-        json("PATCH", settings),
-      );
-      setSettings(data.settings);
-      setSettingsUpdatedAt(data.updatedAt);
-      setResult(
-        "Oyun ayarları kaydedildi. Oyun sunucusu yaklaşık 10 saniye içinde yeni değerleri alır.",
-      );
     });
   }
 
@@ -1062,7 +1125,9 @@ export default function AdminControlCenter({ section }: { section: Section }) {
               query={userQuery}
               setQuery={setUserQuery}
               onSearch={searchUsers}
-              owner={canCreateTemporary}
+              owner={isOwner}
+              canManageRoles={isOwner || (overview?.roles.includes("administrator") ?? false)}
+              canCreateTemporary={canCreateTemporary}
               canModerate={canModerateUsers}
               canManageWallet={canManageWallet}
               busy={busy}
@@ -1100,6 +1165,10 @@ export default function AdminControlCenter({ section }: { section: Section }) {
               busy={busy}
               onStatus={updateReport}
               onChat={(report) => setModal({ kind: "chat", report })}
+              assignees={reportAssignees}
+              workflowDrafts={reportWorkflowDrafts}
+              setWorkflowDrafts={setReportWorkflowDrafts}
+              onWorkflowSave={updateReportWorkflow}
             />
           )}
           {section === "skins" && (
@@ -1110,15 +1179,6 @@ export default function AdminControlCenter({ section }: { section: Section }) {
               busy={busy}
               onModerate={moderateSkin}
               onUpload={uploadCatalogSkin}
-            />
-          )}
-          {section === "settings" && (
-            <SettingsSection
-              settings={settings}
-              updatedAt={settingsUpdatedAt}
-              onChange={setSettings}
-              onSave={saveSettings}
-              busy={busy === "settings"}
             />
           )}
           {section === "audit" && (
@@ -1378,6 +1438,8 @@ function UsersSection(props: {
   setQuery: (value: string) => void;
   onSearch: (event: FormEvent<HTMLFormElement>) => void;
   owner: boolean;
+  canManageRoles: boolean;
+  canCreateTemporary: boolean;
   canModerate: boolean;
   canManageWallet: boolean;
   busy: string;
@@ -1402,7 +1464,7 @@ function UsersSection(props: {
   const [roleChoices, setRoleChoices] = useState<Record<string, string>>({});
   return (
     <div className="ac-stack">
-      {props.owner && (
+      {props.canCreateTemporary && (
         <section className="ac-panel ac-temporary-panel">
           <div className="ac-panel-heading">
             <div>
@@ -1554,7 +1616,7 @@ function UsersSection(props: {
                     user.roles.map((role) => (
                       <span className="ac-role-chip" key={role}>
                         {roleLabels[role] ?? role}
-                        {props.owner && (
+                        {props.canManageRoles && canManageUser(props.actorRoles, user.roles) && (
                           <button
                             type="button"
                             title="Rolü kaldır"
@@ -1571,7 +1633,7 @@ function UsersSection(props: {
                   ) : (
                     <span className="ac-role-empty">Standart oyuncu</span>
                   )}
-                  {props.owner && (
+                  {props.canManageRoles && canManageUser(props.actorRoles, user.roles) && (
                     <span className="ac-role-add">
                       <select
                         aria-label={user.publicName + " rol ekle"}
@@ -1584,7 +1646,7 @@ function UsersSection(props: {
                         }
                       >
                         <option value="">Rol ekle…</option>
-                        <option value="administrator">Yönetici</option>
+                        {props.owner && <option value="administrator">Yönetici</option>}
                         <option value="moderator">Moderatör</option>
                         <option value="support">Destek</option>
                       </select>
@@ -1668,7 +1730,7 @@ function UsersSection(props: {
                       <ArrowUpRight size={15} />
                     </button>
                   )}
-                {user.isTemporary && props.owner && (
+                {user.isTemporary && props.canCreateTemporary && (
                   <button
                     className="ac-button ac-button-icon is-danger"
                     title="Geçici hesabı kapat"
@@ -1703,6 +1765,23 @@ function ReportsSection(props: {
   busy: string;
   onStatus: (report: AdminReport, status: AdminReport["status"]) => void;
   onChat: (report: AdminReport) => void;
+  assignees: AdminReportAssignee[];
+  workflowDrafts: Record<
+    string,
+    { assignedToUserId: string; priority: string; internalNote: string }
+  >;
+  setWorkflowDrafts: (
+    updater: (
+      current: Record<
+        string,
+        { assignedToUserId: string; priority: string; internalNote: string }
+      >,
+    ) => Record<
+      string,
+      { assignedToUserId: string; priority: string; internalNote: string }
+    >,
+  ) => void;
+  onWorkflowSave: (report: AdminReport) => void;
 }) {
   return (
     <section className="ac-panel">
@@ -1713,7 +1792,7 @@ function ReportsSection(props: {
             Oyuncu bildirimleri{" "}
             <span className="ac-inline-count">{props.reports.length}</span>
           </h2>
-          <p>Her rapor için durum ve hedef oyuncu bilgisi gösterilir.</p>
+          <p>Atama, tekrar analizi, iç not, kanıt ve çözüm süresi aynı rapor kaydında tutulur.</p>
         </div>
         <label className="ac-filter-label">
           Durum
@@ -1730,93 +1809,226 @@ function ReportsSection(props: {
         </label>
       </div>
       <div className="ac-report-list">
-        {props.reports.map((report) => (
-          <article className="ac-report-card" key={report.id}>
-            <div className="ac-report-leading">
-              <span className="ac-report-icon">
-                <Flag size={17} />
-              </span>
-            </div>
-            <div className="ac-report-main">
-              <div className="ac-report-meta">
-                <strong>{report.category}</strong>
-                <span
-                  className={
-                    "ac-state-pill " +
-                    (report.status === "open"
-                      ? "is-warning"
-                      : report.status === "resolved"
-                        ? "is-good"
-                        : report.status === "dismissed"
-                          ? "is-muted"
-                          : "is-info")
-                  }
-                >
-                  {reportLabels[report.status]}
+        {props.reports.map((report) => {
+          const draft = props.workflowDrafts[report.id] ?? {
+            assignedToUserId: report.workflow.assignedToUserId ?? "",
+            priority: report.workflow.priority ?? "normal",
+            internalNote: report.workflow.internalNote ?? "",
+          };
+          return (
+            <article className="ac-report-card" key={report.id}>
+              <div className="ac-report-leading">
+                <span className="ac-report-icon">
+                  <Flag size={17} />
                 </span>
-                <time>{date(report.createdAt)}</time>
               </div>
-              <p>{report.details}</p>
-              <small>
-                Bildiren: <b>{report.reporterName}</b>
-                {report.targetName
-                  ? " · Hedef: " + report.targetName
-                  : " · Hedef oyuncu yok"}
-              </small>
-              {report.chatMuted && (
-                <small className="ac-muted-warning">
-                  Sohbet yasağı aktif · Bitiş: {date(report.chatMuteExpiresAt)}
+              <div className="ac-report-main">
+                <div className="ac-report-meta">
+                  <strong>{report.category}</strong>
+                  <span
+                    className={
+                      "ac-state-pill " +
+                      (report.status === "open"
+                        ? "is-warning"
+                        : report.status === "resolved"
+                          ? "is-good"
+                          : report.status === "dismissed"
+                            ? "is-muted"
+                            : "is-info")
+                    }
+                  >
+                    {reportLabels[report.status]}
+                  </span>
+                  <time>{date(report.createdAt)}</time>
+                </div>
+                <p>{report.details}</p>
+                <small>
+                  Bildiren: <b>{report.reporterName}</b>
+                  {report.targetName
+                    ? " · Hedef: " + report.targetName
+                    : " · Hedef oyuncu yok"}
                 </small>
-              )}
-            </div>
-            <div className="ac-report-actions">
-              {props.canResolve && report.targetUserId && (
+                <small>
+                  {report.duplicateCount > 1
+                    ? "Aynı oyuncu/kategori için " + report.duplicateCount + " rapor var"
+                    : "Tekil rapor"}
+                  {" · "}
+                  {report.resolutionSeconds !== null
+                    ? "Çözüm süresi: " + Math.round(report.resolutionSeconds / 60) + " dk"
+                    : "Bekleme: " + Math.round(report.ageSeconds / 60) + " dk"}
+                  {" · "}
+                  Öncelik: {draft.priority}
+                </small>
+                {report.workflow.assignedToName ? (
+                  <small>Atanan: {report.workflow.assignedToName}</small>
+                ) : (
+                  <small>Henüz moderatör atanmamış</small>
+                )}
+                {report.matchId || report.evidenceUrl ? (
+                  <div className="ac-report-history">
+                    <strong>Kanıt ve maç kaydı</strong>
+                    {report.matchId ? (
+                      <a
+                        href={"/tr/replays?matchId=" + encodeURIComponent(report.matchId)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        İlgili maçı replay üzerinden izle
+                        {report.roomId ? " · " + report.roomId.toUpperCase() : ""}
+                      </a>
+                    ) : null}
+                    {report.evidenceUrl ? (
+                      <a href={report.evidenceUrl} target="_blank" rel="noreferrer">
+                        Oyuncunun gönderdiği kanıt bağlantısı
+                      </a>
+                    ) : null}
+                  </div>
+                ) : null}
+                {report.appeal ? (
+                  <div className="ac-report-history">
+                    <strong>Oyuncu karara itiraz etti</strong>
+                    <small>{report.appeal.message}</small>
+                    <small>{date(report.appeal.createdAt)}</small>
+                  </div>
+                ) : null}
+                {report.targetHistory.length ? (
+                  <div className="ac-report-history">
+                    <strong>Hedef oyuncunun önceki raporları</strong>
+                    {report.targetHistory.slice(0, 4).map((history) => (
+                      <small key={history.id}>
+                        {history.category} · {reportLabels[history.status as AdminReport["status"]] ?? history.status} · {date(history.createdAt)}
+                      </small>
+                    ))}
+                  </div>
+                ) : null}
+                {report.chatMuted && (
+                  <small className="ac-muted-warning">
+                    Sohbet yasağı aktif · Bitiş: {date(report.chatMuteExpiresAt)}
+                  </small>
+                )}
+                {report.workflow.internalNote ? (
+                  <div className="ac-report-history">
+                    <strong>Admin iç notu</strong>
+                    <small>{report.workflow.internalNote}</small>
+                  </div>
+                ) : null}
+              </div>
+              <div className="ac-report-actions">
+                <label className="ac-filter-label">
+                  Atanan moderatör
+                  <select
+                    value={draft.assignedToUserId}
+                    onChange={(event) =>
+                      props.setWorkflowDrafts((current) => ({
+                        ...current,
+                        [report.id]: {
+                          ...draft,
+                          assignedToUserId: event.target.value,
+                        },
+                      }))
+                    }
+                  >
+                    <option value="">Atama yok</option>
+                    {props.assignees.map((assignee) => (
+                      <option key={assignee.id} value={assignee.id}>
+                        {(assignee.publicName ?? assignee.email) +
+                          " · " + assignee.roles.join(", ")}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="ac-filter-label">
+                  Öncelik
+                  <select
+                    value={draft.priority}
+                    onChange={(event) =>
+                      props.setWorkflowDrafts((current) => ({
+                        ...current,
+                        [report.id]: {
+                          ...draft,
+                          priority: event.target.value,
+                        },
+                      }))
+                    }
+                  >
+                    <option value="low">Düşük</option>
+                    <option value="normal">Normal</option>
+                    <option value="high">Yüksek</option>
+                    <option value="urgent">Acil</option>
+                  </select>
+                </label>
+                <label className="ac-filter-label">
+                  Admin iç notu
+                  <textarea
+                    rows={3}
+                    value={draft.internalNote}
+                    onChange={(event) =>
+                      props.setWorkflowDrafts((current) => ({
+                        ...current,
+                        [report.id]: {
+                          ...draft,
+                          internalNote: event.target.value,
+                        },
+                      }))
+                    }
+                  />
+                </label>
                 <button
                   className="ac-button ac-button-secondary"
                   type="button"
-                  onClick={() => props.onChat(report)}
-                  disabled={Boolean(props.busy)}
+                  disabled={props.busy === "report-workflow:" + report.id}
+                  onClick={() => props.onWorkflowSave(report)}
                 >
-                  {report.chatMuted
-                    ? "Sohbet yasağını kaldır"
-                    : "Sohbeti yönet"}
+                  İş akışını kaydet
                 </button>
-              )}
-              {props.canResolve &&
-                report.status !== "resolved" &&
-                report.status !== "dismissed" && (
-                  <>
-                    {report.status === "open" && (
+                {props.canResolve && report.targetUserId && (
+                  <button
+                    className="ac-button ac-button-secondary"
+                    type="button"
+                    onClick={() => props.onChat(report)}
+                    disabled={Boolean(props.busy)}
+                  >
+                    {report.chatMuted
+                      ? "Sohbet yasağını kaldır"
+                      : "Sohbeti yönet"}
+                  </button>
+                )}
+                {props.canResolve &&
+                  report.status !== "resolved" &&
+                  report.status !== "dismissed" && (
+                    <>
+                      {report.status === "open" && (
+                        <button
+                          className="ac-button ac-button-quiet"
+                          type="button"
+                          disabled={props.busy === "report:" + report.id}
+                          onClick={() => props.onStatus(report, "reviewing")}
+                        >
+                          İncelemeye al
+                        </button>
+                      )}
                       <button
                         className="ac-button ac-button-quiet"
                         type="button"
                         disabled={props.busy === "report:" + report.id}
-                        onClick={() => props.onStatus(report, "reviewing")}
+                        onClick={() => props.onStatus(report, "resolved")}
                       >
-                        İncelemeye al
+                        Çözüldü
                       </button>
-                    )}
-                    <button
-                      className="ac-button ac-button-quiet"
-                      type="button"
-                      disabled={props.busy === "report:" + report.id}
-                      onClick={() => props.onStatus(report, "resolved")}
-                    >
-                      Çözüldü
-                    </button>
-                    <button
-                      className="ac-button ac-button-quiet is-danger"
-                      type="button"
-                      disabled={props.busy === "report:" + report.id}
-                      onClick={() => props.onStatus(report, "dismissed")}
-                    >
-                      Reddet
-                    </button>
-                  </>
-                )}
-            </div>
-          </article>
-        ))}
+                      <button
+                        className="ac-button ac-button-quiet is-danger"
+                        type="button"
+                        disabled={props.busy === "report:" + report.id}
+                        onClick={() => props.onStatus(report, "dismissed")}
+                      >
+                        Reddet
+                      </button>
+                    </>
+                  )}
+              </div>
+            </article>
+          );
+        })}
         {!props.reports.length && (
           <div className="ac-empty-state">
             <Flag size={25} />
@@ -1902,127 +2114,6 @@ function SkinsSection(props: {
   );
 }
 
-function SettingsSection(props: {
-  settings: GameSettings | null;
-  updatedAt: string | null;
-  onChange: (settings: GameSettings) => void;
-  onSave: (event: FormEvent<HTMLFormElement>) => void;
-  busy: boolean;
-}) {
-  if (!props.settings)
-    return (
-      <div className="ac-empty-state">
-        <strong>Ayarlar yüklenemedi</strong>
-      </div>
-    );
-  const settings = props.settings;
-  const toggle = (
-    key: "maintenanceMode" | "chatEnabled" | "ffaEnabled",
-    title: string,
-    description: string,
-  ) => (
-    <label className="ac-setting-switch" key={key}>
-      <span>
-        <strong>{title}</strong>
-        <small>{description}</small>
-      </span>
-      <input
-        type="checkbox"
-        checked={settings[key]}
-        onChange={(event) =>
-          props.onChange({ ...settings, [key]: event.target.checked })
-        }
-      />
-      <i />
-    </label>
-  );
-  return (
-    <form className="ac-stack" onSubmit={props.onSave}>
-      <section className="ac-panel">
-        <div className="ac-panel-heading">
-          <div>
-            <span className="ac-eyebrow">GENEL ERİŞİM</span>
-            <h2>Platform kontrolleri</h2>
-            <p>Bu ayarlar yeni bağlantıları ve oyun içi iletişimi etkiler.</p>
-          </div>
-          <span className="ac-state-pill is-info">Owner</span>
-        </div>
-        <div className="ac-setting-list">
-          {toggle(
-            "ffaEnabled",
-            "FFA sunucusu",
-            "Kapalı olduğunda yeni oyuncu ve izleyici bağlantıları reddedilir.",
-          )}
-          {toggle(
-            "maintenanceMode",
-            "Bakım modu",
-            "Etkinleştirildiğinde yeni oyuncular geçici olarak odaya alınmaz.",
-          )}
-          {toggle(
-            "chatEnabled",
-            "Oyun içi sohbet",
-            "Oda içindeki sohbet kanallarını açar veya kapatır.",
-          )}
-        </div>
-      </section>
-      <section className="ac-panel">
-        <div className="ac-panel-heading">
-          <div>
-            <span className="ac-eyebrow">MAÇ KURALLARI</span>
-            <h2>Oyun limitleri</h2>
-            <p>
-              Değişiklikler kaydedildikten sonra oyun sunucusu ayarları yeniler.
-            </p>
-          </div>
-        </div>
-        <div className="ac-form-grid">
-          <label>
-            Maksimum oda oyuncusu
-            <input
-              type="number"
-              min="2"
-              max="100"
-              value={settings.maxPlayersPerRoom}
-              onChange={(event) =>
-                props.onChange({
-                  ...settings,
-                  maxPlayersPerRoom: Number(event.target.value),
-                })
-              }
-              required
-            />
-          </label>
-          <label>
-            Maç süresi (dakika)
-            <input
-              type="number"
-              min="5"
-              max="120"
-              value={settings.matchDurationMinutes}
-              onChange={(event) =>
-                props.onChange({
-                  ...settings,
-                  matchDurationMinutes: Number(event.target.value),
-                })
-              }
-              required
-            />
-          </label>
-        </div>
-        <div className="ac-save-bar">
-          <span>Son kayıt: {date(props.updatedAt)}</span>
-          <button
-            className="ac-button ac-button-primary"
-            type="submit"
-            disabled={props.busy}
-          >
-            {props.busy ? "Kaydediliyor..." : "Ayarları kaydet"}
-          </button>
-        </div>
-      </section>
-    </form>
-  );
-}
 
 function AuditSection(props: {
   entries: ActivityEntry[];

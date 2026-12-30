@@ -48,11 +48,15 @@ export default function AdminAnnouncementsClient() {
   }, []);
 
   useEffect(() => {
-    void refresh().catch((error) =>
-      setStatus(
-        error instanceof Error ? error.message : "Duyurular alınamadı.",
-      ),
-    );
+    const load = () =>
+      void refresh().catch((error) =>
+        setStatus(
+          error instanceof Error ? error.message : "Duyurular alınamadı.",
+        ),
+      );
+    load();
+    const timer = window.setInterval(load, 15_000);
+    return () => window.clearInterval(timer);
   }, [refresh]);
 
   function resetForm() {
@@ -275,7 +279,10 @@ export default function AdminAnnouncementsClient() {
           <span className="ac-count">{items.length}</span>
         </div>
         <div className="ac-announcement-list">
-          {items.map((item) => (
+          {items.map((item) => {
+            const ended =
+              item.endsAt !== null && Date.parse(item.endsAt) <= Date.now();
+            return (
             <article className="ac-announcement-card" key={item.id}>
               <div className="ac-announcement-card-top">
                 <div>
@@ -285,7 +292,11 @@ export default function AdminAnnouncementsClient() {
                       (item.isPublished ? "is-good" : "is-muted")
                     }
                   >
-                    {item.isPublished ? "Yayında / planlandı" : "Taslak"}
+                    {item.isPublished
+                      ? "Yayında / planlandı"
+                      : ended
+                        ? "Sona erdi"
+                        : "Taslak"}
                   </span>
                   <strong>{item.title}</strong>
                 </div>
@@ -331,7 +342,8 @@ export default function AdminAnnouncementsClient() {
                 </span>
               </div>
             </article>
-          ))}
+            );
+          })}
           {!items.length && (
             <div className="ac-empty-state">
               <Megaphone size={24} />

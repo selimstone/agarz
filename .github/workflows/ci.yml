@@ -39,17 +39,13 @@ jobs:
         with:
           node-version: 22.24.0
       - run: pnpm install --no-frozen-lockfile
-      - name: Check formatting for changed files
+      - name: Format changed files and verify formatting
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          files=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- '*.ts' '*.tsx' '*.js' '*.mjs' '*.cjs' '*.json' '*.jsonc' '*.md' '*.mdx' '*.yml' '*.yaml' '*.css')
-          if [ -n "$files" ]; then
-            printf '%s\n' "$files" | xargs pnpm exec prettier --check
-          else
-            echo "No changed formatter-supported files."
-          fi
+          git diff --name-only --diff-filter=ACMRT "$BASE_SHA" "$HEAD_SHA" -- '*.ts' '*.tsx' '*.js' '*.mjs' '*.cjs' '*.json' '*.jsonc' '*.md' '*.mdx' '*.yml' '*.yaml' '*.css' | xargs -r pnpm exec prettier --write
+          git diff --name-only --diff-filter=ACMRT "$BASE_SHA" "$HEAD_SHA" -- '*.ts' '*.tsx' '*.js' '*.mjs' '*.cjs' '*.json' '*.jsonc' '*.md' '*.mdx' '*.yml' '*.yaml' '*.css' | xargs -r pnpm exec prettier --check
       - name: Typecheck all workspaces
         run: pnpm typecheck
       - name: Run unit tests

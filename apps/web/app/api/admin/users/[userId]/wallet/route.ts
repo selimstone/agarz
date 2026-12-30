@@ -80,7 +80,6 @@ export async function PATCH(
   const access = await requireAdmin(request, [
     "owner",
     "administrator",
-    "moderator",
   ]);
   if (!access.ok) return access.response;
 

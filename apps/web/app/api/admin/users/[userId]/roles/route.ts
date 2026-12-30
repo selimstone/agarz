@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@agarz/database";
 import { adminAuditLog, adminRoles, users } from "@agarz/database/schema";
-import { requireAdmin } from "@/lib/admin-access";
+import { canManageAdminTarget, requireAdmin } from "@/lib/admin-access";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
 
 export const runtime = "nodejs";
@@ -21,7 +21,7 @@ export async function POST(
 ) {
   if (!isSameOriginRequest(request))
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
-  const access = await requireAdmin(request, ["owner"]);
+  const access = await requireAdmin(request, ["owner", "administrator"]);
   if (!access.ok) return access.response;
 
   const { userId } = await context.params;
@@ -31,17 +31,13 @@ export async function POST(
       { status: 400 },
     );
   if (userId === access.user.id)
-    return NextResponse.json(
-      { error: "Ana yönetici kendi rolünü bu ekrandan değiştiremez." },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "Kendi yönetici rollerini değiştiremezsin." }, { status: 400 });
 
   const payload = roleSchema.safeParse(await readJsonBody(request));
   if (!payload.success)
-    return NextResponse.json(
-      { error: "Geçersiz yönetici rolü." },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "Geçersiz yönetici rolü." }, { status: 400 });
+  if (access.roles.includes("administrator") && payload.data.role === "administrator")
+    return NextResponse.json({ error: "Yönetici rolü yalnızca Owner tarafından verilebilir." }, { status: 403 });
 
   try {
     const result = await db.transaction(async (tx) => {
@@ -51,6 +47,8 @@ export async function POST(
         .where(eq(users.id, userId))
         .limit(1);
       if (!target) return { error: "not-found" as const };
+      const targetRoles = await tx.select({ role: adminRoles.role }).from(adminRoles).where(eq(adminRoles.userId, userId));
+      if (!canManageAdminTarget(access.roles, targetRoles.map((item) => item.role))) return { error: "protected" as const };
       const [existing] = await tx
         .select({ role: adminRoles.role })
         .from(adminRoles)
@@ -84,6 +82,7 @@ export async function POST(
         { error: "Kullanıcı bulunamadı." },
         { status: 404 },
       );
+    if (result.error === "protected") return NextResponse.json({ error: "Bu hesabın yönetici rolünü değiştirmek için yetkin yetersiz." }, { status: 403 });
     if (result.error === "exists")
       return NextResponse.json(
         { error: "Bu kullanıcıda söz konusu rol zaten var." },
@@ -105,7 +104,7 @@ export async function DELETE(
 ) {
   if (!isSameOriginRequest(request))
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
-  const access = await requireAdmin(request, ["owner"]);
+  const access = await requireAdmin(request, ["owner", "administrator"]);
   if (!access.ok) return access.response;
 
   const { userId } = await context.params;
@@ -115,10 +114,7 @@ export async function DELETE(
       { status: 400 },
     );
   if (userId === access.user.id)
-    return NextResponse.json(
-      { error: "Ana yönetici kendi rolünü bu ekrandan değiştiremez." },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "Kendi yönetici rollerini değiştiremezsin." }, { status: 400 });
 
   const payload = roleSchema.safeParse(await readJsonBody(request));
   if (!payload.success)
@@ -135,6 +131,8 @@ export async function DELETE(
         .where(eq(users.id, userId))
         .limit(1);
       if (!target) return { error: "not-found" as const };
+      const targetRoles = await tx.select({ role: adminRoles.role }).from(adminRoles).where(eq(adminRoles.userId, userId));
+      if (!canManageAdminTarget(access.roles, targetRoles.map((item) => item.role))) return { error: "protected" as const };
       const removed = await tx
         .delete(adminRoles)
         .where(
@@ -162,6 +160,7 @@ export async function DELETE(
         { error: "Kullanıcı bulunamadı." },
         { status: 404 },
       );
+    if (result.error === "protected") return NextResponse.json({ error: "Bu hesabın yönetici rolünü değiştirmek için yetkin yetersiz." }, { status: 403 });
     if (result.error === "missing")
       return NextResponse.json(
         { error: "Kullanıcıda bu rol bulunmuyor." },

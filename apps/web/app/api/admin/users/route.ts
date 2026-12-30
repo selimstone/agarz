@@ -84,7 +84,7 @@ export async function GET(request: NextRequest) {
         permissions: {
           canModerate,
           canManageWallet: access.roles.some((role) =>
-            ["owner", "administrator", "moderator"].includes(role),
+            ["owner", "administrator"].includes(role),
           ),
         },
         users: rows.map((row) => ({

@@ -22,8 +22,8 @@ const copy: Record<
   hall: {
     title: "Onur Tablosu",
     subtitle:
-      "FFA sunucularındaki son kazananlar, rekor sahipleri ve maç süreleri.",
-    label: "FFA ONUR TABLOSU",
+      "FFA ve Safe Zone odalarındaki son kazananlar, rekor sahipleri ve maç süreleri.",
+    label: "OYUN ODALARI ONUR TABLOSU",
   },
   players: {
     title: "En İyi Oyuncular",
@@ -32,7 +32,7 @@ const copy: Record<
   },
   records: {
     title: "Son Rekorlar",
-    subtitle: "FFA odalarında kaydedilen en yüksek skorlar.",
+    subtitle: "FFA ve Safe Zone odalarında kaydedilen en yüksek skorlar.",
     label: "KAYITLI REKORLAR",
   },
   how: {
@@ -462,15 +462,18 @@ export default function SitePage({ kind }: { kind: PageKind }) {
               </section>
             </section>
 
-            {/* FFA ODALARI */}
+            {/* FFA VE SAFE ZONE ODALARI */}
 
-            <section className="ffa-section" aria-label="FFA sunucu kayıtları">
+            <section
+              className="ffa-section"
+              aria-label="FFA ve Safe Zone oda kayıtları"
+            >
               <div className="ffa-panel agarz-hall-board">
                 <div className="ffa-table-wrapper agarz-hall-table-scroll">
                   <table className="ffa-table agarz-hall-table">
                     <thead>
                       <tr>
-                        <th rowSpan={2}>FFA</th>
+                        <th rowSpan={2}>Oda</th>
                         <th colSpan={2}>Son Kazanan</th>
                         <th colSpan={2}>En Yüksek Skor</th>
                         <th rowSpan={2}>Kalan Süre</th>
@@ -602,7 +605,7 @@ export default function SitePage({ kind }: { kind: PageKind }) {
 
                 {hallLoaded && hallRows.length === 0 && !hallError && (
                   <p className="agarz-hall-state">
-                    Gösterilecek FFA kaydı bulunmuyor.
+                    Gösterilecek oda kaydı bulunmuyor.
                   </p>
                 )}
               </div>

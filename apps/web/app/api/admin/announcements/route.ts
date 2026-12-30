@@ -5,6 +5,7 @@ import { db } from "@agarz/database";
 import { adminAuditLog, gameAnnouncements } from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
+import { completeExpiredTournamentRooms } from "@/lib/tournament-announcement-lifecycle";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,6 +44,7 @@ export async function GET(request: NextRequest) {
   const access = await requireAdmin(request, ["owner", "administrator"]);
   if (!access.ok) return access.response;
   try {
+    await completeExpiredTournamentRooms();
     const announcements = await db
       .select()
       .from(gameAnnouncements)

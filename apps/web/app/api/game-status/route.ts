@@ -87,6 +87,12 @@ export async function GET() {
       players: number;
       observers: number;
       remainingSeconds: number | null;
+      isTournamentRoom: boolean;
+      tournamentStatus: string | null;
+      entryLockSeconds: number | null;
+      playerEntryOpen: boolean | null;
+      observerEntryOpen: boolean | null;
+      durationMinutes: number | null;
     }
   >();
   for (const server of healthy) {
@@ -101,12 +107,41 @@ export async function GET() {
         players: 0,
         observers: 0,
         remainingSeconds: null,
+        isTournamentRoom: row.isTournamentRoom === true,
+        tournamentStatus:
+          typeof row.tournamentStatus === "string"
+            ? row.tournamentStatus
+            : null,
+        entryLockSeconds:
+          typeof row.entryLockSeconds === "number"
+            ? row.entryLockSeconds
+            : null,
+        playerEntryOpen:
+          typeof row.playerEntryOpen === "boolean" ? row.playerEntryOpen : null,
+        observerEntryOpen:
+          typeof row.observerEntryOpen === "boolean"
+            ? row.observerEntryOpen
+            : null,
+        durationMinutes:
+          typeof row.durationMinutes === "number" ? row.durationMinutes : null,
       };
       current.players += typeof row.players === "number" ? row.players : 0;
       current.observers +=
         typeof row.observers === "number" ? row.observers : 0;
       if (typeof row.remainingSeconds === "number")
         current.remainingSeconds = row.remainingSeconds;
+      if (typeof row.isTournamentRoom === "boolean")
+        current.isTournamentRoom = row.isTournamentRoom;
+      if (typeof row.tournamentStatus === "string")
+        current.tournamentStatus = row.tournamentStatus;
+      if (typeof row.entryLockSeconds === "number")
+        current.entryLockSeconds = row.entryLockSeconds;
+      if (typeof row.playerEntryOpen === "boolean")
+        current.playerEntryOpen = row.playerEntryOpen;
+      if (typeof row.observerEntryOpen === "boolean")
+        current.observerEntryOpen = row.observerEntryOpen;
+      if (typeof row.durationMinutes === "number")
+        current.durationMinutes = row.durationMinutes;
       if (row.status === "active") current.status = "active";
       if (row.status === "disabled" && current.status !== "active")
         current.status = "disabled";
