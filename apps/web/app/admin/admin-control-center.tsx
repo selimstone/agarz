@@ -410,7 +410,35 @@ function actionLabel(action: string) {
   const normalizedAction = action.startsWith("admin.")
     ? action.slice("admin.".length)
     : action;
-  return labels[action] ?? labels[normalizedAction] ?? "Diğer işlem kaydedildi";
+  if (labels[action] || labels[normalizedAction])
+    return labels[action] ?? labels[normalizedAction]!;
+  const words: Record<string, string> = {
+    admin: "Yönetici", user: "Kullanıcı", player: "Oyuncu", game: "Oyun",
+    profile: "Profil", record: "Rekor", tournament: "Turnuva", room: "Oda",
+    announcement: "Duyuru", report: "Rapor", wallet: "Cüzdan", gold: "Gold",
+    skin: "Skin", clan: "Klan", team: "Takım", member: "Üye", role: "Rol",
+    session: "Oturum", account: "Hesap", match: "Maç", settings: "Ayarlar",
+    create: "oluşturuldu", created: "oluşturuldu", update: "güncellendi",
+    updated: "güncellendi", edit: "düzenlendi", edited: "düzenlendi",
+    delete: "silindi", deleted: "silindi", remove: "kaldırıldı",
+    removed: "kaldırıldı", grant: "yetkisi verildi", revoke: "yetkisi kaldırıldı",
+    approved: "onaylandı", rejected: "reddedildi", activated: "etkinleştirildi",
+    deactivated: "devre dışı bırakıldı", started: "başlatıldı", start: "başlatıldı",
+    ended: "sonlandırıldı", closed: "kapatıldı", joined: "katıldı",
+    join: "katıldı", leave: "ayrıldı", transferred: "devredildi",
+    transfer: "devredildi", adjusted: "düzenlendi", changed: "değiştirildi",
+    changed_status: "durumu değiştirildi", login: "giriş yaptı",
+    logout: "çıkış yaptı", failed: "başarısız", purchase: "satın alındı",
+    purchased: "satın alındı", upload: "yüklendi", uploaded: "yüklendi",
+    rename: "yeniden adlandırıldı", renamed: "yeniden adlandırıldı",
+  };
+  const humanized = action
+    .replace(/^admin\\./, "")
+    .split(/[._\\s-]+/)
+    .filter(Boolean)
+    .map((part) => words[part] ?? part)
+    .join(" ");
+  return humanized ? "İşlem: " + humanized : "Sistem işlemi kaydedildi";
 }
 
 const auditTargetLabels: Record<string, string> = {
