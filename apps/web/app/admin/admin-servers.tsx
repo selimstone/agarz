@@ -1,34 +1,75 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Activity, Network, RefreshCw, Server, Users } from "lucide-react";
+import {
+  Activity,
+  Cpu,
+  Database,
+  Gauge,
+  HardDrive,
+  Network,
+  RefreshCw,
+  Server,
+  ShieldCheck,
+  Users,
+  Wifi,
+} from "lucide-react";
 
 type ServerStatus = {
   id: string;
-  url: string;
+  label: string;
   status: "online" | "degraded" | "offline";
   latencyMs: number;
-  uptimeSeconds: number | null;
-  startedAt: string | null;
-  rooms: number | null;
-  players: number | null;
-  ffaEnabled: boolean;
-  availableRooms: string[];
-  roomStats: Array<{
+  instanceId?: string;
+  startedAt?: string;
+  process?: {
+    uptimeSeconds?: number;
+    cpuPercent?: number;
+    memory?: { rssBytes?: number; heapUsedBytes?: number; heapTotalBytes?: number };
+  } | null;
+  runtime?: {
+    rooms?: number;
+    players?: number;
+    websocketConnections?: number;
+    observers?: number;
+    redisEnabled?: boolean;
+    redisReady?: boolean | null;
+    redisLatencyMs?: number | null;
+  } | null;
+  roomStats?: Array<{
     roomId: string;
     status: string;
     players: number;
     observers: number;
+    maxPlayers?: number;
   }>;
-  redis: string;
-  instanceId: string | null;
+  tick?: { p50Ms?: number; p95Ms?: number; p99Ms?: number; maxMs?: number };
+  eventLoopDelay?: { meanMs?: number; p95Ms?: number; p99Ms?: number; maxMs?: number };
+  database?: { ok?: boolean; latencyMs?: number | null };
+  traffic?: { snapshotMessagesSent?: number; snapshotBytesSent?: number };
+  connections?: { websocketReconnections?: number };
+  errors?: { gameErrorMessagesSent?: number };
+  error?: string;
 };
-function formatNumber(value: number | null | undefined) {
-  return typeof value === "number" ? value.toLocaleString("tr-TR") : "—";
-}
+type DatabaseStatus = { ok: boolean; latencyMs: number | null };
 
-function duration(seconds: number | null) {
-  if (seconds === null) return "Bilinmiyor";
+function formatNumber(value: number | null | undefined) {
+  return typeof value === "number" && Number.isFinite(value)
+    ? value.toLocaleString("tr-TR", { maximumFractionDigits: 2 })
+    : "—";
+}
+function formatMs(value: number | null | undefined) {
+  return typeof value === "number" ? formatNumber(value) + " ms" : "—";
+}
+function formatBytes(value: number | null | undefined) {
+  return typeof value === "number"
+    ? (value / (1024 * 1024)).toLocaleString("tr-TR", {
+        maximumFractionDigits: 1,
+      }) + " MB"
+    : "—";
+}
+function duration(seconds: number | null | undefined) {
+  if (typeof seconds !== "number") return "Bilinmiyor";
   const value = Math.max(0, seconds);
   const days = Math.floor(value / 86400);
   const hours = Math.floor((value % 86400) / 3600);
@@ -37,44 +78,83 @@ function duration(seconds: number | null) {
     .filter(Boolean)
     .join(" ");
 }
+function stateLabel(status: ServerStatus["status"]) {
+  return status === "online"
+    ? "Çevrimiçi"
+    : status === "degraded"
+      ? "Sorunlu"
+      : "Çevrimdışı";
+}
+function Metric({
+  label,
+  value,
+  detail,
+}: {
+  label: string;
+  value: string;
+  detail?: string;
+}) {
+  return (
+    <div className="ac-server-metric">
+      <strong>{value}</strong>
+      <small>{label}</small>
+      {detail ? <small>{detail}</small> : null}
+    </div>
+  );
+}
+
 export default function AdminServers() {
   const [servers, setServers] = useState<ServerStatus[]>([]);
   const [configured, setConfigured] = useState(false);
+  const [applicationDatabase, setApplicationDatabase] =
+    useState<DatabaseStatus | null>(null);
+  const [configurationMessage, setConfigurationMessage] = useState<string | null>(
+    null,
+  );
   const [checkedAt, setCheckedAt] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   const refresh = useCallback(async () => {
     try {
       const response = await fetch("/api/admin/servers", { cache: "no-store" });
       const data = await response.json().catch(() => null);
       if (!response.ok)
-        throw new Error(data?.error ?? "Sunucu durumları alınamadı.");
+        throw new Error(data?.error ?? "Sunucu telemetrisi alınamadı.");
       setServers(data.servers ?? []);
       setConfigured(Boolean(data.configured));
+      setApplicationDatabase(data.applicationDatabase ?? null);
+      setConfigurationMessage(data.configurationMessage ?? null);
       setCheckedAt(data.checkedAt ?? "");
       setError("");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Sunucu durumları alınamadı.");
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Sunucu telemetrisi alınamadı.",
+      );
     } finally {
       setLoading(false);
     }
   }, []);
+
   useEffect(() => {
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 15000);
+    const timer = window.setInterval(() => void refresh(), 15_000);
     return () => window.clearInterval(timer);
   }, [refresh]);
+
+  const onlineServers = servers.filter((server) => server.status === "online").length;
   const totalPlayers = servers.reduce(
-    (sum, server) => sum + (server.players ?? 0),
+    (sum, server) => sum + (server.runtime?.players ?? 0),
+    0,
+  );
+  const totalConnections = servers.reduce(
+    (sum, server) => sum + (server.runtime?.websocketConnections ?? 0),
     0,
   );
   const totalRooms = servers.reduce(
-    (sum, server) => sum + (server.rooms ?? 0),
+    (sum, server) => sum + (server.runtime?.rooms ?? 0),
     0,
   );
-  const onlineServers = servers.filter(
-    (server) => server.status === "online",
-  ).length;
 
   return (
     <main className="ac-page">
@@ -83,8 +163,8 @@ export default function AdminServers() {
           <span className="ac-eyebrow">ALTYAPI GÖZETİMİ</span>
           <h1>Sunucu sağlığı</h1>
           <p>
-            Gerçek health yanıtlarını, gecikmeyi, Redis bağlantısını ve oda
-            doluluklarını takip et.
+            CPU, RAM, tick p95/p99, event loop, bağlantılar, Redis ve veritabanı
+            telemetrisi yalnızca yönetici yetkisiyle görüntülenir.
           </p>
         </div>
         <button
@@ -100,173 +180,127 @@ export default function AdminServers() {
         </button>
       </div>
 
-      {error && (
+      {error ? (
         <div className="ac-feedback is-error" role="status">
           <span>{error}</span>
         </div>
-      )}
-      {!loading && !servers.some((server) => server.status === "online") && (
+      ) : null}
+      {!configured && configurationMessage ? (
         <div className="ac-feedback is-error" role="status">
-          <span>Server aktif değil. FFA'lar çalışmıyor.</span>
+          <span>{configurationMessage}</span>
         </div>
-      )}
+      ) : null}
+      {!loading && configured && !onlineServers ? (
+        <div className="ac-feedback is-error" role="status">
+          <span>Oyun sunucularından token korumalı telemetry yanıtı alınamıyor.</span>
+        </div>
+      ) : null}
 
       <section className="ac-stat-grid">
         <article className="ac-stat-card">
-          <span className="ac-stat-icon green">
-            <Server size={18} />
-          </span>
-          <div>
-            <small>Çevrimiçi sunucu</small>
-            <strong>
-              {formatNumber(onlineServers)} / {formatNumber(servers.length)}
-            </strong>
-          </div>
+          <span className="ac-stat-icon green"><Server size={18} /></span>
+          <div><small>Çevrimiçi sunucu</small><strong>{formatNumber(onlineServers)} / {formatNumber(servers.length)}</strong></div>
         </article>
         <article className="ac-stat-card">
-          <span className="ac-stat-icon blue">
-            <Users size={18} />
-          </span>
-          <div>
-            <small>Canlı oyuncu</small>
-            <strong>{formatNumber(totalPlayers)}</strong>
-          </div>
+          <span className="ac-stat-icon blue"><Users size={18} /></span>
+          <div><small>Canlı oyuncu</small><strong>{formatNumber(totalPlayers)}</strong></div>
         </article>
         <article className="ac-stat-card">
-          <span className="ac-stat-icon amber">
-            <Network size={18} />
-          </span>
-          <div>
-            <small>Aktif oda</small>
-            <strong>{formatNumber(totalRooms)}</strong>
-          </div>
+          <span className="ac-stat-icon amber"><Wifi size={18} /></span>
+          <div><small>WebSocket bağlantısı</small><strong>{formatNumber(totalConnections)}</strong></div>
         </article>
         <article className="ac-stat-card">
-          <span className="ac-stat-icon blue">
-            <Activity size={18} />
-          </span>
-          <div>
-            <small>Son kontrol</small>
-            <strong>
-              {checkedAt
-                ? new Date(checkedAt).toLocaleTimeString("tr-TR")
-                : "—"}
-            </strong>
-          </div>
+          <span className="ac-stat-icon blue"><Network size={18} /></span>
+          <div><small>Oda</small><strong>{formatNumber(totalRooms)}</strong></div>
         </article>
       </section>
 
       <section className="ac-panel">
         <div className="ac-panel-heading">
           <div>
-            <span className="ac-eyebrow">SUNUCU ÖRNEKLERİ</span>
-            <h2>Bağlantı durumu</h2>
-            <p>Veriler otomatik olarak 15 saniyede bir yenilenir.</p>
+            <span className="ac-eyebrow">UYGULAMA VERİTABANI</span>
+            <h2>Admin API bağlantısı</h2>
+            <p>Bu bağlantı web uygulamasının kendi PostgreSQL erişimini doğrular.</p>
           </div>
-          <span className="ac-count">{servers.length} örnek</span>
+          <span className={"ac-state-pill " + (applicationDatabase?.ok ? "is-good" : "is-danger")}>
+            {applicationDatabase?.ok ? "Bağlı" : applicationDatabase ? "Erişilemiyor" : "Kontrol ediliyor"}
+          </span>
+        </div>
+        <p>
+          SELECT 1 yanıtı: <b>{formatMs(applicationDatabase?.latencyMs)}</b>
+        </p>
+      </section>
+
+      <section className="ac-panel">
+        <div className="ac-panel-heading">
+          <div>
+            <span className="ac-eyebrow">SUNUCU ÖRNEKLERİ</span>
+            <h2>Performans ve bağlantı telemetrisi</h2>
+            <p>Veriler 15 saniyede bir token korumalı sunucu uç noktasından yenilenir.</p>
+          </div>
+          <span className="ac-count">{servers.length} örnek · {checkedAt ? new Date(checkedAt).toLocaleTimeString("tr-TR") : "—"}</span>
         </div>
         <div className="ac-server-grid">
-          {servers.map((server) => (
-            <article className="ac-server-card" key={server.id}>
-              <header>
-                <div className="ac-server-mark">
-                  <Server size={18} />
+          {servers.map((server) => {
+            const memory = server.process?.memory;
+            const redisState = server.runtime?.redisEnabled
+              ? server.runtime.redisReady ? "Hazır" : "Bağlantı yok"
+              : "Kullanılmıyor";
+            return (
+              <article className="ac-server-card" key={server.id}>
+                <header>
+                  <div className="ac-server-mark"><Server size={18} /></div>
+                  <div className="ac-server-title">
+                    <strong>{server.label}</strong>
+                    <small>{server.instanceId ?? "Instance kimliği yok"}</small>
+                  </div>
+                  <span className={"ac-state-pill " + (server.status === "online" ? "is-good" : server.status === "degraded" ? "is-warning" : "is-danger")}>
+                    {stateLabel(server.status)}
+                  </span>
+                </header>
+                {server.error ? <p className="ac-muted-warning">{server.error}</p> : null}
+                <div className="ac-server-metrics">
+                  <Metric label="CPU" value={formatNumber(server.process?.cpuPercent) + "%"} />
+                  <Metric label="RAM RSS" value={formatBytes(memory?.rssBytes)} detail={"Heap " + formatBytes(memory?.heapUsedBytes)} />
+                  <Metric label="Çalışma süresi" value={duration(server.process?.uptimeSeconds)} detail={server.startedAt ? new Date(server.startedAt).toLocaleString("tr-TR") : undefined} />
+                  <Metric label="Yanıt gecikmesi" value={formatMs(server.latencyMs)} />
+                  <Metric label="Tick p95 / p99" value={formatMs(server.tick?.p95Ms) + " / " + formatMs(server.tick?.p99Ms)} detail={"Maks. " + formatMs(server.tick?.maxMs)} />
+                  <Metric label="Event Loop p95 / p99" value={formatMs(server.eventLoopDelay?.p95Ms) + " / " + formatMs(server.eventLoopDelay?.p99Ms)} detail={"Maks. " + formatMs(server.eventLoopDelay?.maxMs)} />
+                  <Metric label="WebSocket" value={formatNumber(server.runtime?.websocketConnections)} detail={formatNumber(server.runtime?.observers) + " izleyici"} />
+                  <Metric label="Canlı oyuncu / oda" value={formatNumber(server.runtime?.players) + " / " + formatNumber(server.runtime?.rooms)} />
+                  <Metric label="Veritabanı" value={server.database?.ok ? formatMs(server.database.latencyMs) : "Erişilemiyor"} />
+                  <Metric label="Redis" value={redisState} detail={formatMs(server.runtime?.redisLatencyMs)} />
+                  <Metric label="Snapshot trafiği" value={formatNumber(server.traffic?.snapshotMessagesSent) + " paket"} detail={formatBytes(server.traffic?.snapshotBytesSent) + " · süreç toplamı"} />
+                  <Metric label="Yeniden bağlantı" value={formatNumber(server.connections?.websocketReconnections)} detail="Süreç toplamı" />
+                  <Metric label="Hata mesajı" value={formatNumber(server.errors?.gameErrorMessagesSent)} detail="Süreç toplamı" />
                 </div>
-                <div className="ac-server-title">
-                  <strong>{server.url}</strong>
-                  <small>
-                    {server.instanceId ?? "Instance kimliği bulunamadı"}
-                  </small>
+                <div className="ac-server-details">
+                  <span>CPU <b>{formatNumber(server.process?.cpuPercent)}%</b></span>
+                  <span>Tick p50 <b>{formatMs(server.tick?.p50Ms)}</b></span>
+                  <span>Event Loop ort. <b>{formatMs(server.eventLoopDelay?.meanMs)}</b></span>
+                  <span>Heap <b>{formatBytes(memory?.heapUsedBytes)} / {formatBytes(memory?.heapTotalBytes)}</b></span>
                 </div>
-                <span
-                  className={
-                    "ac-state-pill " +
-                    (server.status === "online"
-                      ? "is-good"
-                      : server.status === "degraded"
-                        ? "is-warning"
-                        : "is-danger")
-                  }
-                >
-                  {server.status === "online"
-                    ? "Çevrimiçi"
-                    : server.status === "degraded"
-                      ? "Sorunlu"
-                      : "Çevrimdışı"}
-                </span>
-              </header>
-              <div className="ac-server-metrics">
-                <div>
-                  <strong>{duration(server.uptimeSeconds)}</strong>
-                  <small>Çalışma süresi</small>
-                </div>
-                <div>
-                  <strong>{formatNumber(server.latencyMs)} ms</strong>
-                  <small>Yanıt süresi</small>
-                </div>
-                <div>
-                  <strong>{formatNumber(server.rooms)}</strong>
-                  <small>Oda</small>
-                </div>
-                <div>
-                  <strong>{formatNumber(server.players)}</strong>
-                  <small>Oyuncu</small>
-                </div>
-              </div>
-              <div className="ac-server-details">
-                <span>
-                  FFA <b>{server.ffaEnabled ? "Açık" : "Kapalı"}</b>
-                </span>
-                <span>
-                  Redis <b>{server.redis}</b>
-                </span>
-                <span>
-                  Başlangıç{" "}
-                  <b>
-                    {server.startedAt
-                      ? new Date(server.startedAt).toLocaleString("tr-TR")
-                      : "—"}
-                  </b>
-                </span>
-              </div>
-              <div className="ac-server-rooms">
-                <strong>Oda durumu</strong>
-                {server.roomStats.length ? (
-                  server.roomStats.map((room) => (
+                <div className="ac-server-rooms">
+                  <strong>Oda durumu ve kapasite</strong>
+                  {server.roomStats?.length ? server.roomStats.map((room) => (
                     <div className="ac-server-room" key={room.roomId}>
-                      <span
-                        className={room.status === "active" ? "is-active" : ""}
-                      >
-                        {room.roomId.toUpperCase()}
-                      </span>
-                      <small>
-                        {room.status === "active"
-                          ? "Aktif"
-                          : room.status === "disabled"
-                            ? "Kapalı"
-                            : "Hazır"}
-                      </small>
-                      <b>{room.players} oyuncu</b>
-                      <small>{room.observers} izleyici</small>
+                      <span className={room.status === "active" ? "is-active" : ""}>{room.roomId.toUpperCase()}</span>
+                      <small>{room.status === "active" ? "Aktif" : room.status === "disabled" ? "Kapalı" : "Hazır"}</small>
+                      <b>{formatNumber(room.players)} / {formatNumber(room.maxPlayers)} oyuncu</b>
+                      <small>{formatNumber(room.observers)} izleyici</small>
                     </div>
-                  ))
-                ) : (
-                  <p>Bu sunucuda listelenecek oda bulunamadı.</p>
-                )}
-              </div>
-            </article>
-          ))}
-          {configured && !servers.length && (
+                  )) : <p>Bu örneğe atanmış oda yok.</p>}
+                </div>
+              </article>
+            );
+          })}
+          {configured && !servers.length ? (
             <div className="ac-empty-state">
               <Server size={25} />
-              <strong>Sunucu verisi alınamadı</strong>
-              <p>
-                {loading
-                  ? "Health endpoint kontrol ediliyor."
-                  : "Sunucular yanıt verdiğinde burada görüntülenecek."}
-              </p>
+              <strong>Sunucu telemetrisi alınamadı</strong>
+              <p>{loading ? "Sunucular kontrol ediliyor." : "Sunucular yanıt verdiğinde burada görüntülenecek."}</p>
             </div>
-          )}
+          ) : null}
         </div>
       </section>
     </main>
