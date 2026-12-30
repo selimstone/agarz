@@ -2037,8 +2037,6 @@ export default function GameClient({
         event.preventDefault();
         sendAction({ type: "split" });
       }
-      const key = String(event?.key ?? "").toLowerCase();
-      if (!key) return;
       if (key === "z" && !event.repeat) {
         setMacro(true);
         setStatus("Makro modu açıldı.");
