@@ -9,6 +9,7 @@ export default function ReportPlayerButton({
 }) {
   const [open, setOpen] = useState(false);
   const [details, setDetails] = useState("");
+  const [category, setCategory] = useState("harassment");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const idempotencyKey = useRef<string | null>(null);
@@ -26,7 +27,7 @@ export default function ReportPlayerButton({
         cache: "no-store",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          category: "harassment",
+          category,
           details: details.trim(),
           targetMembershipNumber: Number(membershipNumber),
           idempotencyKey: idempotencyKey.current,
@@ -37,6 +38,7 @@ export default function ReportPlayerButton({
         throw new Error(result?.error ?? "Şikâyet gönderilemedi.");
       idempotencyKey.current = null;
       setDetails("");
+      setCategory("harassment");
       setOpen(false);
       setNotice("Şikâyetin alındı. Yetkili ekip tarafından incelenecek.");
     } catch (error) {
@@ -76,6 +78,18 @@ export default function ReportPlayerButton({
           }}
         >
           <strong>Oyuncuyu neden şikâyet ediyorsun?</strong>
+          <label style={{ display: "grid", gap: 6 }}>
+            Şikâyet türü
+            <select
+              value={category}
+              onChange={(event) => setCategory(event.target.value)}
+            >
+              <option value="harassment">Hakaret / taciz</option>
+              <option value="cheating">Hile şüphesi</option>
+              <option value="inappropriate-name">Uygunsuz oyuncu adı</option>
+              <option value="other">Diğer</option>
+            </select>
+          </label>
           <textarea
             value={details}
             onChange={(event) => setDetails(event.target.value)}
