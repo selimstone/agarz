@@ -12,7 +12,7 @@ export function adminRoomLabel(roomId: string | null | undefined) {
 export function adminRecordReference(value: string | null | undefined) {
   if (!value) return "Kayıt belirtilmedi";
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
-    return "Kayıt #" + value.slice(0, 8).toUpperCase();
+    return "İlgili kayıt";
   }
   return "Kayıt referansı";
 }
