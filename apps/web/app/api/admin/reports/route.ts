@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, desc, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { db } from "@agarz/database";
 import {
+  accountActivityLogs,
   adminReportWorkflow,
   adminRoles,
   chatMutes,
@@ -76,7 +77,7 @@ export async function GET(request: NextRequest) {
           .filter((id): id is string => Boolean(id)),
       ),
     ];
-    const [muteRows, workflowRows, adminRows, historyRows] = await Promise.all([
+    const [muteRows, workflowRows, adminRows, historyRows, reportEvents] = await Promise.all([
       targetIds.length
         ? db
             .select({
@@ -132,6 +133,24 @@ export async function GET(request: NextRequest) {
             .where(inArray(reports.targetUserId, targetIds))
             .orderBy(desc(reports.createdAt))
             .limit(500)
+        : Promise.resolve([]),
+      rows.length
+        ? db
+            .select({
+              targetId: accountActivityLogs.targetId,
+              action: accountActivityLogs.action,
+              afterState: accountActivityLogs.afterState,
+              createdAt: accountActivityLogs.createdAt,
+            })
+            .from(accountActivityLogs)
+            .where(
+              and(
+                eq(accountActivityLogs.targetType, "report"),
+                inArray(accountActivityLogs.action, ["report.create", "report.appeal"]),
+                inArray(accountActivityLogs.targetId, rows.map((row) => row.id)),
+              ),
+            )
+            .orderBy(desc(accountActivityLogs.createdAt))
         : Promise.resolve([]),
     ]);
 
@@ -189,6 +208,22 @@ export async function GET(request: NextRequest) {
       duplicates.set(key, (duplicates.get(key) ?? 0) + 1);
     }
 
+    const reportCreationById = new Map<string, (typeof reportEvents)[number]>();
+    const reportAppealById = new Map<string, (typeof reportEvents)[number]>();
+    for (const event of reportEvents) {
+      if (!event.targetId) continue;
+      if (
+        event.action === "report.create" &&
+        !reportCreationById.has(event.targetId)
+      )
+        reportCreationById.set(event.targetId, event);
+      if (
+        event.action === "report.appeal" &&
+        !reportAppealById.has(event.targetId)
+      )
+        reportAppealById.set(event.targetId, event);
+    }
+
     const now = Date.now();
     return NextResponse.json(
       {
@@ -219,8 +254,28 @@ export async function GET(request: NextRequest) {
                 ),
               )
             : null;
+          const creation = reportCreationById.get(row.id)?.afterState ?? {};
+          const appealEvent = reportAppealById.get(row.id);
+          const appealState = appealEvent?.afterState ?? {};
           return {
             ...row,
+            matchId:
+              typeof creation.matchId === "string" ? creation.matchId : null,
+            roomId:
+              typeof creation.roomId === "string" ? creation.roomId : null,
+            evidenceUrl:
+              typeof creation.evidenceUrl === "string"
+                ? creation.evidenceUrl
+                : null,
+            appeal: appealEvent
+              ? {
+                  message:
+                    typeof appealState.message === "string"
+                      ? appealState.message
+                      : "",
+                  createdAt: appealEvent.createdAt,
+                }
+              : null,
             workflow: {
               ...workflow,
               assignedToName: workflow.assignedToUserId
