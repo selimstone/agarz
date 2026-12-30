@@ -22,21 +22,36 @@ export async function PATCH(
     return NextResponse.json({ error: "Geçersiz bildirim." }, { status: 400 });
 
   try {
-    const [updated] = await db
-      .update(playerNotifications)
-      .set({
-        shownAt: sql`coalesce(${playerNotifications.shownAt}, now())`,
-        readAt: sql`coalesce(${playerNotifications.readAt}, now())`,
-        closedAt: sql`coalesce(${playerNotifications.closedAt}, now())`,
-      })
-      .where(
-        and(
-          eq(playerNotifications.id, notificationId),
-          eq(playerNotifications.userId, user.id),
-        ),
-      )
-      .returning({ id: playerNotifications.id });
-    if (!updated)
+    const closed = await db.transaction(async (tx) => {
+      const [owned] = await tx
+        .select({ id: playerNotifications.id })
+        .from(playerNotifications)
+        .where(
+          and(
+            eq(playerNotifications.id, notificationId),
+            eq(playerNotifications.userId, user.id),
+          ),
+        )
+        .for("update")
+        .limit(1);
+      if (!owned) return false;
+
+      await tx
+        .update(playerNotifications)
+        .set({
+          shownAt: sql`coalesce(${playerNotifications.shownAt}, now())`,
+          readAt: sql`coalesce(${playerNotifications.readAt}, now())`,
+          closedAt: sql`coalesce(${playerNotifications.closedAt}, now())`,
+        })
+        .where(
+          and(
+            eq(playerNotifications.id, notificationId),
+            eq(playerNotifications.userId, user.id),
+          ),
+        );
+      return true;
+    });
+    if (!closed)
       return NextResponse.json(
         { error: "Bildirim bulunamadı." },
         { status: 404 },
