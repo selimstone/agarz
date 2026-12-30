@@ -206,6 +206,31 @@ export async function POST(request: NextRequest) {
         .where(eq(users.id, user.id))
         .for("update");
 
+      if (parsed.data.idempotencyKey) {
+        const [sameRequest] = await tx
+          .select({
+            id: reports.id,
+            status: reports.status,
+            createdAt: reports.createdAt,
+          })
+          .from(reports)
+          .where(
+            and(
+              eq(reports.reporterUserId, user.id),
+              eq(reports.idempotencyKey, parsed.data.idempotencyKey),
+            ),
+          )
+          .limit(1);
+
+        if (sameRequest) {
+          return {
+            report: sameRequest,
+            duplicate: true,
+            activeDuplicate: false,
+          };
+        }
+      }
+
       if (targetUserId) {
         const [activeReport] = await tx
           .select({
