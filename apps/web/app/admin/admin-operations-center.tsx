@@ -746,7 +746,7 @@ export default function AdminOperationsCenter({
                   <span>
                     <Clock3 size={14} /> {date(item.startsAt ?? item.createdAt)}
                   </span>
-                  <span>{item.id.slice(0, 8)}</span>
+                  <span>{item.isDefaultTournament ? "Varsayılan turnuva" : "Turnuva kaydı"}</span>
                 </div>
                 <div className="op-actions">
                   <button
@@ -827,7 +827,6 @@ export default function AdminOperationsCenter({
                         {entrant.seed ? "#" + entrant.seed : "—"}{" "}
                         {entrant.playerName}
                       </span>
-                      <small>{entrant.userId.slice(0, 8)}</small>
                     </div>
                   ))}
                 </div>
@@ -1223,7 +1222,7 @@ export default function AdminOperationsCenter({
               <article className="op-card op-record-card" key={record.id}>
                 <div className="op-card-top">
                   <div>
-                    <div className="op-card-kicker">{record.roomId.toUpperCase()}</div>
+                    <div className="op-card-kicker">{displayReference(record.roomId)}</div>
                     <h3>{record.recordTitle || record.publicName || record.playerName}</h3>
                     <p className="op-muted">Rekor sahibi: {record.publicName ?? record.playerName} · {number(record.score)} puan</p>
                   </div>
