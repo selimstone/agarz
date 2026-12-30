@@ -23,21 +23,42 @@ export async function PATCH(
 
   try {
     const now = new Date();
-    const [updated] = await db
-      .update(playerNotifications)
-      .set({
-        shownAt: now,
-        readAt: now,
-        closedAt: now,
-      })
-      .where(
-        and(
-          eq(playerNotifications.id, notificationId),
-          eq(playerNotifications.userId, user.id),
-        ),
-      )
-      .returning({ id: playerNotifications.id });
-    const closed = Boolean(updated);
+    const closed = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select({
+          id: playerNotifications.id,
+          closedAt: playerNotifications.closedAt,
+        })
+        .from(playerNotifications)
+        .where(
+          and(
+            eq(playerNotifications.id, notificationId),
+            eq(playerNotifications.userId, user.id),
+          ),
+        )
+        .limit(1)
+        .for("update");
+      if (!existing) return false;
+
+      // Closing is intentionally idempotent: a repeated request for the
+      // same account-owned notification is still a successful close.
+      if (!existing.closedAt) {
+        await tx
+          .update(playerNotifications)
+          .set({
+            shownAt: sql`coalesce(${playerNotifications.shownAt}, now())`,
+            readAt: sql`coalesce(${playerNotifications.readAt}, now())`,
+            closedAt: sql`coalesce(${playerNotifications.closedAt}, now())`,
+          })
+          .where(
+            and(
+              eq(playerNotifications.id, notificationId),
+              eq(playerNotifications.userId, user.id),
+            ),
+          );
+      }
+      return true;
+    });
     if (!closed)
       return NextResponse.json(
         { error: "Bildirim bulunamadı." },
