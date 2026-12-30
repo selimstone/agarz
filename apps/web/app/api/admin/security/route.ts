@@ -92,7 +92,7 @@ export async function GET(request: NextRequest) {
         ]),
       )
       .orderBy(desc(accountActivityLogs.createdAt))
-      .limit(100);
+      .limit(15);
     const adminUsers = await db
       .select({
         userId: adminRoles.userId,
@@ -103,6 +103,7 @@ export async function GET(request: NextRequest) {
       .from(adminRoles)
       .leftJoin(users, eq(users.id, adminRoles.userId))
       .leftJoin(playerProfiles, eq(playerProfiles.userId, adminRoles.userId));
+    const activeAdminIds = new Set(rows.map((row) => row.userId));
     const adminIds = [...new Set(adminUsers.map((item) => item.userId))];
     const activityRows = adminIds.length
       ? await db
@@ -129,6 +130,7 @@ export async function GET(request: NextRequest) {
         roles: string[];
         lastActivityAt: Date | null;
         inactiveDays: number | null;
+        isActive: boolean;
       }
     >();
     for (const item of adminUsers) {
@@ -139,6 +141,7 @@ export async function GET(request: NextRequest) {
         roles: [],
         lastActivityAt: latestActivity.get(item.userId) ?? null,
         inactiveDays: null,
+        isActive: activeAdminIds.has(item.userId),
       };
       if (!current.roles.includes(item.role)) current.roles.push(item.role);
       current.inactiveDays = current.lastActivityAt
@@ -165,7 +168,7 @@ export async function GET(request: NextRequest) {
     }
     return NextResponse.json(
       {
-        sessions: [...sessions.values()],
+        sessions: [],
         events: events.map((event) => {
           const metadata =
             event.metadata && typeof event.metadata === "object"
