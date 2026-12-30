@@ -1,9 +1,20 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNotNull, lte, sql } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { appSettings, gameAnnouncements } from "@agarz/database/schema";
 
 export async function completeExpiredTournamentRooms(now = new Date()) {
   await db.transaction(async (tx) => {
+    await tx
+      .update(gameAnnouncements)
+      .set({ isPublished: false, updatedAt: now })
+      .where(
+        and(
+          eq(gameAnnouncements.isPublished, true),
+          isNotNull(gameAnnouncements.endsAt),
+          lte(gameAnnouncements.endsAt, now),
+        ),
+      );
+
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtext('agarz:tournament-rooms:v1'))`,
     );
