@@ -9,6 +9,7 @@ import {
 } from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
 import { isSameOriginRequest, readJsonBody } from "@/lib/auth-session";
+import { completeExpiredTournamentRooms } from "@/lib/tournament-announcement-lifecycle";
 import {
   callGameServerAdmin,
   getGameServerAdminUrls,
@@ -205,6 +206,7 @@ export async function GET(request: NextRequest) {
   const access = await requireAdmin(request, ["owner"]);
   if (!access.ok) return access.response;
   try {
+    await completeExpiredTournamentRooms();
     const seeded = await ensureDefaults();
     const liveCounts = await liveRoomCountsForRooms(Object.keys(seeded));
     const countByRoom = liveCounts.byRoom;
