@@ -21,7 +21,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const access = await requireAdmin(request, ["owner"]);
+  const access = await requireAdmin(request, ["owner", "administrator"]);
   if (!access.ok) return access.response;
   const now = new Date();
   const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
