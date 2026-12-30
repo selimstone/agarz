@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
     const validStatus = ["active", "open", "reviewing", "resolved", "dismissed"].includes(
       status ?? "",
     )
-      ? status
+      ? (status as "active" | "open" | "reviewing" | "resolved" | "dismissed")
       : null;
     const rows = await db
       .select({
