@@ -141,6 +141,7 @@ export async function GET(request: NextRequest) {
           role: adminRoles.role,
           email: users.email,
           publicName: playerProfiles.publicName,
+          membershipNumber: playerProfiles.membershipNumber,
         })
         .from(adminRoles)
         .innerJoin(users, eq(users.id, adminRoles.userId))
@@ -165,15 +166,16 @@ export async function GET(request: NextRequest) {
         ? db
             .select({
               targetId: accountActivityLogs.targetId,
+              actorUserId: accountActivityLogs.actorUserId,
               action: accountActivityLogs.action,
               afterState: accountActivityLogs.afterState,
+              metadata: accountActivityLogs.metadata,
               createdAt: accountActivityLogs.createdAt,
             })
             .from(accountActivityLogs)
             .where(
               and(
                 eq(accountActivityLogs.targetType, "report"),
-                inArray(accountActivityLogs.action, ["report.create", "report.appeal"]),
                 inArray(accountActivityLogs.targetId, rows.map((row) => row.id)),
               ),
             )
@@ -232,6 +234,49 @@ export async function GET(request: NextRequest) {
         item.publicName ?? item.email,
       ]),
     );
+    const adminMembershipNumbers = new Map(
+      adminRows.map((item) => [item.userId, item.membershipNumber]),
+    );
+    const activityHistoryByReport = new Map<
+      string,
+      Array<{
+        action: string;
+        actorName: string;
+        actorMembershipNumber: number | null;
+        reason: string | null;
+        createdAt: Date;
+      }>
+    >();
+    for (const event of reportEvents) {
+      if (!event.targetId) continue;
+      const metadata = event.metadata ?? {};
+      const afterState = event.afterState ?? {};
+      const reason =
+        typeof metadata.reason === "string"
+          ? metadata.reason
+          : typeof afterState.reason === "string"
+            ? afterState.reason
+            : event.action === "report.create"
+              ? "Oyuncu şikâyet oluşturdu."
+              : null;
+      const current = activityHistoryByReport.get(event.targetId) ?? [];
+      current.push({
+        action: event.action,
+        actorName: event.actorUserId
+          ? (names.get(event.actorUserId) ??
+            assigneeNames.get(event.actorUserId) ??
+            "Silinmiş hesap")
+          : "Sistem",
+        actorMembershipNumber: event.actorUserId
+          ? (membershipNumbers.get(event.actorUserId) ??
+            adminMembershipNumbers.get(event.actorUserId) ??
+            null)
+          : null,
+        reason,
+        createdAt: event.createdAt,
+      });
+      activityHistoryByReport.set(event.targetId, current);
+    }
 
     const historyByTarget = new Map<
       string,
@@ -355,6 +400,9 @@ export async function GET(request: NextRequest) {
               ? (goldByUser.get(row.targetUserId) ?? 0)
               : null,
             goldPenalty: penaltyByReport.get(row.id) ?? null,
+            activityHistory: (activityHistoryByReport.get(row.id) ?? []).sort(
+              (left, right) => right.createdAt.getTime() - left.createdAt.getTime(),
+            ),
             chatMuted: row.targetUserId
               ? activeMutes.has(row.targetUserId)
               : false,
