@@ -1978,17 +1978,19 @@ function ReportsSection(props: {
                 {report.evidenceSnapshot ? (
                   <div className="ac-report-history">
                     <strong>
-                      Sohbet delilleri · {report.evidenceSnapshot.localDate}
+                      Sohbet delilleri · {report.evidenceSnapshot.localDate ?? "Tarih bilgisi yok"}
                     </strong>
                     <small>
-                      {report.evidenceSnapshot.messageCount} mesaj ·
+                      {report.evidenceSnapshot.messageCount ?? 0} mesaj ·
                       {report.evidenceCapturedAt ? " " + date(report.evidenceCapturedAt) + " tarihinde donduruldu" : ""}
                     </small>
                     {report.evidenceSnapshot.note ? (
                       <small>{report.evidenceSnapshot.note}</small>
+                    ) : !report.evidenceSnapshot.localDate ? (
+                      <small>Bu eski rapor oluşturulduğunda sohbet delili snapshot altyapısı yoktu.</small>
                     ) : null}
                     {(["general", "team", "clan"] as const).map((channel) => {
-                      const messages = report.evidenceSnapshot?.channels[channel] ?? [];
+                      const messages = report.evidenceSnapshot?.channels?.[channel] ?? [];
                       const title = channel === "general"
                         ? "Genel Sohbet"
                         : channel === "team"
