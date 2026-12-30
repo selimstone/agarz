@@ -101,6 +101,8 @@ export async function GET(request: NextRequest) {
     for (const entry of pageEntries) {
       if (entry.actorUserId) userReferenceIds.add(entry.actorUserId);
       if (entry.subjectUserId) userReferenceIds.add(entry.subjectUserId);
+      if (entry.targetType === "user" && entry.targetId)
+        userReferenceIds.add(entry.targetId);
       collectUserReferences(entry.beforeState, "", userReferenceIds);
       collectUserReferences(entry.afterState, "", userReferenceIds);
       collectUserReferences(entry.metadata, "", userReferenceIds);
@@ -371,8 +373,21 @@ export async function GET(request: NextRequest) {
             const label = referenceLabels.get(userId);
             if (label) entryReferenceLabels[userId] = label;
           }
+          const fallbackTargetLabels: Record<string, string> = {
+            user: "Oyuncu hesabı",
+            report: "Şikâyet kaydı",
+            match: "Maç kaydı",
+            player_record: "Oyuncu rekoru",
+            skin: "Skin kaydı",
+            tournament: "Turnuva kaydı",
+            admin_alert: "Yönetim uyarısı",
+            game_announcement: "Oyun duyurusu",
+          };
           const targetLabel = entry.targetId
-            ? targetLabels.get(entry.targetId) ?? null
+            ? referenceLabels.get(entry.targetId) ??
+              targetLabels.get(entry.targetId) ??
+              fallbackTargetLabels[entry.targetType ?? ""] ??
+              "İlgili kayıt"
             : null;
           if (entry.targetId && targetLabel)
             entryReferenceLabels[entry.targetId] = targetLabel;
