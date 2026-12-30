@@ -268,36 +268,10 @@ const sectionCopy: Record<
 };
 
 const roleLabels: Record<string, string> = {
-  owner: "Ana yönetici",
-  administrator: "Yönetici",
-  moderator: "Moderatör",
-  support: "Destek",
-  critical: "Kritik",
-  warning: "Uyarı",
-  info: "Bilgi",
-  suspended: "Askıya alındı",
-  deleted: "Silinmiş",
-  registration: "Kayıt alınıyor",
-  running: "Devam ediyor",
-  completed: "Tamamlandı",
-  void: "Geçersiz",
-  transfer: "Hesaplar arası aktarım",
-  gold_penalty: "Gold cezası",
-  gold_penalty_refund: "Gold cezası iadesi",
-  server: "Oyun sunucusu",
-  performance: "Performans",
-  database: "Veritabanı",
-  redis: "Önbellek bağlantısı",
-  system_state: "Sistem durumu",
-  admin_session: "Yönetici oturumu",
+  owner: "Kurucu",
   administrator: "Yönetici",
   moderator: "Moderatör",
   support: "Destek ekibi",
-  approved: "Onaylandı",
-  rejected: "Reddedildi",
-  pending: "Bekliyor",
-  verified: "Doğrulandı",
-  permanent: "Süresiz",
 };
 
 const reportCategoryLabels: Record<string, string> = {
@@ -1684,7 +1658,7 @@ function OverviewSection({ overview }: { overview: Overview | null }) {
           <div className="ac-role-list">
             {overview.roles.map((role) => (
               <span className="ac-role-chip" key={role}>
-                {roleLabels[role] ?? role}
+                {roleLabels[role] ?? "Diğer yetki"}
               </span>
             ))}
           </div>
@@ -2238,7 +2212,7 @@ function ReportsSection(props: {
                     {props.assignees.map((assignee) => (
                       <option key={assignee.id} value={assignee.id}>
                         {(assignee.publicName ?? assignee.email) +
-                          " · " + assignee.roles.join(", ")}
+                          " · " + assignee.roles.map((role) => roleLabels[role] ?? "Diğer yetki").join(", ")}
                       </option>
                     ))}
                   </select>
