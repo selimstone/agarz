@@ -14,6 +14,10 @@ import {
   reports,
   playerProfiles,
   users,
+  teamMembers,
+  teams,
+  clanMembers,
+  clans,
 } from "@agarz/database/schema";
 import {
   getRequestUser,
@@ -148,6 +152,48 @@ export async function POST(request: NextRequest) {
     const capturedAt = new Date();
     const { localDate, start: dayStart, end: dayEnd } =
       getIstanbulDayWindow(capturedAt);
+    const [reporterTeamRows, targetTeamRows, reporterClanRows, targetClanRows] =
+      targetUserId
+        ? await Promise.all([
+            db
+              .select({ teamId: teamMembers.teamId })
+              .from(teamMembers)
+              .innerJoin(teams, eq(teams.id, teamMembers.teamId))
+              .where(
+                and(
+                  eq(teamMembers.userId, user.id),
+                  gt(teams.expiresAt, capturedAt),
+                ),
+              ),
+            db
+              .select({ teamId: teamMembers.teamId })
+              .from(teamMembers)
+              .innerJoin(teams, eq(teams.id, teamMembers.teamId))
+              .where(
+                and(
+                  eq(teamMembers.userId, targetUserId),
+                  gt(teams.expiresAt, capturedAt),
+                ),
+              ),
+            db
+              .select({ clanTag: clans.tag })
+              .from(clanMembers)
+              .innerJoin(clans, eq(clans.id, clanMembers.clanId))
+              .where(eq(clanMembers.userId, user.id)),
+            db
+              .select({ clanTag: clans.tag })
+              .from(clanMembers)
+              .innerJoin(clans, eq(clans.id, clanMembers.clanId))
+              .where(eq(clanMembers.userId, targetUserId)),
+          ])
+        : [[], [], [], []];
+    const reporterTeamIds = new Set(reporterTeamRows.map((row) => row.teamId));
+    const targetTeamIds = new Set(targetTeamRows.map((row) => row.teamId));
+    const sharedTeamIds = [...reporterTeamIds].filter((id) => targetTeamIds.has(id));
+    const reporterClanTags = new Set(reporterClanRows.map((row) => row.clanTag));
+    const targetClanTags = new Set(targetClanRows.map((row) => row.clanTag));
+    const sharedClanTags = [...reporterClanTags].filter((tag) => targetClanTags.has(tag));
+
     const evidenceRowsNewestFirst = targetUserId
       ? await db
           .select({
@@ -176,7 +222,7 @@ export async function POST(request: NextRequest) {
     const evidenceTruncated = evidenceRowsNewestFirst.length > 1_000;
     const evidenceRows = evidenceRowsNewestFirst.slice(0, 1_000).reverse();
     const channels = targetUserId
-      ? groupChatEvidence(evidenceRows, user.id, targetUserId)
+      ? groupChatEvidence(evidenceRows, sharedTeamIds, sharedClanTags)
       : { general: [], team: [], clan: [] };
     const messageCount =
       channels.general.length + channels.team.length + channels.clan.length;
