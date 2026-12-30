@@ -231,7 +231,7 @@ export default function TournamentRoomManager() {
           <span className="trm-eyebrow">AGARZ / OYUN OPERASYONU</span>
           <h1>Turnuva Odaları</h1>
           <p>
-            FFA ve Safe Zone odalarından bağımsız turnuva alanlarını oluştur,
+            FFA ve Güvenli Alan odalarından bağımsız turnuva alanlarını oluştur,
             başlat ve yönet.
           </p>
         </div>
