@@ -45,6 +45,7 @@ type Overview = {
     reason: string | null;
     actorName: string | null;
     actorEmail: string | null;
+    actorMembershipNumber: number | null;
     targetName: string | null;
     targetEmail: string | null;
     targetMembershipNumber: number | null;
@@ -661,7 +662,6 @@ const auditFieldLabels: Record<string, string> = {
   bio: "Hakkında",
   clanNumber: "Klan numarası",
   clanTag: "Klan etiketi",
-  targetUserId: "İşlem hedefi hesap kimliği",
   subjectUserId: "İşlem yapılan hesap kimliği",
   beforeState: "Önceki bilgiler",
   afterState: "Güncel bilgiler",
