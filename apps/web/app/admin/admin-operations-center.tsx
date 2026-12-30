@@ -1209,7 +1209,7 @@ export default function AdminOperationsCenter({
                   </label>
                 </div>
                 <div className="op-actions">
-                  <button type="button" className="op-button primary" disabled={busy === "record-" + record.id || draft.userId === (record.userId ?? "")} onClick={() => void saveRecord(record)}>Rekor sahibini devret</button>
+                  <button type="button" className="op-button primary" disabled={busy === "record-" + record.id || !draft.userId || draft.userId === (record.userId ?? "")} onClick={() => void saveRecord(record)}>Rekor sahibini devret</button>
                   <button type="button" className="op-button secondary" disabled={busy === "record-name-" + record.id || !draft.recordTitle.trim() || draft.recordTitle.trim() === (record.recordTitle ?? record.playerName)} onClick={() => void saveHallOfFameName(record)}>Rekor adını kaydet</button>
                 </div>
               </article>
