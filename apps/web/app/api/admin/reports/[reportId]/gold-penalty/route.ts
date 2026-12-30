@@ -142,19 +142,36 @@ export async function POST(
         "\nİşlem tarihi: " +
         actionDate;
 
-      await tx.insert(playerNotifications).values({
-        userId: report.targetUserId,
-        type: "gold_penalty",
-        title: "Gold Cezası Uygulandı",
-        message: notificationMessage,
-        sourceRef: "report-gold-penalty:" + reportId,
-        metadata: {
+      const [notification] = await tx
+        .insert(playerNotifications)
+        .values({
+          userId: report.targetUserId,
+          type: "gold_penalty",
+          title: "Gold Cezası Uygulandı",
+          message: notificationMessage,
+          sourceRef: "report-gold-penalty:" + reportId,
+          metadata: {
+            reportId,
+            amount: parsed.data.amount,
+            reason: parsed.data.reason.trim(),
+            balanceBefore: wallet.gold,
+            balanceAfter: updated.gold,
+            createdAt: actionAt.toISOString(),
+          },
+        })
+        .returning({ id: playerNotifications.id });
+      if (!notification) throw new Error("Oyuncu bildirimi oluşturulamadı.");
+
+      await tx.insert(adminAuditLog).values({
+        actorUserId: access.user.id,
+        action: "notification.created",
+        targetType: "user",
+        targetId: report.targetUserId,
+        reason: "Gold cezası bildirimi oluşturuldu. İlgili şikâyet: #" + reportId.slice(0, 8).toUpperCase(),
+        afterState: {
+          notificationId: notification.id,
           reportId,
-          amount: parsed.data.amount,
-          reason: parsed.data.reason.trim(),
-          balanceBefore: wallet.gold,
-          balanceAfter: updated.gold,
-          createdAt: actionAt.toISOString(),
+          type: "gold_penalty",
         },
       });
 
