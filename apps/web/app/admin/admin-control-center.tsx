@@ -641,6 +641,7 @@ const auditFieldLabels: Record<string, string> = {
   evidenceUrl: "Kanıt bağlantısı",
   invitationId: "Davet kaydı",
   invitationStatus: "Davet durumu",
+  invitedByUserId: "Daveti gönderen hesap",
   invitedMembershipNumber: "Davet edilen oyuncu numarası",
   invitedName: "Davet edilen oyuncu adı",
   nextMatchId: "Sonraki maç kaydı",
