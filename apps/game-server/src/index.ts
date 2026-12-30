@@ -77,6 +77,15 @@ let runtimeSettings = {
   matchDurationMinutes: 10,
 };
 
+type TournamentRoomRuntimeSettings = {
+  status: "inactive" | "running" | "closed" | "completed";
+  durationMinutes: number;
+  entryLockSeconds: number;
+  maxPlayers: number;
+  startedAt: string | null;
+  endsAt: string | null;
+};
+
 type RoomRuntimeSettings = {
   enabled: boolean;
   durationMinutes: number;
@@ -164,6 +173,36 @@ const roomRuntimeSettings = new Map<string, RoomRuntimeSettings>(
     defaultRoomRuntimeSettings(roomId),
   ]),
 );
+const tournamentRoomRuntimeSettings = new Map<
+  string,
+  TournamentRoomRuntimeSettings
+>();
+
+function isPersistentTournamentRoom(roomId: string): boolean {
+  return /^tournament-[1-9]\\d*$/.test(roomId);
+}
+
+function getTournamentRoomAccess(roomId: string, now = Date.now()) {
+  const settings = tournamentRoomRuntimeSettings.get(roomId);
+  if (!settings) return null;
+  const endTime = settings.endsAt ? Date.parse(settings.endsAt) : Number.NaN;
+  const remainingSeconds =
+    settings.status === "running" && Number.isFinite(endTime)
+      ? Math.max(0, Math.ceil((endTime - now) / 1_000))
+      : null;
+  const active = remainingSeconds !== null && remainingSeconds > 0;
+  return {
+    status:
+      settings.status === "running" && !active
+        ? "completed"
+        : settings.status,
+    remainingSeconds,
+    entryLockSeconds: settings.entryLockSeconds,
+    playerEntryOpen:
+      active && remainingSeconds! > settings.entryLockSeconds,
+    observerEntryOpen: active,
+  };
+}
 
 function getRoomRuntimeSettings(roomId: string): RoomRuntimeSettings {
   return (
@@ -599,7 +638,7 @@ void connectRedis();
 
 async function refreshRuntimeSettings(): Promise<void> {
   try {
-    const [gameRow, systemRow] = await Promise.all([
+    const [gameRow, systemRow, tournamentRoomsRow] = await Promise.all([
       db
         .select({ value: appSettings.value })
         .from(appSettings)
@@ -610,6 +649,12 @@ async function refreshRuntimeSettings(): Promise<void> {
         .select({ value: appSettings.value })
         .from(appSettings)
         .where(eq(appSettings.key, "game_system"))
+        .limit(1)
+        .then((rows) => rows[0]),
+      db
+        .select({ value: appSettings.value })
+        .from(appSettings)
+        .where(eq(appSettings.key, "tournament_rooms"))
         .limit(1)
         .then((rows) => rows[0]),
     ]);
@@ -638,14 +683,32 @@ async function refreshRuntimeSettings(): Promise<void> {
       rawRooms && typeof rawRooms === "object" ? rawRooms : {}
     ) as Record<string, unknown>;
     const databaseRoomIds = Object.keys(configured)
-      .filter((roomId) => /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId))
+      .filter((roomId) => /^(?:ffa|safe-zone)-[1-9]\\d{0,2}$/.test(roomId))
       .slice(0, 100);
     const hasStoredRoomMap = Boolean(
       rawRooms && typeof rawRooms === "object" && !Array.isArray(rawRooms),
     );
-    const activeRoomIds = hasStoredRoomMap
+    const activeFfaRoomIds = hasStoredRoomMap
       ? databaseRoomIds
       : [...defaultConfiguredRoomIds];
+    const rawTournamentRoomMap = tournamentRoomsRow?.value?.rooms;
+    const tournamentRoomRecords =
+      rawTournamentRoomMap &&
+      typeof rawTournamentRoomMap === "object" &&
+      !Array.isArray(rawTournamentRoomMap)
+        ? (rawTournamentRoomMap as Record<string, unknown>)
+        : {};
+    const tournamentRoomEntries = Object.entries(tournamentRoomRecords).filter(
+      ([roomId, value]) =>
+        isPersistentTournamentRoom(roomId) &&
+        value !== null &&
+        typeof value === "object" &&
+        !Array.isArray(value),
+    );
+    const activeTournamentRoomIds = tournamentRoomEntries.map(([roomId]) => roomId);
+    const activeRoomIds = [
+      ...new Set([...activeFfaRoomIds, ...activeTournamentRoomIds]),
+    ];
     const databaseRoomSet = new Set(activeRoomIds);
     for (const roomId of activeRoomIds) {
       configuredRooms.add(roomId);
@@ -820,6 +883,55 @@ async function refreshRuntimeSettings(): Promise<void> {
         }
       }
     }
+    const nextTournamentSettings = new Map<
+      string,
+      TournamentRoomRuntimeSettings
+    >();
+    for (const [roomId, raw] of tournamentRoomEntries) {
+      const record = raw as Record<string, unknown>;
+      const status =
+        record.status === "running" ||
+        record.status === "closed" ||
+        record.status === "completed"
+          ? record.status
+          : "inactive";
+      const settings: TournamentRoomRuntimeSettings = {
+        status,
+        durationMinutes:
+          typeof record.durationMinutes === "number"
+            ? Math.max(1, Math.min(180, Math.floor(record.durationMinutes)))
+            : 30,
+        entryLockSeconds:
+          typeof record.entryLockSeconds === "number"
+            ? Math.max(0, Math.min(3_600, Math.floor(record.entryLockSeconds)))
+            : 90,
+        maxPlayers:
+          typeof record.maxPlayers === "number"
+            ? Math.max(2, Math.min(200, Math.floor(record.maxPlayers)))
+            : 100,
+        startedAt: typeof record.startedAt === "string" ? record.startedAt : null,
+        endsAt: typeof record.endsAt === "string" ? record.endsAt : null,
+      };
+      nextTournamentSettings.set(roomId, settings);
+      const defaults = defaultRoomRuntimeSettings(roomId);
+      roomRuntimeSettings.set(roomId, {
+        ...defaults,
+        enabled: status === "running" && Boolean(settings.endsAt),
+        durationMinutes: settings.durationMinutes,
+        maxPlayers: settings.maxPlayers,
+      });
+      const room = rooms.get(roomId);
+      if (room) {
+        room.settings = { ...room.settings, ...roomRuntimeSettings.get(roomId)! };
+      }
+    }
+    for (const roomId of [...tournamentRoomRuntimeSettings.keys()]) {
+      if (!nextTournamentSettings.has(roomId))
+        tournamentRoomRuntimeSettings.delete(roomId);
+    }
+    for (const [roomId, settings] of nextTournamentSettings)
+      tournamentRoomRuntimeSettings.set(roomId, settings);
+
     await claimRoomLeases();
   } catch (error) {
     process.stderr.write(
@@ -1479,7 +1591,8 @@ function getRoom(id: string): RoomState {
   const created = createRoom(id);
   rooms.set(id, created);
   void loadRoomHighlights(created);
-  void ensureMatchRecord(created);
+  if (!isPersistentTournamentRoom(id) || getTournamentRoomAccess(id)?.status === "running")
+    void ensureMatchRecord(created);
   return created;
 }
 
@@ -1685,7 +1798,9 @@ async function handleInternalAdminRequest(
       ownedRooms: [...ownedRooms.keys()],
       rooms: localRooms.map((room) => ({
         roomId: room.id,
-        enabled: room.settings.enabled && runtimeSettings.ffaEnabled,
+        enabled: isPersistentTournamentRoom(room.id)
+          ? Boolean(getTournamentRoomAccess(room.id)?.observerEntryOpen)
+          : room.settings.enabled && runtimeSettings.ffaEnabled,
         durationMinutes: room.settings.durationMinutes,
         maxPlayers: room.settings.maxPlayers,
         startingMass: room.settings.startingMass,
@@ -2042,10 +2157,11 @@ const server = createServer(async (request, response) => {
       rooms: rooms.size,
       players: playerCount,
       ffaEnabled: runtimeSettings.ffaEnabled,
-      availableRooms: [...configuredRooms].filter(
-        (roomId) =>
-          runtimeSettings.ffaEnabled && getRoomRuntimeSettings(roomId).enabled,
-      ),
+      availableRooms: [...configuredRooms].filter((roomId) => {
+        if (isPersistentTournamentRoom(roomId))
+          return Boolean(getTournamentRoomAccess(roomId)?.observerEntryOpen);
+        return runtimeSettings.ffaEnabled && getRoomRuntimeSettings(roomId).enabled;
+      }),
       roomStats: [
         ...new Set([...configuredRooms, ...ownedRooms.keys(), ...rooms.keys()]),
       ]
@@ -2053,10 +2169,14 @@ const server = createServer(async (request, response) => {
         .map((roomId) => {
           const room = rooms.get(roomId);
           const settings = room?.settings ?? getRoomRuntimeSettings(roomId);
+          const tournamentAccess = getTournamentRoomAccess(roomId);
           return {
             roomId,
-            status:
-              !runtimeSettings.ffaEnabled || !settings.enabled
+            status: tournamentAccess
+              ? tournamentAccess.status === "running"
+                ? "active"
+                : "disabled"
+              : !runtimeSettings.ffaEnabled || !settings.enabled
                 ? "disabled"
                 : room &&
                     (room.world.players.size > 0 || room.observers.size > 0)
@@ -2064,20 +2184,29 @@ const server = createServer(async (request, response) => {
                   : "idle",
             players: room?.world.players.size ?? 0,
             observers: room?.observers.size ?? 0,
-            remainingSeconds: room
-              ? Math.max(
-                  0,
-                  Math.ceil(
-                    (room.matchStartedAt.getTime() +
-                      settings.durationMinutes * 60_000 -
-                      Date.now()) /
-                      1_000,
-                  ),
-                )
-              : null,
+            remainingSeconds: tournamentAccess
+              ? tournamentAccess.remainingSeconds
+              : room
+                ? Math.max(
+                    0,
+                    Math.ceil(
+                      (room.matchStartedAt.getTime() +
+                        settings.durationMinutes * 60_000 -
+                        Date.now()) /
+                        1_000,
+                    ),
+                  )
+                : null,
             durationMinutes: settings.durationMinutes,
-            enabled: settings.enabled,
+            enabled: tournamentAccess
+              ? tournamentAccess.observerEntryOpen
+              : settings.enabled,
             maxPlayers: settings.maxPlayers,
+            isTournamentRoom: isPersistentTournamentRoom(roomId),
+            tournamentStatus: tournamentAccess?.status ?? null,
+            entryLockSeconds: tournamentAccess?.entryLockSeconds ?? null,
+            playerEntryOpen: tournamentAccess?.playerEntryOpen ?? null,
+            observerEntryOpen: tournamentAccess?.observerEntryOpen ?? null,
           };
         }),
       settings: {
@@ -2472,24 +2601,53 @@ wss.on("connection", (socket, request) => {
         }
 
         if (socket.readyState !== WebSocket.OPEN) return;
-        if (!runtimeSettings.ffaEnabled) {
-          send(socket, {
-            type: "error",
-            message: "FFA sunucusu yönetim tarafından kapatıldı.",
-          });
-          socket.close(1013, "FFA is offline");
-          return;
-        }
-        if (!getRoomRuntimeSettings(ticketRoom).enabled) {
-          send(socket, {
-            type: "error",
-            message: "Bu FFA odası yönetici tarafından kapatıldı.",
-          });
-          socket.close(1013, "FFA room is disabled");
-          return;
+        const managedTournamentRoom = isPersistentTournamentRoom(ticketRoom);
+        const tournamentAccess = managedTournamentRoom
+          ? getTournamentRoomAccess(ticketRoom)
+          : null;
+        if (managedTournamentRoom) {
+          if (!tournamentAccess?.observerEntryOpen) {
+            send(socket, {
+              type: "error",
+              message: "Bu turnuva odası şu anda izlemeye kapalı.",
+            });
+            socket.close(1013, "Tournament room is not running");
+            return;
+          }
+        } else {
+          if (!runtimeSettings.ffaEnabled) {
+            send(socket, {
+              type: "error",
+              message: "FFA sunucusu yönetim tarafından kapatıldı.",
+            });
+            socket.close(1013, "FFA is offline");
+            return;
+          }
+          if (!getRoomRuntimeSettings(ticketRoom).enabled) {
+            send(socket, {
+              type: "error",
+              message: "Bu FFA odası yönetici tarafından kapatıldı.",
+            });
+            socket.close(1013, "FFA room is disabled");
+            return;
+          }
         }
         const selectedRoom = getRoom(ticketRoom);
         const world = selectedRoom.world;
+        const existingPlayer = world.players.get(subject);
+        if (
+          managedTournamentRoom &&
+          !observerRequested &&
+          !tournamentAccess?.playerEntryOpen &&
+          !existingPlayer
+        ) {
+          send(socket, {
+            type: "error",
+            message: "Turnuvanın son giriş süresinde yeni oyuncu alınmıyor. İzleyici olarak katılabilirsin.",
+          });
+          socket.close(1013, "Tournament player entry is locked");
+          return;
+        }
         if (observerRequested) {
           if (
             selectedRoom.observers.size >=
@@ -2519,7 +2677,6 @@ wss.on("connection", (socket, request) => {
           });
           return;
         }
-        const existingPlayer = world.players.get(subject);
         if (
           !existingPlayer &&
           world.players.size >= selectedRoom.settings.maxPlayers
