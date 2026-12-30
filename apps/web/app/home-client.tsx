@@ -375,7 +375,7 @@ export default function HomePage() {
       );
       return false;
     }
-    if (/^tournament-[1-9]\\d*$/.test(room)) {
+    if (/^tournament-[1-9]\d*$/.test(room)) {
       const tournamentRoom = gameStatus.roomStats.find(
         (item) => item.roomId === room,
       );
@@ -655,7 +655,7 @@ export default function HomePage() {
   }
 
   const serverOnline = gameStatus?.status === "online";
-  const isTournamentRoom = /^tournament-[1-9]\\d*$/.test(room);
+  const isTournamentRoom = /^tournament-[1-9]\d*$/.test(room);
   const selectedTournamentRoom = gameStatus?.roomStats.find(
     (item) => item.roomId === room,
   );
