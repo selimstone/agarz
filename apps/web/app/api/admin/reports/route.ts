@@ -8,6 +8,8 @@ import {
   chatMutes,
   playerProfiles,
   reports,
+  reportGoldPenalties,
+  walletBalances,
   users,
 } from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
@@ -26,10 +28,10 @@ export async function GET(request: NextRequest) {
 
   try {
     const status = request.nextUrl.searchParams.get("status");
-    const validStatus = ["open", "reviewing", "resolved", "dismissed"].includes(
+    const validStatus = ["active", "open", "reviewing", "resolved", "dismissed"].includes(
       status ?? "",
     )
-      ? (status as "open" | "reviewing" | "resolved" | "dismissed")
+      ? status
       : null;
     const rows = await db
       .select({
@@ -42,9 +44,21 @@ export async function GET(request: NextRequest) {
         resolvedByUserId: reports.resolvedByUserId,
         resolvedAt: reports.resolvedAt,
         createdAt: reports.createdAt,
+        evidenceSnapshot: reports.evidenceSnapshot,
+        evidenceCapturedAt: reports.evidenceCapturedAt,
+        reviewedAt: reports.reviewedAt,
+        closedWithoutReview: reports.closedWithoutReview,
+        closeReason: reports.closeReason,
+        closeNote: reports.closeNote,
       })
       .from(reports)
-      .where(validStatus ? eq(reports.status, validStatus) : undefined)
+      .where(
+        validStatus === "active"
+          ? inArray(reports.status, ["open", "reviewing"])
+          : validStatus
+            ? eq(reports.status, validStatus)
+            : undefined,
+      )
       .orderBy(desc(reports.createdAt))
       .limit(100);
 
@@ -62,12 +76,16 @@ export async function GET(request: NextRequest) {
           .select({
             userId: playerProfiles.userId,
             publicName: playerProfiles.publicName,
+            membershipNumber: playerProfiles.membershipNumber,
           })
           .from(playerProfiles)
           .where(inArray(playerProfiles.userId, userIds))
       : [];
     const names = new Map(
       profiles.map((profile) => [profile.userId, profile.publicName]),
+    );
+    const membershipNumbers = new Map(
+      profiles.map((profile) => [profile.userId, profile.membershipNumber]),
     );
 
     const targetIds = [
@@ -77,7 +95,7 @@ export async function GET(request: NextRequest) {
           .filter((id): id is string => Boolean(id)),
       ),
     ];
-    const [muteRows, workflowRows, adminRows, historyRows, reportEvents] = await Promise.all([
+    const [muteRows, workflowRows, adminRows, historyRows, reportEvents, walletRows, penaltyRows] = await Promise.all([
       targetIds.length
         ? db
             .select({
@@ -152,6 +170,21 @@ export async function GET(request: NextRequest) {
             )
             .orderBy(desc(accountActivityLogs.createdAt))
         : Promise.resolve([]),
+      targetIds.length
+        ? db
+            .select({
+              userId: walletBalances.userId,
+              gold: walletBalances.gold,
+            })
+            .from(walletBalances)
+            .where(inArray(walletBalances.userId, targetIds))
+        : Promise.resolve([]),
+      rows.length
+        ? db
+            .select()
+            .from(reportGoldPenalties)
+            .where(inArray(reportGoldPenalties.reportId, rows.map((row) => row.id)))
+        : Promise.resolve([]),
     ]);
 
     const activeMutes = new Map<string, Date | null>();
@@ -163,6 +196,8 @@ export async function GET(request: NextRequest) {
     const workflowByReport = new Map(
       workflowRows.map((row) => [row.reportId, row]),
     );
+    const goldByUser = new Map(walletRows.map((row) => [row.userId, row.gold]));
+    const penaltyByReport = new Map(penaltyRows.map((row) => [row.reportId, row]));
     const assignees = new Map<
       string,
       { id: string; publicName: string | null; email: string; roles: string[] }
@@ -288,9 +323,17 @@ export async function GET(request: NextRequest) {
                 : null,
             },
             reporterName: names.get(row.reporterUserId) ?? "Silinmiş hesap",
+            reporterMembershipNumber: membershipNumbers.get(row.reporterUserId) ?? null,
             targetName: row.targetUserId
               ? (names.get(row.targetUserId) ?? "Silinmiş hesap")
               : null,
+            targetMembershipNumber: row.targetUserId
+              ? (membershipNumbers.get(row.targetUserId) ?? null)
+              : null,
+            targetGoldBalance: row.targetUserId
+              ? (goldByUser.get(row.targetUserId) ?? 0)
+              : null,
+            goldPenalty: penaltyByReport.get(row.id) ?? null,
             chatMuted: row.targetUserId
               ? activeMutes.has(row.targetUserId)
               : false,
@@ -313,6 +356,9 @@ export async function GET(request: NextRequest) {
         permissions: {
           canModerate: access.roles.some((role) =>
             ["owner", "administrator", "moderator"].includes(role),
+          ),
+          canApplyGoldPenalty: access.roles.some((role) =>
+            ["owner", "administrator"].includes(role),
           ),
         },
       },
