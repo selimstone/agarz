@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, count, desc, eq, gt, lt } from "drizzle-orm";
+import { and, count, desc, eq, inArray, lt } from "drizzle-orm";
 import { db } from "@agarz/database";
 import { adminAlerts, adminAuditLog, reports } from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
     }
     const [stale] = await db.select({ value: count() }).from(reports)
       .where(and(
-        eq(reports.status, "open"),
+        inArray(reports.status, ["open", "reviewing"]),
         lt(reports.createdAt, new Date(now.getTime() - 24 * 60 * 60 * 1000)),
       ));
     if ((stale?.value ?? 0) > 0) detected.push({

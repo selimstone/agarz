@@ -57,6 +57,15 @@ export async function POST(request: NextRequest) {
       payload.data.password,
     );
     if (!account) {
+      await recordAccountActivity({
+        action: "auth.login.failed",
+        outcome: "failed",
+        source: "web_login",
+        metadata: {
+          reason: "invalid_credentials",
+          userAgent: request.headers.get("user-agent")?.slice(0, 300) ?? null,
+        },
+      });
       return NextResponse.json(
         { error: "E-posta veya parola geçersiz." },
         { status: 401 },

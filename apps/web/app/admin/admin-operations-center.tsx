@@ -79,7 +79,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     ...init,
     cache: "no-store",
-    headers: { ...(init?.body ? { "Content-Type": "application/json" } : {}), ...init?.headers },
+    headers: init?.body ? { "Content-Type": "application/json" } : undefined,
   });
   const data = (await response.json().catch(() => null)) as (T & { error?: string }) | null;
   if (!response.ok) throw new Error(data?.error ?? "İşlem tamamlanamadı.");
@@ -354,7 +354,7 @@ export default function AdminOperationsCenter() {
           {!sessions.length ? <p className="op-muted">Aktif yönetici oturumu bulunamadı.</p> : null}
         </div>
         <div className="op-card"><h3>Son kimlik doğrulama olayları</h3>
-          {events.map((event) => <div className="op-list-row" key={event.id}><span>{event.publicName ?? event.email ?? "Yönetici"} · {event.action}</span><small>{date(event.createdAt)}</small></div>)}
+          {events.map((event) => <div className="op-list-row" key={event.id}><span>{event.publicName ?? event.email ?? "Yönetici"} · {event.action} · {event.outcome === "failed" ? "başarısız" : "başarılı"}</span><small>{date(event.createdAt)}</small></div>)}
           {!events.length ? <p className="op-muted">Giriş / çıkış olayı bulunamadı. Başarısız girişler için ayrı kayıt henüz etkin değil.</p> : null}
         </div>
       </section> : null}

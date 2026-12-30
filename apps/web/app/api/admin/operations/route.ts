@@ -64,7 +64,13 @@ export async function GET(request: NextRequest) {
     const telemetry = hasGameServerAdminToken()
       ? await Promise.all(urls.map(async (url) => {
           const result = await callGameServerAdmin<Record<string, unknown>>(url, "/admin/telemetry", { timeoutMs: 5000 });
-          return { url, ok: result.ok, ...(result.ok ? result.data : { error: result.error ?? "Telemetry unavailable" }) };
+          return {
+            url,
+            ok: result.ok,
+            ...(result.ok && result.data
+              ? result.data
+              : { error: result.error ?? "Telemetry unavailable" }),
+          };
         }))
       : urls.map((url) => ({ url, ok: false, error: "GAME_SERVER_ADMIN_TOKEN yapılandırılmamış." }));
 
