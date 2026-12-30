@@ -101,11 +101,11 @@ CREATE OR REPLACE FUNCTION public.prevent_admin_audit_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = ''
-AS $
+AS $$
 BEGIN
   RAISE EXCEPTION 'Admin audit records are immutable';
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS admin_audit_log_immutable ON public.admin_audit_log;
 CREATE TRIGGER admin_audit_log_immutable
   BEFORE UPDATE OR DELETE ON public.admin_audit_log
@@ -115,11 +115,11 @@ CREATE OR REPLACE FUNCTION public.prevent_account_activity_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = ''
-AS $
+AS $$
 BEGIN
   RAISE EXCEPTION 'Account activity records are immutable';
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS account_activity_log_immutable ON public.account_activity_log;
 CREATE TRIGGER account_activity_log_immutable
   BEFORE UPDATE OR DELETE ON public.account_activity_log
@@ -143,7 +143,7 @@ CREATE OR REPLACE FUNCTION public.prevent_chat_message_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = ''
-AS $
+AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'Chat evidence records are immutable';
@@ -156,7 +156,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS chat_messages_immutable ON public.chat_messages;
 CREATE TRIGGER chat_messages_immutable
   BEFORE UPDATE OR DELETE ON public.chat_messages
@@ -166,7 +166,7 @@ CREATE OR REPLACE FUNCTION public.prevent_notification_content_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = ''
-AS $
+AS $$
 BEGIN
   IF (to_jsonb(NEW) - ARRAY['shown_at', 'read_at', 'closed_at']) IS DISTINCT FROM
      (to_jsonb(OLD) - ARRAY['shown_at', 'read_at', 'closed_at']) THEN
@@ -174,7 +174,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS player_notifications_content_immutable ON public.player_notifications;
 CREATE TRIGGER player_notifications_content_immutable
   BEFORE UPDATE ON public.player_notifications
