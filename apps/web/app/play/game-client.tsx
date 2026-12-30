@@ -112,6 +112,8 @@ type ReferencePlayCardFieldsProps = {
   skinLoading?: boolean;
   notice?: string;
   disabled?: boolean;
+  playDisabled?: boolean;
+  watchDisabled?: boolean;
   fieldsDisabled?: boolean;
   onPlay: () => void;
   onWatch: () => void;
@@ -134,6 +136,8 @@ export function ReferencePlayCardFields({
   skinLoading = false,
   notice = "",
   disabled = false,
+  playDisabled = disabled,
+  watchDisabled = disabled,
   fieldsDisabled = false,
   onPlay,
   onWatch,
@@ -176,7 +180,9 @@ export function ReferencePlayCardFields({
             <option key={id} value={id}>
               {id.startsWith("safe-zone-")
                 ? "Safe Zone " + id.slice("safe-zone-".length)
-                : id.toUpperCase()}
+                : id.startsWith("tournament-")
+                  ? "Turnuva " + id.slice("tournament-".length)
+                  : id.toUpperCase()}
             </option>
           ))}
         </select>
@@ -242,7 +248,7 @@ export function ReferencePlayCardFields({
           id="playBtn"
           type="submit"
           className="primary"
-          disabled={disabled || skinLoading}
+          disabled={playDisabled || skinLoading}
         >
           Oyna
         </button>
@@ -254,7 +260,7 @@ export function ReferencePlayCardFields({
           id="spectateBtn"
           type="button"
           onClick={onWatch}
-          disabled={disabled || skinLoading}
+          disabled={watchDisabled || skinLoading}
         >
           İzle
         </button>
@@ -595,7 +601,7 @@ useEffect(() => {
 
   useEffect(() => {
     if (!joined || initialRoom === room) return;
-    if (!/^(?:ffa-[1-6]|safe-zone-[1-2])$/.test(initialRoom)) return;
+    if (!/^(?:(?:ffa|safe-zone)-[1-9]\\d{0,2}|tournament-[1-9]\\d*)$/.test(initialRoom)) return;
     switchLiveRoom(initialRoom);
   }, [initialRoom, joined, room, switchLiveRoom]);
 
@@ -1166,7 +1172,11 @@ setActiveLeaderboard(
     const queryTeam = params.get("team");
     const queryTournamentGame = params.get("tournamentGameId");
     if (queryName) setName(queryName.slice(0, 24));
-    if (queryRoom && /^ffa-[1-5]$/.test(queryRoom)) setRoom(queryRoom);
+    if (
+      queryRoom &&
+      /^(?:(?:ffa|safe-zone)-[1-9]\\d{0,2}|tournament-[1-9]\\d*)$/.test(queryRoom)
+    )
+      setRoom(queryRoom);
     if (queryMode === "observer" || queryMode === "player") setMode(queryMode);
     if (queryTeam) setTeamCodeInput(queryTeam.slice(0, 8).toUpperCase());
     if (queryTournamentGame && /^[0-9a-f-]{36}$/i.test(queryTournamentGame))
