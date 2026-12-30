@@ -60,7 +60,7 @@ type Item = {
 const ALL = ["owner", "administrator", "moderator", "support"];
 const USERS = ["owner", "administrator", "moderator"];
 const OWNER_ADMIN = ["owner", "administrator"];
-const OWNER_MODERATOR = ["owner", "moderator"];
+const OWNER_ADMIN_MODERATOR = ["owner", "administrator", "moderator"];
 const MODERATOR_SUPPORT = ["owner", "moderator", "support"];
 const OWNER = ["owner"];
 
@@ -96,7 +96,7 @@ const NAVIGATION: Array<{ label: string; items: Item[] }> = [
   {
     label: "DENETİM",
     items: [
-      { href: "/admin/records", label: "Rekor İnceleme", icon: Award, roles: OWNER_MODERATOR },
+      { href: "/admin/records", label: "Rekor İnceleme", icon: Award, roles: OWNER_ADMIN_MODERATOR },
       { href: "/admin/last-winners", label: "Onur Tablosu Yönetimi", icon: Trophy, roles: MODERATOR_SUPPORT },
       { href: "/admin/alerts", label: "Sistem Uyarıları", icon: Bell, roles: OWNER },
       { href: "/admin/security", label: "Yönetici Güvenliği", icon: ShieldCheck, roles: OWNER_ADMIN },
