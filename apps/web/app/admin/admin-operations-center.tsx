@@ -346,7 +346,7 @@ const alertTargetNames: Record<string, string> = {
 function displayReference(value: string | null | undefined) {
   if (!value) return "";
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))
-    return "Kayıt #" + value.slice(0, 8).toUpperCase();
+    return "İlgili kayıt";
   const room = value.match(/^(ffa|safe-zone)-(\d+)$/i);
   if (room)
     return (room[1].toLowerCase() === "ffa" ? "FFA " : "Güvenli Alan ") + room[2];
