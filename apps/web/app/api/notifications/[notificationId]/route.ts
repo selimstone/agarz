@@ -27,17 +27,24 @@ export async function PATCH(
       .set({
         shownAt: sql`coalesce(${playerNotifications.shownAt}, now())`,
         readAt: sql`coalesce(${playerNotifications.readAt}, now())`,
-        closedAt: new Date(),
+        closedAt: sql`coalesce(${playerNotifications.closedAt}, now())`,
       })
       .where(
         and(
           eq(playerNotifications.id, notificationId),
           eq(playerNotifications.userId, user.id),
-          isNull(playerNotifications.closedAt),
         ),
       )
       .returning({ id: playerNotifications.id });
-    return NextResponse.json({ success: true, closed: Boolean(updated) });
+    if (!updated)
+      return NextResponse.json(
+        { error: "Bildirim bulunamadı." },
+        { status: 404 },
+      );
+    return NextResponse.json(
+      { success: true, closed: true },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     console.error("Player notification close failed", error);
     return NextResponse.json(
