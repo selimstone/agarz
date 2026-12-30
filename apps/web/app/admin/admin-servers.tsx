@@ -262,14 +262,14 @@ export default function AdminServers() {
                   <Metric label="Çalışma süresi" value={duration(server.process?.uptimeSeconds)} detail={server.startedAt ? new Date(server.startedAt).toLocaleString("tr-TR") : undefined} />
                   <Metric label="Yanıt gecikmesi" value={formatMs(server.latencyMs)} />
                   <Metric label="Oyun döngüsü · %95 / %99" value={formatMs(server.tick?.p95Ms) + " / " + formatMs(server.tick?.p99Ms)} detail={"En yüksek " + formatMs(server.tick?.maxMs)} />
-                  <Metric label="Olay döngüsü · %95 / %99" value={formatMs(server.eventLoopDelay?.p95Ms) + " / " + formatMs(server.eventLoopDelay?.p99Ms)} detail={"Maks. " + formatMs(server.eventLoopDelay?.maxMs)} />
+                  <Metric label="Olay döngüsü · %95 / %99" value={formatMs(server.eventLoopDelay?.p95Ms) + " / " + formatMs(server.eventLoopDelay?.p99Ms)} detail={ "En yüksek " + formatMs(server.eventLoopDelay?.maxMs)} />
                   <Metric label="Anlık bağlantı" value={formatNumber(server.runtime?.websocketConnections)} detail={formatNumber(server.runtime?.observers) + " izleyici"} />
                   <Metric label="Canlı oyuncu / oda" value={formatNumber(server.runtime?.players) + " / " + formatNumber(server.runtime?.rooms)} />
                   <Metric label="Veritabanı" value={server.database?.ok ? formatMs(server.database.latencyMs) : "Erişilemiyor"} />
                   <Metric label="Önbellek" value={redisState} detail={formatMs(server.runtime?.redisLatencyMs)} />
                   <Metric label="Anlık durum verisi aktarımı" value={formatNumber(server.traffic?.snapshotMessagesSent) + " paket"} detail={formatBytes(server.traffic?.snapshotBytesSent) + " · süreç toplamı"} />
-                  <Metric label="Yeniden bağlantı sayısı" value={formatNumber(server.connections?.websocketReconnections)} detail="Süreç toplamı" />
-                  <Metric label="Oyun hata mesajı" value={formatNumber(server.errors?.gameErrorMessagesSent)} detail="Süreç toplamı" />
+                  <Metric label="Yeniden bağlantı sayısı" value={formatNumber(server.connections?.websocketReconnections)} detail="Sunucu çalışma süresi boyunca" />
+                  <Metric label="Oyun hata mesajı" value={formatNumber(server.errors?.gameErrorMessagesSent)} detail="Sunucu çalışma süresi boyunca" />
                 </div>
                 <div className="ac-server-details">
                   <span>İşlemci <b>{formatNumber(server.process?.cpuPercent)}%</b></span>
