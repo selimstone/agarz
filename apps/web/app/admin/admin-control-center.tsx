@@ -1865,8 +1865,12 @@ function ReportsSection(props: {
   filter: string;
   setFilter: (value: string) => void;
   canResolve: boolean;
+  canApplyGoldPenalty: boolean;
   busy: string;
   onStatus: (report: AdminReport, status: AdminReport["status"]) => void;
+  onClose: (report: AdminReport, reviewed: boolean, reason: string, note: string) => void;
+  onGoldPenalty: (report: AdminReport, amount: number, reason: string) => void;
+  onEvidenceViewed: (report: AdminReport) => void;
   onChat: (report: AdminReport) => void;
   assignees: AdminReportAssignee[];
   workflowDrafts: Record<
@@ -1886,6 +1890,11 @@ function ReportsSection(props: {
   ) => void;
   onWorkflowSave: (report: AdminReport) => void;
 }) {
+  const [closingReportId, setClosingReportId] = useState("");
+  const [closeReviewed, setCloseReviewed] = useState(true);
+  const [closeReason, setCloseReason] = useState("no_violation");
+  const [closeNote, setCloseNote] = useState("");
+
   return (
     <section className="ac-panel">
       <div className="ac-panel-heading">
@@ -1903,11 +1912,12 @@ function ReportsSection(props: {
             value={props.filter}
             onChange={(event) => props.setFilter(event.target.value)}
           >
-            <option value="open">Açık</option>
+            <option value="active">Aktif şikâyetler</option>
+            <option value="open">Bekliyor</option>
             <option value="reviewing">İnceleniyor</option>
             <option value="resolved">Çözüldü</option>
-            <option value="dismissed">Reddedildi</option>
-            <option value="all">Tümü</option>
+            <option value="dismissed">Kapatıldı</option>
+            <option value="all">Tüm geçmiş</option>
           </select>
         </label>
       </div>
@@ -1945,6 +1955,106 @@ function ReportsSection(props: {
                   <time>{date(report.createdAt)}</time>
                 </div>
                 <p>{report.details}</p>
+                <small>
+                  Şikâyet: <b>#REPORT-{report.id.slice(0, 8).toUpperCase()}</b>
+                  {" · "}Bildiren: <b>{report.reporterMembershipNumber ?? report.reporterName}</b>
+                  {report.targetMembershipNumber !== null
+                    ? " · Hedef: " + report.targetMembershipNumber
+                    : ""}
+                </small>
+                {report.evidenceSnapshot ? (
+                  <div className="ac-report-history">
+                    <strong>
+                      Sohbet delilleri · {report.evidenceSnapshot.localDate}
+                    </strong>
+                    <small>
+                      {report.evidenceSnapshot.messageCount} mesaj ·
+                      {report.evidenceCapturedAt ? " " + date(report.evidenceCapturedAt) + " tarihinde donduruldu" : ""}
+                    </small>
+                    {report.evidenceSnapshot.note ? (
+                      <small>{report.evidenceSnapshot.note}</small>
+                    ) : null}
+                    {(["general", "team", "clan"] as const).map((channel) => {
+                      const messages = report.evidenceSnapshot?.channels[channel] ?? [];
+                      const title = channel === "general"
+                        ? "Genel Sohbet"
+                        : channel === "team"
+                          ? "Team Sohbeti"
+                          : "Clan Sohbeti";
+                      return (
+                        <details
+                          key={channel}
+                          onToggle={(event) => {
+                            if (event.currentTarget.open) props.onEvidenceViewed(report);
+                          }}
+                        >
+                          <summary>{title} · {messages.length} mesaj</summary>
+                          {messages.length ? messages.map((message, index) => {
+                            const senderRole = message.senderUserId === report.reporterUserId
+                              ? "Şikâyet eden"
+                              : message.senderUserId === report.targetUserId
+                                ? "Şikâyet edilen"
+                                : "Diğer oyuncu";
+                            return (
+                              <article key={channel + "-" + index}>
+                                <small>
+                                  {senderRole} · Oyuncu {message.senderMembershipNumber ?? message.senderName}
+                                  {" · "}{date(message.sentAt)}
+                                </small>
+                                <p>{message.message}</p>
+                              </article>
+                            );
+                          }) : <small>Bu kanalda kayıtlı delil bulunamadı.</small>}
+                        </details>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="ac-report-history">
+                    <strong>Sohbet delili bulunmuyor</strong>
+                    <small>Bu şikâyet oluşturulurken sohbet snapshot altyapısı mevcut değildi.</small>
+                  </div>
+                )}
+                {report.closedWithoutReview || report.closeReason ? (
+                  <div className="ac-report-history">
+                    <strong>Kapatılma bilgisi</strong>
+                    <small>
+                      {report.closedWithoutReview ? "İncelenmeden kapatıldı" : "İncelendikten sonra kapatıldı"}
+                      {report.closeReason ? " · " + ({
+                        wrong_report: "Yanlışlıkla oluşturulmuş şikâyet",
+                        no_violation: "Kural ihlali bulunmadı",
+                        insufficient_evidence: "Yetersiz delil",
+                        duplicate: "Mükerrer şikâyet",
+                        other: "Diğer",
+                      }[report.closeReason] ?? report.closeReason) : ""}
+                    </small>
+                    {report.closeNote ? <small>{report.closeNote}</small> : null}
+                    {report.reviewedAt ? <small>İnceleme: {date(report.reviewedAt)}</small> : null}
+                  </div>
+                ) : null}
+                {report.goldPenalty ? (
+                  <div className="ac-report-history">
+                    <strong>Gold cezası uygulandı</strong>
+                    <small>
+                      {number(report.goldPenalty.amount)} Gold ·
+                      Önceki bakiye: {number(report.goldPenalty.balanceBefore)} ·
+                      Yeni bakiye: {number(report.goldPenalty.balanceAfter)}
+                    </small>
+                    <small>Gerekçe: {report.goldPenalty.reason}</small>
+                    <small>İşlem tarihi: {date(report.goldPenalty.createdAt)}</small>
+                  </div>
+                ) : null}
+                {props.canApplyGoldPenalty &&
+                  report.targetUserId &&
+                  !report.goldPenalty &&
+                  report.status !== "resolved" &&
+                  report.status !== "dismissed" ? (
+                    <ReportPenaltyForm
+                      report={report}
+                      busy={props.busy === "report-penalty:" + report.id}
+                      onSubmit={(amount, reason) => props.onGoldPenalty(report, amount, reason)}
+                    />
+                  ) : null}
                 <small>
                   Bildiren: <b>{report.reporterName}</b>
                   {report.targetName
@@ -2121,13 +2231,85 @@ function ReportsSection(props: {
                       <button
                         className="ac-button ac-button-quiet is-danger"
                         type="button"
-                        disabled={props.busy === "report:" + report.id}
-                        onClick={() => props.onStatus(report, "dismissed")}
+                        disabled={Boolean(props.busy)}
+                        onClick={() => {
+                          setClosingReportId(report.id);
+                          setCloseReviewed(true);
+                          setCloseReason("no_violation");
+                          setCloseNote("");
+                        }}
                       >
-                        Reddet
+                        Çözülmeden Kapat
+                      </button>
+                      <button
+                        className="ac-button ac-button-quiet is-danger"
+                        type="button"
+                        disabled={Boolean(props.busy)}
+                        onClick={() => {
+                          setClosingReportId(report.id);
+                          setCloseReviewed(false);
+                          setCloseReason("wrong_report");
+                          setCloseNote("");
+                        }}
+                      >
+                        İncelemeden Kapat
                       </button>
                     </>
                   )}
+                {closingReportId === report.id && (
+                  <form
+                    className="ac-report-history"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      props.onClose(report, closeReviewed, closeReason, closeNote);
+                      setClosingReportId("");
+                    }}
+                  >
+                    <strong>
+                      {closeReviewed ? "Şikâyeti inceleyerek kapat" : "Şikâyeti incelemeden kapat"}
+                    </strong>
+                    <label className="ac-filter-label">
+                      Kapatılma gerekçesi
+                      <select
+                        value={closeReason}
+                        onChange={(event) => setCloseReason(event.target.value)}
+                        required
+                      >
+                        <option value="wrong_report">Yanlışlıkla oluşturulmuş şikâyet</option>
+                        <option value="no_violation">Kural ihlali bulunmadı</option>
+                        <option value="insufficient_evidence">Yetersiz delil</option>
+                        <option value="duplicate">Mükerrer şikâyet</option>
+                        <option value="other">Diğer</option>
+                      </select>
+                    </label>
+                    <label className="ac-filter-label">
+                      Ek açıklama {closeReason === "other" ? "(zorunlu)" : "(isteğe bağlı)"}
+                      <textarea
+                        rows={3}
+                        value={closeNote}
+                        onChange={(event) => setCloseNote(event.target.value)}
+                        maxLength={2000}
+                        required={closeReason === "other"}
+                      />
+                    </label>
+                    <div className="ac-report-actions">
+                      <button
+                        className="ac-button ac-button-secondary"
+                        type="button"
+                        onClick={() => setClosingReportId("")}
+                      >
+                        Vazgeç
+                      </button>
+                      <button
+                        className="ac-button ac-button-primary"
+                        type="submit"
+                        disabled={Boolean(props.busy) || (closeReason === "other" && closeNote.trim().length < 5)}
+                      >
+                        Kapatmayı Onayla
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
             </article>
           );
@@ -2141,6 +2323,64 @@ function ReportsSection(props: {
         )}
       </div>
     </section>
+  );
+}
+
+
+function ReportPenaltyForm(props: {
+  report: AdminReport;
+  busy: boolean;
+  onSubmit: (amount: number, reason: string) => void;
+}) {
+  const [amount, setAmount] = useState("100");
+  const [reason, setReason] = useState("");
+  const balance = props.report.targetGoldBalance ?? 0;
+  const numericAmount = Number(amount);
+  return (
+    <form
+      className="ac-report-history"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!Number.isSafeInteger(numericAmount) || numericAmount < 1 || numericAmount > balance || reason.trim().length < 5) return;
+        props.onSubmit(numericAmount, reason.trim());
+      }}
+    >
+      <strong>Gold cezası</strong>
+      <small>
+        Hedef oyuncu: {props.report.targetMembershipNumber ?? props.report.targetName ?? "—"}
+        {" · "}Mevcut bakiye: {number(balance)} Gold
+      </small>
+      <label className="ac-filter-label">
+        Kesilecek Gold
+        <input
+          type="number"
+          min={1}
+          max={Math.min(balance, 1_000_000)}
+          step={1}
+          value={amount}
+          onChange={(event) => setAmount(event.target.value)}
+          required
+        />
+      </label>
+      <label className="ac-filter-label">
+        Ceza gerekçesi
+        <textarea
+          rows={2}
+          minLength={5}
+          maxLength={500}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          required
+        />
+      </label>
+      <button
+        className="ac-button ac-button-secondary is-danger"
+        type="submit"
+        disabled={props.busy || !Number.isSafeInteger(numericAmount) || numericAmount < 1 || numericAmount > balance || reason.trim().length < 5}
+      >
+        {props.busy ? "Ceza uygulanıyor..." : "Gold Cezasını Uygula"}
+      </button>
+    </form>
   );
 }
 
