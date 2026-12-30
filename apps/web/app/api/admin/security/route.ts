@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { desc, eq, gt, inArray } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray } from "drizzle-orm";
 import { db } from "@agarz/database";
 import {
   accountActivityLogs,
@@ -34,7 +34,12 @@ export async function GET(request: NextRequest) {
       .innerJoin(adminRoles, eq(adminRoles.userId, userSessions.userId))
       .leftJoin(users, eq(users.id, userSessions.userId))
       .leftJoin(playerProfiles, eq(playerProfiles.userId, userSessions.userId))
-      .where(gt(userSessions.expiresAt, now))
+      .where(
+        and(
+          gt(userSessions.expiresAt, now),
+          gte(userSessions.lastSeenAt, new Date(now.getTime() - 5 * 60_000)),
+        ),
+      )
       .orderBy(desc(userSessions.lastSeenAt))
       .limit(250);
     const sessions = new Map<
