@@ -11,6 +11,31 @@ import { requireAdmin } from "@/lib/admin-access";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function collectUserReferences(
+  value: unknown,
+  fieldName = "",
+  references = new Set<string>(),
+): Set<string> {
+  if (Array.isArray(value)) {
+    for (const item of value) collectUserReferences(item, fieldName, references);
+    return references;
+  }
+  if (value && typeof value === "object") {
+    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      collectUserReferences(item, key, references);
+    }
+    return references;
+  }
+  if (
+    typeof value === "string" &&
+    fieldName.toLowerCase().endsWith("userid") &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+  ) {
+    references.add(value);
+  }
+  return references;
+}
+
 export async function GET(request: NextRequest) {
   const access = await requireAdmin(request, ["owner", "administrator"]);
   if (!access.ok) return access.response;
@@ -65,20 +90,15 @@ export async function GET(request: NextRequest) {
       .offset(offset);
 
     const pageEntries = entries.slice(0, limit);
-    const subjectIds = [
-      ...new Set(
-        pageEntries.flatMap((entry) => {
-          const ids = entry.subjectUserId ? [entry.subjectUserId] : [];
-          const targetUserId = entry.afterState?.targetUserId;
-          if (
-            typeof targetUserId === "string" &&
-            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetUserId)
-          ) ids.push(targetUserId);
-          return ids;
-        }),
-      ),
-    ];
-    const subjects = subjectIds.length
+    const userReferenceIds = new Set<string>();
+    for (const entry of pageEntries) {
+      if (entry.actorUserId) userReferenceIds.add(entry.actorUserId);
+      if (entry.subjectUserId) userReferenceIds.add(entry.subjectUserId);
+      collectUserReferences(entry.beforeState, "", userReferenceIds);
+      collectUserReferences(entry.afterState, "", userReferenceIds);
+      collectUserReferences(entry.metadata, "", userReferenceIds);
+    }
+    const referencedUsers = userReferenceIds.size
       ? await db
           .select({
             userId: playerProfiles.userId,
@@ -88,10 +108,22 @@ export async function GET(request: NextRequest) {
           })
           .from(playerProfiles)
           .leftJoin(users, eq(users.id, playerProfiles.userId))
-          .where(inArray(playerProfiles.userId, subjectIds))
+          .where(inArray(playerProfiles.userId, [...userReferenceIds]))
       : [];
-    const subjectById = new Map(
-      subjects.map((subject) => [subject.userId, subject]),
+    const referenceLabels = new Map(
+      referencedUsers.map((profile) => [
+        profile.userId,
+        profile.publicName
+          ? profile.publicName +
+            (profile.membershipNumber
+              ? " · #" + profile.membershipNumber.toLocaleString("tr-TR")
+              : "")
+          : profile.membershipNumber
+            ? "Oyuncu #" + profile.membershipNumber.toLocaleString("tr-TR")
+            : profile.email
+              ? "Hesap (" + profile.email + ")"
+              : "Oyuncu hesabı",
+      ]),
     );
 
     return NextResponse.json(
@@ -102,13 +134,20 @@ export async function GET(request: NextRequest) {
               ? entry.afterState.targetUserId
               : null;
           const subjectId = entry.subjectUserId ?? fallbackSubjectId;
-          const subject = subjectId ? subjectById.get(subjectId) : undefined;
+          const subject = subjectId
+            ? referencedUsers.find((profile) => profile.userId === subjectId)
+            : undefined;
+          const entryReferenceLabels: Record<string, string> = {};
+          for (const [userId, label] of referenceLabels) {
+            entryReferenceLabels[userId] = label;
+          }
           return {
             ...entry,
             subjectUserId: subjectId,
             subjectName: subject?.publicName ?? null,
             subjectEmail: subject?.email ?? null,
             subjectMembershipNumber: subject?.membershipNumber ?? null,
+            referenceLabels: entryReferenceLabels,
           };
         }),
         hasMore: entries.length > limit,
