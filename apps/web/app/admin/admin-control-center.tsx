@@ -2181,6 +2181,15 @@ function ReportsSection(props: {
                 {props.canApplyGoldPenalty &&
                   report.targetUserId &&
                   !report.goldPenalty &&
+                  !report.reviewedAt &&
+                  report.status !== "resolved" &&
+                  report.status !== "dismissed" ? (
+                    <small>Gold cezası uygulamadan önce sohbet delillerini açıp incelemelisin.</small>
+                  ) : null}
+                {props.canApplyGoldPenalty &&
+                  report.targetUserId &&
+                  report.reviewedAt &&
+                  !report.goldPenalty &&
                   report.status !== "resolved" &&
                   report.status !== "dismissed" ? (
                     <ReportPenaltyForm
