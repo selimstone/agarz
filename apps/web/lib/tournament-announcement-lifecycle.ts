@@ -4,6 +4,10 @@ import { appSettings, gameAnnouncements } from "@agarz/database/schema";
 
 export async function completeExpiredTournamentRooms(now = new Date()) {
   await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtext('agarz:tournament-rooms:v1'))`,
+    );
+
     await tx
       .update(gameAnnouncements)
       .set({ isPublished: false, updatedAt: now })
@@ -15,9 +19,6 @@ export async function completeExpiredTournamentRooms(now = new Date()) {
         ),
       );
 
-    await tx.execute(
-      sql`SELECT pg_advisory_xact_lock(hashtext('agarz:tournament-rooms:v1'))`,
-    );
     const [settings] = await tx
       .select({ value: appSettings.value })
       .from(appSettings)
