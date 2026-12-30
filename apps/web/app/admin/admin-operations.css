@@ -605,3 +605,60 @@
     gap: 6px;
   }
 }
+
+/* Compact, expandable room rows for large room counts. */
+.op-room-rows {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--ac-border, rgba(143, 160, 190, 0.18));
+}
+.op-room-item {
+  min-width: 0;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--ac-border, rgba(143, 160, 190, 0.18));
+}
+.op-room-line {
+  display: grid;
+  grid-template-columns: minmax(76px, 0.65fr) minmax(130px, 1.5fr) auto auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+}
+.op-room-id {
+  color: var(--ac-accent, #8ba5ff);
+  font-size: 11px;
+}
+.op-room-winner {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.op-room-score {
+  color: var(--ac-muted, #99a5b9);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.op-room-editor {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: 620px;
+  padding: 12px 0 3px 88px;
+}
+.op-room-editor label {
+  flex: 1;
+}
+@media (max-width: 700px) {
+  .op-room-line {
+    grid-template-columns: minmax(65px, auto) minmax(0, 1fr) auto;
+    gap: 7px;
+  }
+  .op-room-line .op-status,
+  .op-room-score {
+    display: none;
+  }
+  .op-room-editor {
+    padding-left: 0;
+  }
+}
