@@ -540,7 +540,7 @@ export default function AdminOperationsCenter({
         });
         await openTournament(id);
       },
-      "Turnuva başlatıldı. İlk tur odaları game-server tarafından yönetilecek.",
+      "Turnuva başlatıldı. İlk tur odalarını oyun sunucusu yönetecek.",
     );
   }
   async function saveWinner(
@@ -635,7 +635,7 @@ export default function AdminOperationsCenter({
             alerts: "Sistem Uyarıları",
           }[tab]}</h1>
           <p>{{
-            tournaments: "Turnuva organizasyonları ve bracket işlemleri.",
+            tournaments: "Turnuva organizasyonu ve eşleşme tablosu işlemleri.",
             analytics: "Oyuncu aktivitesi, maç hacmi ve büyüme metrikleri.",
             servers: "Bu görünüm Sunucu Sağlığı sayfasına taşındı.",
             reports: "Mevcut rapor akışının atama ve öncelik kontrolleri.",
@@ -702,11 +702,11 @@ export default function AdminOperationsCenter({
           <div className="op-callout">
             <Trophy size={18} />
             <div>
-              <strong>Game-server entegrasyonu</strong>
+              <strong>Oyun sunucusu bağlantısı</strong>
               <p>
-                Turnuva maçları mevcut oyun sunucusunda kendilerine ait turnuva
+                Turnuva maçları oyun sunucusunda kendilerine ait turnuva
                 odalarında çalışır. Oyuncu bileti, sunucu sahipliği ve maç
-                bitişinde bracket ilerlemesi mevcut game-server akışında kalır.
+                bitiminde eşleşme tablosunun ilerlemesi oyun sunucusu tarafından yönetilir.
               </p>
             </div>
           </div>
@@ -762,7 +762,7 @@ export default function AdminOperationsCenter({
                       )
                     }
                   >
-                    Bracket / ayrıntı
+                    Eşleşme tablosu / ayrıntılar
                   </button>
                   {item.status === "registration" ? (
                     <button
@@ -802,7 +802,7 @@ export default function AdminOperationsCenter({
             <div className="op-card op-detail">
               <div className="op-section-head">
                 <div>
-                  <div className="op-card-kicker">TURNUVA BRACKET'I</div>
+                  <div className="op-card-kicker">TURNUVA EŞLEŞME TABLOSU</div>
                   <h3>{detail.tournament.name}</h3>
                   <p>
                     {number(detail.entrants.length)} katılımcı ·{" "}
@@ -886,7 +886,7 @@ export default function AdminOperationsCenter({
                     ))
                   ) : (
                     <p className="op-muted">
-                      Bracket henüz oluşturulmadı. Yeterli oyuncu kayıt olduktan
+                      Eşleşme tablosu henüz oluşturulmadı. Yeterli oyuncu kayıt olduktan
                       sonra turnuvayı başlat.
                     </p>
                   )}
@@ -1047,7 +1047,7 @@ export default function AdminOperationsCenter({
           </div>
           {!telemetry.length ? (
             <div className="op-empty">
-              Game-server telemetrisi yapılandırılmamış veya sunucuya
+              Oyun sunucusu canlı izleme verisi yapılandırılmamış veya sunucuya
               erişilemiyor.
             </div>
           ) : null}
@@ -1056,7 +1056,7 @@ export default function AdminOperationsCenter({
               <div className="op-card-top">
                 <div>
                   <div className="op-card-kicker">{server.url}</div>
-                  <h3>Game-server {index + 1}</h3>
+                  <h3>Oyun sunucusu {index + 1}</h3>
                 </div>
                 <Status value={server.ok ? "online" : "offline"} />
               </div>
@@ -1257,9 +1257,9 @@ export default function AdminOperationsCenter({
         <section className="op-section">
           <div className="op-section-head">
             <div>
-              <h2>Admin güvenlik merkezi</h2>
+              <h2>Yönetici güvenlik merkezi</h2>
               <p>
-                Aktif admin oturumları ve giriş/çıkış geçmişi. Kendi aktif
+                Aktif yönetici oturumları ve giriş/çıkış geçmişi. Kendi aktif
                 oturumun bu ekrandan sonlandırılamaz.
               </p>
             </div>
