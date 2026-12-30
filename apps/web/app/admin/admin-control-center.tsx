@@ -825,7 +825,7 @@ function localizeAuditData(
     if (fieldName === "action") return actionLabel(value);
     if (fieldName === "source") return auditSourceLabel(value);
     if (fieldName === "targetType") return auditTargetLabel(value);
-    if (fieldName === "roomId") return adminRoomLabel(value);
+    if (fieldName === "roomId" || fieldName === "rooms") return adminRoomLabel(value);
     if (fieldName === "userAgent") return "Tarayıcı ve cihaz bilgisi kaydedildi";
     if (fieldName === "category") {
       return auditValueLabels[value] ?? "Diğer kategori";
