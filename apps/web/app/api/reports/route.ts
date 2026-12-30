@@ -257,7 +257,7 @@ export async function POST(request: NextRequest) {
       ),
     ];
 
-    const evidenceScopes = [];
+    const evidenceScopes: NonNullable<ReturnType<typeof and>>[] = [];
     if (generalRoomIds.length) {
       evidenceScopes.push(
         and(
