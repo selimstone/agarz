@@ -3,9 +3,11 @@ import { and, desc, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { db } from "@agarz/database";
 import {
   adminReportWorkflow,
+  adminRoles,
   chatMutes,
   playerProfiles,
   reports,
+  users,
 } from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
 
@@ -66,6 +68,7 @@ export async function GET(request: NextRequest) {
     const names = new Map(
       profiles.map((profile) => [profile.userId, profile.publicName]),
     );
+
     const targetIds = [
       ...new Set(
         rows
@@ -73,67 +76,180 @@ export async function GET(request: NextRequest) {
           .filter((id): id is string => Boolean(id)),
       ),
     ];
-    const muteRows = targetIds.length
-      ? await db
-          .select({
-            userId: chatMutes.userId,
-            expiresAt: chatMutes.expiresAt,
-          })
-          .from(chatMutes)
-          .where(
-            and(
-              inArray(chatMutes.userId, targetIds),
-              isNull(chatMutes.revokedAt),
-              or(
-                isNull(chatMutes.expiresAt),
-                gt(chatMutes.expiresAt, new Date()),
+    const [muteRows, workflowRows, adminRows, historyRows] = await Promise.all([
+      targetIds.length
+        ? db
+            .select({
+              userId: chatMutes.userId,
+              expiresAt: chatMutes.expiresAt,
+            })
+            .from(chatMutes)
+            .where(
+              and(
+                inArray(chatMutes.userId, targetIds),
+                isNull(chatMutes.revokedAt),
+                or(
+                  isNull(chatMutes.expiresAt),
+                  gt(chatMutes.expiresAt, new Date()),
+                ),
               ),
-            ),
-          )
-          .orderBy(desc(chatMutes.createdAt))
-      : [];
+            )
+            .orderBy(desc(chatMutes.createdAt))
+        : Promise.resolve([]),
+      rows.length
+        ? db
+            .select()
+            .from(adminReportWorkflow)
+            .where(
+              inArray(
+                adminReportWorkflow.reportId,
+                rows.map((row) => row.id),
+              ),
+            )
+        : Promise.resolve([]),
+      db
+        .select({
+          userId: adminRoles.userId,
+          role: adminRoles.role,
+          email: users.email,
+          publicName: playerProfiles.publicName,
+        })
+        .from(adminRoles)
+        .innerJoin(users, eq(users.id, adminRoles.userId))
+        .leftJoin(playerProfiles, eq(playerProfiles.userId, adminRoles.userId))
+        .orderBy(users.email),
+      targetIds.length
+        ? db
+            .select({
+              id: reports.id,
+              targetUserId: reports.targetUserId,
+              category: reports.category,
+              status: reports.status,
+              details: reports.details,
+              createdAt: reports.createdAt,
+            })
+            .from(reports)
+            .where(inArray(reports.targetUserId, targetIds))
+            .orderBy(desc(reports.createdAt))
+            .limit(500)
+        : Promise.resolve([]),
+    ]);
+
     const activeMutes = new Map<string, Date | null>();
     for (const mute of muteRows) {
       if (!activeMutes.has(mute.userId))
         activeMutes.set(mute.userId, mute.expiresAt);
     }
 
-    const workflowRows = rows.length
-      ? await db
-          .select()
-          .from(adminReportWorkflow)
-          .where(
-            inArray(
-              adminReportWorkflow.reportId,
-              rows.map((row) => row.id),
-            ),
-          )
-      : [];
     const workflowByReport = new Map(
       workflowRows.map((row) => [row.reportId, row]),
     );
+    const assignees = new Map<
+      string,
+      { id: string; publicName: string | null; email: string; roles: string[] }
+    >();
+    for (const row of adminRows) {
+      const current = assignees.get(row.userId) ?? {
+        id: row.userId,
+        publicName: row.publicName,
+        email: row.email,
+        roles: [],
+      };
+      if (!current.roles.includes(row.role)) current.roles.push(row.role);
+      assignees.set(row.userId, current);
+    }
+    const assigneeNames = new Map(
+      [...assignees.values()].map((item) => [
+        item.id,
+        item.publicName ?? item.email,
+      ]),
+    );
 
+    const historyByTarget = new Map<
+      string,
+      Array<{
+        id: string;
+        category: string;
+        status: string;
+        details: string;
+        createdAt: Date;
+      }>
+    >();
+    for (const row of historyRows) {
+      if (!row.targetUserId) continue;
+      const current = historyByTarget.get(row.targetUserId) ?? [];
+      current.push(row);
+      historyByTarget.set(row.targetUserId, current);
+    }
+
+    const duplicates = new Map<string, number>();
+    for (const row of historyRows) {
+      if (!row.targetUserId) continue;
+      const key = row.targetUserId + ":" + row.category;
+      duplicates.set(key, (duplicates.get(key) ?? 0) + 1);
+    }
+
+    const now = Date.now();
     return NextResponse.json(
       {
-        reports: rows.map((row) => ({
-          ...row,
-          workflow: workflowByReport.get(row.id) ?? {
+        reports: rows.map((row) => {
+          const workflow = workflowByReport.get(row.id) ?? {
             assignedToUserId: null,
             priority: "normal",
             internalNote: null,
             updatedAt: null,
-          },
-          reporterName: names.get(row.reporterUserId) ?? "Silinmiş hesap",
-          targetName: row.targetUserId
-            ? (names.get(row.targetUserId) ?? "Silinmiş hesap")
-            : null,
-          chatMuted: row.targetUserId
-            ? activeMutes.has(row.targetUserId)
-            : false,
-          chatMuteExpiresAt: row.targetUserId
-            ? (activeMutes.get(row.targetUserId)?.toISOString() ?? null)
-            : null,
-        })),
+          };
+          const targetHistory = row.targetUserId
+            ? (historyByTarget.get(row.targetUserId) ?? [])
+                .filter((item) => item.id !== row.id)
+                .slice(0, 5)
+                .map((item) => ({
+                  id: item.id,
+                  category: item.category,
+                  status: item.status,
+                  details: item.details,
+                  createdAt: item.createdAt,
+                }))
+            : [];
+          const resolvedSeconds = row.resolvedAt
+            ? Math.max(
+                0,
+                Math.floor(
+                  (row.resolvedAt.getTime() - row.createdAt.getTime()) / 1000,
+                ),
+              )
+            : null;
+          return {
+            ...row,
+            workflow: {
+              ...workflow,
+              assignedToName: workflow.assignedToUserId
+                ? (assigneeNames.get(workflow.assignedToUserId) ?? null)
+                : null,
+            },
+            reporterName: names.get(row.reporterUserId) ?? "Silinmiş hesap",
+            targetName: row.targetUserId
+              ? (names.get(row.targetUserId) ?? "Silinmiş hesap")
+              : null,
+            chatMuted: row.targetUserId
+              ? activeMutes.has(row.targetUserId)
+              : false,
+            chatMuteExpiresAt: row.targetUserId
+              ? (activeMutes.get(row.targetUserId)?.toISOString() ?? null)
+              : null,
+            duplicateCount:
+              row.targetUserId
+                ? (duplicates.get(row.targetUserId + ":" + row.category) ?? 1)
+                : 1,
+            targetHistory,
+            ageSeconds: Math.max(
+              0,
+              Math.floor((now - row.createdAt.getTime()) / 1000),
+            ),
+            resolutionSeconds: resolvedSeconds,
+          };
+        }),
+        assignees: [...assignees.values()],
         permissions: {
           canModerate: access.roles.some((role) =>
             ["owner", "administrator", "moderator"].includes(role),
