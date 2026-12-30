@@ -9,6 +9,7 @@ type Room = { roomId: string; playerName: string; source: "manual" | "match" | "
 export default function AdminLastWinners({ canEdit }: { canEdit: boolean }) {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [expandedRoomId, setExpandedRoomId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
@@ -56,13 +57,23 @@ export default function AdminLastWinners({ canEdit }: { canEdit: boolean }) {
     {message ? <div className="op-notice">{message}</div> : null}
     {error ? <div className="op-error">{error}</div> : null}
     {loading ? <div className="op-loading">Odalar yükleniyor…</div> : null}
-    <section className="op-section">
-      <div className="op-section-head"><div><h2>Aktif oda listesi</h2><p>Manuel düzeltme oyundaki Last Winner alanı ve Onur Tablosu için ortak kaynak olarak kullanılır.</p></div><span className="op-count">{rooms.length} oda</span></div>
-      {rooms.map((room) => <article className="op-card" key={room.roomId}>
-        <div className="op-card-top"><div><div className="op-card-kicker">{room.roomId.toUpperCase()}</div><h3>{room.playerName || "Henüz kazanan yok"}</h3></div><span className={"op-status " + (room.source === "manual" ? "warn" : room.source === "match" ? "good" : "neutral")}>{room.source === "manual" ? "Yönetici düzeltmesi" : room.source === "match" ? "Son maç" : "Kayıt yok"}</span></div>
-        {canEdit ? <div className="op-form-grid"><label>Son kazanan görünen adı<input maxLength={24} value={drafts[room.roomId] ?? ""} placeholder="Oyuncu adı" onChange={(event) => setDrafts((current) => ({ ...current, [room.roomId]: event.target.value }))}/></label></div> : null}
-        <div className="op-actions">{canEdit ? <button type="button" className="op-button primary" disabled={busy === room.roomId || !(drafts[room.roomId] ?? "").trim() || (drafts[room.roomId] ?? "").trim() === room.playerName} onClick={() => void save(room)}>{busy === room.roomId ? "Kaydediliyor…" : "Son kazanan adını güncelle"}</button> : null}{room.score !== null ? <small>Son maç skoru: {room.score.toLocaleString("tr-TR")}</small> : null}</div>
+    <section className="op-section op-room-list">
+      <div className="op-section-head"><div><h2>Aktif oda listesi</h2><p>Bir odayı düzenlemek için yanındaki düğmeye bas.</p></div><span className="op-count">{rooms.length} oda</span></div>
+      <div className="op-room-rows">
+      {rooms.map((room) => <article className="op-room-item" key={room.roomId}>
+        <div className="op-room-line">
+          <strong className="op-room-id">{room.roomId.toUpperCase()}</strong>
+          <span className="op-room-winner">{room.playerName || "Henüz kazanan yok"}</span>
+          <span className={"op-status " + (room.source === "manual" ? "warn" : room.source === "match" ? "good" : "neutral")}>{room.source === "manual" ? "Manuel" : room.source === "match" ? "Son maç" : "Kayıt yok"}</span>
+          {room.score !== null ? <small className="op-room-score">{room.score.toLocaleString("tr-TR")} puan</small> : null}
+          {canEdit ? <button type="button" className="op-button secondary tiny" aria-expanded={expandedRoomId === room.roomId} onClick={() => setExpandedRoomId((current) => current === room.roomId ? null : room.roomId)}>{expandedRoomId === room.roomId ? "Kapat" : "Düzenle"}</button> : null}
+        </div>
+        {canEdit && expandedRoomId === room.roomId ? <div className="op-room-editor">
+          <label>Son kazanan görünen adı<input maxLength={24} value={drafts[room.roomId] ?? ""} placeholder="Oyuncu adı" onChange={(event) => setDrafts((current) => ({ ...current, [room.roomId]: event.target.value }))}/></label>
+          <button type="button" className="op-button primary" disabled={busy === room.roomId || !(drafts[room.roomId] ?? "").trim() || (drafts[room.roomId] ?? "").trim() === room.playerName} onClick={() => void save(room)}>{busy === room.roomId ? "Kaydediliyor…" : "Kaydet"}</button>
+        </div> : null}
       </article>)}
+      </div>
       {!rooms.length && !loading ? <div className="op-empty"><Trophy size={18}/> Yapılandırılmış FFA veya Safe Zone odası bulunamadı.</div> : null}
     </section>
   </main>;
