@@ -72,6 +72,42 @@ export default function ReplaysClient() {
     void loadCatalog();
   }, [loadCatalog]);
 
+  useEffect(() => {
+    const matchId = new URLSearchParams(window.location.search).get("matchId");
+    if (!matchId || !/^[0-9a-f-]{36}$/i.test(matchId)) return;
+    let active = true;
+    setMessage("Seçilen maçın replay kaydı yükleniyor...");
+    void fetch("/api/replays/" + encodeURIComponent(matchId), {
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        const data = await response.json().catch(() => null);
+        if (!response.ok)
+          throw new Error(data?.error ?? "Replay açılamadı.");
+        return data;
+      })
+      .then((data) => {
+        if (!active) return;
+        setSelected(data.match);
+        setFrames(data.frames ?? []);
+        setCurrentFrame(0);
+        setMessage(
+          data.frames?.length
+            ? ""
+            : "Bu maç için henüz replay karesi kaydedilmemiş.",
+        );
+      })
+      .catch((error: unknown) => {
+        if (active)
+          setMessage(
+            error instanceof Error ? error.message : "Replay açılamadı.",
+          );
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   async function openReplay(replay: ReplaySummary) {
     setPlaying(false);
     setMessage(replay.roomId.toUpperCase() + " replay yükleniyor...");
