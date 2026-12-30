@@ -32,7 +32,7 @@ export async function PATCH(
 ) {
   if (!isSameOriginRequest(request))
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
-  const access = await requireAdmin(request, ["owner", "moderator"]);
+  const access = await requireAdmin(request, ["owner", "administrator", "moderator"]);
   if (!access.ok) return access.response;
   const { recordId } = await context.params;
   if (!z.string().uuid().safeParse(recordId).success)
