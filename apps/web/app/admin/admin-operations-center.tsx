@@ -137,6 +137,7 @@ type AdminSession = {
 type SecurityEvent = {
   id: string;
   action: string;
+  actionLabel?: string;
   outcome: string;
   createdAt: string;
   email: string | null;
@@ -148,6 +149,7 @@ type AdminSecurityProfile = {
   userId: string;
   email: string | null;
   publicName: string | null;
+  membershipNumber?: number | null;
   roles: string[];
   lastActivityAt: string | null;
   inactiveDays: number | null;
