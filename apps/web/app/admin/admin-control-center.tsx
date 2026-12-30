@@ -744,13 +744,6 @@ export default function AdminControlCenter({ section }: { section: Section }) {
     membershipNumber: number | null;
   } | null>(null);
   const [reportAssignees, setReportAssignees] = useState<AdminReportAssignee[]>([]);
-  const [reportWorkflowDrafts, setReportWorkflowDrafts] = useState<
-    Record<
-      string,
-      { assignedToUserId: string; priority: string; internalNote: string }
-    >
-  >({});
-
   const [skins, setSkins] = useState<PendingSkin[]>([]);
   const [canModerateSkins, setCanModerateSkins] = useState(false);
   const [canUploadCatalogSkins, setCanUploadCatalogSkins] = useState(false);
@@ -1177,33 +1170,16 @@ export default function AdminControlCenter({ section }: { section: Section }) {
     });
   }
 
-  async function recordEvidenceReview(report: AdminReport) {
-    await runAction("report-evidence:" + report.id, async () => {
-      await api(
-        "/api/admin/reports/" + report.id + "/evidence-reviewed",
-        json("POST", {}),
-      );
-      setResult("Şikâyet delillerinin incelendiği kaydedildi.");
-      await loadReports(reportFilter);
-    });
-  }
-
-  async function updateReportWorkflow(report: AdminReport) {
-    const draft = reportWorkflowDrafts[report.id] ?? {
-      assignedToUserId: report.workflow.assignedToUserId ?? "",
-      priority: report.workflow.priority ?? "normal",
-      internalNote: report.workflow.internalNote ?? "",
-    };
+  async function updateReportAssignee(
+    report: AdminReport,
+    assignedToUserId: string | null,
+  ) {
     await runAction("report-workflow:" + report.id, async () => {
       await api(
         "/api/admin/reports/" + report.id + "/workflow",
-        json("PATCH", {
-          assignedToUserId: draft.assignedToUserId || null,
-          priority: draft.priority,
-          internalNote: draft.internalNote.trim() || null,
-        }),
+        json("PATCH", { assignedToUserId }),
       );
-      setResult("Rapor ataması, önceliği ve iç notu kaydedildi.");
+      setResult("Moderatör ataması güncellendi.");
       await loadReports(reportFilter);
     });
   }
@@ -1349,12 +1325,8 @@ export default function AdminControlCenter({ section }: { section: Section }) {
               onClose={closeReport}
               onGoldPenalty={applyReportGoldPenalty}
               onGoldPenaltyRefund={refundReportGoldPenalty}
-              onEvidenceViewed={recordEvidenceReview}
-              onChat={(report) => setModal({ kind: "chat", report })}
               assignees={reportAssignees}
-              workflowDrafts={reportWorkflowDrafts}
-              setWorkflowDrafts={setReportWorkflowDrafts}
-              onWorkflowSave={updateReportWorkflow}
+              onAssigneeChange={updateReportAssignee}
             />
           )}
           {section === "skins" && (
@@ -1955,26 +1927,9 @@ function ReportsSection(props: {
   onClose: (report: AdminReport, reviewed: boolean, reason: string, note: string) => void;
   onGoldPenalty: (report: AdminReport, amount: number, reason: string) => void;
   onGoldPenaltyRefund: (report: AdminReport, reason: string) => void;
-  onEvidenceViewed: (report: AdminReport) => void;
-  onChat: (report: AdminReport) => void;
   assignees: AdminReportAssignee[];
-  workflowDrafts: Record<
-    string,
-    { assignedToUserId: string; priority: string; internalNote: string }
-  >;
-  setWorkflowDrafts: (
-    updater: (
-      current: Record<
-        string,
-        { assignedToUserId: string; priority: string; internalNote: string }
-      >,
-    ) => Record<
-      string,
-      { assignedToUserId: string; priority: string; internalNote: string }
-    >,
-  ) => void;
-  onWorkflowSave: (report: AdminReport) => void;
-}) {
+  onAssigneeChange: (report: AdminReport, assignedToUserId: string | null) => void;
+}}) {
   const [closingReportId, setClosingReportId] = useState("");
   const [closeReviewed, setCloseReviewed] = useState(true);
   const [closeReason, setCloseReason] = useState("no_violation");
@@ -1989,7 +1944,7 @@ function ReportsSection(props: {
             Oyuncu bildirimleri{" "}
             <span className="ac-inline-count">{props.reports.length}</span>
           </h2>
-          <p>Atama, tekrar analizi, iç not, kanıt ve çözüm süresi aynı rapor kaydında tutulur.</p>
+          <p>Oyuncu bildirimlerini incele ve gerekli moderasyon kararını ver.</p>
         </div>
         <label className="ac-filter-label">
           Durum
@@ -2008,11 +1963,6 @@ function ReportsSection(props: {
       </div>
       <div className="ac-report-list">
         {props.reports.map((report) => {
-          const draft = props.workflowDrafts[report.id] ?? {
-            assignedToUserId: report.workflow.assignedToUserId ?? "",
-            priority: report.workflow.priority ?? "normal",
-            internalNote: report.workflow.internalNote ?? "",
-          };
           return (
             <article className="ac-report-card" key={report.id}>
               <div className="ac-report-leading">
@@ -2042,72 +1992,7 @@ function ReportsSection(props: {
                 <p>{report.details}</p>
                 <small>
                   Şikâyet: <b>#REPORT-{report.id.slice(0, 8).toUpperCase()}</b>
-                  {" · "}Bildiren: <b>{report.reporterMembershipNumber ?? report.reporterName}</b>
-                  {report.targetMembershipNumber !== null
-                    ? " · Hedef: " + report.targetMembershipNumber
-                    : ""}
                 </small>
-                {report.evidenceSnapshot ? (
-                  <div className="ac-report-history">
-                    <strong>
-                      Sohbet delilleri · {report.evidenceSnapshot.localDate ?? "Tarih bilgisi yok"}
-                    </strong>
-                    <small>
-                      {report.evidenceSnapshot.messageCount ?? 0} mesaj ·
-                      {report.evidenceCapturedAt ? " " + date(report.evidenceCapturedAt) + " tarihinde donduruldu" : ""}
-                    </small>
-                    {report.evidenceSnapshot.note ? (
-                      <small>{report.evidenceSnapshot.note}</small>
-                    ) : !report.evidenceSnapshot.localDate ? (
-                      <small>Bu eski rapor oluşturulduğunda sohbet delili snapshot altyapısı yoktu.</small>
-                    ) : null}
-                    {report.evidenceSnapshot.privacyScope ? (
-                      <small>{report.evidenceSnapshot.privacyScope}</small>
-                    ) : null}
-                    {report.evidenceSnapshot.truncated ? (
-                      <small>Bu rapora en yeni 1.000 mesaj eklendi; daha eski mesajlar sınır nedeniyle snapshot dışında kaldı.</small>
-                    ) : null}
-                    {(["general", "team", "clan"] as const).map((channel) => {
-                      const messages = report.evidenceSnapshot?.channels?.[channel] ?? [];
-                      const title = channel === "general"
-                        ? "Genel Sohbet"
-                        : channel === "team"
-                          ? "Team Sohbeti"
-                          : "Clan Sohbeti";
-                      return (
-                        <details
-                          key={channel}
-                          onToggle={(event) => {
-                            if (event.currentTarget.open) props.onEvidenceViewed(report);
-                          }}
-                        >
-                          <summary>{title} · {messages.length} mesaj</summary>
-                          {messages.length ? messages.map((message, index) => {
-                            const senderRole = message.senderUserId === report.reporterUserId
-                              ? "Şikâyet eden"
-                              : message.senderUserId === report.targetUserId
-                                ? "Şikâyet edilen"
-                                : "Diğer oyuncu";
-                            return (
-                              <article key={channel + "-" + index}>
-                                <small>
-                                  {senderRole} · Oyuncu {message.senderMembershipNumber ?? message.senderName}
-                                  {" · "}{date(message.sentAt)}
-                                </small>
-                                <p>{message.message}</p>
-                              </article>
-                            );
-                          }) : <small>Bu kanalda kayıtlı delil bulunamadı.</small>}
-                        </details>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="ac-report-history">
-                    <strong>Sohbet delili bulunmuyor</strong>
-                    <small>Bu şikâyet oluşturulurken sohbet snapshot altyapısı mevcut değildi.</small>
-                  </div>
-                )}
                 {report.closedWithoutReview || report.closeReason ? (
                   <div className="ac-report-history">
                     <strong>Kapatılma bilgisi</strong>
@@ -2136,22 +2021,6 @@ function ReportsSection(props: {
                     ) : report.reviewedAt ? (
                       <small>İnceleme: {date(report.reviewedAt)}</small>
                     ) : null}
-                  </div>
-                ) : null}
-                {report.activityHistory?.length ? (
-                  <div className="ac-report-history">
-                    <strong>Şikâyet işlem geçmişi</strong>
-                    {report.activityHistory.map((event, index) => (
-                      <small key={report.id + "-event-" + index}>
-                        {actionLabel(event.action)}
-                        {" · "}{event.actorName}
-                        {event.actorMembershipNumber
-                          ? " (#" + number(event.actorMembershipNumber) + ")"
-                          : ""}
-                        {" · "}{date(event.createdAt)}
-                        {event.reason ? " · " + event.reason : ""}
-                      </small>
-                    ))}
                   </div>
                 ) : null}
                 {report.goldPenalty ? (
@@ -2208,28 +2077,7 @@ function ReportsSection(props: {
                       onSubmit={(amount, reason) => props.onGoldPenalty(report, amount, reason)}
                     />
                   ) : null}
-                <small>
-                  Bildiren: <b>{report.reporterName}</b>
-                  {report.targetName
-                    ? " · Hedef: " + report.targetName
-                    : " · Hedef oyuncu yok"}
-                </small>
-                <small>
-                  {report.duplicateCount > 1
-                    ? "Aynı oyuncu/kategori için " + report.duplicateCount + " rapor var"
-                    : "Tekil rapor"}
-                  {" · "}
-                  {report.resolutionSeconds !== null
-                    ? "Çözüm süresi: " + Math.round(report.resolutionSeconds / 60) + " dk"
-                    : "Bekleme: " + Math.round(report.ageSeconds / 60) + " dk"}
-                  {" · "}
-                  Öncelik: {draft.priority}
-                </small>
-                {report.workflow.assignedToName ? (
-                  <small>Atanan: {report.workflow.assignedToName}</small>
-                ) : (
-                  <small>Henüz moderatör atanmamış</small>
-                )}
+
                 {report.matchId || report.evidenceUrl ? (
                   <div className="ac-report-history">
                     <strong>Kanıt ve maç kaydı</strong>
@@ -2257,41 +2105,20 @@ function ReportsSection(props: {
                     <small>{date(report.appeal.createdAt)}</small>
                   </div>
                 ) : null}
-                {report.targetHistory.length ? (
-                  <div className="ac-report-history">
-                    <strong>Hedef oyuncunun önceki raporları</strong>
-                    {report.targetHistory.slice(0, 4).map((history) => (
-                      <small key={history.id}>
-                        {history.category} · {reportLabels[history.status as AdminReport["status"]] ?? history.status} · {date(history.createdAt)}
-                      </small>
-                    ))}
-                  </div>
-                ) : null}
                 {report.chatMuted && (
                   <small className="ac-muted-warning">
                     Sohbet yasağı aktif · Bitiş: {date(report.chatMuteExpiresAt)}
                   </small>
                 )}
-                {report.workflow.internalNote ? (
-                  <div className="ac-report-history">
-                    <strong>Admin iç notu</strong>
-                    <small>{report.workflow.internalNote}</small>
-                  </div>
-                ) : null}
               </div>
               <div className="ac-report-actions">
                 <label className="ac-filter-label">
                   Atanan moderatör
                   <select
-                    value={draft.assignedToUserId}
+                    disabled={Boolean(props.busy)}
+                    value={report.workflow.assignedToUserId ?? ""}
                     onChange={(event) =>
-                      props.setWorkflowDrafts((current) => ({
-                        ...current,
-                        [report.id]: {
-                          ...draft,
-                          assignedToUserId: event.target.value,
-                        },
-                      }))
+                      props.onAssigneeChange(report, event.target.value || null)
                     }
                   >
                     <option value="">Atama yok</option>
@@ -2303,76 +2130,10 @@ function ReportsSection(props: {
                     ))}
                   </select>
                 </label>
-                <label className="ac-filter-label">
-                  Öncelik
-                  <select
-                    value={draft.priority}
-                    onChange={(event) =>
-                      props.setWorkflowDrafts((current) => ({
-                        ...current,
-                        [report.id]: {
-                          ...draft,
-                          priority: event.target.value,
-                        },
-                      }))
-                    }
-                  >
-                    <option value="low">Düşük</option>
-                    <option value="normal">Normal</option>
-                    <option value="high">Yüksek</option>
-                    <option value="urgent">Acil</option>
-                  </select>
-                </label>
-                <label className="ac-filter-label">
-                  Admin iç notu
-                  <textarea
-                    rows={3}
-                    value={draft.internalNote}
-                    onChange={(event) =>
-                      props.setWorkflowDrafts((current) => ({
-                        ...current,
-                        [report.id]: {
-                          ...draft,
-                          internalNote: event.target.value,
-                        },
-                      }))
-                    }
-                  />
-                </label>
-                <button
-                  className="ac-button ac-button-secondary"
-                  type="button"
-                  disabled={props.busy === "report-workflow:" + report.id}
-                  onClick={() => props.onWorkflowSave(report)}
-                >
-                  İş akışını kaydet
-                </button>
-                {props.canResolve && report.targetUserId && (
-                  <button
-                    className="ac-button ac-button-secondary"
-                    type="button"
-                    onClick={() => props.onChat(report)}
-                    disabled={Boolean(props.busy)}
-                  >
-                    {report.chatMuted
-                      ? "Sohbet yasağını kaldır"
-                      : "Sohbeti yönet"}
-                  </button>
-                )}
                 {props.canResolve &&
                   report.status !== "resolved" &&
                   report.status !== "dismissed" && (
                     <>
-                      {report.status === "open" && (
-                        <button
-                          className="ac-button ac-button-quiet"
-                          type="button"
-                          disabled={props.busy === "report:" + report.id}
-                          onClick={() => props.onStatus(report, "reviewing")}
-                        >
-                          İncelemeye al
-                        </button>
-                      )}
                       <button
                         className="ac-button ac-button-quiet"
                         type="button"
@@ -2392,21 +2153,9 @@ function ReportsSection(props: {
                           setCloseNote("");
                         }}
                       >
-                        Çözülmeden Kapat
+                        Kapat
                       </button>
-                      <button
-                        className="ac-button ac-button-quiet is-danger"
-                        type="button"
-                        disabled={Boolean(props.busy)}
-                        onClick={() => {
-                          setClosingReportId(report.id);
-                          setCloseReviewed(false);
-                          setCloseReason("wrong_report");
-                          setCloseNote("");
-                        }}
-                      >
-                        İncelemeden Kapat
-                      </button>
+
                     </>
                   )}
                 {closingReportId === report.id && (
@@ -2419,7 +2168,7 @@ function ReportsSection(props: {
                     }}
                   >
                     <strong>
-                      {closeReviewed ? "Şikâyeti inceleyerek kapat" : "Şikâyeti incelemeden kapat"}
+                      Şikâyeti kapat
                     </strong>
                     <label className="ac-filter-label">
                       Kapatılma gerekçesi
