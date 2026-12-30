@@ -15,7 +15,7 @@ export async function POST(
 ) {
   if (!isSameOriginRequest(request))
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
-  const access = await requireAdmin(request, ["owner", "administrator", "moderator"]);
+  const access = await requireAdmin(request, ["owner", "administrator", "moderator", "support"]);
   if (!access.ok) return access.response;
   const { reportId } = await context.params;
   if (!z.string().uuid().safeParse(reportId).success)
