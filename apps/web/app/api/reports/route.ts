@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import { z } from "zod";
 import { consumeApiRateLimit, db } from "@agarz/database";
 import {
   accountActivityLogs,
+  chatMessages,
   matches,
   reports,
   playerProfiles,
@@ -28,6 +29,8 @@ const createReportSchema = z
     ]),
     details: z.string().trim().min(10).max(2_000),
     targetUserId: z.string().uuid().optional(),
+    targetMembershipNumber: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
+    idempotencyKey: z.string().uuid().optional(),
     matchId: z.string().uuid().optional(),
     roomId: z.string().trim().min(1).max(80).optional(),
     evidenceUrl: z
@@ -83,23 +86,40 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (parsed.data.targetUserId) {
+    if (parsed.data.targetUserId && parsed.data.targetMembershipNumber !== undefined) {
+      return NextResponse.json(
+        { error: "Hedef oyuncu tek bir doğrulanmış kimlikle belirtilmelidir." },
+        { status: 400 },
+      );
+    }
+
+    let targetUserId = parsed.data.targetUserId ?? null;
+    if (parsed.data.targetMembershipNumber !== undefined) {
       const [target] = await db
         .select({ userId: playerProfiles.userId })
         .from(playerProfiles)
-        .where(eq(playerProfiles.userId, parsed.data.targetUserId))
+        .where(eq(playerProfiles.membershipNumber, parsed.data.targetMembershipNumber))
         .limit(1);
-      if (!target)
-        return NextResponse.json(
-          { error: "Raporlanan oyuncu bulunamadı." },
-          { status: 404 },
-        );
-      if (target.userId === user.id)
-        return NextResponse.json(
-          { error: "Kendi hesabını raporlayamazsın." },
-          { status: 400 },
-        );
+      targetUserId = target?.userId ?? null;
+    } else if (targetUserId) {
+      const [target] = await db
+        .select({ userId: playerProfiles.userId })
+        .from(playerProfiles)
+        .where(eq(playerProfiles.userId, targetUserId))
+        .limit(1);
+      targetUserId = target?.userId ?? null;
     }
+
+    if (parsed.data.targetMembershipNumber !== undefined && !targetUserId)
+      return NextResponse.json(
+        { error: "Raporlanan oyuncu bulunamadı." },
+        { status: 404 },
+      );
+    if (targetUserId === user.id)
+      return NextResponse.json(
+        { error: "Kendi hesabını raporlayamazsın." },
+        { status: 400 },
+      );
 
     if (parsed.data.matchId) {
       const [match] = await db
@@ -119,43 +139,126 @@ export async function POST(request: NextRequest) {
         );
     }
 
+    const capturedAt = new Date();
+    const dateParts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Istanbul",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(capturedAt);
+    const datePart = (type: string) =>
+      dateParts.find((part) => part.type === type)?.value ?? "";
+    const localDate = datePart("year") + "-" + datePart("month") + "-" + datePart("day");
+    // Türkiye currently observes UTC+03:00 year-round; the local-day boundaries
+    // are converted to UTC instants before querying the timestamptz column.
+    const dayStart = new Date(localDate + "T00:00:00+03:00");
+    const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+    const evidenceRows = targetUserId
+      ? await db
+          .select({
+            senderUserId: chatMessages.senderUserId,
+            senderMembershipNumber: chatMessages.senderMembershipNumber,
+            senderName: chatMessages.senderName,
+            channel: chatMessages.channel,
+            roomId: chatMessages.roomId,
+            teamId: chatMessages.teamId,
+            clanTag: chatMessages.clanTag,
+            message: chatMessages.message,
+            sentAt: chatMessages.sentAt,
+          })
+          .from(chatMessages)
+          .where(
+            and(
+              inArray(chatMessages.senderUserId, [user.id, targetUserId]),
+              gte(chatMessages.sentAt, dayStart),
+              lt(chatMessages.sentAt, dayEnd),
+              lt(chatMessages.sentAt, capturedAt),
+            ),
+          )
+          .orderBy(asc(chatMessages.sentAt))
+          .limit(1_000)
+      : [];
+    const channels = {
+      general: evidenceRows.filter((row) => row.channel === "general"),
+      team: evidenceRows.filter((row) => row.channel === "team"),
+      clan: evidenceRows.filter((row) => row.channel === "clan"),
+    };
+    const evidenceSnapshot = {
+      timezone: "Europe/Istanbul",
+      localDate,
+      capturedAt: capturedAt.toISOString(),
+      availability: evidenceRows.length ? "captured" : "no_messages",
+      messageCount: evidenceRows.length,
+      note: evidenceRows.length
+        ? null
+        : "Şikâyet gününde ilgili oyuncular için kayıtlı sohbet mesajı bulunamadı. Geçmiş mesajlar geriye dönük oluşturulmaz.",
+      channels,
+    };
+
+    const insertValues = {
+      reporterUserId: user.id,
+      targetUserId,
+      category: parsed.data.category,
+      details: parsed.data.details,
+      evidenceSnapshot,
+      evidenceCapturedAt: capturedAt,
+      idempotencyKey: parsed.data.idempotencyKey ?? null,
+    };
     const [created] = await db
       .insert(reports)
-      .values({
-        reporterUserId: user.id,
-        targetUserId: parsed.data.targetUserId ?? null,
-        category: parsed.data.category,
-        details: parsed.data.details,
-      })
+      .values(insertValues)
+      .onConflictDoNothing()
       .returning({
         id: reports.id,
         status: reports.status,
         createdAt: reports.createdAt,
       });
 
-    if (!created)
+    const existing = !created && parsed.data.idempotencyKey
+      ? (await db
+          .select({
+            id: reports.id,
+            status: reports.status,
+            createdAt: reports.createdAt,
+          })
+          .from(reports)
+          .where(
+            and(
+              eq(reports.reporterUserId, user.id),
+              eq(reports.idempotencyKey, parsed.data.idempotencyKey),
+            ),
+          )
+          .limit(1))[0]
+      : null;
+    const report = created ?? existing;
+    if (!report)
       return NextResponse.json(
         { error: "Rapor kaydedilemedi." },
         { status: 500 },
       );
-    await db.insert(accountActivityLogs).values({
-      actorUserId: user.id,
-      subjectUserId: user.id,
-      action: "report.create",
-      targetType: "report",
-      targetId: created.id,
-      source: "report_api",
-      afterState: {
-        category: parsed.data.category,
-        targetUserId: parsed.data.targetUserId ?? null,
-        status: created.status,
-        matchId: parsed.data.matchId ?? null,
-        roomId: parsed.data.roomId ?? null,
-        evidenceUrl: parsed.data.evidenceUrl ?? null,
-      },
-    });
+    if (created) {
+      await db.insert(accountActivityLogs).values({
+        actorUserId: user.id,
+        subjectUserId: targetUserId,
+        action: "report.create",
+        targetType: "report",
+        targetId: created.id,
+        source: "report_api",
+        afterState: {
+          category: parsed.data.category,
+          targetUserId,
+          targetMembershipNumber: parsed.data.targetMembershipNumber ?? null,
+          status: created.status,
+          evidenceMessageCount: evidenceRows.length,
+          evidenceLocalDate: localDate,
+          matchId: parsed.data.matchId ?? null,
+          roomId: parsed.data.roomId ?? null,
+          evidenceUrl: parsed.data.evidenceUrl ?? null,
+        },
+      });
+    }
     return NextResponse.json(
-      { report: created },
+      { report, duplicate: !created },
       { status: 201, headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
