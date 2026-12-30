@@ -81,6 +81,29 @@ type AdminReport = {
   chatMuted: boolean;
   chatMuteExpiresAt: string | null;
   createdAt: string;
+  duplicateCount: number;
+  ageSeconds: number;
+  resolutionSeconds: number | null;
+  matchId: string | null;
+  workflow: {
+    assignedToUserId: string | null;
+    assignedToName: string | null;
+    priority: "low" | "normal" | "high" | "urgent";
+    internalNote: string | null;
+  };
+  targetHistory: Array<{
+    id: string;
+    category: string;
+    status: string;
+    details: string;
+    createdAt: string;
+  }>;
+};
+type AdminReportAssignee = {
+  id: string;
+  publicName: string | null;
+  email: string;
+  roles: string[];
 };
 
 type PendingSkin = {
@@ -597,6 +620,13 @@ export default function AdminControlCenter({ section }: { section: Section }) {
   const [reports, setReports] = useState<AdminReport[]>([]);
   const [reportFilter, setReportFilter] = useState("open");
   const [canResolveReports, setCanResolveReports] = useState(false);
+  const [reportAssignees, setReportAssignees] = useState<AdminReportAssignee[]>([]);
+  const [reportWorkflowDrafts, setReportWorkflowDrafts] = useState<
+    Record<
+      string,
+      { assignedToUserId: string; priority: string; internalNote: string }
+    >
+  >({});
 
   const [skins, setSkins] = useState<PendingSkin[]>([]);
   const [canModerateSkins, setCanModerateSkins] = useState(false);
@@ -657,9 +687,22 @@ export default function AdminControlCenter({ section }: { section: Section }) {
       filter === "all" ? "" : "?status=" + encodeURIComponent(filter);
     const data = await api<{
       reports: AdminReport[];
+      assignees: AdminReportAssignee[];
       permissions?: { canModerate?: boolean };
     }>("/api/admin/reports" + suffix);
     setReports(data.reports ?? []);
+    setReportAssignees(data.assignees ?? []);
+    setReportWorkflowDrafts((current) => {
+      const next = { ...current };
+      for (const report of data.reports ?? []) {
+        next[report.id] ??= {
+          assignedToUserId: report.workflow.assignedToUserId ?? "",
+          priority: report.workflow.priority ?? "normal",
+          internalNote: report.workflow.internalNote ?? "",
+        };
+      }
+      return next;
+    });
     setCanResolveReports(Boolean(data.permissions?.canModerate));
   }, []);
 
@@ -949,6 +992,26 @@ export default function AdminControlCenter({ section }: { section: Section }) {
     });
   }
 
+  async function updateReportWorkflow(report: AdminReport) {
+    const draft = reportWorkflowDrafts[report.id] ?? {
+      assignedToUserId: report.workflow.assignedToUserId ?? "",
+      priority: report.workflow.priority ?? "normal",
+      internalNote: report.workflow.internalNote ?? "",
+    };
+    await runAction("report-workflow:" + report.id, async () => {
+      await api(
+        "/api/admin/reports/" + report.id + "/workflow",
+        json("PATCH", {
+          assignedToUserId: draft.assignedToUserId || null,
+          priority: draft.priority,
+          internalNote: draft.internalNote.trim() || null,
+        }),
+      );
+      setResult("Rapor ataması, önceliği ve iç notu kaydedildi.");
+      await loadReports(reportFilter);
+    });
+  }
+
   async function moderateSkin(
     skin: PendingSkin,
     decision: "approve" | "reject",
@@ -1100,6 +1163,10 @@ export default function AdminControlCenter({ section }: { section: Section }) {
               busy={busy}
               onStatus={updateReport}
               onChat={(report) => setModal({ kind: "chat", report })}
+              assignees={reportAssignees}
+              workflowDrafts={reportWorkflowDrafts}
+              setWorkflowDrafts={setReportWorkflowDrafts}
+              onWorkflowSave={updateReportWorkflow}
             />
           )}
           {section === "skins" && (
@@ -1703,6 +1770,23 @@ function ReportsSection(props: {
   busy: string;
   onStatus: (report: AdminReport, status: AdminReport["status"]) => void;
   onChat: (report: AdminReport) => void;
+  assignees: AdminReportAssignee[];
+  workflowDrafts: Record<
+    string,
+    { assignedToUserId: string; priority: string; internalNote: string }
+  >;
+  setWorkflowDrafts: (
+    updater: (
+      current: Record<
+        string,
+        { assignedToUserId: string; priority: string; internalNote: string }
+      >,
+    ) => Record<
+      string,
+      { assignedToUserId: string; priority: string; internalNote: string }
+    >,
+  ) => void;
+  onWorkflowSave: (report: AdminReport) => void;
 }) {
   return (
     <section className="ac-panel">
@@ -1713,7 +1797,7 @@ function ReportsSection(props: {
             Oyuncu bildirimleri{" "}
             <span className="ac-inline-count">{props.reports.length}</span>
           </h2>
-          <p>Her rapor için durum ve hedef oyuncu bilgisi gösterilir.</p>
+          <p>Atama, tekrar analizi, iç not, kanıt ve çözüm süresi aynı rapor kaydında tutulur.</p>
         </div>
         <label className="ac-filter-label">
           Durum
@@ -1730,93 +1814,199 @@ function ReportsSection(props: {
         </label>
       </div>
       <div className="ac-report-list">
-        {props.reports.map((report) => (
-          <article className="ac-report-card" key={report.id}>
-            <div className="ac-report-leading">
-              <span className="ac-report-icon">
-                <Flag size={17} />
-              </span>
-            </div>
-            <div className="ac-report-main">
-              <div className="ac-report-meta">
-                <strong>{report.category}</strong>
-                <span
-                  className={
-                    "ac-state-pill " +
-                    (report.status === "open"
-                      ? "is-warning"
-                      : report.status === "resolved"
-                        ? "is-good"
-                        : report.status === "dismissed"
-                          ? "is-muted"
-                          : "is-info")
-                  }
-                >
-                  {reportLabels[report.status]}
+        {props.reports.map((report) => {
+          const draft = props.workflowDrafts[report.id] ?? {
+            assignedToUserId: report.workflow.assignedToUserId ?? "",
+            priority: report.workflow.priority ?? "normal",
+            internalNote: report.workflow.internalNote ?? "",
+          };
+          return (
+            <article className="ac-report-card" key={report.id}>
+              <div className="ac-report-leading">
+                <span className="ac-report-icon">
+                  <Flag size={17} />
                 </span>
-                <time>{date(report.createdAt)}</time>
               </div>
-              <p>{report.details}</p>
-              <small>
-                Bildiren: <b>{report.reporterName}</b>
-                {report.targetName
-                  ? " · Hedef: " + report.targetName
-                  : " · Hedef oyuncu yok"}
-              </small>
-              {report.chatMuted && (
-                <small className="ac-muted-warning">
-                  Sohbet yasağı aktif · Bitiş: {date(report.chatMuteExpiresAt)}
+              <div className="ac-report-main">
+                <div className="ac-report-meta">
+                  <strong>{report.category}</strong>
+                  <span
+                    className={
+                      "ac-state-pill " +
+                      (report.status === "open"
+                        ? "is-warning"
+                        : report.status === "resolved"
+                          ? "is-good"
+                          : report.status === "dismissed"
+                            ? "is-muted"
+                            : "is-info")
+                    }
+                  >
+                    {reportLabels[report.status]}
+                  </span>
+                  <time>{date(report.createdAt)}</time>
+                </div>
+                <p>{report.details}</p>
+                <small>
+                  Bildiren: <b>{report.reporterName}</b>
+                  {report.targetName
+                    ? " · Hedef: " + report.targetName
+                    : " · Hedef oyuncu yok"}
                 </small>
-              )}
-            </div>
-            <div className="ac-report-actions">
-              {props.canResolve && report.targetUserId && (
+                <small>
+                  {report.duplicateCount > 1
+                    ? "Aynı oyuncu/kategori için " + report.duplicateCount + " rapor var"
+                    : "Tekil rapor"}
+                  {" · "}
+                  {report.resolutionSeconds !== null
+                    ? "Çözüm süresi: " + Math.round(report.resolutionSeconds / 60) + " dk"
+                    : "Bekleme: " + Math.round(report.ageSeconds / 60) + " dk"}
+                  {" · "}
+                  Öncelik: {draft.priority}
+                </small>
+                {report.workflow.assignedToName ? (
+                  <small>Atanan: {report.workflow.assignedToName}</small>
+                ) : (
+                  <small>Henüz moderatör atanmamış</small>
+                )}
+                {report.targetHistory.length ? (
+                  <div className="ac-report-history">
+                    <strong>Hedef oyuncunun önceki raporları</strong>
+                    {report.targetHistory.slice(0, 4).map((history) => (
+                      <small key={history.id}>
+                        {history.category} · {reportLabels[history.status as AdminReport["status"]] ?? history.status} · {date(history.createdAt)}
+                      </small>
+                    ))}
+                  </div>
+                ) : null}
+                {report.chatMuted && (
+                  <small className="ac-muted-warning">
+                    Sohbet yasağı aktif · Bitiş: {date(report.chatMuteExpiresAt)}
+                  </small>
+                )}
+                {report.workflow.internalNote ? (
+                  <div className="ac-report-history">
+                    <strong>Admin iç notu</strong>
+                    <small>{report.workflow.internalNote}</small>
+                  </div>
+                ) : null}
+              </div>
+              <div className="ac-report-actions">
+                <label className="ac-filter-label">
+                  Atanan moderatör
+                  <select
+                    value={draft.assignedToUserId}
+                    onChange={(event) =>
+                      props.setWorkflowDrafts((current) => ({
+                        ...current,
+                        [report.id]: {
+                          ...draft,
+                          assignedToUserId: event.target.value,
+                        },
+                      }))
+                    }
+                  >
+                    <option value="">Atama yok</option>
+                    {props.assignees.map((assignee) => (
+                      <option key={assignee.id} value={assignee.id}>
+                        {(assignee.publicName ?? assignee.email) +
+                          " · " + assignee.roles.join(", ")}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="ac-filter-label">
+                  Öncelik
+                  <select
+                    value={draft.priority}
+                    onChange={(event) =>
+                      props.setWorkflowDrafts((current) => ({
+                        ...current,
+                        [report.id]: {
+                          ...draft,
+                          priority: event.target.value,
+                        },
+                      }))
+                    }
+                  >
+                    <option value="low">Düşük</option>
+                    <option value="normal">Normal</option>
+                    <option value="high">Yüksek</option>
+                    <option value="urgent">Acil</option>
+                  </select>
+                </label>
+                <label className="ac-filter-label">
+                  Admin iç notu
+                  <textarea
+                    rows={3}
+                    value={draft.internalNote}
+                    onChange={(event) =>
+                      props.setWorkflowDrafts((current) => ({
+                        ...current,
+                        [report.id]: {
+                          ...draft,
+                          internalNote: event.target.value,
+                        },
+                      }))
+                    }
+                  />
+                </label>
                 <button
                   className="ac-button ac-button-secondary"
                   type="button"
-                  onClick={() => props.onChat(report)}
-                  disabled={Boolean(props.busy)}
+                  disabled={props.busy === "report-workflow:" + report.id}
+                  onClick={() => props.onWorkflowSave(report)}
                 >
-                  {report.chatMuted
-                    ? "Sohbet yasağını kaldır"
-                    : "Sohbeti yönet"}
+                  İş akışını kaydet
                 </button>
-              )}
-              {props.canResolve &&
-                report.status !== "resolved" &&
-                report.status !== "dismissed" && (
-                  <>
-                    {report.status === "open" && (
+                {props.canResolve && report.targetUserId && (
+                  <button
+                    className="ac-button ac-button-secondary"
+                    type="button"
+                    onClick={() => props.onChat(report)}
+                    disabled={Boolean(props.busy)}
+                  >
+                    {report.chatMuted
+                      ? "Sohbet yasağını kaldır"
+                      : "Sohbeti yönet"}
+                  </button>
+                )}
+                {props.canResolve &&
+                  report.status !== "resolved" &&
+                  report.status !== "dismissed" && (
+                    <>
+                      {report.status === "open" && (
+                        <button
+                          className="ac-button ac-button-quiet"
+                          type="button"
+                          disabled={props.busy === "report:" + report.id}
+                          onClick={() => props.onStatus(report, "reviewing")}
+                        >
+                          İncelemeye al
+                        </button>
+                      )}
                       <button
                         className="ac-button ac-button-quiet"
                         type="button"
                         disabled={props.busy === "report:" + report.id}
-                        onClick={() => props.onStatus(report, "reviewing")}
+                        onClick={() => props.onStatus(report, "resolved")}
                       >
-                        İncelemeye al
+                        Çözüldü
                       </button>
-                    )}
-                    <button
-                      className="ac-button ac-button-quiet"
-                      type="button"
-                      disabled={props.busy === "report:" + report.id}
-                      onClick={() => props.onStatus(report, "resolved")}
-                    >
-                      Çözüldü
-                    </button>
-                    <button
-                      className="ac-button ac-button-quiet is-danger"
-                      type="button"
-                      disabled={props.busy === "report:" + report.id}
-                      onClick={() => props.onStatus(report, "dismissed")}
-                    >
-                      Reddet
-                    </button>
-                  </>
-                )}
-            </div>
-          </article>
-        ))}
+                      <button
+                        className="ac-button ac-button-quiet is-danger"
+                        type="button"
+                        disabled={props.busy === "report:" + report.id}
+                        onClick={() => props.onStatus(report, "dismissed")}
+                      >
+                        Reddet
+                      </button>
+                    </>
+                  )}
+              </div>
+            </article>
+          );
+        })}
         {!props.reports.length && (
           <div className="ac-empty-state">
             <Flag size={25} />
