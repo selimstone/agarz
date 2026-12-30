@@ -83,6 +83,7 @@ export async function PATCH(
           category: reports.category,
           targetUserId: reports.targetUserId,
           reviewedAt: reports.reviewedAt,
+          reviewedByUserId: reports.reviewedByUserId,
         })
         .from(reports)
         .where(eq(reports.id, reportId))
@@ -95,13 +96,16 @@ export async function PATCH(
       const now = new Date();
       const isClosed = parsed.data.status === "resolved" || parsed.data.status === "dismissed";
       const reviewed =
-        parsed.data.status === "dismissed"
-          ? (parsed.data.reviewed ?? Boolean(before.reviewedAt))
-          : Boolean(before.reviewedAt);
-      const wantsReviewedClosure =
-        parsed.data.status === "resolved" ||
-        (parsed.data.status === "dismissed" && reviewed);
-      if (wantsReviewedClosure && !before.reviewedAt)
+        parsed.data.status === "resolved"
+          ? true
+          : parsed.data.status === "dismissed"
+            ? (parsed.data.reviewed ?? Boolean(before.reviewedAt))
+            : Boolean(before.reviewedAt);
+      if (
+        parsed.data.status === "dismissed" &&
+        reviewed &&
+        !before.reviewedAt
+      )
         return { error: "not-reviewed" as const };
       if (
         parsed.data.status === "dismissed" &&
@@ -122,7 +126,14 @@ export async function PATCH(
           status: parsed.data.status,
           resolvedByUserId: isClosed ? access.user.id : null,
           resolvedAt: isClosed ? now : null,
-          reviewedAt: before.reviewedAt,
+          reviewedAt:
+            parsed.data.status === "resolved"
+              ? (before.reviewedAt ?? now)
+              : before.reviewedAt,
+          reviewedByUserId:
+            parsed.data.status === "resolved"
+              ? (before.reviewedByUserId ?? access.user.id)
+              : before.reviewedByUserId,
           closedWithoutReview,
           closeReason,
           closeNote,
