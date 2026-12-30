@@ -64,7 +64,7 @@ const alertHistoryActionLabels: Record<string, string> = {
 function alertReferenceLabel(value: string | null) {
   if (!value) return null;
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))
-    return "Kayıt #" + value.slice(0, 8).toUpperCase();
+    return "İlgili kayıt";
   const server = value.match(/^server-(\d+)$/i);
   if (server) return "Sunucu " + server[1];
   const room = value.match(/^(ffa|safe-zone)-(\d+)$/i);
