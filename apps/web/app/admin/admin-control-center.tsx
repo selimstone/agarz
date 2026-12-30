@@ -503,6 +503,7 @@ const auditTargetLabels: Record<string, string> = {
   admin_alert: "Yönetim uyarısı",
   admin_alerts: "Yönetim uyarıları",
   game_announcement: "Oyun duyurusu",
+  game_server: "Oyun sunucusu",
   game_room: "Oyun odası",
   tournament_room: "Turnuva odası",
   player_name: "Oyuncu adı kaydı",
@@ -761,6 +762,23 @@ const auditFieldLabels: Record<string, string> = {
   gameId: "Maç kaydı",
   notificationId: "Bildirim kaydı",
   profileUrl: "Profil bağlantısı",
+  teamId: "Takım kaydı",
+  senderUserId: "Mesajı gönderen oyuncu",
+  senderMembershipNumber: "Mesajı gönderen oyuncu numarası",
+  senderName: "Mesajı gönderen oyuncu adı",
+  reporterUserId: "Şikâyeti bildiren oyuncu",
+  attemptedEmail: "Giriş denemesinde kullanılan e-posta",
+  sourceRef: "Bildirim kaynak kaydı",
+  publishedAt: "Yayınlanma tarihi",
+  isPublished: "Yayında",
+  version: "Sürüm",
+  publishedCount: "Yayınlanan güncelleme sayısı",
+  releaseCount: "Sürümdeki güncelleme sayısı",
+  timezone: "Saat dilimi",
+  localDate: "Yerel tarih",
+  privacyScope: "Gizlilik kapsamı",
+  messageCount: "Mesaj sayısı",
+  truncated: "Kayıt sınırına ulaşıldı",
 };
 
 function auditTargetLabel(value: string | null) {
@@ -773,10 +791,25 @@ function auditSourceLabel(value: string | null) {
   return auditSourceLabels[value] ?? "Diğer sistem kaynağı";
 }
 
-function auditTargetIdLabel(value: string | null) {
+function auditTargetIdLabel(value: string | null, targetType?: string | null) {
   if (!value) return "";
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
-    return "İlgili kayıt";
+    const references: Record<string, string> = {
+      user: "Oyuncu hesabı",
+      player: "Oyuncu profili",
+      report: "Şikâyet kaydı",
+      match: "Maç kaydı",
+      player_record: "Oyuncu rekoru",
+      skin: "Skin kaydı",
+      clan: "Klan kaydı",
+      tournament: "Turnuva kaydı",
+      tournament_room: "Turnuva odası",
+      admin_alert: "Yönetim uyarısı",
+      admin_session: "Yönetici oturumu",
+      game_announcement: "Oyun duyurusu",
+      wallet_ledger: "Cüzdan hareketi",
+    };
+    return references[targetType ?? ""] ?? "İlgili kayıt";
   }
   if (/^(ffa|safe-zone|tournament)-[1-9]\d*$/i.test(value)) return adminRoomLabel(value);
   return auditValueLabels[value] ?? "Kayıt referansı";
@@ -802,7 +835,37 @@ function localizeAuditData(
   }
   if (typeof value === "string") {
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
-      return referenceLabels[value] ?? "İlgili kayıt";
+      const fieldReferences: Record<string, string> = {
+        userId: "Oyuncu hesabı",
+        actorUserId: "İşlemi yapan hesap",
+        subjectUserId: "İşlem yapılan hesap",
+        targetUserId: "Hedef oyuncu hesabı",
+        reporterUserId: "Şikâyeti bildiren oyuncu",
+        reviewedByUserId: "İnceleyen yetkili",
+        resolvedByUserId: "Sonuçlandıran yetkili",
+        invitedByUserId: "Daveti gönderen oyuncu",
+        announcementId: "Duyuru kaydı",
+        equippedSkinId: "Kuşanılan skin",
+        skinId: "Skin kaydı",
+        skinPurchaseId: "Skin satın alma kaydı",
+        invitationId: "Klan daveti",
+        nextMatchId: "Sonraki maç",
+        matchId: "Maç kaydı",
+        gameId: "Maç kaydı",
+        clanId: "Klan kaydı",
+        tournamentId: "Turnuva kaydı",
+        reportId: "Şikâyet kaydı",
+        requestId: "İstek kaydı",
+        ledgerId: "Cüzdan hareketi",
+        walletLedgerId: "Cüzdan hareketi",
+        adminAuditLogId: "Yönetici işlem kaydı",
+        sessionId: "Oturum kaydı",
+        notificationId: "Bildirim kaydı",
+        teamId: "Takım kaydı",
+        id: "İlgili kayıt",
+        targetId: "İlgili kayıt",
+      };
+      return referenceLabels[value] ?? fieldReferences[fieldName] ?? "İlgili kayıt";
     }
     if (fieldName === "action") return actionLabel(value);
     if (fieldName === "source") return auditSourceLabel(value);
@@ -820,6 +883,9 @@ function localizeAuditData(
     if (/^ffa-([1-9]\d{0,2})$/i.test(value)) return "FFA " + value.split("-")[1];
     if (/^safe-zone-([1-9]\d{0,2})$/i.test(value)) {
       return "Güvenli Alan " + value.split("-")[2];
+    }
+    if (/^[a-z][a-z0-9]*(?:[._][a-z0-9_-]+)+$/i.test(value)) {
+      return auditValueLabels[value] ?? "Diğer sistem değeri";
     }
     return auditValueLabels[value] ?? value;
   }
@@ -2562,7 +2628,7 @@ function AuditSection(props: {
                               number(entry.subjectMembershipNumber) +
                               ")"
                             : "")
-                        : auditTargetIdLabel(entry.targetId))
+                        : auditTargetIdLabel(entry.targetId, entry.targetType))
                     : ""}
                 </span>
                 <small>
