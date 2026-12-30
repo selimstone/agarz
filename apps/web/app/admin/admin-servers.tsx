@@ -160,8 +160,8 @@ export default function AdminServers() {
           <span className="ac-eyebrow">ALTYAPI GÖZETİMİ</span>
           <h1>Sunucu sağlığı</h1>
           <p>
-            CPU, RAM, tick p95/p99, event loop, bağlantılar, Redis ve veritabanı
-            telemetrisi yalnızca yönetici yetkisiyle görüntülenir.
+            İşlemci, bellek, oyun döngüsü ve olay döngüsü gecikmeleri,
+            bağlantılar, önbellek ve veritabanı ölçümleri yalnızca yönetici yetkisiyle görüntülenir.
           </p>
         </div>
         <button
@@ -224,7 +224,7 @@ export default function AdminServers() {
           </span>
         </div>
         <p>
-          SELECT 1 yanıtı: <b>{formatMs(applicationDatabase?.latencyMs)}</b>
+          Veritabanı bağlantı testi: <b>{formatMs(applicationDatabase?.latencyMs)}</b>
         </p>
       </section>
 
@@ -232,8 +232,8 @@ export default function AdminServers() {
         <div className="ac-panel-heading">
           <div>
             <span className="ac-eyebrow">SUNUCU ÖRNEKLERİ</span>
-            <h2>Performans ve bağlantı telemetrisi</h2>
-            <p>Veriler 15 saniyede bir token korumalı sunucu uç noktasından yenilenir.</p>
+            <h2>Performans ve bağlantı ölçümleri</h2>
+            <p>Veriler 15 saniyede bir güvenli sunucu bağlantısı üzerinden yenilenir.</p>
           </div>
           <span className="ac-count">{servers.length} örnek · {checkedAt ? new Date(checkedAt).toLocaleTimeString("tr-TR") : "—"}</span>
         </div>
@@ -249,33 +249,33 @@ export default function AdminServers() {
                   <div className="ac-server-mark"><Server size={18} /></div>
                   <div className="ac-server-title">
                     <strong>{server.label}</strong>
-                    <small>{server.instanceId ?? "Instance kimliği yok"}</small>
+                    <small>{server.instanceId ? "Çalışan sunucu örneği" : "Sunucu örneği bilgisi yok"}</small>
                   </div>
                   <span className={"ac-state-pill " + (server.status === "online" ? "is-good" : server.status === "degraded" ? "is-warning" : "is-danger")}>
                     {stateLabel(server.status)}
                   </span>
                 </header>
-                {server.error ? <p className="ac-muted-warning">{server.error}</p> : null}
+                {server.error ? <p className="ac-muted-warning">Sunucu ayrıntılarına ulaşılamadı. Bağlantı ve yapılandırma ayarlarını kontrol et.</p> : null}
                 <div className="ac-server-metrics">
-                  <Metric label="CPU" value={formatNumber(server.process?.cpuPercent) + "%"} />
-                  <Metric label="RAM RSS" value={formatBytes(memory?.rssBytes)} detail={"Heap " + formatBytes(memory?.heapUsedBytes)} />
+                  <Metric label="İşlemci" value={formatNumber(server.process?.cpuPercent) + "%"} />
+                  <Metric label="Bellek kullanımı" value={formatBytes(memory?.rssBytes)} detail={"Yığın belleği " + formatBytes(memory?.heapUsedBytes)} />
                   <Metric label="Çalışma süresi" value={duration(server.process?.uptimeSeconds)} detail={server.startedAt ? new Date(server.startedAt).toLocaleString("tr-TR") : undefined} />
                   <Metric label="Yanıt gecikmesi" value={formatMs(server.latencyMs)} />
-                  <Metric label="Tick p95 / p99" value={formatMs(server.tick?.p95Ms) + " / " + formatMs(server.tick?.p99Ms)} detail={"Maks. " + formatMs(server.tick?.maxMs)} />
-                  <Metric label="Event Loop p95 / p99" value={formatMs(server.eventLoopDelay?.p95Ms) + " / " + formatMs(server.eventLoopDelay?.p99Ms)} detail={"Maks. " + formatMs(server.eventLoopDelay?.maxMs)} />
-                  <Metric label="WebSocket" value={formatNumber(server.runtime?.websocketConnections)} detail={formatNumber(server.runtime?.observers) + " izleyici"} />
+                  <Metric label="Oyun döngüsü · %95 / %99" value={formatMs(server.tick?.p95Ms) + " / " + formatMs(server.tick?.p99Ms)} detail={"En yüksek " + formatMs(server.tick?.maxMs)} />
+                  <Metric label="Olay döngüsü · %95 / %99" value={formatMs(server.eventLoopDelay?.p95Ms) + " / " + formatMs(server.eventLoopDelay?.p99Ms)} detail={"Maks. " + formatMs(server.eventLoopDelay?.maxMs)} />
+                  <Metric label="Anlık bağlantı" value={formatNumber(server.runtime?.websocketConnections)} detail={formatNumber(server.runtime?.observers) + " izleyici"} />
                   <Metric label="Canlı oyuncu / oda" value={formatNumber(server.runtime?.players) + " / " + formatNumber(server.runtime?.rooms)} />
                   <Metric label="Veritabanı" value={server.database?.ok ? formatMs(server.database.latencyMs) : "Erişilemiyor"} />
-                  <Metric label="Redis" value={redisState} detail={formatMs(server.runtime?.redisLatencyMs)} />
-                  <Metric label="Snapshot trafiği" value={formatNumber(server.traffic?.snapshotMessagesSent) + " paket"} detail={formatBytes(server.traffic?.snapshotBytesSent) + " · süreç toplamı"} />
-                  <Metric label="Yeniden bağlantı" value={formatNumber(server.connections?.websocketReconnections)} detail="Süreç toplamı" />
-                  <Metric label="Hata mesajı" value={formatNumber(server.errors?.gameErrorMessagesSent)} detail="Süreç toplamı" />
+                  <Metric label="Önbellek" value={redisState} detail={formatMs(server.runtime?.redisLatencyMs)} />
+                  <Metric label="Anlık durum verisi aktarımı" value={formatNumber(server.traffic?.snapshotMessagesSent) + " paket"} detail={formatBytes(server.traffic?.snapshotBytesSent) + " · süreç toplamı"} />
+                  <Metric label="Yeniden bağlantı sayısı" value={formatNumber(server.connections?.websocketReconnections)} detail="Süreç toplamı" />
+                  <Metric label="Oyun hata mesajı" value={formatNumber(server.errors?.gameErrorMessagesSent)} detail="Süreç toplamı" />
                 </div>
                 <div className="ac-server-details">
-                  <span>CPU <b>{formatNumber(server.process?.cpuPercent)}%</b></span>
-                  <span>Tick p50 <b>{formatMs(server.tick?.p50Ms)}</b></span>
-                  <span>Event Loop ort. <b>{formatMs(server.eventLoopDelay?.meanMs)}</b></span>
-                  <span>Heap <b>{formatBytes(memory?.heapUsedBytes)} / {formatBytes(memory?.heapTotalBytes)}</b></span>
+                  <span>İşlemci <b>{formatNumber(server.process?.cpuPercent)}%</b></span>
+                  <span>Oyun döngüsü ortalaması <b>{formatMs(server.tick?.p50Ms)}</b></span>
+                  <span>Olay döngüsü ortalaması <b>{formatMs(server.eventLoopDelay?.meanMs)}</b></span>
+                  <span>Yığın belleği <b>{formatBytes(memory?.heapUsedBytes)} / {formatBytes(memory?.heapTotalBytes)}</b></span>
                 </div>
                 <div className="ac-server-rooms">
                   <strong>Oda durumu ve kapasite</strong>
