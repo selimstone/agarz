@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, desc, eq, gt, gte, inArray, lt } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNotNull, lt } from "drizzle-orm";
 import { z } from "zod";
 import {
   consumeApiRateLimit,
@@ -9,6 +9,8 @@ import {
 } from "@agarz/database";
 import {
   accountActivityLogs,
+  adminReportWorkflow,
+  adminRoles,
   chatMessages,
   matches,
   reports,
@@ -405,48 +407,133 @@ export async function GET(request: NextRequest) {
         details: reports.details,
         status: reports.status,
         createdAt: reports.createdAt,
+        assignedToUserId: adminReportWorkflow.assignedToUserId,
       })
       .from(reports)
-      .where(eq(reports.reporterUserId, user.id))
+      .innerJoin(
+        adminReportWorkflow,
+        eq(adminReportWorkflow.reportId, reports.id),
+      )
+      .where(
+        and(
+          eq(reports.reporterUserId, user.id),
+          inArray(reports.status, ["open", "reviewing"]),
+          isNotNull(adminReportWorkflow.assignedToUserId),
+        ),
+      )
       .orderBy(desc(reports.createdAt))
-      .limit(20);
-    const events = rows.length
+      .limit(50);
+
+    const assignedIds = [
+      ...new Set(
+        rows
+          .map((row) => row.assignedToUserId)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+    const [assignedProfiles, assignedRoleRows] = assignedIds.length
+      ? await Promise.all([
+          db
+            .select({
+              userId: playerProfiles.userId,
+              publicName: playerProfiles.publicName,
+              membershipNumber: playerProfiles.membershipNumber,
+            })
+            .from(playerProfiles)
+            .where(inArray(playerProfiles.userId, assignedIds)),
+          db
+            .select({
+              userId: adminRoles.userId,
+              role: adminRoles.role,
+            })
+            .from(adminRoles)
+            .where(inArray(adminRoles.userId, assignedIds)),
+        ])
+      : [[], []];
+
+    const profileByUserId = new Map(
+      assignedProfiles.map((profile) => [profile.userId, profile]),
+    );
+    const rolesByUserId = new Map<string, string[]>();
+    for (const assignment of assignedRoleRows) {
+      const current = rolesByUserId.get(assignment.userId) ?? [];
+      if (!current.includes(assignment.role)) current.push(assignment.role);
+      rolesByUserId.set(assignment.userId, current);
+    }
+    const allowedRoles = new Set(["owner", "administrator", "moderator", "support"]);
+    const assignedByUserId = new Map<
+      string,
+      {
+        name: string;
+        membershipNumber: number | null;
+        roles: string[];
+      }
+    >();
+    for (const [assignedUserId, roles] of rolesByUserId) {
+      const activeRoles = roles.filter((role) => allowedRoles.has(role));
+      if (!activeRoles.length) continue;
+      const profile = profileByUserId.get(assignedUserId);
+      assignedByUserId.set(assignedUserId, {
+        name:
+          profile?.publicName ??
+          (profile?.membershipNumber
+            ? "Oyuncu #" + profile.membershipNumber
+            : "Atanmış yönetici"),
+        membershipNumber: profile?.membershipNumber ?? null,
+        roles: activeRoles,
+      });
+    }
+
+    const visibleRows = rows.filter(
+      (row) =>
+        row.assignedToUserId !== null &&
+        assignedByUserId.has(row.assignedToUserId),
+    );
+    const events = visibleRows.length
       ? await db
           .select({
             targetId: accountActivityLogs.targetId,
-            action: accountActivityLogs.action,
             afterState: accountActivityLogs.afterState,
-            createdAt: accountActivityLogs.createdAt,
           })
           .from(accountActivityLogs)
           .where(
             and(
               eq(accountActivityLogs.targetType, "report"),
-              inArray(accountActivityLogs.action, ["report.create", "report.appeal"]),
-              inArray(accountActivityLogs.targetId, rows.map((row) => row.id)),
+              eq(accountActivityLogs.action, "report.create"),
+              inArray(
+                accountActivityLogs.targetId,
+                visibleRows.map((row) => row.id),
+              ),
             ),
           )
           .orderBy(desc(accountActivityLogs.createdAt))
       : [];
     const createById = new Map<string, (typeof events)[number]>();
-    const appealById = new Map<string, (typeof events)[number]>();
     for (const event of events) {
-      if (!event.targetId) continue;
-      if (event.action === "report.create" && !createById.has(event.targetId))
+      if (event.targetId && !createById.has(event.targetId))
         createById.set(event.targetId, event);
-      if (event.action === "report.appeal" && !appealById.has(event.targetId))
-        appealById.set(event.targetId, event);
     }
 
     return NextResponse.json(
       {
-        reports: rows.map((row) => {
-          const createdEvent = createById.get(row.id);
-          const appealEvent = appealById.get(row.id);
-          const createdState = createdEvent?.afterState ?? {};
-          const appealState = appealEvent?.afterState ?? {};
+        reports: visibleRows.map((row) => {
+          const createdState = createById.get(row.id)?.afterState ?? {};
+          const assignedModerator = row.assignedToUserId
+            ? assignedByUserId.get(row.assignedToUserId)
+            : undefined;
           return {
-            ...row,
+            id: row.id,
+            category: row.category,
+            details: row.details,
+            status: row.status,
+            createdAt: row.createdAt,
+            assignedModerator: assignedModerator
+              ? {
+                  name: assignedModerator.name,
+                  membershipNumber: assignedModerator.membershipNumber,
+                  roles: assignedModerator.roles,
+                }
+              : null,
             matchId:
               typeof createdState.matchId === "string"
                 ? createdState.matchId
@@ -459,25 +546,16 @@ export async function GET(request: NextRequest) {
               typeof createdState.evidenceUrl === "string"
                 ? createdState.evidenceUrl
                 : null,
-            appeal: appealEvent
-              ? {
-                  message:
-                    typeof appealState.message === "string"
-                      ? appealState.message
-                      : "",
-                  createdAt: appealEvent.createdAt,
-                }
-              : null,
           };
         }),
       },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    console.error("Own reports lookup failed", error);
+    console.error("Own assigned reports lookup failed", error);
     return NextResponse.json(
-      { error: "Raporların alınamadı." },
-      { status: 500 },
+      { error: "Atanmış şikâyetlerin şu anda alınamadı." },
+      { status: 503 },
     );
   }
 }
