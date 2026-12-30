@@ -382,6 +382,7 @@ function actionLabel(action: string) {
     "auth.login": "Hesaba giriş yapıldı",
     "auth.logout": "Hesaptan çıkış yapıldı",
     "auth.login.failed": "Başarısız giriş denemesi",
+    "auth.login.denied": "Yönetici yetkisi bulunmayan giriş denemesi",
     "account.create": "Hesap oluşturuldu",
     "profile.update": "Profil bilgileri güncellendi",
     "profile.avatar.update": "Profil fotoğrafı güncellendi",
