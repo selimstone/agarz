@@ -1619,7 +1619,7 @@ async function loadLastFfaWinner(): Promise<void> {
       const configuredRooms =
         rawRooms && typeof rawRooms === "object" && !Array.isArray(rawRooms)
           ? Object.keys(rawRooms).filter((id) =>
-              /^(?:ffa|safe-zone)-[1-9]\\d{0,2}$/.test(id),
+              /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(id),
             )
           : [];
       const roomFilter = configuredRooms.length
