@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@agarz/database";
 import { adminRoles } from "@agarz/database/schema";
 import { eq } from "drizzle-orm";
-import { getRequestUser } from "@/lib/auth-session";
+import { getAdminRequestUser } from "@/lib/auth-session";
 
 export type AdminRole = "owner" | "administrator" | "moderator" | "support";
 
@@ -29,7 +29,7 @@ export async function requireAdmin(
   request: NextRequest,
   allowedRoles: AdminRole[] = ["owner", "administrator"],
 ) {
-  const user = await getRequestUser(request);
+  const user = await getAdminRequestUser(request);
   if (!user) {
     return {
       ok: false as const,
