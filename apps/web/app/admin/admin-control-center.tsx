@@ -97,6 +97,14 @@ type AdminReport = {
     reason: string | null;
     createdAt: string;
   }>;
+  goldPenaltyRefund: {
+    amount: number;
+    balanceBefore: number;
+    balanceAfter: number;
+    reason: string;
+    createdAt: string;
+    actorUserId: string;
+  } | null;
   goldPenalty: {
     amount: number;
     balanceBefore: number;
@@ -352,6 +360,7 @@ function actionLabel(action: string) {
     "report.closed_no_violation": "Kural ihlali bulunmadığı için kapatıldı",
     "report.evidence.reviewed": "Şikâyet delilleri incelendi",
     "gold.penalty.applied": "Gold cezası uygulandı",
+    "gold.penalty.refunded": "Gold cezası iade edildi",
     "notification.created": "Oyuncuya bildirim oluşturuldu",
     "skin.approved": "Skin onaylandı",
     "skin.rejected": "Skin reddedildi",
@@ -1143,6 +1152,29 @@ export default function AdminControlCenter({ section }: { section: Section }) {
     });
   }
 
+  async function refundReportGoldPenalty(
+    report: AdminReport,
+    reason: string,
+  ) {
+    if (
+      !window.confirm(
+        "Bu şikâyet kapsamında kesilen " +
+          number(report.goldPenalty?.amount ?? 0) +
+          " Gold oyuncuya iade edilsin mi? Eski ceza kaydı silinmeyecek.",
+      )
+    ) return;
+    await runAction("report-refund:" + report.id, async () => {
+      await api(
+        "/api/admin/reports/" + report.id + "/gold-penalty/refund",
+        json("POST", { reason }),
+      );
+      setResult("Gold cezası iade edildi; düzeltme ve oyuncu bildirimi kaydedildi.");
+      await loadReports(reportFilter);
+      await loadActivity(0);
+      await loadOverview();
+    });
+  }
+
   async function recordEvidenceReview(report: AdminReport) {
     await runAction("report-evidence:" + report.id, async () => {
       await api(
@@ -1313,6 +1345,7 @@ export default function AdminControlCenter({ section }: { section: Section }) {
               onStatus={updateReport}
               onClose={closeReport}
               onGoldPenalty={applyReportGoldPenalty}
+              onGoldPenaltyRefund={refundReportGoldPenalty}
               onEvidenceViewed={recordEvidenceReview}
               onChat={(report) => setModal({ kind: "chat", report })}
               assignees={reportAssignees}
@@ -1918,6 +1951,7 @@ function ReportsSection(props: {
   onStatus: (report: AdminReport, status: AdminReport["status"]) => void;
   onClose: (report: AdminReport, reviewed: boolean, reason: string, note: string) => void;
   onGoldPenalty: (report: AdminReport, amount: number, reason: string) => void;
+  onGoldPenaltyRefund: (report: AdminReport, reason: string) => void;
   onEvidenceViewed: (report: AdminReport) => void;
   onChat: (report: AdminReport) => void;
   assignees: AdminReportAssignee[];
@@ -2123,6 +2157,27 @@ function ReportsSection(props: {
                     <small>İşlem tarihi: {date(report.goldPenalty.createdAt)}</small>
                   </div>
                 ) : null}
+                {report.goldPenaltyRefund ? (
+                  <div className="ac-report-history">
+                    <strong>Gold cezası iade edildi</strong>
+                    <small>
+                      {number(report.goldPenaltyRefund.amount)} Gold ·
+                      Önceki bakiye: {number(report.goldPenaltyRefund.balanceBefore)} ·
+                      Yeni bakiye: {number(report.goldPenaltyRefund.balanceAfter)}
+                    </small>
+                    <small>İade gerekçesi: {report.goldPenaltyRefund.reason}</small>
+                    <small>İade tarihi: {date(report.goldPenaltyRefund.createdAt)}</small>
+                  </div>
+                ) : null}
+                {props.canApplyGoldPenalty &&
+                  report.goldPenalty &&
+                  !report.goldPenaltyRefund ? (
+                    <ReportPenaltyRefundForm
+                      currentAdmin={props.currentAdmin}
+                      busy={props.busy === "report-refund:" + report.id}
+                      onSubmit={(reason) => props.onGoldPenaltyRefund(report, reason)}
+                    />
+                  ) : null}
                 {props.canApplyGoldPenalty &&
                   report.targetUserId &&
                   !report.goldPenalty &&
@@ -2406,6 +2461,47 @@ function ReportsSection(props: {
   );
 }
 
+
+function ReportPenaltyRefundForm(props: {
+  currentAdmin: { publicName: string | null; membershipNumber: number | null } | null;
+  busy: boolean;
+  onSubmit: (reason: string) => void;
+}) {
+  const [reason, setReason] = useState("");
+  return (
+    <form
+      className="ac-report-history"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (reason.trim().length < 5) return;
+        props.onSubmit(reason.trim());
+      }}
+    >
+      <strong>Gold cezasını iade et</strong>
+      <small>
+        İşlemi yapan yetkili: {props.currentAdmin?.membershipNumber ?? props.currentAdmin?.publicName ?? "Oturum açmış yetkili"}
+      </small>
+      <label className="ac-filter-label">
+        İade gerekçesi
+        <textarea
+          rows={2}
+          minLength={5}
+          maxLength={500}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          required
+        />
+      </label>
+      <button
+        className="ac-button ac-button-secondary"
+        type="submit"
+        disabled={props.busy || reason.trim().length < 5}
+      >
+        {props.busy ? "İade ediliyor..." : "Gold Cezasını İade Et"}
+      </button>
+    </form>
+  );
+}
 
 function ReportPenaltyForm(props: {
   report: AdminReport;
