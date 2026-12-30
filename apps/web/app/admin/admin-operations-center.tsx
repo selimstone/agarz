@@ -148,8 +148,18 @@ type AlertItem = {
   title: string;
   message: string;
   status: string;
+  targetType: string | null;
+  targetId: string | null;
   firstSeenAt: string;
   lastSeenAt: string;
+  resolvedAt: string | null;
+  history: Array<{
+    id: string;
+    action: string;
+    actorUserId: string | null;
+    reason: string | null;
+    createdAt: string;
+  }>;
 };
 type TabId =
   | "tournaments"
@@ -1482,9 +1492,23 @@ export default function AdminOperationsCenter({
                 </div>
                 <p>{alert.message}</p>
                 <small>
-                  {alert.category} · İlk görülme {date(alert.firstSeenAt)} · Son
-                  görülme {date(alert.lastSeenAt)}
+                  {alert.category}
+                  {alert.targetType ? " · " + alert.targetType : ""}
+                  {alert.targetId ? " · " + alert.targetId : ""}
+                  {" · "}İlk görülme {date(alert.firstSeenAt)} · Son görülme {date(alert.lastSeenAt)}
+                  {alert.resolvedAt ? " · Çözülme " + date(alert.resolvedAt) : ""}
                 </small>
+                {alert.history?.length ? (
+                  <details className="op-alert-history">
+                    <summary>İşlem geçmişi ({alert.history.length})</summary>
+                    {alert.history.map((item) => (
+                      <div className="op-list-row" key={item.id}>
+                        <span>{item.action} · {item.reason ?? "Açıklama yok"}</span>
+                        <small>{date(item.createdAt)}</small>
+                      </div>
+                    ))}
+                  </details>
+                ) : null}
               </div>
             </article>
           ))}
