@@ -271,6 +271,32 @@ const roleLabels: Record<string, string> = {
   administrator: "Yönetici",
   moderator: "Moderatör",
   support: "Destek",
+  critical: "Kritik",
+  warning: "Uyarı",
+  info: "Bilgi",
+  suspended: "Askıya alındı",
+  deleted: "Silinmiş",
+  registration: "Kayıt alınıyor",
+  running: "Devam ediyor",
+  completed: "Tamamlandı",
+  void: "Geçersiz",
+  transfer: "Hesaplar arası aktarım",
+  gold_penalty: "Gold cezası",
+  gold_penalty_refund: "Gold cezası iadesi",
+  server: "Oyun sunucusu",
+  performance: "Performans",
+  database: "Veritabanı",
+  redis: "Önbellek bağlantısı",
+  system_state: "Sistem durumu",
+  admin_session: "Yönetici oturumu",
+  administrator: "Yönetici",
+  moderator: "Moderatör",
+  support: "Destek ekibi",
+  approved: "Onaylandı",
+  rejected: "Reddedildi",
+  pending: "Bekliyor",
+  verified: "Doğrulandı",
+  permanent: "Süresiz",
 };
 
 const reportLabels: Record<AdminReport["status"], string> = {
@@ -461,6 +487,40 @@ function actionLabel(action: string) {
     "clan.member.remove": "Oyuncu klandan çıkarıldı",
     "clan.leadership.transfer": "Klan liderliği devredildi",
     "settings.seo_updated": "SEO ayarları güncellendi",
+    "admin.admin_test_account.create": "Yönetici test hesabı oluşturuldu",
+    "admin.alert.created": "Yönetim uyarısı oluşturuldu",
+    "admin.alerts.scan_completed": "Uyarı taraması tamamlandı",
+    "admin.game.last_winner_name.updated": "Son kazanan adı güncellendi",
+    "admin.gold.penalty.applied": "Gold cezası uygulandı",
+    "admin.notification.created": "Oyuncu bildirimi oluşturuldu",
+    "admin.record.owner_transferred": "Rekor sahipliği devredildi",
+    "admin.report.evidence.reviewed": "Şikâyet kanıtları incelendi",
+    "admin.report.resolved": "Şikâyet sonuçlandırıldı",
+    "admin.skin.approved": "Skin onaylandı",
+    "admin.tournament.default_created": "Varsayılan turnuva oluşturuldu",
+    "admin.tournament_room.close": "Turnuva odası kapatıldı",
+    "admin.tournament_room.created": "Turnuva odası oluşturuldu",
+    "admin.tournament_room.delete_requested": "Turnuva odası silme isteği gönderildi",
+    "admin.tournament_room.deleted": "Turnuva odası silindi",
+    "admin.tournament_room.start": "Turnuva odası başlatıldı",
+    "admin.wallet.gold_adjusted": "Gold bakiyesi yönetici tarafından düzenlendi",
+    "admin.temporary_account.create": "Geçici hesap oluşturuldu",
+    "auth.login.failed": "Başarısız giriş denemesi",
+    "clan.invitation.reject": "Klan daveti reddedildi",
+    "clan.invitation.send": "Klan daveti gönderildi",
+    "clan.join.accept": "Klan katılım isteği kabul edildi",
+    "clan.join_request": "Klana katılım isteği gönderildi",
+    "clan.member.remove": "Oyuncu klandan çıkarıldı",
+    "clan.member.role.update": "Klan üyesinin rolü güncellendi",
+    "game.player_session_started": "Oyuncu oyuna giriş yaptı",
+    "game.player_session_ended": "Oyuncu oyun oturumunu sonlandırdı",
+    "name.reorder": "Kayıtlı oyuncu adlarının sırası değiştirildi",
+    "wallet.bonus_gold.adjustment": "Bonus Gold bakiyesi düzenlendi",
+    "wallet.bonus_gold.credit": "Bonus Gold eklendi",
+    "wallet.bonus_gold.debit": "Bonus Gold harcandı",
+    "wallet.gold.adjustment": "Gold bakiyesi düzeltildi",
+    "wallet.gold.credit": "Gold eklendi",
+    "wallet.gold.debit": "Gold harcandı",
   };
   // admin_audit_log events are mirrored as "admin." + action in the
   // account activity stream. Also keep compatibility with older unprefixed rows.
@@ -518,6 +578,15 @@ const auditTargetLabels: Record<string, string> = {
   name: "Oyuncu adı",
   profile: "Profil",
   admin_audit_log: "Yönetici işlem kaydı",
+  admin_alert: "Yönetim uyarısı",
+  admin_alerts: "Yönetim uyarıları",
+  game_announcement: "Oyun duyurusu",
+  game_room: "Oyun odası",
+  tournament_room: "Turnuva odası",
+  player_name: "Oyuncu adı kaydı",
+  player_profile: "Oyuncu profili",
+  wallet_ledger: "Cüzdan hareketi",
+  admin_session: "Yönetici oturumu",
 };
 
 const auditSourceLabels: Record<string, string> = {
@@ -543,6 +612,11 @@ const auditSourceLabels: Record<string, string> = {
   team_api: "Takım sistemi",
   official_catalog: "Resmî skin mağazası",
   official_skin_catalog: "Resmî skin kataloğu",
+  wallet_ledger: "Cüzdan hareketleri",
+  admin_login: "Yönetici giriş ekranı",
+  admin_logout: "Yönetici çıkış işlemi",
+  admin_analytics: "Yönetim istatistikleri",
+  admin_security: "Yönetici güvenliği",
 };
 
 const auditValueLabels: Record<string, string> = {
@@ -691,7 +765,10 @@ function auditSourceLabel(value: string | null) {
 
 function auditTargetIdLabel(value: string | null) {
   if (!value) return "";
-  return auditValueLabels[value] ?? value;
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
+    return "Kayıt #" + value.slice(0, 8).toUpperCase();
+  }
+  return auditValueLabels[value] ?? value.replace(/[._-]+/g, " ");
 }
 
 function localizeAuditData(value: unknown): unknown {
@@ -705,10 +782,13 @@ function localizeAuditData(value: unknown): unknown {
     );
   }
   if (typeof value === "string") {
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
+      return "Kayıt #" + value.slice(0, 8).toUpperCase();
+    }
     if (/^ffa-[1-9]\\d{0,2}$/.test(value)) return value.toUpperCase();
     const safeZone = value.match(/^safe-zone-([1-9]\\d{0,2})$/);
-    if (safeZone) return "Safe Zone " + safeZone[1];
-    return auditValueLabels[value] ?? value;
+    if (safeZone) return "Güvenli Alan " + safeZone[1];
+    return auditValueLabels[value] ?? value.replace(/[_-]+/g, " ");
   }
   return value;
 }
@@ -2454,7 +2534,7 @@ function AuditSection(props: {
                               number(entry.subjectMembershipNumber) +
                               ")"
                             : "")
-                        : (entry.subjectEmail ?? entry.subjectUserId))
+                        : (entry.subjectEmail ?? auditTargetIdLabel(entry.subjectUserId)))
                     : ""}
                 </small>
                 {(entry.beforeState ||
