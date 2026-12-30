@@ -1610,7 +1610,31 @@ async function loadLastFfaWinner(): Promise<void> {
   if (Date.now() - lastFfaWinnersLoadedAt < 15_000) return;
   lastFfaWinnerLoad = (async () => {
     try {
-      lastFfaWinners = await db
+      const [systemSettings] = await db
+        .select({ value: appSettings.value })
+        .from(appSettings)
+        .where(eq(appSettings.key, "game_system"))
+        .limit(1);
+      const rawRooms = systemSettings?.value?.rooms;
+      const configuredRooms =
+        rawRooms && typeof rawRooms === "object" && !Array.isArray(rawRooms)
+          ? Object.keys(rawRooms).filter((id) =>
+              /^(?:ffa|safe-zone)-[1-9]\\d{0,2}$/.test(id),
+            )
+          : [];
+      const roomFilter = configuredRooms.length
+        ? inArray(matches.roomId, configuredRooms)
+        : or(like(matches.roomId, "ffa-%"), like(matches.roomId, "safe-zone-%"));
+      const [overrideRow] = await db
+        .select({ value: appSettings.value })
+        .from(appSettings)
+        .where(eq(appSettings.key, "last_winner_overrides"))
+        .limit(1);
+      const overrides =
+        overrideRow?.value && typeof overrideRow.value === "object"
+          ? (overrideRow.value as Record<string, { playerName?: unknown }>)
+          : {};
+      const latestWinners = await db
         .select({
           playerName: playerRecords.playerName,
           score: playerRecords.score,
@@ -1620,13 +1644,20 @@ async function loadLastFfaWinner(): Promise<void> {
         .innerJoin(matches, eq(matches.id, playerRecords.matchId))
         .where(
           and(
-            like(matches.roomId, "ffa-%"),
+            roomFilter,
             eq(playerRecords.rank, 1),
             gt(matches.endedAt, new Date(0)),
           ),
         )
         .orderBy(desc(matches.endedAt))
-        .limit(20);
+        .limit(100);
+      lastFfaWinners = latestWinners.map((winner) => ({
+        ...winner,
+        playerName:
+          typeof overrides[winner.roomId]?.playerName === "string"
+            ? overrides[winner.roomId].playerName as string
+            : winner.playerName,
+      }));
       lastFfaWinnersLoadedAt = Date.now();
     } catch (error) {
       process.stderr.write(
