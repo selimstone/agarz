@@ -56,11 +56,15 @@ export async function GET(request: NextRequest) {
       })
       .from(reports)
       .where(
-        validStatus === "active"
-          ? inArray(reports.status, ["open", "reviewing"])
-          : validStatus
-            ? eq(reports.status, validStatus)
-            : undefined,
+        and(
+          sql`${reports.evidenceSnapshot}->>'availability' = 'captured'`,
+          sql`COALESCE((${reports.evidenceSnapshot}->>'messageCount')::int, 0) > 0`,
+          validStatus === "active"
+            ? inArray(reports.status, ["open", "reviewing"])
+            : validStatus
+              ? eq(reports.status, validStatus)
+              : undefined,
+        ),
       )
       .orderBy(desc(reports.createdAt))
       .limit(100);
