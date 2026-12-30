@@ -179,7 +179,7 @@ const tournamentRoomRuntimeSettings = new Map<
 >();
 
 function isPersistentTournamentRoom(roomId: string): boolean {
-  return /^tournament-[1-9]\\d*$/.test(roomId);
+  return /^tournament-[1-9]\d*$/.test(roomId);
 }
 
 function getTournamentRoomAccess(roomId: string, now = Date.now()) {
@@ -683,7 +683,7 @@ async function refreshRuntimeSettings(): Promise<void> {
       rawRooms && typeof rawRooms === "object" ? rawRooms : {}
     ) as Record<string, unknown>;
     const databaseRoomIds = Object.keys(configured)
-      .filter((roomId) => /^(?:ffa|safe-zone)-[1-9]\\d{0,2}$/.test(roomId))
+      .filter((roomId) => /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId))
       .slice(0, 100);
     const hasStoredRoomMap = Boolean(
       rawRooms && typeof rawRooms === "object" && !Array.isArray(rawRooms),
