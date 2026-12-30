@@ -63,6 +63,7 @@ export async function POST(request: NextRequest) {
         source: "web_login",
         metadata: {
           reason: "invalid_credentials",
+          attemptedEmail: payload.data.email.trim().toLowerCase(),
           userAgent: request.headers.get("user-agent")?.slice(0, 300) ?? null,
         },
       });
