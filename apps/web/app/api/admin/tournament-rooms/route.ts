@@ -194,12 +194,12 @@ export async function GET(request: NextRequest) {
   if (!access.ok) return access.response;
   try {
     const seeded = await ensureDefaults();
-    const live = await liveRoomCountsForRooms(Object.keys(seeded));
-    const countByRoom = live.byRoom;
+    const liveCounts = await liveRoomCountsForRooms(Object.keys(seeded));
+    const countByRoom = liveCounts.byRoom;
     const now = Date.now();
     const rooms = Object.values(seeded)
       .map((room) => {
-        const live = countByRoom.get(room.id);
+        const counts = countByRoom.get(room.id);
         const expired = room.status === "running" && room.endsAt !== null && Date.parse(room.endsAt) <= now;
         return {
           ...room,
@@ -208,9 +208,9 @@ export async function GET(request: NextRequest) {
             room.status === "running" && room.endsAt
               ? Math.max(0, Math.ceil((Date.parse(room.endsAt) - now) / 1_000))
               : null,
-          playerCount: live.known ? live?.players ?? 0 : null,
-          observerCount: live.known ? live?.observers ?? 0 : null,
-          liveCountsKnown: live.known,
+          playerCount: liveCounts.known ? counts?.players ?? 0 : null,
+          observerCount: liveCounts.known ? counts?.observers ?? 0 : null,
+          liveCountsKnown: liveCounts.known,
         };
       })
       .sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
