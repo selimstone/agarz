@@ -1169,7 +1169,8 @@ export default function AdminControlCenter({ section }: { section: Section }) {
               query={userQuery}
               setQuery={setUserQuery}
               onSearch={searchUsers}
-              owner={canCreateTemporary}
+              owner={isOwner}
+              canCreateTemporary={canCreateTemporary}
               canModerate={canModerateUsers}
               canManageWallet={canManageWallet}
               busy={busy}
@@ -1489,6 +1490,7 @@ function UsersSection(props: {
   setQuery: (value: string) => void;
   onSearch: (event: FormEvent<HTMLFormElement>) => void;
   owner: boolean;
+  canCreateTemporary: boolean;
   canModerate: boolean;
   canManageWallet: boolean;
   busy: string;
@@ -1513,7 +1515,7 @@ function UsersSection(props: {
   const [roleChoices, setRoleChoices] = useState<Record<string, string>>({});
   return (
     <div className="ac-stack">
-      {props.owner && (
+      {props.canCreateTemporary && (
         <section className="ac-panel ac-temporary-panel">
           <div className="ac-panel-heading">
             <div>
@@ -1779,7 +1781,7 @@ function UsersSection(props: {
                       <ArrowUpRight size={15} />
                     </button>
                   )}
-                {user.isTemporary && props.owner && (
+                {user.isTemporary && props.canCreateTemporary && (
                   <button
                     className="ac-button ac-button-icon is-danger"
                     title="Geçici hesabı kapat"
