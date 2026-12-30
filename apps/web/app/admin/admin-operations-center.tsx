@@ -1163,9 +1163,6 @@ export default function AdminOperationsCenter({
                   <div className="op-card-kicker">
                     {reportCategoryNames[report.category] ?? "Diğer"} · {date(report.createdAt)}
                   </div>
-                  <h3>
-                    {report.reporterName} → {report.targetName ?? "Hedef belirtilmemiş"}
-                  </h3>
                 </div>
                 <Status value={report.status} />
               </div>
@@ -1193,10 +1190,8 @@ export default function AdminOperationsCenter({
                   </select>
                 </label>
                 <div>
-                  <small>Şu anda ilgilenen</small>
-                  <strong>
-                    {report.workflow.assignedToName ?? "Henüz yetkili atanmadı"}
-                  </strong>
+                  <small>Atanan yetkili</small>
+                  <strong>{report.workflow.assignedToName ?? "—"}</strong>
                 </div>
               </div>
             </article>
