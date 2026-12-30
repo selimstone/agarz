@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, desc, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { db } from "@agarz/database";
-import { adminReportWorkflow, chatMutes, playerProfiles, reports } from "@agarz/database/schema";
+import {
+  adminReportWorkflow,
+  chatMutes,
+  playerProfiles,
+  reports,
+} from "@agarz/database/schema";
 import { requireAdmin } from "@/lib/admin-access";
 
 export const runtime = "nodejs";
@@ -97,9 +102,16 @@ export async function GET(request: NextRequest) {
       ? await db
           .select()
           .from(adminReportWorkflow)
-          .where(inArray(adminReportWorkflow.reportId, rows.map((row) => row.id)))
+          .where(
+            inArray(
+              adminReportWorkflow.reportId,
+              rows.map((row) => row.id),
+            ),
+          )
       : [];
-    const workflowByReport = new Map(workflowRows.map((row) => [row.reportId, row]));
+    const workflowByReport = new Map(
+      workflowRows.map((row) => [row.reportId, row]),
+    );
 
     return NextResponse.json(
       {

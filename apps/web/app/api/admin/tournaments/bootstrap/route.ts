@@ -21,7 +21,9 @@ export async function POST(request: NextRequest) {
 
   try {
     const result = await db.transaction(async (tx) => {
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('agarz:default-tournaments:v1'))`);
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtext('agarz:default-tournaments:v1'))`,
+      );
       const created: Array<{ id: string; name: string }> = [];
       const existing: Array<{ id: string; name: string }> = [];
       for (const definition of DEFAULT_TOURNAMENTS) {
@@ -43,7 +45,8 @@ export async function POST(request: NextRequest) {
             createdByUserId: access.user.id,
           })
           .returning({ id: tournaments.id, name: tournaments.name });
-        if (!row) throw new Error("Default tournament creation returned no row");
+        if (!row)
+          throw new Error("Default tournament creation returned no row");
         created.push(row);
         await tx.insert(adminAuditLog).values({
           actorUserId: access.user.id,
@@ -59,6 +62,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
     console.error("Default tournament bootstrap failed", error);
-    return NextResponse.json({ error: "Turnuva 1 ve Turnuva 2 oluşturulamadı." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Turnuva 1 ve Turnuva 2 oluşturulamadı." },
+      { status: 503 },
+    );
   }
 }

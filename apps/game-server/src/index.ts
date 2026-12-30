@@ -188,7 +188,10 @@ let previousTelemetryCpuAt = Date.now();
 function percentile(values: number[], percentileValue: number): number {
   if (values.length === 0) return 0;
   const sorted = [...values].sort((a, b) => a - b);
-  const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil(percentileValue * sorted.length) - 1));
+  const index = Math.min(
+    sorted.length - 1,
+    Math.max(0, Math.ceil(percentileValue * sorted.length) - 1),
+  );
   return Number((sorted[index] ?? 0).toFixed(2));
 }
 
@@ -1558,8 +1561,14 @@ async function handleInternalAdminRequest(
     previousTelemetryCpuAt = checkedAt.getTime();
     const memory = process.memoryUsage();
     const localRooms = [...rooms.values()];
-    const players = localRooms.reduce((total, room) => total + room.world.players.size, 0);
-    const sockets = localRooms.reduce((total, room) => total + room.sockets.size + room.observers.size, 0);
+    const players = localRooms.reduce(
+      (total, room) => total + room.world.players.size,
+      0,
+    );
+    const sockets = localRooms.reduce(
+      (total, room) => total + room.sockets.size + room.observers.size,
+      0,
+    );
     const tickSamples = [...tickDurationSamplesMs];
     let databaseLatencyMs: number | null = null;
     let databaseOk = false;
@@ -1577,7 +1586,12 @@ async function handleInternalAdminRequest(
       process: {
         uptimeSeconds: Math.floor(process.uptime()),
         pid: process.pid,
-        cpuPercent: Number((((cpuDelta.user + cpuDelta.system) / (elapsedMs * 1_000)) * 100).toFixed(2)),
+        cpuPercent: Number(
+          (
+            ((cpuDelta.user + cpuDelta.system) / (elapsedMs * 1_000)) *
+            100
+          ).toFixed(2),
+        ),
         memory: {
           rssBytes: memory.rss,
           heapUsedBytes: memory.heapUsed,
@@ -1589,7 +1603,10 @@ async function handleInternalAdminRequest(
         rooms: localRooms.length,
         players,
         websocketConnections: sockets,
-        observers: localRooms.reduce((total, room) => total + room.observers.size, 0),
+        observers: localRooms.reduce(
+          (total, room) => total + room.observers.size,
+          0,
+        ),
         redisEnabled: Boolean(redisClient),
         redisReady: redisClient ? redisReady : null,
       },
@@ -1602,9 +1619,15 @@ async function handleInternalAdminRequest(
         maxMs: Number(Math.max(0, ...tickSamples).toFixed(2)),
       },
       eventLoopDelay: {
-        meanMs: Number.isFinite(loopMeanMs) ? Number(loopMeanMs.toFixed(2)) : null,
-        p95Ms: Number((eventLoopDelayHistogram.percentile(95) / 1_000_000).toFixed(2)),
-        p99Ms: Number((eventLoopDelayHistogram.percentile(99) / 1_000_000).toFixed(2)),
+        meanMs: Number.isFinite(loopMeanMs)
+          ? Number(loopMeanMs.toFixed(2))
+          : null,
+        p95Ms: Number(
+          (eventLoopDelayHistogram.percentile(95) / 1_000_000).toFixed(2),
+        ),
+        p99Ms: Number(
+          (eventLoopDelayHistogram.percentile(99) / 1_000_000).toFixed(2),
+        ),
         maxMs: Number((eventLoopDelayHistogram.max / 1_000_000).toFixed(2)),
       },
       database: { ok: databaseOk, latencyMs: databaseLatencyMs },
@@ -3236,152 +3259,155 @@ let previous = performance.now();
 setInterval(() => {
   const tickStartedAt = performance.now();
   try {
-  const now = performance.now();
-  const delta = Math.min(now - previous, 50);
-  previous = now;
+    const now = performance.now();
+    const delta = Math.min(now - previous, 50);
+    previous = now;
 
-  for (const room of rooms.values()) {
-    const matchExpired =
-      Date.now() - room.matchStartedAt.getTime() >=
-      room.settings.durationMinutes * 60_000;
-    if (matchExpired || room.rotationInFlight) {
-      if (matchExpired && !room.matchEndingNotified) {
-        room.matchEndingNotified = true;
-        for (const socket of [
-          ...room.sockets.values(),
-          ...room.observers.values(),
-        ])
-          send(socket, { type: "match:ending" });
-        void persistMatchAndRotate(room);
-      }
-      continue;
-    }
-    const world = room.world;
-    world.tick += 1;
-    const safeZones = getRoomSafeZones(room);
-
-    for (const player of world.players.values()) {
-      if (
-        !player.alive &&
-        player.deadAt &&
-        Date.now() - player.deadAt >= 2_500
-      ) {
-        const spawn = randomPosition(world);
-        const respawned = createPlayer(
-          player.id,
-          player.name,
-          spawn,
-          player.accountId,
-          player.clanTag,
-          player.skinUrl,
-          player.teamId,
-          player.teamCode,
-        );
-        if (respawned.cells[0]) {
-          respawned.cells[0].mass = room.settings.startingMass;
+    for (const room of rooms.values()) {
+      const matchExpired =
+        Date.now() - room.matchStartedAt.getTime() >=
+        room.settings.durationMinutes * 60_000;
+      if (matchExpired || room.rotationInFlight) {
+        if (matchExpired && !room.matchEndingNotified) {
+          room.matchEndingNotified = true;
+          for (const socket of [
+            ...room.sockets.values(),
+            ...room.observers.values(),
+          ])
+            send(socket, { type: "match:ending" });
+          void persistMatchAndRotate(room);
         }
-        player.cells = respawned.cells;
-        player.target = spawn;
-        player.alive = true;
-        player.deadAt = undefined;
+        continue;
       }
-      if (!player.alive) continue;
-      movePlayer(player, delta, world);
-      applySafeZoneDamage(
-        player,
+      const world = room.world;
+      world.tick += 1;
+      const safeZones = getRoomSafeZones(room);
+
+      for (const player of world.players.values()) {
+        if (
+          !player.alive &&
+          player.deadAt &&
+          Date.now() - player.deadAt >= 2_500
+        ) {
+          const spawn = randomPosition(world);
+          const respawned = createPlayer(
+            player.id,
+            player.name,
+            spawn,
+            player.accountId,
+            player.clanTag,
+            player.skinUrl,
+            player.teamId,
+            player.teamCode,
+          );
+          if (respawned.cells[0]) {
+            respawned.cells[0].mass = room.settings.startingMass;
+          }
+          player.cells = respawned.cells;
+          player.target = spawn;
+          player.alive = true;
+          player.deadAt = undefined;
+        }
+        if (!player.alive) continue;
+        movePlayer(player, delta, world);
+        applySafeZoneDamage(
+          player,
+          safeZones,
+          room.settings.safeZoneDamagePerSecond,
+          delta,
+        );
+        if (!player.alive) continue;
+        resolveCellMerging(player);
+        rememberMatchParticipant(room, player);
+      }
+
+      moveEjectedFood(world, delta);
+      resolveVirusFeeding(world);
+      resolveFoodConsumption(world);
+      resolvePlayerConsumption(world);
+      resolveVirusCollisions(world);
+
+      while (world.food.size < room.settings.foodTargetCount) {
+        addFood(room, {
+          position: randomPosition(world),
+          mass: GAME_RULES.foodMass,
+          color: "#70c1b3",
+        });
+      }
+      while ((world.viruses?.size ?? 0) < room.settings.virusTargetCount) {
+        addVirus(room, {
+          position: randomPosition(world),
+          mass: GAME_RULES.virusMass,
+        });
+      }
+
+      if (world.tick % 30 === 0) void captureReplayFrame(room);
+      if (Date.now() - room.lastRecordRefreshAt >= 15_000) {
+        room.lastRecordRefreshAt = Date.now();
+        void loadRoomHighlights(room);
+      }
+      if (world.tick % 2 !== 0) continue;
+      const roomWinnerHistory = getRoomWinnerHistory(lastFfaWinners, room.id);
+      const snapshot = {
+        type: "snapshot",
+        tick: world.tick,
+        roomId: room.id,
+        world: { width: world.width, height: world.height },
+        lastWinner: roomWinnerHistory.lastWinner,
+        roomRecord: room.roomRecord,
         safeZones,
-        room.settings.safeZoneDamagePerSecond,
-        delta,
-      );
-      if (!player.alive) continue;
-      resolveCellMerging(player);
-      rememberMatchParticipant(room, player);
-    }
-
-    moveEjectedFood(world, delta);
-    resolveVirusFeeding(world);
-    resolveFoodConsumption(world);
-    resolvePlayerConsumption(world);
-    resolveVirusCollisions(world);
-
-    while (world.food.size < room.settings.foodTargetCount) {
-      addFood(room, {
-        position: randomPosition(world),
-        mass: GAME_RULES.foodMass,
-        color: "#70c1b3",
-      });
-    }
-    while ((world.viruses?.size ?? 0) < room.settings.virusTargetCount) {
-      addVirus(room, {
-        position: randomPosition(world),
-        mass: GAME_RULES.virusMass,
-      });
-    }
-
-    if (world.tick % 30 === 0) void captureReplayFrame(room);
-    if (Date.now() - room.lastRecordRefreshAt >= 15_000) {
-      room.lastRecordRefreshAt = Date.now();
-      void loadRoomHighlights(room);
-    }
-    if (world.tick % 2 !== 0) continue;
-    const roomWinnerHistory = getRoomWinnerHistory(lastFfaWinners, room.id);
-    const snapshot = {
-      type: "snapshot",
-      tick: world.tick,
-      roomId: room.id,
-      world: { width: world.width, height: world.height },
-      lastWinner: roomWinnerHistory.lastWinner,
-      roomRecord: room.roomRecord,
-      safeZones,
-      lastWinners: roomWinnerHistory.lastWinners,
-      remainingSeconds: Math.max(
-        0,
-        Math.ceil(
-          (room.matchStartedAt.getTime() +
-            room.settings.durationMinutes * 60_000 -
-            Date.now()) /
-            1_000,
+        lastWinners: roomWinnerHistory.lastWinners,
+        remainingSeconds: Math.max(
+          0,
+          Math.ceil(
+            (room.matchStartedAt.getTime() +
+              room.settings.durationMinutes * 60_000 -
+              Date.now()) /
+              1_000,
+          ),
         ),
-      ),
-      winnerRewardGold: room.settings.winnerRewardGold,
-      observerCount: room.observers.size,
-      virusCount: world.viruses?.size ?? 0,
-      players: [...world.players.values()].map((current: Player) => ({
-        id: current.id,
-        name: current.name,
-        accountId: current.accountId ?? null,
-        membershipNumber: current.membershipNumber ?? null,
-        clanTag: current.clanTag ?? null,
-        teamId: current.teamId ?? null,
-        teamCode: current.teamCode ?? null,
-        skinUrl: current.skinUrl ?? null,
-        connected: room.sockets.get(current.id)?.readyState === WebSocket.OPEN,
-        cells: current.cells.map((cell) => ({
-          id: cell.id,
-          x: cell.position.x,
-          y: cell.position.y,
-          mass: cell.mass,
+        winnerRewardGold: room.settings.winnerRewardGold,
+        observerCount: room.observers.size,
+        virusCount: world.viruses?.size ?? 0,
+        players: [...world.players.values()].map((current: Player) => ({
+          id: current.id,
+          name: current.name,
+          accountId: current.accountId ?? null,
+          membershipNumber: current.membershipNumber ?? null,
+          clanTag: current.clanTag ?? null,
+          teamId: current.teamId ?? null,
+          teamCode: current.teamCode ?? null,
+          skinUrl: current.skinUrl ?? null,
+          connected:
+            room.sockets.get(current.id)?.readyState === WebSocket.OPEN,
+          cells: current.cells.map((cell) => ({
+            id: cell.id,
+            x: cell.position.x,
+            y: cell.position.y,
+            mass: cell.mass,
+          })),
         })),
-      })),
-      food: [...world.food.values()].map((food) => ({
-        id: food.id,
-        x: food.position.x,
-        y: food.position.y,
-        mass: food.mass,
-        color: food.color,
-      })),
-      viruses: [...(world.viruses?.values() ?? [])].map((virus) => ({
-        id: virus.id,
-        x: virus.position.x,
-        y: virus.position.y,
-        mass: virus.mass,
-      })),
-    };
-    for (const socket of room.sockets.values()) send(socket, snapshot);
-    for (const socket of room.observers.values()) send(socket, snapshot);
-  }
+        food: [...world.food.values()].map((food) => ({
+          id: food.id,
+          x: food.position.x,
+          y: food.position.y,
+          mass: food.mass,
+          color: food.color,
+        })),
+        viruses: [...(world.viruses?.values() ?? [])].map((virus) => ({
+          id: virus.id,
+          x: virus.position.x,
+          y: virus.position.y,
+          mass: virus.mass,
+        })),
+      };
+      for (const socket of room.sockets.values()) send(socket, snapshot);
+      for (const socket of room.observers.values()) send(socket, snapshot);
+    }
   } finally {
-    tickDurationSamplesMs.push(Number((performance.now() - tickStartedAt).toFixed(2)));
+    tickDurationSamplesMs.push(
+      Number((performance.now() - tickStartedAt).toFixed(2)),
+    );
     if (tickDurationSamplesMs.length > 900) tickDurationSamplesMs.shift();
   }
 }, tickMs);
