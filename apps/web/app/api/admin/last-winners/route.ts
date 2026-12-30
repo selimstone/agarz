@@ -22,7 +22,7 @@ async function configuredRooms() {
   return Object.keys(raw).filter((id) => roomPattern.test(id)).sort((a,b) => a.localeCompare(b, undefined, { numeric: true }));
 }
 
-export async function GET(_request: NextRequest) {
+export async function GET(request: NextRequest) {
   const access = await requireAdmin(request, ["owner"]);
   if (!access.ok) return access.response;
   try {
