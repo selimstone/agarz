@@ -366,7 +366,7 @@ export async function PATCH(request: NextRequest) {
           return { error: "already-running" as const };
         if (announcementId) {
           await tx.update(gameAnnouncements)
-            .set({ endsAt: now, updatedAt: now })
+            .set({ endsAt: now, isPublished: false, updatedAt: now })
             .where(eq(gameAnnouncements.id, announcementId));
           announcementId = null;
         }
@@ -510,12 +510,23 @@ export async function DELETE(request: NextRequest) {
           target: appSettings.key,
           set: { value: { rooms: next }, updatedByUserId: access.user.id, updatedAt: now },
         });
+      await tx.insert(adminAuditLog).values({
+        actorUserId: access.user.id,
+        action: "tournament_room.delete_requested",
+        targetType: "tournament_room",
+        targetId: before.id,
+        reason: "Silme öncesinde oda yeni katılıma kapatıldı.",
+        beforeState: before,
+        afterState: closed,
+      });
       return true;
     });
     if (!markedClosed)
       return NextResponse.json({ error: "Turnuva odası bulunamadı." }, { status: 404 });
 
-    await reloadGameServers();
+    const closeReload = await reloadGameServers();
+    if (!closeReload.configured || closeReload.results.some((result) => !result.ok))
+      return NextResponse.json({ error: "Oda kapatıldı ancak oyun sunucularının tamamı yenilenemedi. Silme güvenlik için durduruldu." }, { status: 503 });
     const counts = await liveRoomCounts(parsed.data.roomId);
     if (!counts.known)
       return NextResponse.json({ error: "Oda kapatıldı ancak silmeden önce tüm oyun sunucularının durumu doğrulanmalı." }, { status: 503 });
