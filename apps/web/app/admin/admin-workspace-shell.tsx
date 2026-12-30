@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "@/lib/localized-link";
 import { usePathname } from "next/navigation";
 import AdminControlCenter from "./admin-control-center";
+import AdminOperationsCenter from "./admin-operations-center";
 import AdminSettingsWorkspace from "./settings/admin-settings-workspace";
 import AdminAnnouncementsClient from "./announcements/admin-announcements-client";
 import AdminUpdatesClient from "./lastupdates/admin-updates-client";
@@ -453,6 +454,8 @@ export default function AdminWorkspaceShell({
               <AdminSettingsWorkspace
                 canAccessGeneral={roles.includes("owner")}
               />
+            ) : selectedPath === "/admin/operations" ? (
+              <AdminOperationsCenter />
             ) : selectedPath === "/admin/tournament-rooms" ? (
               <TournamentRoomManager />
             ) : selectedPath === "/admin/servers" ? (
