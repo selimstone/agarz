@@ -299,6 +299,14 @@ const roleLabels: Record<string, string> = {
   permanent: "Süresiz",
 };
 
+const reportCategoryLabels: Record<string, string> = {
+  cheating: "Hile",
+  harassment: "Oyuncuyu rahatsız etme",
+  "inappropriate-name": "Uygunsuz oyuncu adı",
+  bug: "Oyun hatası",
+  other: "Diğer",
+};
+
 const reportLabels: Record<AdminReport["status"], string> = {
   open: "Açık",
   reviewing: "İnceleniyor",
@@ -659,7 +667,28 @@ const auditValueLabels: Record<string, string> = {
   owner: "Ana yönetici",
   administrator: "Yönetici",
   moderator: "Moderatör",
-  support: "Destek",
+  support: "Destek ekibi",
+  auth: "Oturum",
+  login: "Giriş",
+  logout: "Çıkış",
+  normal: "Normal",
+  low: "Düşük",
+  high: "Yüksek",
+  urgent: "Acil",
+  transfer: "Aktarım",
+  expired: "Süresi doldu",
+  registration: "Kayıt alınıyor",
+  running: "Devam ediyor",
+  completed: "Tamamlandı",
+  void: "Geçersiz",
+  suspended: "Askıya alındı",
+  deleted: "Silinmiş",
+  critical: "Kritik",
+  warning: "Uyarı",
+  info: "Bilgi",
+  owner: "Kurucu",
+  administrator: "Yönetici",
+  moderator: "Moderatör",
 };
 
 const auditFieldLabels: Record<string, string> = {
@@ -698,14 +727,14 @@ const auditFieldLabels: Record<string, string> = {
   startingMass: "Başlangıç kütlesi",
   winnerRewardGold: "Birincilik Gold ödülü",
   safeZoneCount: "Safe Zone sayısı",
-  userId: "Kullanıcı kimliği",
-  actorUserId: "İşlemi yapan hesap kimliği",
+  userId: "Oyuncu hesabı",
+  actorUserId: "İşlemi yapan hesap",
   targetType: "Hedef türü",
-  targetId: "Hedef kimliği",
-  matchId: "Maç kimliği",
-  skinId: "Skin kimliği",
+  targetId: "İşlem hedefi",
+  matchId: "Maç kaydı",
+  skinId: "Skin kaydı",
   skinName: "Skin adı",
-  clanId: "Klan kimliği",
+  clanId: "Klan kaydı",
   clanName: "Klan adı",
   tag: "Klan etiketi",
   email: "E-posta",
@@ -751,6 +780,22 @@ const auditFieldLabels: Record<string, string> = {
   beforeState: "Önceki bilgiler",
   afterState: "Güncel bilgiler",
   metadata: "Ek bilgiler",
+  reportId: "Şikâyet kaydı",
+  ledgerId: "Cüzdan hareketi kaydı",
+  sessionId: "Oturum kaydı",
+  tournamentId: "Turnuva kaydı",
+  gameId: "Maç kaydı",
+  skinPurchaseId: "Skin satın alma kaydı",
+  requestId: "İstek kaydı",
+  id: "Kayıt numarası",
+  userId: "Oyuncu hesabı",
+  actorUserId: "İşlemi yapan hesap",
+  targetUserId: "Hedef oyuncu hesabı",
+  subjectUserId: "İşlem yapılan oyuncu hesabı",
+  targetId: "İşlem hedefi",
+  matchId: "Maç kaydı",
+  skinId: "Skin kaydı",
+  clanId: "Klan kaydı",
 };
 
 function auditTargetLabel(value: string | null) {
@@ -2041,7 +2086,7 @@ function ReportsSection(props: {
               </div>
               <div className="ac-report-main">
                 <div className="ac-report-meta">
-                  <strong>{report.category}</strong>
+                  <strong>{reportCategoryLabels[report.category] ?? "Diğer"}</strong>
                   <span
                     className={
                       "ac-state-pill " +
