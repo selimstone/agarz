@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@agarz/database";
@@ -32,12 +32,11 @@ export async function POST(
 
     await db
       .update(reports)
-      .set({ reviewedAt: new Date() })
+      .set({ reviewedAt: new Date(), reviewedByUserId: access.user.id })
       .where(
         and(
           eq(reports.id, reportId),
           inArray(reports.status, ["open", "reviewing"]),
-          isNull(reports.reviewedAt),
         ),
       );
 
@@ -47,7 +46,11 @@ export async function POST(
       targetType: "report",
       targetId: reportId,
       reason: "Şikâyet sohbet delilleri yetkili tarafından görüntülendi.",
-      afterState: { targetUserId: report.targetUserId, reviewedAt: new Date().toISOString() },
+      afterState: {
+        targetUserId: report.targetUserId,
+        reviewedByUserId: access.user.id,
+        reviewedAt: new Date().toISOString(),
+      },
     });
     return NextResponse.json({ success: true });
   } catch (error) {
