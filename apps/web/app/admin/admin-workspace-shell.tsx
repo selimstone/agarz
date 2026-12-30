@@ -60,7 +60,7 @@ const ALL = ["owner", "administrator", "moderator", "support"];
 const USERS = ["owner", "administrator", "moderator"];
 const OWNER_ADMIN = ["owner", "administrator"];
 const OWNER_ADMIN_MODERATOR = ["owner", "administrator", "moderator"];
-const MODERATOR_SUPPORT = ["owner", "moderator", "support"];
+const MODERATOR_SUPPORT = ["owner", "administrator", "moderator", "support"];
 const OWNER = ["owner"];
 
 const NAVIGATION: Array<{ label: string; items: Item[] }> = [
@@ -415,7 +415,7 @@ export default function AdminWorkspaceShell({
             ) : selectedPath === "/admin/analytics" ? (
               <AdminAnalytics />
             ) : selectedPath === "/admin/last-winners" ? (
-              <AdminLastWinners canEdit={roles.includes("owner")} />
+              <AdminLastWinners canEdit={roles.some((role) => role === "owner" || role === "administrator")} />
             ) : selectedPath === "/admin/records" ? (
               <AdminOperationsCenter key={selectedPath} initialTab="records" showTabs={false} />
             ) : selectedPath === "/admin/alerts" ? (
