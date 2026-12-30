@@ -1125,6 +1125,7 @@ export default function AdminControlCenter({ section }: { section: Section }) {
               setQuery={setUserQuery}
               onSearch={searchUsers}
               owner={isOwner}
+              canManageRoles={isOwner || (overview?.roles.includes("administrator") ?? false)}
               canCreateTemporary={canCreateTemporary}
               canModerate={canModerateUsers}
               canManageWallet={canManageWallet}
@@ -1436,6 +1437,7 @@ function UsersSection(props: {
   setQuery: (value: string) => void;
   onSearch: (event: FormEvent<HTMLFormElement>) => void;
   owner: boolean;
+  canManageRoles: boolean;
   canCreateTemporary: boolean;
   canModerate: boolean;
   canManageWallet: boolean;
@@ -1613,7 +1615,7 @@ function UsersSection(props: {
                     user.roles.map((role) => (
                       <span className="ac-role-chip" key={role}>
                         {roleLabels[role] ?? role}
-                        {props.owner && (
+                        {props.canManageRoles && canManageUser(props.actorRoles, user.roles) && (
                           <button
                             type="button"
                             title="Rolü kaldır"
@@ -1630,7 +1632,7 @@ function UsersSection(props: {
                   ) : (
                     <span className="ac-role-empty">Standart oyuncu</span>
                   )}
-                  {props.owner && (
+                  {props.canManageRoles && canManageUser(props.actorRoles, user.roles) && (
                     <span className="ac-role-add">
                       <select
                         aria-label={user.publicName + " rol ekle"}
@@ -1643,7 +1645,7 @@ function UsersSection(props: {
                         }
                       >
                         <option value="">Rol ekle…</option>
-                        <option value="administrator">Yönetici</option>
+                        {props.owner && <option value="administrator">Yönetici</option>}
                         <option value="moderator">Moderatör</option>
                         <option value="support">Destek</option>
                       </select>
