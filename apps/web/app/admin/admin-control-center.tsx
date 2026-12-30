@@ -775,14 +775,11 @@ const auditFieldLabels: Record<string, string> = {
   winnerRewardGold: "Birincilik Gold ödülü",
   actorUserId: "İşlemi yapan hesap",
   action: "İşlem",
-  adminAuditLogId: "Yönetici işlem kaydı",
   ledgerId: "Cüzdan hareketi kaydı",
   sessionId: "Oturum kaydı",
   gameId: "Maç kaydı",
-  requestId: "İstek kaydı",
   notificationId: "Bildirim kaydı",
   profileUrl: "Profil bağlantısı",
-  userAgent: "Tarayıcı ve cihaz bilgisi",
 };
 
 function auditTargetLabel(value: string | null) {
