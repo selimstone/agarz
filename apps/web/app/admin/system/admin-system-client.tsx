@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Gamepad2, Server, ShieldCheck, Users } from "lucide-react";
 
+import { adminRoomLabel } from "@/lib/admin-display";
 type RoomId = string;
 type RoomSettings = {
   enabled: boolean;
@@ -151,38 +152,38 @@ const safeZoneFields: Array<{
 }> = [
   {
     key: "safeZoneCount",
-    label: "Safe Zone bölge sayısı",
+    label: "Güvenli Alan bölge sayısı",
     min: 1,
     max: 4,
   },
   {
     key: "safeZoneStartDelaySeconds",
-    label: "Safe Zone başlangıç gecikmesi (sn)",
+    label: "Güvenli Alan başlangıç gecikmesi (sn)",
     min: 0,
     max: 3_600,
   },
   {
     key: "safeZoneShrinkIntervalSeconds",
-    label: "Safe Zone küçülme aralığı (sn)",
+    label: "Güvenli Alan küçülme aralığı (sn)",
     min: 10,
     max: 3_600,
   },
   {
     key: "safeZoneShrinkFactor",
-    label: "Safe Zone küçülme katsayısı",
+    label: "Güvenli Alan küçülme katsayısı",
     min: 0.5,
     max: 0.99,
     step: 0.01,
   },
   {
     key: "safeZoneMinimumRadius",
-    label: "Safe Zone minimum yarıçap",
+    label: "Güvenli Alan minimum yarıçap",
     min: 100,
     max: 5_000,
   },
   {
     key: "safeZoneDamagePerSecond",
-    label: "Safe Zone saniyelik kütle hasarı",
+    label: "Güvenli Alan saniyelik kütle hasarı",
     min: 0,
     max: 1_000,
     step: 0.1,
@@ -294,7 +295,7 @@ export default function AdminSystemClient() {
     }
     if (
       !window.confirm(
-        roomId.toUpperCase() +
+        adminRoomLabel(roomId) +
           " odasını kalıcı olarak silmek istediğine emin misin?",
       )
     )
@@ -314,7 +315,7 @@ export default function AdminSystemClient() {
       if (!response.ok) throw new Error(data?.error ?? "Oyun modu silinemedi.");
       setRooms(data.rooms ?? next);
       await refresh();
-      setMessage(roomId.toUpperCase() + " kalıcı olarak silindi.");
+      setMessage(adminRoomLabel(roomId) + " kalıcı olarak silindi.");
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Oyun modu silinemedi.",
@@ -392,7 +393,7 @@ export default function AdminSystemClient() {
           : "Oyun sunucusu oda ayarlarını yenileyecek.";
       await refresh();
       setMessage(
-        roomId.toUpperCase() +
+        adminRoomLabel(roomId) +
           " odası Supabase'e kaydedildi. " +
           runtimeMessage,
       );
@@ -461,9 +462,9 @@ export default function AdminSystemClient() {
     } else if (
       !window.confirm(
         action === "end-match"
-          ? roomId.toUpperCase() +
+          ? adminRoomLabel(roomId) +
               " maçını bitirip sonuçları kaydetmek ve yeni tur açmak istiyor musun?"
-          : roomId.toUpperCase() +
+          : adminRoomLabel(roomId) +
               " maçının sayacını şimdi başlatmak / sıfırlamak istiyor musun?",
       )
     ) {
@@ -472,10 +473,10 @@ export default function AdminSystemClient() {
     const reason = window.prompt(
       "İşlem gerekçesi (en az 5 karakter):",
       action === "end-match"
-        ? "Admin tarafından maç sonlandırıldı."
+        ? "Yönetici tarafından maç sonlandırıldı."
         : action === "start-match"
-          ? "Admin FFA maç zamanlayıcısını başlattı."
-          : "Admin FFA oyuncu düzeltmesi",
+          ? "Yönetici FFA maç zamanlayıcısını başlattı."
+          : "Yönetici FFA oyuncu düzeltmesi",
     );
     if (!reason || reason.trim().length < 5) {
       setMessage("İşlem gerekçesi en az 5 karakter olmalı.");
@@ -501,9 +502,9 @@ export default function AdminSystemClient() {
         throw new Error(data?.error ?? "FFA komutu uygulanamadı.");
       setMessage(
         action === "end-match"
-          ? roomId.toUpperCase() + " maçı kaydedildi ve yeni tur açıldı."
+          ? adminRoomLabel(roomId) + " maçı kaydedildi ve yeni tur açıldı."
           : action === "start-match"
-            ? roomId.toUpperCase() + " maç sayacı sunucuda sıfırlandı."
+            ? adminRoomLabel(roomId) + " maç sayacı sunucuda sıfırlandı."
             : player!.name +
               " için değişiklik canlı oyuna ve veritabanına uygulandı.",
       );
@@ -532,7 +533,7 @@ export default function AdminSystemClient() {
           <span className="ac-eyebrow">CANLI OYUN OPERASYONU</span>
           <h1>FFA kontrol merkezi</h1>
           <p>
-            Tüm FFA ve Safe Zone odalarının ayarlarını, canlı oyuncularını ve
+            Tüm FFA ve Güvenli Alan odalarının ayarlarını, canlı oyuncularını ve
             maç komutlarını buradan yönet.
           </p>
         </div>
@@ -731,7 +732,7 @@ export default function AdminSystemClient() {
                 aria-label="Yeni oda türü"
               >
                 <option value="ffa">FFA</option>
-                <option value="safe-zone">Safe Zone</option>
+                <option value="safe-zone">Güvenli Alan</option>
               </select>
               <button
                 className="ac-button ac-button-primary"
@@ -766,8 +767,8 @@ export default function AdminSystemClient() {
                     <div>
                       <h3>
                         {roomId.startsWith("safe-zone-")
-                          ? "SAFE ZONE " + roomId.slice("safe-zone-".length)
-                          : roomId.toUpperCase()}
+                          ? "GÜVENLİ ALAN " + roomId.slice("safe-zone-".length)
+                          : adminRoomLabel(roomId)}
                       </h3>
                       {
                         <button
@@ -838,7 +839,7 @@ export default function AdminSystemClient() {
                     </label>
                     {roomId.startsWith("safe-zone-") && (
                       <div className="ac-safe-zone-tag">
-                        Safe Zone modu etkin · Mücadeleci FFA odalarından
+                        Güvenli Alan modu etkin · Mücadeleci FFA odalarından
                         bağımsız
                       </div>
                     )}
@@ -871,7 +872,7 @@ export default function AdminSystemClient() {
                   </details>
                   {roomId.startsWith("safe-zone-") && (
                     <details className="ac-ffa-details" open>
-                      <summary>Safe Zone kuralları</summary>
+                      <summary>Güvenli Alan kuralları</summary>
                       <div className="ac-ffa-settings-grid">
                         {safeZoneFields.map((field) => (
                           <label key={field.key}>
