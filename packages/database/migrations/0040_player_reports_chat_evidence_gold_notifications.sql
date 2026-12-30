@@ -4,6 +4,7 @@ ALTER TABLE public.reports
   ADD COLUMN IF NOT EXISTS evidence_snapshot jsonb NOT NULL DEFAULT '{}'::jsonb,
   ADD COLUMN IF NOT EXISTS evidence_captured_at timestamptz,
   ADD COLUMN IF NOT EXISTS reviewed_at timestamptz,
+  ADD COLUMN IF NOT EXISTS reviewed_by_user_id uuid REFERENCES public.users(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS closed_without_review boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS close_reason varchar(160),
   ADD COLUMN IF NOT EXISTS close_note varchar(2000),
