@@ -806,17 +806,6 @@ export default function AdminControlCenter({ section }: { section: Section }) {
     }>("/api/admin/reports" + suffix);
     setReports(data.reports ?? []);
     setReportAssignees(data.assignees ?? []);
-    setReportWorkflowDrafts((current) => {
-      const next = { ...current };
-      for (const report of data.reports ?? []) {
-        next[report.id] ??= {
-          assignedToUserId: report.workflow.assignedToUserId ?? "",
-          priority: report.workflow.priority ?? "normal",
-          internalNote: report.workflow.internalNote ?? "",
-        };
-      }
-      return next;
-    });
     setCanResolveReports(Boolean(data.permissions?.canModerate));
     setCanApplyGoldPenalty(Boolean(data.permissions?.canApplyGoldPenalty));
     setCurrentReportAdmin(data.currentAdmin ?? null);
