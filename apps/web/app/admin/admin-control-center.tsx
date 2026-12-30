@@ -89,6 +89,13 @@ type AdminReport = {
   targetName: string | null;
   targetMembershipNumber: number | null;
   targetGoldBalance: number | null;
+  activityHistory: Array<{
+    action: string;
+    actorName: string;
+    actorMembershipNumber: number | null;
+    reason: string | null;
+    createdAt: string;
+  }>;
   goldPenalty: {
     amount: number;
     balanceBefore: number;
@@ -2086,6 +2093,22 @@ function ReportsSection(props: {
                     ) : report.reviewedAt ? (
                       <small>İnceleme: {date(report.reviewedAt)}</small>
                     ) : null}
+                  </div>
+                ) : null}
+                {report.activityHistory?.length ? (
+                  <div className="ac-report-history">
+                    <strong>Şikâyet işlem geçmişi</strong>
+                    {report.activityHistory.map((event, index) => (
+                      <small key={report.id + "-event-" + index}>
+                        {actionLabel(event.action)}
+                        {" · "}{event.actorName}
+                        {event.actorMembershipNumber
+                          ? " (#" + number(event.actorMembershipNumber) + ")"
+                          : ""}
+                        {" · "}{date(event.createdAt)}
+                        {event.reason ? " · " + event.reason : ""}
+                      </small>
+                    ))}
                   </div>
                 ) : null}
                 {report.goldPenalty ? (
