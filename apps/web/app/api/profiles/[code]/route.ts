@@ -69,6 +69,7 @@ export async function GET(
         {
           private: true,
           status: "private",
+          canReport: Boolean(viewer && !isOwner),
           message: "Bu oyuncunun profili gizlenmiştir.",
         },
         { headers: { "Cache-Control": "no-store, max-age=0" } },
@@ -257,6 +258,7 @@ export async function GET(
       {
         private: false,
         isOwner,
+        canReport: Boolean(viewer && !isOwner),
         profile: {
           membershipNumber: profile.membershipNumber,
           profileCode: profile.profileCode,
