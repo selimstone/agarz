@@ -13,6 +13,7 @@ import AdminServers from "./admin-servers";
 import AdminAnalytics from "./admin-analytics";
 import AdminSystemClient from "./system/admin-system-client";
 import TournamentRoomManager from "./tournament-room-manager";
+import AdminLastWinners from "./admin-last-winners";
 import SkinLibraryClient from "./skins/library/skin-library-client";
 import {
   Activity,
@@ -161,6 +162,12 @@ const NAVIGATION: Array<{ label: string; items: Item[] }> = [
     label: "DENETİM",
     items: [
       {
+        href: "/admin/last-winners",
+        label: "Onur Tablosu Yönetimi",
+        icon: Trophy,
+        roles: OWNER,
+      },
+      {
         href: "/admin/records",
         label: "Rekor İnceleme",
         icon: Award,
@@ -198,6 +205,7 @@ const PAGE_NAMES: Record<string, string> = {
   "/admin/operations": "FFA Kontrol Merkezi",
   "/admin/analytics": "Oyun Analitiği",
   "/admin/records": "Rekor İnceleme",
+  "/admin/last-winners": "Onur Tablosu Yönetimi",
   "/admin/alerts": "Sistem Uyarıları",
   "/admin/security": "Yönetici Güvenliği",
   "/admin/tournament-rooms": "Turnuva Odaları",
@@ -490,6 +498,8 @@ export default function AdminWorkspaceShell({
               <AdminSystemClient />
             ) : selectedPath === "/admin/analytics" ? (
               <AdminAnalytics />
+            ) : selectedPath === "/admin/last-winners" ? (
+              <AdminLastWinners />
             ) : selectedPath === "/admin/records" ? (
               <AdminOperationsCenter key={selectedPath} initialTab="records" showTabs={false} />
             ) : selectedPath === "/admin/alerts" ? (
