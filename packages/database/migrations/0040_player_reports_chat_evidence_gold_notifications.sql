@@ -101,15 +101,29 @@ CREATE OR REPLACE FUNCTION public.prevent_admin_audit_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = ''
-AS $$
+AS $
 BEGIN
   RAISE EXCEPTION 'Admin audit records are immutable';
 END;
-$$;
+$;
 DROP TRIGGER IF EXISTS admin_audit_log_immutable ON public.admin_audit_log;
 CREATE TRIGGER admin_audit_log_immutable
   BEFORE UPDATE OR DELETE ON public.admin_audit_log
   FOR EACH ROW EXECUTE FUNCTION public.prevent_admin_audit_mutation();
+
+CREATE OR REPLACE FUNCTION public.prevent_account_activity_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $
+BEGIN
+  RAISE EXCEPTION 'Account activity records are immutable';
+END;
+$;
+DROP TRIGGER IF EXISTS account_activity_log_immutable ON public.account_activity_log;
+CREATE TRIGGER account_activity_log_immutable
+  BEFORE UPDATE OR DELETE ON public.account_activity_log
+  FOR EACH ROW EXECUTE FUNCTION public.prevent_account_activity_mutation();
 
 CREATE OR REPLACE FUNCTION public.prevent_report_penalty_mutation()
 RETURNS trigger
