@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "@/lib/localized-link";
+import { adminRoomLabel } from "@/lib/admin-display";
 import {
   Activity,
   ArrowUpRight,
@@ -629,6 +630,17 @@ const auditValueLabels: Record<string, string> = {
   manual: "Elle düzenlendi",
   match: "Maç sonucu",
   empty: "Kayıt yok",
+  cheating: "Hile",
+  harassment: "Oyuncuyu rahatsız etme",
+  "inappropriate-name": "Uygunsuz oyuncu adı",
+  bug: "Oyun hatası",
+  report_resolved: "Şikâyet sonucu",
+  gold_penalty: "Gold cezası",
+  gold_penalty_refund: "Gold cezası iadesi",
+  player_notification: "Oyuncu bildirimi",
+  user_upload: "Oyuncu yüklemesi",
+  admin_catalog: "Ortak katalog",
+  system: "Sistem",
 };
 
 const auditFieldLabels: Record<string, string> = {
@@ -717,6 +729,47 @@ const auditFieldLabels: Record<string, string> = {
   bio: "Hakkında",
   clanNumber: "Klan numarası",
   clanTag: "Klan etiketi",
+  alertKey: "Uyarı kodu",
+  alertKeys: "Uyarı kodları",
+  announcementId: "Duyuru kaydı",
+  avatarUrl: "Profil görseli",
+  capacity: "Oyuncu kapasitesi",
+  category: "Kategori",
+  chargedGold: "Kesilen Gold",
+  deleted: "Silinme durumu",
+  detectedCount: "Tespit sayısı",
+  endedAt: "Bitiş zamanı",
+  endsAt: "Bitiş zamanı",
+  entryLockSeconds: "Giriş kilidi süresi (saniye)",
+  equippedSkinId: "Kuşanılan skin kaydı",
+  evidenceUrl: "Kanıt bağlantısı",
+  invitationId: "Davet kaydı",
+  invitationStatus: "Davet durumu",
+  invitedMembershipNumber: "Davet edilen oyuncu numarası",
+  invitedName: "Davet edilen oyuncu adı",
+  nextMatchId: "Sonraki maç kaydı",
+  name: "Ad",
+  rooms: "Oda ayarları",
+  seededTestAccount: "Hazır test hesabı",
+  severity: "Önem seviyesi",
+  sortOrder: "Sıralama",
+  startedAt: "Başlangıç zamanı",
+  temporaryExpiresAt: "Geçici hesap bitişi",
+  type: "Kayıt türü",
+  override: "Yönetici müdahalesi",
+  playerCount: "Oyuncu sayısı",
+  previousName: "Önceki oyuncu adı",
+  userAgent: "Tarayıcı ve cihaz bilgisi",
+  referenceId: "İşlem referansı",
+  walletLedgerId: "Cüzdan hareketi kaydı",
+  adminAuditLogId: "Yönetici işlem kaydı",
+  durationSeconds: "Süre (saniye)",
+  membership: "Üyelik bilgisi",
+  roles: "Yetkiler",
+  reviewNote: "İnceleme notu",
+  reviewStatus: "İnceleme durumu",
+  invitationStatus: "Davet durumu",
+  endsAt: "Bitiş zamanı",
   beforeState: "Önceki bilgiler",
   afterState: "Güncel bilgiler",
   metadata: "Ek bilgiler",
@@ -749,13 +802,21 @@ function auditTargetIdLabel(value: string | null) {
   return auditValueLabels[value] ?? value.replace(/[._-]+/g, " ");
 }
 
-function localizeAuditData(value: unknown, referenceLabels: Record<string, string> = {}): unknown {
-  if (Array.isArray(value)) return value.map((item) => localizeAuditData(item, referenceLabels));
+function localizeAuditData(
+  value: unknown,
+  referenceLabels: Record<string, string> = {},
+  fieldName = "",
+): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) =>
+      localizeAuditData(item, referenceLabels, fieldName),
+    );
+  }
   if (value && typeof value === "object") {
     return Object.fromEntries(
       Object.entries(value as Record<string, unknown>).map(([key, entry]) => [
-        auditFieldLabels[key] ?? key.replace(/([A-Z])/g, " $1"),
-        localizeAuditData(entry, referenceLabels),
+        auditFieldLabels[key] ?? "Diğer bilgi",
+        localizeAuditData(entry, referenceLabels, key),
       ]),
     );
   }
@@ -763,10 +824,24 @@ function localizeAuditData(value: unknown, referenceLabels: Record<string, strin
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
       return referenceLabels[value] ?? "Kayıt #" + value.slice(0, 8).toUpperCase();
     }
-    if (/^ffa-[1-9]\\d{0,2}$/.test(value)) return value.toUpperCase();
-    const safeZone = value.match(/^safe-zone-([1-9]\\d{0,2})$/);
-    if (safeZone) return "Güvenli Alan " + safeZone[1];
-    return auditValueLabels[value] ?? value.replace(/[_-]+/g, " ");
+    if (fieldName === "action") return actionLabel(value);
+    if (fieldName === "source") return auditSourceLabel(value);
+    if (fieldName === "targetType") return auditTargetLabel(value);
+    if (fieldName === "roomId") return adminRoomLabel(value);
+    if (fieldName === "userAgent") return "Tarayıcı ve cihaz bilgisi kaydedildi";
+    if (fieldName === "category") {
+      return auditValueLabels[value] ?? "Diğer kategori";
+    }
+    if (
+      ["status", "reviewStatus", "moderationStatus", "role", "roles", "visibility", "severity", "entryType", "currency", "invitationStatus", "operation", "type", "alertKey", "alertKeys"].includes(fieldName)
+    ) {
+      return auditValueLabels[value] ?? "Diğer değer";
+    }
+    if (/^ffa-([1-9]\\d{0,2})$/i.test(value)) return "FFA " + value.split("-")[1];
+    if (/^safe-zone-([1-9]\\d{0,2})$/i.test(value)) {
+      return "Güvenli Alan " + value.split("-")[2];
+    }
+    return auditValueLabels[value] ?? value;
   }
   return value;
 }
