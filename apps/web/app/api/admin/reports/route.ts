@@ -168,10 +168,15 @@ export async function GET(request: NextRequest) {
       { id: string; publicName: string | null; email: string; roles: string[] }
     >();
     for (const row of adminRows) {
-      const current = assignees.get(row.userId) ?? {
+      const current: {
+        id: string;
+        publicName: string | null;
+        email: string;
+        roles: string[];
+      } = assignees.get(row.userId) ?? {
         id: row.userId,
         publicName: row.publicName,
-        email: row.email,
+        email: row.email ?? "",
         roles: [],
       };
       if (!current.roles.includes(row.role)) current.roles.push(row.role);
