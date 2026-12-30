@@ -274,7 +274,6 @@ export async function PATCH(request: NextRequest) {
         { status: 404 },
       );
     return NextResponse.json({ update: result });
-
   } catch (error) {
     console.error("Admin update edit failed", error);
     return NextResponse.json(
