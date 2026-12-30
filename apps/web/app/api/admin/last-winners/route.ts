@@ -23,7 +23,7 @@ async function configuredRooms() {
 }
 
 export async function GET(request: NextRequest) {
-  const access = await requireAdmin(request, ["owner"]);
+  const access = await requireAdmin(request, ["owner", "moderator", "support"]);
   if (!access.ok) return access.response;
   try {
     const rooms = await configuredRooms();
