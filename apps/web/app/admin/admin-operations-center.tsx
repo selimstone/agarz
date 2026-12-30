@@ -624,7 +624,7 @@ export default function AdminOperationsCenter({
     <main className="op-page">
       <header className="op-heading">
         <div>
-          <div className="op-eyebrow">AGARZ / ADMINISTRATION</div>
+          <div className="op-eyebrow">AGARZ / YÖNETİM</div>
           <h1>{{
             tournaments: "Turnuva Yönetimi",
             analytics: "Oyun Analitiği",
