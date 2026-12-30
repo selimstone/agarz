@@ -1182,6 +1182,7 @@ export default function AdminControlCenter({ section }: { section: Section }) {
         json("POST", {}),
       );
       setResult("Şikâyet delillerinin incelendiği kaydedildi.");
+      await loadReports(reportFilter);
     });
   }
 
