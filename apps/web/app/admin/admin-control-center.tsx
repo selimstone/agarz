@@ -118,6 +118,7 @@ type AdminReport = {
     localDate: string;
     availability: string;
     messageCount: number;
+    truncated: boolean;
     note: string | null;
     privacyScope: string;
     channels: {
@@ -2062,6 +2063,9 @@ function ReportsSection(props: {
                     ) : null}
                     {report.evidenceSnapshot.privacyScope ? (
                       <small>{report.evidenceSnapshot.privacyScope}</small>
+                    ) : null}
+                    {report.evidenceSnapshot.truncated ? (
+                      <small>Bu rapora en yeni 1.000 mesaj eklendi; daha eski mesajlar sınır nedeniyle snapshot dışında kaldı.</small>
                     ) : null}
                     {(["general", "team", "clan"] as const).map((channel) => {
                       const messages = report.evidenceSnapshot?.channels?.[channel] ?? [];
