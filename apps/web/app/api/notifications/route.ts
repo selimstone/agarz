@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
         .where(
           and(
             eq(playerNotifications.userId, user.id),
-            isNull(playerNotifications.readAt),
+            isNull(playerNotifications.shownAt),
             isNull(playerNotifications.closedAt),
           ),
         )
@@ -31,12 +31,12 @@ export async function GET(request: NextRequest) {
       const ids = pending.map((item) => item.id);
       return tx
         .update(playerNotifications)
-        .set({ shownAt: new Date(), readAt: new Date() })
+        .set({ shownAt: new Date() })
         .where(
           and(
             eq(playerNotifications.userId, user.id),
             inArray(playerNotifications.id, ids),
-            isNull(playerNotifications.readAt),
+            isNull(playerNotifications.shownAt),
           ),
         )
         .returning({
