@@ -10,6 +10,12 @@ type PlayerNotification = {
   createdAt: string;
 };
 
+const notificationTypeLabels: Record<string, string> = {
+  gold_penalty: "Gold işlemi",
+  gold_penalty_refund: "Gold iadesi",
+  report_resolved: "Şikâyet sonucu",
+};
+
 export default function PlayerNotifications({
   userId,
 }: {
@@ -22,23 +28,30 @@ export default function PlayerNotifications({
   useEffect(() => {
     if (!userId) {
       setItems([]);
+      setError("");
       return;
     }
+
     let active = true;
     void fetch("/api/notifications", {
       cache: "no-store",
       credentials: "same-origin",
     })
       .then(async (response) => {
-        if (!response.ok) return null;
-        return (await response.json()) as { notifications?: PlayerNotification[] };
-      })
-      .then((data) => {
+        const data = (await response.json().catch(() => null)) as
+          | { notifications?: PlayerNotification[] }
+          | null;
+        if (!response.ok)
+          throw new Error("Bildirimler şu anda alınamıyor.");
         if (active) setItems(data?.notifications ?? []);
       })
       .catch(() => {
-        if (active) setItems([]);
+        if (active) {
+          setItems([]);
+          setError("Bildirimler şu anda alınamıyor.");
+        }
       });
+
     return () => {
       active = false;
     };
@@ -49,59 +62,79 @@ export default function PlayerNotifications({
     setBusyId(id);
     setError("");
     try {
-      const response = await fetch("/api/notifications/" + encodeURIComponent(id), {
-        method: "PATCH",
-        credentials: "same-origin",
-        cache: "no-store",
-      });
-      if (!response.ok) throw new Error("Bildirim kapatılamadı.");
+      const response = await fetch(
+        "/api/notifications/" + encodeURIComponent(id),
+        {
+          method: "PATCH",
+          credentials: "same-origin",
+          cache: "no-store",
+        },
+      );
+      const data = (await response.json().catch(() => null)) as
+        | { success?: boolean; closed?: boolean; error?: string }
+        | null;
+      if (!response.ok || !data?.success || !data.closed) {
+        throw new Error(data?.error ?? "Bildirim kapatılamadı.");
+      }
       setItems((current) => current.filter((item) => item.id !== id));
-    } catch {
-      setError("Bildirim kapatılamadı. Yeniden deneyebilirsin.");
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Bildirim kapatılamadı. Yeniden deneyebilirsin.",
+      );
     } finally {
       setBusyId("");
     }
   }
 
-  if (!items.length) return null;
+  if (!items.length && !error) return null;
+
+  const current = items[0];
+
   return (
-    <section
-      aria-label="Hesap bildirimleri"
-      style={{
-        width: "min(100% - 32px, 760px)",
-        margin: "14px auto",
-        display: "grid",
-        gap: 10,
-      }}
+    <div
+      className="agarz-player-notification-backdrop"
+      role="presentation"
+      aria-live="polite"
     >
-      {error ? <p role="alert">{error}</p> : null}
-      {items.map((item) => (
-        <article
-          key={item.id}
-          role="status"
-          style={{
-            display: "grid",
-            gap: 8,
-            padding: 16,
-            borderRadius: 14,
-            border: "1px solid rgba(211, 166, 66, .42)",
-            background: "rgba(211, 166, 66, .09)",
-            color: "inherit",
-          }}
+      {current ? (
+        <section
+          className="agarz-player-notification-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="agarz-player-notification-title"
         >
-          <strong>{item.title}</strong>
-          <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{item.message}</p>
-          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+          <span className="agarz-player-notification-eyebrow">
+            {notificationTypeLabels[current.type] ?? "Hesap bildirimi"}
+          </span>
+          <h2 id="agarz-player-notification-title">{current.title}</h2>
+          <p>{current.message}</p>
+          {items.length > 1 ? (
+            <small className="agarz-player-notification-count">
+              {items.length} okunmamış bildirim
+            </small>
+          ) : null}
+          {error ? (
+            <p className="agarz-player-notification-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className="agarz-player-notification-actions">
             <button
               type="button"
-              disabled={busyId === item.id}
-              onClick={() => void close(item.id)}
+              disabled={busyId === current.id}
+              onClick={() => void close(current.id)}
             >
-              {busyId === item.id ? "Kapatılıyor..." : "Kapat"}
+              {busyId === current.id ? "Kapatılıyor..." : "Tamam"}
             </button>
           </div>
-        </article>
-      ))}
-    </section>
+        </section>
+      ) : (
+        <p className="agarz-player-notification-error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
