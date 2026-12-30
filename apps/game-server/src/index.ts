@@ -922,6 +922,24 @@ async function refreshRuntimeSettings(): Promise<void> {
       });
       const room = rooms.get(roomId);
       if (room) {
+        const previous = tournamentRoomRuntimeSettings.get(roomId);
+        const startChanged =
+          settings.status === "running" &&
+          Boolean(settings.startedAt) &&
+          (previous?.status !== "running" ||
+            previous.startedAt !== settings.startedAt);
+        if (startChanged) {
+          if (!room.matchId) await ensureMatchRecord(room);
+          const startedAt = new Date(settings.startedAt!);
+          room.matchStartedAt = startedAt;
+          room.matchEndingNotified = false;
+          if (room.matchId) {
+            await db
+              .update(matches)
+              .set({ startedAt })
+              .where(eq(matches.id, room.matchId));
+          }
+        }
         room.settings = { ...room.settings, ...roomRuntimeSettings.get(roomId)! };
       }
     }
@@ -1753,7 +1771,15 @@ async function handleInternalAdminRequest(
       ? [...ownedRooms.keys()]
       : [...configuredRooms].filter(isRoomAssignedToThisInstance);
     const localRooms = localRoomIds.map((roomId) => getRoom(roomId));
-    await Promise.all(localRooms.map((room) => ensureMatchRecord(room)));
+    await Promise.all(
+      localRooms
+        .filter(
+          (room) =>
+            !isPersistentTournamentRoom(room.id) ||
+            getTournamentRoomAccess(room.id)?.status === "running",
+        )
+        .map((room) => ensureMatchRecord(room)),
+    );
 
     const players = localRooms.flatMap((room) =>
       [...room.world.players.values()].map((player) => ({
