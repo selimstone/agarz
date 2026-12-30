@@ -64,6 +64,15 @@ export async function GET(request: Request) {
       rawRooms && typeof rawRooms === "object" && !Array.isArray(rawRooms),
     );
     const rooms = hasStoredRoomMap ? configuredRooms : defaultRooms;
+    const [winnerOverrideRow] = await db
+      .select({ value: appSettings.value })
+      .from(appSettings)
+      .where(eq(appSettings.key, "last_winner_overrides"))
+      .limit(1);
+    const winnerOverrides =
+      winnerOverrideRow?.value && typeof winnerOverrideRow.value === "object"
+        ? (winnerOverrideRow.value as Record<string, { playerName?: unknown }>)
+        : {};
     const servers = await Promise.all(
       rooms.map(async (roomId) => {
         const [winner] = await db
@@ -123,9 +132,11 @@ export async function GET(request: Request) {
           lastWinner: winner
             ? {
                 playerName:
-                  winner.userId && winner.isPublic === false
-                    ? "Gizli oyuncu"
-                    : winner.playerName,
+                  typeof winnerOverrides[roomId]?.playerName === "string"
+                    ? winnerOverrides[roomId].playerName as string
+                    : winner.userId && winner.isPublic === false
+                      ? "Gizli oyuncu"
+                      : winner.playerName,
                 membershipNumber:
                   winner.userId && winner.isPublic === false
                     ? null
