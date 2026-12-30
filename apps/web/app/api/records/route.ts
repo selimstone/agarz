@@ -36,7 +36,10 @@ export async function GET(_request: NextRequest) {
             /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(roomId),
           )
         : [];
-    const roomIds = configuredRooms.length ? configuredRooms : defaultRoomIds;
+    const hasStoredRoomMap = Boolean(
+      rawRooms && typeof rawRooms === "object" && !Array.isArray(rawRooms),
+    );
+    const roomIds = hasStoredRoomMap ? configuredRooms : defaultRoomIds;
     const rows = await db
       .selectDistinctOn([playerRecords.roomId], {
         roomId: playerRecords.roomId,
