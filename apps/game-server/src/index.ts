@@ -58,6 +58,7 @@ import {
   resolvePlayerConsumption,
   resolveVirusCollisions,
   resolveVirusFeeding,
+  randomPositionInSafeZones,
   splitPlayer,
   type Food,
   type Player,
@@ -866,7 +867,10 @@ async function refreshRuntimeSettings(): Promise<void> {
                 Math.min(1_000_000, Math.floor(record.winnerRewardGold)),
               )
             : defaults.winnerRewardGold,
-        safeZoneEnabled: roomId.startsWith("safe-zone-"),
+        safeZoneEnabled:
+          typeof record.safeZoneEnabled === "boolean"
+            ? record.safeZoneEnabled
+            : defaults.safeZoneEnabled,
         safeZoneCount:
           typeof record.safeZoneCount === "number"
             ? Math.max(1, Math.min(4, Math.floor(record.safeZoneCount)))
@@ -1033,6 +1037,16 @@ function randomPosition(world: World): Vec2 {
   return { x: Math.random() * world.width, y: Math.random() * world.height };
 }
 
+function randomPlayerSpawn(room: RoomState, world: World): Vec2 {
+  if (!room.settings.safeZoneEnabled) return randomPosition(world);
+  const startDelayMs = room.settings.safeZoneStartDelaySeconds * 1_000;
+  const zones = getRoomSafeZones(
+    room,
+    room.matchStartedAt.getTime() + startDelayMs,
+  );
+  return randomPositionInSafeZones(world, zones);
+}
+
 function addFood(room: RoomState, food: Omit<Food, "id">): void {
   const id = randomUUID();
   room.world.food.set(id, { ...food, id });
@@ -1058,7 +1072,7 @@ function createRoom(id: string): RoomState {
     sockets: new Map(),
     observers: new Map(),
     matchId: null,
-    matchStartedAt: new Date(),
+    matchStartedAt: new Date(Date.now() + 5_000),
     settings: { ...getRoomRuntimeSettings(id) },
     tournamentStarted: false,
     matchCreation: null,
@@ -1265,7 +1279,13 @@ async function persistMatchAndRotate(
         skinImageUrl: participant.skinImageUrl,
         skinIsPublic: participant.skinIsPublic,
       }))
-      .sort((a, b) => b.score - a.score);
+      .sort(
+        (a, b) =>
+          b.score - a.score ||
+          a.playerName.localeCompare(b.playerName, "tr", {
+            sensitivity: "base",
+          }),
+      );
     const now = new Date();
     const winner = ranked[0] ?? null;
     const [rewardSchema] = await db
@@ -1308,7 +1328,7 @@ async function persistMatchAndRotate(
       if (
         matchRewardsAvailable &&
         winner?.userId &&
-        /^ffa-[1-6]$/.test(room.id) &&
+        /^(?:ffa|safe-zone)-[1-9]\d{0,2}$/.test(room.id) &&
         rewardAmount > 0
       ) {
         const [reward] = await tx
@@ -1544,7 +1564,7 @@ async function persistMatchAndRotate(
 
     if (outcome.nextMatch) {
       room.matchId = outcome.nextMatch.id;
-      room.matchStartedAt = now;
+      room.matchStartedAt = new Date(now.getTime() + 5_000);
       room.matchEndingNotified = false;
       room.participants.clear();
       room.replayFrameNumber = 0;
@@ -1565,7 +1585,7 @@ async function persistMatchAndRotate(
         const freshPlayer = createPlayer(
           currentPlayer.id,
           currentPlayer.name,
-          randomPosition(nextWorld),
+          randomPlayerSpawn(room, nextWorld),
           currentPlayer.accountId,
           currentPlayer.clanTag,
           currentPlayer.skinUrl,
@@ -1627,7 +1647,10 @@ async function loadLastFfaWinner(): Promise<void> {
           : [];
       const roomFilter = configuredRooms.length
         ? inArray(matches.roomId, configuredRooms)
-        : or(like(matches.roomId, "ffa-%"), like(matches.roomId, "safe-zone-%"));
+        : or(
+            like(matches.roomId, "ffa-%"),
+            like(matches.roomId, "safe-zone-%"),
+          );
       const [overrideRow] = await db
         .select({ value: appSettings.value })
         .from(appSettings)
@@ -1635,7 +1658,10 @@ async function loadLastFfaWinner(): Promise<void> {
         .limit(1);
       const overrides =
         overrideRow?.value && typeof overrideRow.value === "object"
-          ? (overrideRow.value as Record<string, { playerName?: unknown; updatedAt?: unknown }>)
+          ? (overrideRow.value as Record<
+              string,
+              { playerName?: unknown; updatedAt?: unknown }
+            >)
           : {};
       const latestWinners = await db
         .select({
@@ -1657,13 +1683,20 @@ async function loadLastFfaWinner(): Promise<void> {
         .limit(1_000);
       lastFfaWinners = latestWinners.map((winner) => {
         const override = overrides[winner.roomId];
-        const overrideTime = typeof override?.updatedAt === "string" ? Date.parse(override.updatedAt) : Number.NaN;
+        const overrideTime =
+          typeof override?.updatedAt === "string"
+            ? Date.parse(override.updatedAt)
+            : Number.NaN;
         const overrideIsCurrent =
           typeof override?.playerName === "string" &&
-          (!winner.endedAt || !Number.isFinite(overrideTime) || overrideTime >= winner.endedAt.getTime());
+          (!winner.endedAt ||
+            !Number.isFinite(overrideTime) ||
+            overrideTime >= winner.endedAt.getTime());
         return {
           ...winner,
-          playerName: overrideIsCurrent ? override.playerName as string : winner.playerName,
+          playerName: overrideIsCurrent
+            ? (override.playerName as string)
+            : winner.playerName,
         };
       });
       lastFfaWinnersLoadedAt = Date.now();
@@ -1869,7 +1902,9 @@ async function handleInternalAdminRequest(
     writeJson(response, 200, {
       checkedAt: checkedAt.toISOString(),
       instanceId: gameServerInstanceId,
-      startedAt: new Date(checkedAt.getTime() - process.uptime() * 1_000).toISOString(),
+      startedAt: new Date(
+        checkedAt.getTime() - process.uptime() * 1_000,
+      ).toISOString(),
       process: {
         uptimeSeconds: Math.floor(process.uptime()),
         pid: process.pid,
@@ -2416,52 +2451,55 @@ const wss = new WebSocketServer({
   verifyClient: ({ origin, req }, done) => {
     void (async () => {
       try {
-      const headerValue = (
-        value: string | string[] | undefined,
-      ): string | null => {
-        if (Array.isArray(value)) return value.at(-1)?.trim() || null;
-        return value?.trim() || null;
-      };
-      const rawIp =
-        headerValue(req.headers["x-real-ip"]) ??
-        headerValue(req.headers["cf-connecting-ip"]) ??
-        headerValue(req.headers["x-forwarded-for"])?.split(",").at(-1)?.trim() ??
-        req.socket.remoteAddress ??
-        "";
-      const ipAddress = rawIp.toLowerCase().startsWith("::ffff:")
-        ? rawIp.slice(7)
-        : rawIp;
-      if (!isIP(ipAddress)) {
-        done(false, 503, "Client IP could not be verified");
-        return;
-      }
+        const headerValue = (
+          value: string | string[] | undefined,
+        ): string | null => {
+          if (Array.isArray(value)) return value.at(-1)?.trim() || null;
+          return value?.trim() || null;
+        };
+        const rawIp =
+          headerValue(req.headers["x-real-ip"]) ??
+          headerValue(req.headers["cf-connecting-ip"]) ??
+          headerValue(req.headers["x-forwarded-for"])
+            ?.split(",")
+            .at(-1)
+            ?.trim() ??
+          req.socket.remoteAddress ??
+          "";
+        const ipAddress = rawIp.toLowerCase().startsWith("::ffff:")
+          ? rawIp.slice(7)
+          : rawIp;
+        if (!isIP(ipAddress)) {
+          done(false, 503, "Client IP could not be verified");
+          return;
+        }
 
-      const [ipControl] = await db
-        .select({ bannedAt: adminLoginIpControls.bannedAt })
-        .from(adminLoginIpControls)
-        .where(eq(adminLoginIpControls.ipAddress, ipAddress))
-        .limit(1);
-      if (ipControl?.bannedAt) {
-        done(false, 403, "This IP address is permanently blocked");
-        return;
-      }
+        const [ipControl] = await db
+          .select({ bannedAt: adminLoginIpControls.bannedAt })
+          .from(adminLoginIpControls)
+          .where(eq(adminLoginIpControls.ipAddress, ipAddress))
+          .limit(1);
+        if (ipControl?.bannedAt) {
+          done(false, 403, "This IP address is permanently blocked");
+          return;
+        }
 
-      const requestOrigin = origin?.trim() ?? "";
-      if (!requestOrigin && process.env.NODE_ENV !== "production") {
-        done(true);
-      } else if (requestOrigin && allowedOrigins.has(requestOrigin)) {
-        done(true);
-      } else {
+        const requestOrigin = origin?.trim() ?? "";
+        if (!requestOrigin && process.env.NODE_ENV !== "production") {
+          done(true);
+        } else if (requestOrigin && allowedOrigins.has(requestOrigin)) {
+          done(true);
+        } else {
+          process.stderr.write(
+            `WebSocket handshake rejected: origin=${requestOrigin || "<missing>"}; allowed=${[...allowedOrigins].join(", ") || "<none>"}\\n`,
+          );
+          done(false, 403, "Origin not allowed");
+        }
+      } catch (error) {
         process.stderr.write(
-          `WebSocket handshake rejected: origin=${requestOrigin || "<missing>"}; allowed=${[...allowedOrigins].join(", ") || "<none>"}\\n`,
+          `WebSocket IP restriction check failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
         );
-        done(false, 403, "Origin not allowed");
-      }
-    } catch (error) {
-      process.stderr.write(
-        `WebSocket IP restriction check failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
-      );
-      done(false, 503, "Connection access check unavailable");
+        done(false, 503, "Connection access check unavailable");
       }
     })();
   },
@@ -2486,10 +2524,7 @@ wss.on("connection", (socket, request) => {
     );
   });
 
-  if (
-    !configuredRooms.has(roomId) &&
-    !/^tournament-[1-9]\d*$/.test(roomId)
-  ) {
+  if (!configuredRooms.has(roomId) && !/^tournament-[1-9]\d*$/.test(roomId)) {
     socket.close(1008, "Invalid room");
     return;
   }
@@ -3134,7 +3169,7 @@ wss.on("connection", (socket, request) => {
           }
         }
         await ensureMatchRecord(selectedRoom);
-        const spawn = randomPosition(world);
+        const spawn = randomPlayerSpawn(selectedRoom, world);
         const createdPlayer = createPlayer(
           subject,
           verifiedPlayerName,
@@ -3671,6 +3706,7 @@ setInterval(() => {
     previous = now;
 
     for (const room of rooms.values()) {
+      if (Date.now() < room.matchStartedAt.getTime()) continue;
       const matchExpired =
         Date.now() - room.matchStartedAt.getTime() >=
         room.settings.durationMinutes * 60_000;
@@ -3696,7 +3732,7 @@ setInterval(() => {
           player.deadAt &&
           Date.now() - player.deadAt >= 2_500
         ) {
-          const spawn = randomPosition(world);
+          const spawn = randomPlayerSpawn(room, world);
           const respawned = createPlayer(
             player.id,
             player.name,
@@ -3765,6 +3801,10 @@ setInterval(() => {
         roomRecord: room.roomRecord,
         safeZones,
         lastWinners: roomWinnerHistory.lastWinners,
+        startsInSeconds: Math.max(
+          0,
+          Math.ceil((room.matchStartedAt.getTime() - Date.now()) / 1_000),
+        ),
         remainingSeconds: Math.max(
           0,
           Math.ceil(

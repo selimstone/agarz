@@ -142,7 +142,6 @@ function normalizeSettings(value: Record<string, unknown> | undefined) {
         roomId,
         {
           ...(parsed.success ? parsed.data : defaults(roomId)),
-          safeZoneEnabled: roomId.startsWith("safe-zone-"),
         },
       ];
     }),
@@ -340,7 +339,6 @@ export async function PATCH(request: NextRequest) {
             ? (previousRoom as Record<string, unknown>)
             : {}),
           ...roomSettings,
-          safeZoneEnabled: roomId.startsWith("safe-zone-"),
         };
       }
       const roomValue = { ...previousValue, rooms: mergedRooms };

@@ -44,6 +44,12 @@ export function createSafeZoneSnapshot(
     return [];
   }
 
+  const startDelayMs = Math.max(0, finiteOr(config.startDelayMs, 0));
+  const startAt = finiteOr(matchStartedAt, now) + startDelayMs;
+  if (finiteOr(now, startAt) < startAt) {
+    return [];
+  }
+
   const layouts = [
     [{ x: 0.5, y: 0.5, radius: 0.48 }],
     [
@@ -68,13 +74,11 @@ export function createSafeZoneSnapshot(
   );
   const layout = layouts[zoneCount - 1]!;
   const worldSize = Math.min(world.width, world.height);
-  const startDelayMs = Math.max(0, finiteOr(config.startDelayMs, 0));
   const intervalMs = Math.max(1_000, finiteOr(config.shrinkIntervalMs, 90_000));
   const shrinkFactor = Math.min(
     0.99,
     Math.max(0.5, finiteOr(config.shrinkFactor, 0.82)),
   );
-  const startAt = finiteOr(matchStartedAt, now) + startDelayMs;
   const elapsed = Math.max(0, finiteOr(now, startAt) - startAt);
   const phase = Math.floor(elapsed / intervalMs);
   const progress = (elapsed % intervalMs) / intervalMs;
