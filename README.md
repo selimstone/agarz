@@ -811,6 +811,8 @@ Production'da yönetici IP koruması güvenilir proxy'den gerçek istemci IP'si 
 
 ---
 
-## Lisans ve katkı
+## Lisans
 
-Bu depodaki lisans ve katkı koşulları için GitHub deposunda bulunan lisans ve proje yönergelerini inceleyin.
+AGARZ, **MIT Lisansı** ile yayımlanır. Bu lisans; kaynak kodunun kişisel veya ticari projelerde kullanılmasına, kopyalanmasına, değiştirilmesine ve dağıtılmasına izin verir. Lisans metnindeki telif ve izin bildiriminin dağıtımlarda korunması gerekir.
+
+Lisansın tam koşulları için [LICENSE](./LICENSE) dosyasına bakın.
