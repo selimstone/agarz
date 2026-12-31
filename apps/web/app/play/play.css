@@ -1396,3 +1396,348 @@ border: none !important;
   font-size: 14px !important;
   font-weight: 600 !important;
 }
+
+
+/* AGARZ CHAT — ORIGINAL GLASSWORK REDESIGN */
+/* This layer is intentionally limited to the live-game chat component. */
+.game-screen .agarz-game-chat {
+  position: absolute;
+  z-index: 12;
+  left: 16px;
+  bottom: 54px;
+  width: min(316px, calc(100vw - 32px));
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid rgba(161, 184, 214, 0.24);
+  border-radius: 15px;
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(68, 103, 145, 0.22), transparent 54%),
+    linear-gradient(145deg, rgba(17, 27, 43, 0.97), rgba(8, 15, 26, 0.96));
+  color: #e8eff9;
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.34),
+    0 3px 12px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.game-screen .agarz-game-chat:hover {
+  border-color: rgba(171, 198, 232, 0.38);
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.39),
+    0 0 0 1px rgba(136, 170, 214, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.game-screen .agarz-game-chat > header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 46px;
+  padding: 0 13px 0 16px;
+  border: 0;
+  border-bottom: 1px solid rgba(178, 198, 222, 0.12);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.035), transparent 78%);
+}
+
+.game-screen .agarz-game-chat > header strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #f0f5fc;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.19em;
+  line-height: 1;
+}
+
+.game-screen .agarz-game-chat > header strong::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #72d6b0;
+  box-shadow: 0 0 0 4px rgba(114, 214, 176, 0.1), 0 0 13px rgba(114, 214, 176, 0.48);
+  content: "";
+}
+
+.game-screen .agarz-game-chat > header button {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  padding: 0;
+  border: 1px solid rgba(173, 195, 222, 0.17);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.055);
+  color: #c5d3e6;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease;
+}
+
+.game-screen .agarz-game-chat > header button:hover {
+  transform: translateY(-1px);
+  border-color: rgba(151, 187, 235, 0.4);
+  background: rgba(115, 157, 218, 0.15);
+  color: #ffffff;
+}
+
+.game-screen .agarz-chat-channel {
+  display: flex;
+  gap: 5px;
+  padding: 10px 11px 8px;
+  border-bottom: 1px solid rgba(178, 198, 222, 0.075);
+}
+
+.game-screen .agarz-chat-channel button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 29px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.045);
+  color: #879ab4;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.035em;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background 150ms ease,
+    border-color 150ms ease,
+    opacity 150ms ease;
+}
+
+.game-screen .agarz-chat-channel button:hover:not(:disabled):not(.active) {
+  border-color: rgba(166, 190, 221, 0.16);
+  background: rgba(255, 255, 255, 0.085);
+  color: #e4edf9;
+}
+
+.game-screen .agarz-chat-channel button.active {
+  border-color: rgba(125, 166, 224, 0.3);
+  background: linear-gradient(135deg, rgba(89, 133, 194, 0.3), rgba(63, 99, 151, 0.2));
+  color: #eaf3ff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.game-screen .agarz-chat-channel button:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.game-screen .agarz-game-chat .game-chat-messages {
+  height: 166px;
+  padding: 11px 13px 8px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(126, 153, 188, 0.45) transparent;
+  overscroll-behavior: contain;
+  background: linear-gradient(180deg, rgba(3, 9, 17, 0.12), transparent 30%);
+}
+
+.game-screen .agarz-game-chat .game-chat-messages::-webkit-scrollbar {
+  width: 5px;
+}
+
+.game-screen .agarz-game-chat .game-chat-messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.game-screen .agarz-game-chat .game-chat-messages::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: rgba(126, 153, 188, 0.38);
+}
+
+.game-screen .agarz-game-chat .game-chat-messages p {
+  margin: 0;
+  padding: 7px 0 8px;
+  border-bottom: 1px solid rgba(178, 198, 222, 0.075);
+  color: #d4deeb;
+  font-size: 10px;
+  font-weight: 450;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.game-screen .agarz-game-chat .game-chat-messages p:first-child {
+  padding-top: 1px;
+}
+
+.game-screen .agarz-game-chat .game-chat-messages p:last-child {
+  border-bottom: 0;
+}
+
+.game-screen .agarz-game-chat .game-chat-messages small {
+  display: inline-block;
+  margin: 0 6px 3px 0;
+  padding: 2px 5px;
+  border: 1px solid rgba(145, 169, 199, 0.15);
+  border-radius: 4px;
+  background: rgba(125, 151, 183, 0.1);
+  color: #91a7c3;
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.085em;
+  line-height: 1.2;
+  vertical-align: 1px;
+}
+
+.game-screen .agarz-game-chat .game-chat-messages b {
+  margin-right: 4px;
+  color: #a9c9f3;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.game-screen .agarz-game-chat form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  padding: 10px;
+  border-top: 1px solid rgba(178, 198, 222, 0.12);
+  background: rgba(3, 9, 17, 0.2);
+}
+
+.game-screen .agarz-game-chat form input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid rgba(151, 174, 204, 0.2);
+  border-radius: 9px;
+  outline: none;
+  background: rgba(5, 12, 22, 0.68);
+  color: #f0f5fc;
+  font: inherit;
+  font-size: 10px;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.game-screen .agarz-game-chat form input::placeholder {
+  color: #71839d;
+  opacity: 1;
+}
+
+.game-screen .agarz-game-chat form input:focus {
+  border-color: rgba(126, 171, 232, 0.68);
+  background: rgba(7, 17, 30, 0.94);
+  box-shadow: 0 0 0 3px rgba(91, 139, 205, 0.14);
+}
+
+.game-screen .agarz-game-chat form button {
+  min-width: 66px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(172, 201, 240, 0.27);
+  border-radius: 9px;
+  background: linear-gradient(145deg, #a8c9f2, #7fa9df);
+  color: #102238;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.025em;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(49, 91, 145, 0.18);
+  transition:
+    filter 150ms ease,
+    transform 150ms ease,
+    opacity 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.game-screen .agarz-game-chat form button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 6px 16px rgba(49, 91, 145, 0.28);
+}
+
+.game-screen .agarz-game-chat form button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.game-screen .agarz-game-chat form button:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.game-screen .agarz-game-chat.is-transparent {
+  border-color: rgba(194, 211, 235, 0.26) !important;
+  background:
+    linear-gradient(145deg, rgba(15, 25, 40, 0.76), rgba(7, 13, 23, 0.72)) !important;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(12px) saturate(125%);
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
+}
+
+@media (max-width: 760px) {
+  .game-screen .agarz-game-chat {
+    left: 10px;
+    bottom: 52px;
+    width: min(292px, calc(100vw - 20px));
+  }
+
+  .game-screen .agarz-game-chat .game-chat-messages {
+    height: 124px;
+  }
+}
+
+@media (max-width: 420px) {
+  .game-screen .agarz-game-chat {
+    left: 8px;
+    bottom: 48px;
+    width: min(274px, calc(100vw - 16px));
+    border-radius: 13px;
+  }
+
+  .game-screen .agarz-game-chat > header {
+    height: 42px;
+  }
+
+  .game-screen .agarz-chat-channel {
+    padding: 8px 9px 7px;
+  }
+
+  .game-screen .agarz-game-chat .game-chat-messages {
+    height: 112px;
+    padding: 9px 11px 6px;
+  }
+
+  .game-screen .agarz-game-chat form {
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .game-screen .agarz-game-chat form button {
+    min-width: 58px;
+    padding: 0 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-screen .agarz-game-chat,
+  .game-screen .agarz-game-chat *,
+  .game-screen .agarz-chat-channel button {
+    transition: none !important;
+  }
+}
+
