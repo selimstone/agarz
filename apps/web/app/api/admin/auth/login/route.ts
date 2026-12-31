@@ -47,17 +47,18 @@ async function rejectAdminLogin(
 
 async function rejectFailedAttempt(
   request: NextRequest,
-  ipAddress: string,
+  ipAddress: string | null,
   attemptedEmail: string | null,
   message: string,
   status: number,
 ) {
   const userAgent = request.headers.get("user-agent")?.slice(0, 300) ?? null;
-  const control = await recordAdminIpFailure(
-    ipAddress,
-    attemptedEmail,
-    userAgent,
-  );
+
+  // Without a resolved public IP (normal on localhost), record the failed
+  // account event but do not create a fake 127.0.0.1 IP-lockout entry.
+  const control = ipAddress
+    ? await recordAdminIpFailure(ipAddress, attemptedEmail, userAgent)
+    : null;
 
   await recordAccountActivity({
     action: "auth.login.failed",
@@ -67,19 +68,19 @@ async function rejectFailedAttempt(
       reason: attemptedEmail ? "invalid_credentials_or_role" : "invalid_login_payload",
       attemptedEmail,
       ipAddress,
-      failedAttempts: control.failedAttempts,
+      failedAttempts: control?.failedAttempts ?? null,
       userAgent,
     },
   });
 
-  if (control.bannedAt) {
+  if (control?.bannedAt) {
     return rejectAdminLogin(
       request,
       "Bu IP adresi çok sayıda başarısız yönetici girişi nedeniyle kalıcı olarak engellendi.",
       403,
     );
   }
-  if (control.lockedUntil && control.lockedUntil > new Date()) {
+  if (control?.lockedUntil && control.lockedUntil > new Date()) {
     const minutes = control.failedAttempts >= 6 ? 30 : 15;
     return rejectAdminLogin(
       request,
@@ -96,36 +97,43 @@ export async function POST(request: NextRequest) {
   }
 
   const address = resolveAdminClientIp(request);
-  if (!address) {
+  if (!address && process.env.NODE_ENV === "production") {
+    console.error(
+      "Admin login blocked: no public client IP from the configured trusted proxy.",
+    );
     return rejectAdminLogin(
       request,
-      "İstemci IP adresi doğrulanamadı. Yönetici girişi reddedildi.",
+      "İstemci IP adresi doğrulanamadı. Güvenilir proxy yapılandırmasını kontrol edin.",
       503,
     );
   }
 
   try {
-    const restriction = await getAdminIpRestriction(address);
-    if (restriction?.kind === "banned") {
-      return rejectAdminLogin(
-        request,
-        "Bu IP adresi kalıcı olarak engellendi. Kurucu ile iletişime geç.",
-        403,
-      );
-    }
-    if (restriction?.kind === "locked") {
-      const remainingMs = Math.max(
-        0,
-        restriction.row.lockedUntil!.getTime() - Date.now(),
-      );
-      const remainingMinutes = Math.max(1, Math.ceil(remainingMs / 60_000));
-      return rejectAdminLogin(
-        request,
-        "Bu IP adresi hatalı giriş nedeniyle kilitli. Kalan süre: " +
-          remainingMinutes +
-          " dakika.",
-        429,
-      );
+    // IP lockouts are enforced only when a trustworthy public IP is available.
+    // Local development can still test login without polluting the IP table.
+    if (address) {
+      const restriction = await getAdminIpRestriction(address);
+      if (restriction?.kind === "banned") {
+        return rejectAdminLogin(
+          request,
+          "Bu IP adresi kalıcı olarak engellendi. Kurucu ile iletişime geç.",
+          403,
+        );
+      }
+      if (restriction?.kind === "locked") {
+        const remainingMs = Math.max(
+          0,
+          restriction.row.lockedUntil!.getTime() - Date.now(),
+        );
+        const remainingMinutes = Math.max(1, Math.ceil(remainingMs / 60_000));
+        return rejectAdminLogin(
+          request,
+          "Bu IP adresi hatalı giriş nedeniyle kilitli. Kalan süre: " +
+            remainingMinutes +
+            " dakika.",
+          429,
+        );
+      }
     }
 
     const payload = loginSchema.safeParse(await readJsonBody(request));
@@ -204,7 +212,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    await clearAdminIpFailures(address);
+    if (address) await clearAdminIpFailures(address);
 
     const response = NextResponse.json(
       { user: account, roles },
