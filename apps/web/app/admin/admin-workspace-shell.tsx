@@ -107,6 +107,7 @@ const NAVIGATION: Array<{ label: string; items: Item[] }> = [
     ],
   },
 ];
+
 const PAGE_NAMES: Record<string, string> = {
   "/admin": "Genel Bakış",
   "/admin/users": "Kullanıcılar",
@@ -219,7 +220,9 @@ export default function AdminWorkspaceShell({
       window.location.assign("/tr/admin/giris");
     } catch (error) {
       setNotice(
-        error instanceof Error ? error.message : "Oturum kapatılamadı.",
+        error instanceof Error
+          ? error.message
+          : "Oturum kapatılamadı.",
       );
       setRefreshing(false);
     }
