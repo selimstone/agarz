@@ -45,25 +45,15 @@ Proje pnpm monorepo yapısındadır. Web uygulaması ve gerçek zamanlı oyun su
 | Resend | Kayıt doğrulama ve parola kurtarma e-postaları |
 | Docker | Yerel servisler ve dağıtım konteynerleri |
 
-### Depo yapısı
+### Görsel depo mimarisi ve veri akışı
 
-~~~text
-agarz/
-├── apps/
-│   ├── web/                 # Next.js web uygulaması ve API uçları
-│   └── game-server/         # WebSocket oyun sunucusu
-├── packages/
-│   ├── database/            # PostgreSQL şeması ve SQL migration dosyaları
-│   ├── game-core/           # Oyun simülasyonu ve çekirdek kurallar
-│   └── protocol/            # Web ve game-server arasındaki protokol
-├── docker-compose.yml
-├── .env.example
-├── package.json
-├── pnpm-lock.yaml
-└── pnpm-workspace.yaml
-~~~
+![AGARZ depo mimarisi ve veri akışı](docs/architecture-and-data-flow.svg)
 
-**Web uygulaması ile game-server aynı servis değildir.** Web uygulaması sayfaları ve API'leri sunar; game-server WebSocket bağlantılarını ve oyun oturumlarını yönetir. Tam oyun altyapısı sunulacaksa ikisi de ayrı ayrı çalışır durumda olmalıdır.
+[SVG diyagramını ayrı sekmede görüntüle](docs/architecture-and-data-flow.svg).
+
+Diyagram; monorepo içindeki uygulamaları ve ortak paketleri, web istemcisi ile WebSocket oyun sunucusu arasındaki bağlantıyı ve PostgreSQL, Redis, Supabase Storage ve e-posta servisleriyle veri akışını gösterir.
+
+**Web uygulaması ile game-server aynı servis değildir.** Web uygulaması sayfaları ve sunucu tarafı API uçlarını sunar; game-server WebSocket bağlantılarını ve oyun oturumlarını yönetir. Ortak paketler bu iki uygulamanın veri modeli, oyun kuralları ve iletişim protokolünü paylaşmasını sağlar.
 
 ---
 
