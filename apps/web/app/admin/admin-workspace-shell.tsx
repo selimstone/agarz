@@ -8,6 +8,7 @@ import AdminOperationsCenter from "./admin-operations-center";
 import AdminAnnouncementsClient from "./announcements/admin-announcements-client";
 import AdminUpdatesClient from "./lastupdates/admin-updates-client";
 import AdminSeo from "./admin-seo";
+import AdminIpControls from "./admin-ip-controls";
 import AdminServers from "./admin-servers";
 import AdminAnalytics from "./admin-analytics";
 import AdminSystemClient from "./system/admin-system-client";
@@ -434,6 +435,8 @@ export default function AdminWorkspaceShell({
               <AdminUpdatesClient />
             ) : selectedPath === "/admin/seo" ? (
               <AdminSeo canEdit={roles.includes("owner")} />
+            ) : selectedPath === "/admin/ip-controls" ? (
+              <AdminIpControls />
             ) : selectedPath === "/admin/skins/library" ? (
               <SkinLibraryClient />
             ) : (
