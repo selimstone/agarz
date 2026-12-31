@@ -45,25 +45,56 @@ Proje pnpm monorepo yapısındadır. Web uygulaması ve gerçek zamanlı oyun su
 | Resend | Kayıt doğrulama ve parola kurtarma e-postaları |
 | Docker | Yerel servisler ve dağıtım konteynerleri |
 
-### Depo yapısı
+### Mimari ve veri akışı
 
-~~~text
-agarz/
-├── apps/
-│   ├── web/                 # Next.js web uygulaması ve API uçları
-│   └── game-server/         # WebSocket oyun sunucusu
-├── packages/
-│   ├── database/            # PostgreSQL şeması ve SQL migration dosyaları
-│   ├── game-core/           # Oyun simülasyonu ve çekirdek kurallar
-│   └── protocol/            # Web ve game-server arasındaki protokol
-├── docker-compose.yml
-├── .env.example
-├── package.json
-├── pnpm-lock.yaml
-└── pnpm-workspace.yaml
-~~~
+Aşağıdaki şema, AGARZ'ın web istemcisi, oyun sunucusu ve paylaşılan servisleri arasındaki bağlantıları gösterir. GitHub bu Mermaid diyagramını görsel olarak oluşturur.
 
-**Web uygulaması ile game-server aynı servis değildir.** Web uygulaması sayfaları ve API'leri sunar; game-server WebSocket bağlantılarını ve oyun oturumlarını yönetir. Tam oyun altyapısı sunulacaksa ikisi de ayrı ayrı çalışır durumda olmalıdır.
+```mermaid
+flowchart LR
+    Player["Oyuncu / Tarayıcı"]
+
+    subgraph Application["AGARZ uygulama katmanı"]
+        Web["Next.js Web Uygulaması\nSayfalar · API · Yönetim Paneli"]
+        Game["Game-server\nWebSocket · Oyun Oturumları"]
+    end
+
+    subgraph Shared["Paylaşılan pnpm paketleri"]
+        Core["game-core\nOyun kuralları"]
+        Protocol["protocol\nİstemci / sunucu mesajları"]
+        Database["database\nDrizzle · Şema · Sorgular"]
+    end
+
+    subgraph Services["Harici servisler"]
+        Postgres[("Supabase PostgreSQL")]
+        Redis[("Redis")]
+        Storage[("Supabase Storage")]
+        Mail["Resend E-posta API"]
+    end
+
+    Player -->|"HTTPS · hesap · topluluk · yönetim"| Web
+    Player <-->|"WSS · gerçek zamanlı oyun"| Game
+
+    Web -->|"İmzalı oyun bileti"| Game
+    Web -->|"Drizzle ORM"| Postgres
+    Game -->|"Drizzle ORM"| Postgres
+
+    Web <-->|"Oda koordinasyonu · sohbet olayları"| Redis
+    Game <-->|"Oda sahipliği · sunucular arası koordinasyon"| Redis
+
+    Web -->|"Dosya / medya işlemleri"| Storage
+    Game -->|"Gerekli medya işlemleri"| Storage
+    Web -->|"Doğrulama · parola kurtarma"| Mail
+
+    Web -.->|"kullanır"| Protocol
+    Web -.->|"kullanır"| Database
+    Game -.->|"kullanır"| Core
+    Game -.->|"kullanır"| Protocol
+    Game -.->|"kullanır"| Database
+```
+
+**Veri akışı:** Tarayıcı hesap, profil, topluluk ve yönetim işlemlerini HTTPS üzerinden web uygulamasına gönderir. Oyun oturumu için web uygulaması imzalı bir bilet üretir; tarayıcı bu biletle game-server'a WSS üzerinden bağlanır. Web uygulaması ve game-server kalıcı verileri PostgreSQL'de tutar, Redis üzerinden oda sahipliği/koordinasyon ve dağıtık sohbet olaylarını paylaşır. E-posta doğrulama ve parola kurtarma mesajları Resend üzerinden gönderilir; medya dosyaları Supabase Storage'da saklanır.
+
+**Önemli:** Web uygulaması ile game-server ayrı süreçlerdir ve ayrı ayrı dağıtılmalıdır. `packages/game-core`, `packages/protocol` ve `packages/database` ortak kodu sağlar; bu paketler bağımsız servis olarak yayınlanmaz.
 
 ---
 
@@ -780,6 +811,8 @@ Production'da yönetici IP koruması güvenilir proxy'den gerçek istemci IP'si 
 
 ---
 
-## Lisans ve katkı
+## Lisans
 
-Bu depodaki lisans ve katkı koşulları için GitHub deposunda bulunan lisans ve proje yönergelerini inceleyin.
+AGARZ, **MIT Lisansı** ile yayımlanır. Bu lisans; kaynak kodunun kişisel veya ticari projelerde kullanılmasına, kopyalanmasına, değiştirilmesine ve dağıtılmasına izin verir. Lisans metnindeki telif ve izin bildiriminin dağıtımlarda korunması gerekir.
+
+Lisansın tam koşulları için [LICENSE](./LICENSE) dosyasına bakın.
