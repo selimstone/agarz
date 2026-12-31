@@ -1458,15 +1458,6 @@ border: none !important;
   line-height: 1;
 }
 
-.game-screen .agarz-game-chat > header strong::before {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #72d6b0;
-  box-shadow: 0 0 0 4px rgba(114, 214, 176, 0.1), 0 0 13px rgba(114, 214, 176, 0.48);
-  content: "";
-}
-
 .game-screen .agarz-game-chat > header button {
   display: grid;
   place-items: center;
