@@ -45,57 +45,15 @@ Proje pnpm monorepo yapısındadır. Web uygulaması ve gerçek zamanlı oyun su
 | Resend | Kayıt doğrulama ve parola kurtarma e-postaları |
 | Docker | Yerel servisler ve dağıtım konteynerleri |
 
-### Mimari ve veri akışı
+### Görsel depo mimarisi ve veri akışı
 
-Aşağıdaki şema, AGARZ'ın web istemcisi, oyun sunucusu ve paylaşılan servisleri arasındaki bağlantıları gösterir. GitHub bu Mermaid diyagramını görsel olarak oluşturur.
+![AGARZ depo mimarisi ve veri akışı](docs/architecture-and-data-flow.svg)
 
-```mermaid
-flowchart LR
-    Player["Oyuncu / Tarayıcı"]
+[SVG diyagramını ayrı sekmede görüntüle](docs/architecture-and-data-flow.svg).
 
-    subgraph Application["AGARZ uygulama katmanı"]
-        Web["Next.js Web Uygulaması\nSayfalar · API · Yönetim Paneli"]
-        Game["Game-server\nWebSocket · Oyun Oturumları"]
-    end
+Diyagram; monorepo içindeki uygulamaları ve ortak paketleri, web istemcisi ile WebSocket oyun sunucusu arasındaki bağlantıyı ve PostgreSQL, Redis, Supabase Storage ve e-posta servisleriyle veri akışını gösterir.
 
-    subgraph Shared["Paylaşılan pnpm paketleri"]
-        Core["game-core\nOyun kuralları"]
-        Protocol["protocol\nİstemci / sunucu mesajları"]
-        Database["database\nDrizzle · Şema · Sorgular"]
-    end
-
-    subgraph Services["Harici servisler"]
-        Postgres[("Supabase PostgreSQL")]
-        Redis[("Redis")]
-        Storage[("Supabase Storage")]
-        Mail["Resend E-posta API"]
-    end
-
-    Player -->|"HTTPS · hesap · topluluk · yönetim"| Web
-    Player <-->|"WSS · gerçek zamanlı oyun"| Game
-
-    Web -->|"İmzalı oyun bileti"| Game
-    Web -->|"Drizzle ORM"| Postgres
-    Game -->|"Drizzle ORM"| Postgres
-
-    Web <-->|"Oda koordinasyonu · sohbet olayları"| Redis
-    Game <-->|"Oda sahipliği · sunucular arası koordinasyon"| Redis
-
-    Web -->|"Dosya / medya işlemleri"| Storage
-    Game -->|"Gerekli medya işlemleri"| Storage
-    Web -->|"Doğrulama · parola kurtarma"| Mail
-
-    Web -.->|"kullanır"| Protocol
-    Web -.->|"kullanır"| Database
-    Game -.->|"kullanır"| Core
-    Game -.->|"kullanır"| Protocol
-    Game -.->|"kullanır"| Database
-```
-
-**Veri akışı:** Tarayıcı hesap, profil, topluluk ve yönetim işlemlerini HTTPS üzerinden web uygulamasına gönderir. Oyun oturumu için web uygulaması imzalı bir bilet üretir; tarayıcı bu biletle game-server'a WSS üzerinden bağlanır. Web uygulaması ve game-server kalıcı verileri PostgreSQL'de tutar, Redis üzerinden oda sahipliği/koordinasyon ve dağıtık sohbet olaylarını paylaşır. E-posta doğrulama ve parola kurtarma mesajları Resend üzerinden gönderilir; medya dosyaları Supabase Storage'da saklanır.
-
-**Önemli:** Web uygulaması ile game-server ayrı süreçlerdir ve ayrı ayrı dağıtılmalıdır. `packages/game-core`, `packages/protocol` ve `packages/database` ortak kodu sağlar; bu paketler bağımsız servis olarak yayınlanmaz.
-
+**Web uygulaması ile game-server aynı servis değildir.** Web uygulaması sayfaları ve sunucu tarafı API uçlarını sunar; game-server WebSocket bağlantılarını ve oyun oturumlarını yönetir. Ortak paketler bu iki uygulamanın veri modeli, oyun kuralları ve iletişim protokolünü paylaşmasını sağlar.
 ---
 
 ## 2. Projeyi bilgisayara indirme
